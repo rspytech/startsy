@@ -1,0 +1,182 @@
+// Keeps the app laid out the way Android laid it out before "edge-to-edge" became compulsory.
+// Background and how it was checked: docs/SDK_UPGRADE_LOG.md, step 1.4.
+//
+// Up to Expo SDK 53 (the live app is on SDK 52) Android:
+//   - drew the app between the status bar and the navigation bar,
+//   - let the code colour the status bar (StatusBar.setBackgroundColor),
+//   - shrank the app when the keyboard opened ("adjustResize"), and
+//   - reported the window height as "screen minus the navigation bar".
+// From SDK 54 Android draws every app behind both bars, ignores the status bar colour, no longer
+// shrinks the app for the keyboard, and on Android 15+ reports the full screen as the window height.
+//
+// The screens were written for the old behaviour: 68 files size things from the window height,
+// 34 set the status bar colour, and the chat, login and sign-up screens rely on the keyboard shrink.
+// Rather than rewrite them, this file recreates the old behaviour in one place:
+//   1. StatusBar.setBackgroundColor(colour) paints a strip behind the status bar.
+//   2. Dimensions.get("window").height reports what it used to.
+//   3. <LegacyWindowFrame> keeps the screens between the two bars and shrinks them for the keyboard.
+//   4. Inside the frame, libraries that ask "how big are the bars?" (the bottom tab bar does) get
+//      the old answer, zero, because the screens no longer sit behind the bars.
+//
+// index.js imports this file before anything else, because the screens measure the window the
+// moment their file is loaded. app/_layout.tsx wraps every screen in <LegacyWindowFrame>.
+// iOS is left exactly as it was (the app ships on Android only).
+
+import React, { useEffect, useState, useSyncExternalStore } from "react";
+import { Dimensions, Keyboard, Platform, StatusBar, StyleSheet, View, processColor } from "react-native";
+import { SafeAreaProvider, initialWindowMetrics, useSafeAreaInsets } from "react-native-safe-area-context";
+
+const isAndroid = Platform.OS === "android";
+
+// The colour app.json gave the status bar ("androidStatusBar.backgroundColor").
+const DEFAULT_STATUS_BAR_COLOR = "#16181a";
+// Android's own colour for the navigation bar when an app does not choose one, as the live app does.
+const NAVIGATION_BAR_COLOR = "#000000";
+
+// ---------------------------------------------------------------------------------------------
+// 1. Status bar colour
+// ---------------------------------------------------------------------------------------------
+
+let statusBarColor = DEFAULT_STATUS_BAR_COLOR;
+const statusBarColorListeners = new Set();
+
+function subscribeToStatusBarColor(listener) {
+    statusBarColorListeners.add(listener);
+    return () => statusBarColorListeners.delete(listener);
+}
+
+function getStatusBarColor() {
+    return statusBarColor;
+}
+
+if (isAndroid) {
+    // Every screen keeps calling StatusBar.setBackgroundColor("#16181a") as before. Android now
+    // ignores that call, so it is pointed at the strip drawn by <LegacyWindowFrame> instead.
+    StatusBar.setBackgroundColor = (color) => {
+        // As before, a value React Native cannot read as a colour changes nothing.
+        if (processColor(color) == null) {
+            return;
+        }
+        if (color !== statusBarColor) {
+            statusBarColor = color;
+            statusBarColorListeners.forEach((listener) => listener());
+        }
+    };
+}
+
+// ---------------------------------------------------------------------------------------------
+// 2. Window height
+// ---------------------------------------------------------------------------------------------
+
+const realDimensionsGet = Dimensions.get.bind(Dimensions);
+
+// Height of the navigation bar (the back / home / recents area, or the gesture strip), in the same
+// units the screens use. The exact value arrives with the first render of <LegacyWindowFrame>;
+// until then use what Android has already told us, or work it out from the two sizes it reports.
+let navigationBarHeight = firstGuessOfNavigationBarHeight();
+
+function firstGuessOfNavigationBarHeight() {
+    const known = initialWindowMetrics?.insets?.bottom;
+    if (typeof known === "number") {
+        return known;
+    }
+    const difference = realDimensionsGet("screen").height - realDimensionsGet("window").height;
+    return difference > 0 ? difference : 0;
+}
+
+if (isAndroid) {
+    // The old window height was "screen height minus the navigation bar" on every Android version.
+    // Android 15+ now reports the full screen instead, which would make every screen that sizes
+    // itself from the window height too tall. Report the old value. Width, scale and font scale are
+    // passed through untouched, and Dimensions.get("screen") is not changed at all.
+    Dimensions.get = (dimension) => {
+        const real = realDimensionsGet(dimension);
+        if (dimension !== "window") {
+            return real;
+        }
+        const legacyHeight = realDimensionsGet("screen").height - navigationBarHeight;
+        return { ...real, height: Math.min(real.height, legacyHeight) };
+    };
+}
+
+// ---------------------------------------------------------------------------------------------
+// 3. The frame around every screen
+// ---------------------------------------------------------------------------------------------
+
+// Height of the open keyboard above the navigation bar, 0 when it is closed. These are the same
+// "keyboardDidShow" / "keyboardDidHide" events the screens themselves listen to.
+function useKeyboardHeight() {
+    const [keyboardHeight, setKeyboardHeight] = useState(0);
+
+    useEffect(() => {
+        const onShow = Keyboard.addListener("keyboardDidShow", (event) => {
+            setKeyboardHeight(event?.endCoordinates?.height ?? 0);
+        });
+        const onHide = Keyboard.addListener("keyboardDidHide", () => {
+            setKeyboardHeight(0);
+        });
+        return () => {
+            onShow.remove();
+            onHide.remove();
+        };
+    }, []);
+
+    return keyboardHeight;
+}
+
+export function LegacyWindowFrame({ children }) {
+    const insets = useSafeAreaInsets();
+    const color = useSyncExternalStore(subscribeToStatusBarColor, getStatusBarColor);
+    const keyboardHeight = useKeyboardHeight();
+    // The frame's own height. It normally stays the full screen height; see shrunkByAndroid below.
+    const [frameHeight, setFrameHeight] = useState(0);
+
+    if (!isAndroid) {
+        return children;
+    }
+
+    // The screens are rendered after this line, and they read the window height as their files are
+    // loaded, so the exact navigation bar height has to be in place first.
+    navigationBarHeight = insets.bottom;
+
+    // Android should no longer shrink the app for the keyboard on SDK 54+. If it ever does (the
+    // frame itself gets shorter while the keyboard is open), do not shrink the screens a second time.
+    const screen = realDimensionsGet("screen");
+    const shrunkByAndroid =
+        keyboardHeight > 0 && frameHeight > 0 && frameHeight < screen.height - keyboardHeight / 2;
+    const keyboardSpace = shrunkByAndroid ? 0 : keyboardHeight;
+
+    // What the screens' area looks like to libraries that ask about the bars: no bar overlaps it.
+    // Only used for the very first render; after that the inner SafeAreaProvider measures it itself.
+    const insideTheBars = {
+        insets: { top: 0, right: 0, bottom: 0, left: 0 },
+        frame: {
+            x: 0,
+            y: insets.top,
+            width: screen.width,
+            height: screen.height - insets.top - insets.bottom,
+        },
+    };
+
+    return (
+        <View style={styles.frame} onLayout={(event) => setFrameHeight(event.nativeEvent.layout.height)}>
+            {/* Where the status bar is. Used to be coloured by Android itself. */}
+            <View style={{ height: insets.top, backgroundColor: color }} />
+            {/* The area the app has always had: between the two bars, above the keyboard. */}
+            <SafeAreaProvider style={styles.screens} initialMetrics={insideTheBars}>
+                {children}
+            </SafeAreaProvider>
+            {/* Where the navigation bar is and, while it is open, the keyboard. */}
+            <View style={{ height: insets.bottom + keyboardSpace, backgroundColor: NAVIGATION_BAR_COLOR }} />
+        </View>
+    );
+}
+
+const styles = StyleSheet.create({
+    frame: {
+        flex: 1,
+    },
+    screens: {
+        flex: 1,
+    },
+});
