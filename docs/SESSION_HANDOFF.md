@@ -2,7 +2,7 @@
 
 > **How to use:** start a new Claude Code session in `C:\Users\rajas\OneDrive\Desktop\startsy`
 > and paste everything below the line as your first message. (Claude also reads `CLAUDE.md`
-> automatically in this folder.) Last updated: 2026-11-10.
+> automatically in this folder.) Last updated: 2026-11-11.
 
 ---
 
@@ -12,9 +12,11 @@ is unclear or risky. Read `CLAUDE.md` first: its HARD RULES and CLEANUP RULES al
 
 ## 1. What the product is
 
-- **Mobile app (front end):** React Native / **Expo SDK 52** (React Native 0.76), Android only,
-  package `com.rspytech.startsy`, shipped as an APK. Built with Expo's cloud builds (EAS).
-  Supports over-the-air updates (`eas update`), which count as a production release.
+- **Mobile app (front end):** React Native / Expo, Android only, package `com.rspytech.startsy`,
+  shipped as an APK. Built with Expo's cloud builds (EAS). Supports over-the-air updates
+  (`eas update`), which count as a production release. **The live app runs Expo SDK 52** (React
+  Native 0.76). **The `development` branch is being upgraded** and is on **SDK 54** (React Native
+  0.81, React 19); see section 3.
 - **Server (back end):** Node.js / Express + MongoDB (Mongoose) + Socket.IO chat, hosted on **Render**
   at `https://startsy.onrender.com`. Uses Cloudinary (photos), Gmail (OTP emails), Expo push.
 - **Database:** MongoDB Atlas. **The live database holds real users' data.**
@@ -25,11 +27,13 @@ is unclear or risky. Read `CLAUDE.md` first: its HARD RULES and CLEANUP RULES al
 |---|---|---|
 | `develop/backend` @ `0b9f871` | **PRODUCTION back end** (code in `backend/`; Render deploys from it — exact Render settings only visible in the Render dashboard) | Never touch without my explicit OK |
 | `production/frontend` @ `b8f244a` | **PRODUCTION front end** (app at repo root, full history). Copied from `rspytech/Startsy-Production_Frontend` `main`, a fork of `Anshgala333/Startsy` `main` | Never touch without my explicit OK |
-| `development` | **Working branch**: cleaned-up copy of both, `backend/` + `frontend/` + `docs/` | The only branch you may commit to and push |
+| `development` | **Working branch**: cleaned-up copy of both, `backend/` + `frontend/` + `docs/`. Its front end is also being upgraded to the latest Expo SDK | The only branch you may commit to and push |
 | `Ansh-Final`, `main`, others | Old / unused. `Ansh-Final` is an OLDER front end, NOT what the live app runs | Never touch |
 
 Also never touch: `Anshgala333/Startsy` and `rspytech/Startsy-Production_Frontend` (read-only sources).
-Local tags (never pushed): `production-snapshot-2026-11-07` (back end), `production-snapshot-2026-11-10-frontend`.
+Local tags (never pushed): `production-snapshot-2026-11-07` (back end), `production-snapshot-2026-11-10-frontend`,
+and `pre-sdk-upgrade-2026-11-10` (`development` @ `d223bed`, the last commit where `frontend/` was
+proven identical to the live app).
 
 ## 3. What has been done (all on `development`)
 
@@ -46,6 +50,23 @@ Local tags (never pushed): `production-snapshot-2026-11-07` (back end), `product
   security issues found but deliberately not changed).
 - Safety: `CLAUDE.md` rules + local git hooks in `.githooks/` (commits only on `development`, pushes
   only `development`, never force). Hooks are enabled in this folder.
+- **Front-end SDK upgrade (I asked for it on 2026-11-10; rules in `CLAUDE.md`, section "FRONT-END
+  UPGRADE"):** from SDK 52 to the latest (58) "without anything breaking", in three stages (54, 55,
+  58), then a UI polish. **Stage 1 (SDK 54) is coded and passes every check that can be done on the
+  PC, but has NOT been seen on a phone yet.** That phone check is the next step and nothing else in
+  the upgrade may start before it passes. Everything done, why, and how it was checked:
+  `docs/SDK_UPGRADE_LOG.md` (its top lists what is waiting on me, and it has the phone checklist).
+  - 28 unused packages removed (proven: identical app bundle before and after).
+  - SDK 53, then SDK 54, each as its own commit.
+  - A small compatibility layer (`frontend/index.js`, `frontend/compat/legacyWindow.js`,
+    `frontend/app/_layout.tsx`) keeps the screens laid out as before, because SDK 54 makes Android
+    draw the app behind the status bar, ignore the status bar colour and stop shrinking the app for
+    the keyboard. It is a reconstruction: only the phone check can confirm it.
+- **UI polish (after the upgrade):** I asked for a finishing touch on spacing and type using the
+  "Impeccable" design skill. Do not change the logo, the colour scheme or the fonts, and it must not
+  break anything. The skill's guidance text is installed at `C:\Users\rajas\.claude\skills\impeccable`
+  (text only: its helper program, auto-run hooks and usage tracking were deliberately left out
+  because this folder holds live passwords).
 
 ## 4. Current local testing setup on my Windows PC
 
@@ -60,10 +81,13 @@ Local tags (never pushed): `production-snapshot-2026-11-07` (back end), `product
 - Start the **app** (PowerShell, in `frontend/`):
   `$env:REACT_NATIVE_PACKAGER_HOSTNAME='192.168.29.114'; $env:EXPO_NO_TYPESCRIPT_SETUP='1'; npx expo start --offline --clear`
   (`--offline` avoids an Expo-account login prompt on every scan; check the PC's Wi-Fi IP first).
-- Phone: **Expo Go for SDK 52** (https://expo.dev/go?sdkVersion=52&platform=android&device=true),
-  same Wi-Fi ("Chaudhari_5g"), scan the QR code.
-- Installing front-end packages: `npm ci` fails (production's lock file is out of sync). Use
-  `npm install`, then `git checkout -- frontend/package-lock.json`.
+- Phone: the **Expo Go that matches the SDK on `development`**. Right now that is **Expo Go for SDK 54**
+  (https://expo.dev/go?sdkVersion=54&platform=android&device=true), same Wi-Fi ("Chaudhari_5g"), scan
+  the QR code. The Play Store version of Expo Go (SDK 58) will not open the project yet. Push
+  notifications do not work inside Expo Go on Android any more; they need a real build.
+- Installing front-end packages: `npm install` inside `frontend/`. The lock file is now correct and
+  committed, so the old "restore production's lock file" step is gone. Many versions in
+  `package.json` are pinned on purpose (see `CLAUDE.md`, "Front-end facts").
 - ⚠️ Because `backend/.env` is the live database, **all testing currently changes real data** (my
   explicit choice so far). Moving testing to a separate test database is a priority (see section 7).
 
@@ -71,6 +95,10 @@ Local tags (never pushed): `production-snapshot-2026-11-07` (back end), `product
 
 - The live app's real entry file is `frontend/app/index.tsx` (starts on `Green`, which shows the welcome
   / login screen). `app/(tabs)/index.tsx` and `Main1.js` are older leftovers; everyone uses `Main2`.
+- Since SDK 54, `frontend/index.js` runs first and loads `compat/legacyWindow.js` before anything
+  else, and `app/_layout.tsx` wraps every screen in its frame. Do not remove or reorder these.
+- The app cannot be run on this PC: there is no Android emulator, and `adb` (Google's tool for
+  talking to a phone over USB) is not installed. Seeing the app means my phone.
 - Front-end imports use the `@/` shortcut (= `frontend/` folder); follow it when checking file usage.
 - Prettier can re-wrap JSX text; only keep formatting on files that compile to the identical program.
 - `docs/ENDPOINTS.md`, `docs/SCREENS.md`, `docs/CLEANUP_LOG.md` must be kept up to date.
@@ -96,6 +124,13 @@ Goal: **develop → test → clean → release**, safely:
 3. When it works, clean it with the CLEANUP RULES and the same proofs as before.
 4. Release to production only through a reviewed **Pull Request** that I approve, then build the APK.
 
+**In progress right now (I started it on 2026-11-10): the front-end SDK upgrade, then the UI polish.**
+Next step: the phone check of stage 1 (SDK 54). It needs me: installing Expo Go for SDK 54 on my
+phone, and ideally task 1 below first, because the check includes signing up, posting and chatting.
+Still unanswered from me (listed at the top of `docs/SDK_UPGRADE_LOG.md`): whether I can log in to
+the Expo account `ansh333` that owns the app's build project and signing key, and whether the phone
+can be connected by USB so screenshots can be taken from the PC.
+
 Open tasks, in suggested order (ask me before starting each):
 1. Set up a **separate test MongoDB database** (e.g. a free Atlas cluster or a separate database name)
    and point `backend/.env` at it, so testing stops touching real data.
@@ -116,5 +151,7 @@ Open tasks, in suggested order (ask me before starting each):
 - Never print, move or commit secrets (`.env` values, keys, passwords, database links).
 - Never run `eas update` or build/publish an APK without my OK.
 - Never upgrade Expo/React Native/packages or touch `app.json`, `eas.json`, `google-services.json`,
-  signing or build config during cleanup.
+  signing or build config during cleanup. (The front-end SDK upgrade I asked for is the one exception;
+  it follows its own rules in `CLAUDE.md` and never starts a new stage before the phone check of the
+  previous one passes.)
 - Never open or merge a Pull Request unless I ask.

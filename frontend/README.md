@@ -1,36 +1,42 @@
 # Startsy mobile app (front end)
 
-The Android app users install as an APK. Built with **React Native** using **Expo SDK 52**
-(React Native 0.76). Android package name: `com.rspytech.startsy`.
+The Android app users install as an APK. Built with **React Native** using **Expo**.
+Android package name: `com.rspytech.startsy`.
 
-Source of truth: this folder is an exact copy of https://github.com/Anshgala333/Startsy (`main`,
-commit b8f244a), forked to rspytech/Startsy-Production_Frontend and kept in this repo as branch
-`production/frontend`, plus cleanup that keeps the app's
-behaviour identical (see `docs/CLEANUP_LOG.md`).
+- **The live app** runs Expo SDK 52 (React Native 0.76). Its code is the branch `production/frontend`.
+- **This folder** (on the `development` branch) started as an exact copy of that code plus a
+  behaviour-identical cleanup (`docs/CLEANUP_LOG.md`), and is now being **upgraded to the latest Expo
+  SDK**. It is currently on **SDK 54** (React Native 0.81, React 19). Every step and how it was
+  checked: `docs/SDK_UPGRADE_LOG.md`. The last commit identical to the live app is the local tag
+  `pre-sdk-upgrade-2026-11-10`.
+
+Source of the live code: https://github.com/Anshgala333/Startsy (`main`, commit b8f244a), forked to
+rspytech/Startsy-Production_Frontend and kept in this repo as branch `production/frontend`.
 
 The app talks to the back end at the address in `config.js` (`https://startsy.onrender.com/`) and
 uses a live Socket.IO connection to the same address for chat.
 
 ## How to run it on your computer
 
-1. Install [Node.js](https://nodejs.org) (18 or newer) and, on an Android phone, **Expo Go for SDK 52**
-   (https://expo.dev/go?sdkVersion=52&platform=android&device=true). The Play Store version may be a
-   different SDK.
+1. Install [Node.js](https://nodejs.org) (20.19 or newer) and, on an Android phone, the **Expo Go
+   version that matches this folder's SDK**. Right now that is Expo Go for SDK 54
+   (https://expo.dev/go?sdkVersion=54&platform=android&device=true). The Play Store version is for
+   the newest SDK only and will not open this project until the upgrade reaches it.
 2. Install the packages in this `frontend/` folder:
    ```bash
    npm install
    ```
-   `npm ci` refuses to run here because `package-lock.json` is missing a few Mac/Linux-only entries.
-   `npm install` uses the versions in the lock file anyway; afterwards, undo its lock-file edits so
-   the project stays identical to production:
-   ```bash
-   git checkout -- package-lock.json
-   ```
+   Do not hand-edit versions in `package.json`: many are pinned on purpose (the reasons are in
+   `docs/SDK_UPGRADE_LOG.md`).
 3. Start the development server:
    ```bash
    npx expo start
    ```
-   Scan the QR code with Expo Go (phone on the same Wi-Fi as the computer).
+   Scan the QR code with Expo Go (phone on the same Wi-Fi as the computer). On the founder's Windows
+   PC use the longer command in `CLAUDE.md`.
+
+Push notifications cannot be tested in Expo Go on Android (Expo removed that in SDK 53). They need a
+real build of the app.
 
 > **Careful:** by default the app talks to the **live** server and database (see `config.js`).
 > Anything you post, upvote or delete while testing is real. To use a server on your own computer,
@@ -39,10 +45,13 @@ uses a live Socket.IO connection to the same address for chat.
 ## How the APK is built
 
 Builds use Expo's cloud build service (EAS) with `app.json` and `eas.json`. **Do not change these
-files, `google-services.json` (Firebase push notifications) or `babel.config.js` as part of cleanup.**
+files or `google-services.json` (Firebase push notifications) unless the upgrade requires it, and
+never build or publish without the founder's OK.** Run the build tool with `npx eas-cli@latest`
+(it is no longer installed inside the project).
 
 - The app includes **expo-updates**, so JavaScript changes can be pushed to installed apps "over the
-  air" with `eas update`. Treat `eas update` like a production release.
+  air" with `eas update`. Treat `eas update` like a production release. An SDK upgrade cannot be
+  shipped that way: it needs a new APK.
 - Push notifications: `app/index.tsx` asks for permission, gets the phone's Expo push token and saves
   it on the server (`POST /api/updateNotificationToken`).
 
@@ -50,8 +59,12 @@ files, `google-services.json` (Firebase push notifications) or `babel.config.js`
 
 ```
 frontend/
+├── index.js               the very first file that runs: loads compat/legacyWindow.js, then Expo Router
+├── app/_layout.tsx        wraps every screen in the frame from compat/legacyWindow.js
 ├── app/index.tsx          START HERE: every screen (navigation stack), push-notification setup
 ├── app/(tabs)/index.tsx   older entry file, not the live one
+├── compat/legacyWindow.js keeps the old screen layout on SDK 54+ (status bar strip, window height,
+│                          shrinking for the keyboard); compat/check-legacy-window.cjs tests its logic
 ├── config.js              server address
 ├── SCREENS/               every screen (see docs/SCREENS.md)
 │   ├── greenscreen.js     first screen: welcome / login, or straight to the home screen
@@ -64,9 +77,12 @@ frontend/
 ├── Global/                app-wide shared data and the shared chat connection
 ├── components/, styles/   reusable pieces and shared style sheets
 ├── assets/                fonts, images, SVG icons
-└── app.json, eas.json, google-services.json, babel.config.js, react-native.config.js,
-    withAndroidSoftInputMode.js   build configuration: do not touch during cleanup
+└── app.json, eas.json, google-services.json, react-native.config.js,
+    withAndroidSoftInputMode.js   build configuration: change only when the upgrade requires it
 ```
+
+There is no `babel.config.js` any more. The old one only added the animation library's plugin, which
+Expo now adds by itself, so the project uses Expo's default settings.
 
 Expo starter-template leftovers (`constants/Colors.ts`, `hooks/useColorScheme*`, `hooks/useThemeColor.ts`,
 `components/navigation/TabBarIcon.tsx`) are not used by the app. The only test

@@ -60,15 +60,29 @@ Severity: 🔴 critical (fix first) · 🟠 high · 🟡 medium · ⚪ low / tid
 | 🟡 | **Over-the-air updates are enabled:** `eas update` can change the code in installed apps. Treat it as a release. | `frontend/app.json:64`, `:67` |
 | ⚪ | `eas.json` doesn't set `buildType: "apk"`, so how the current APK was produced isn't recorded. | `frontend/eas.json:12`–`22` |
 | ⚪ | npm packages `crypto` and `os` are listed, but Node has these built in (the npm ones are deprecated placeholders). | `backend/package.json:20`, `:31` |
-| ⚪ | Unusual app dependencies: `eas-cli` (a build tool, listed as an app dependency), `recat@0.0.0` (unknown placeholder package, worth checking), both `react-native-elements` and `@rneui/themed` (old and new versions of the same library). | `frontend/package.json:41`, `:113`, `:89`, `:37` |
-| ⚪ | Expo SDK 52 / React Native 0.76 are older releases (the Play Store Expo Go now runs SDK 58); upgrading is a separate project. | `frontend/package.json:42` |
-| ⚪ | `package-lock.json` is out of sync with `package.json` (missing Mac/Linux-only entries), so `npm ci` refuses to install. | `frontend/package-lock.json` |
+| ⚪ | Unusual app dependencies: `eas-cli` (a build tool, listed as an app dependency), `recat@0.0.0` (unknown placeholder package, worth checking), both `react-native-elements` and `@rneui/themed` (old and new versions of the same library). **Removed on `development` on 2026-11-10** with 24 other unused packages (still present in production). | `frontend/package.json` |
+| ⚪ | Expo SDK 52 / React Native 0.76 are older releases (the Play Store Expo Go now runs SDK 58). **Being upgraded since 2026-11-10** on `development`; see `docs/SDK_UPGRADE_LOG.md` and the section "Found during the SDK upgrade" below. | `frontend/package.json` |
+| ⚪ | `package-lock.json` is out of sync with `package.json` (missing Mac/Linux-only entries), so `npm ci` refuses to install. **Fixed on `development`** by the SDK upgrade (still true in production). | `frontend/package-lock.json` |
 | ⚪ | The only app test is broken: it tests a `ThemedText` file that no longer exists. | `frontend/components/__tests__/ThemedText-test.tsx:4` |
 | ⚪ | Leftover screens are still registered in the app (`Modal1`, `F1`, `Test1`, `Logout`, `Date`), and `Main1` (older investor home) is registered but nothing opens it. | `frontend/app/index.tsx:249`–`321` |
 | ⚪ | Duplicate copies of back-end files at the repository root on `develop/backend` (`package.json`, `cloudinary.js`, `aestest.js`). | repo root |
 | ⚪ | About 30 unused variables in the back end (ESLint `no-unused-vars`), e.g. `roleMap`. | e.g. `backend/src/controllers/profileControllers/getUsersProfile.js` |
 | ⚪ | API paths with typos that the app depends on (`/admin/getAllNewletters`, `/notification/getUserNotifiation`). Changing them needs a coordinated app + server release. | `backend/src/routes/admin.routes.js`, `notifications.routes.js` |
 | ⚪ | No automated tests for either the app or the server. | — |
+
+## Found during the SDK upgrade (2026-11)
+
+Things noticed while upgrading the front end. None of them was changed; each needs a decision.
+
+| | Problem | Where |
+|---|---|---|
+| 🟠 | **The app's build project and signing key most likely belong to someone else's Expo account** (`owner: "ansh333"`). Without access to it, a new APK cannot update the app already on users' phones (Google Play can reset the key if the app is published there), and over-the-air updates cannot be sent. | `frontend/app.json:70`, `:76` |
+| 🟡 | **Eleven packages with an Android part are installed but never used by the code**, among them `@react-native-firebase/app` and `@react-native-firebase/messaging`, `react-native-fs`, `react-native-document-picker` and `react-native-date-picker`. They make the APK bigger and some are unmaintained. Removing them changes what goes into the APK, so it is a decision to take before the first build. List: `docs/SDK_UPGRADE_LOG.md`, step 1.1. | `frontend/package.json` |
+| 🟡 | **Possible cause of missed notifications (not verified):** two installed packages can receive push messages on Android, `expo-notifications` (which the code uses) and the unused `@react-native-firebase/messaging`. Android hands each message to only one of them. If it is the unused one, notifications that arrive while the app is open are dropped. Needs a real build and a test push to confirm. | `frontend/package.json` |
+| ⚪ | Push notifications cannot be tested in Expo Go on Android any more (Expo removed that in SDK 53); they need a real build. | — |
+| ⚪ | `app.json` contains a field Expo does not know (`android.adaptiveIcon.resizeMode`). It is ignored. | `frontend/app.json:42` |
+| ⚪ | `SCREENS/Settings.js` imports the `moti` library by a file path the library does not officially offer. It works, with a warning on every build. | `frontend/SCREENS/Settings.js:17` |
+| ⚪ | Several screens import things by accident from web-only or internal places and never use them (`framer-motion` in four files, two internal Expo Router files). Harmless today; they could stop building in a later SDK. | `frontend/SCREENS/greenscreen.js:25`, `CommunityPage.jsx:26`, `main-1/Foryou.js:49`, `main-2/Placeholder.js:13`, `singleprofilepage.js:28`, `main-1/Ansh.js:2` |
 
 ## Suggested order of fixing
 

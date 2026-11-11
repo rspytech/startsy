@@ -110,10 +110,19 @@ How the upgrade is done:
 - Real entry file: `frontend/app/index.tsx` (registers every screen, starts on `Green`, sets up push
   notifications). `app/(tabs)/index.tsx` is an older leftover entry file; `Main1.js` is never opened;
   everyone uses `Main2`. Screens and their server calls: `docs/SCREENS.md`.
+- Since SDK 54 three small files run before and around it: `frontend/index.js` (the first file; loads
+  `compat/legacyWindow.js`, then Expo Router), `compat/legacyWindow.js` (recreates the old Android
+  layout: status bar strip, window height, shrinking for the keyboard) and `app/_layout.tsx` (wraps
+  every screen in that layer's frame). **Do not remove or reorder them**: 68 screens size themselves
+  from the window height the moment their file loads. Why and how it was checked:
+  `docs/SDK_UPGRADE_LOG.md`, step 1.4. Test its logic with `node compat/check-legacy-window.cjs`.
 - Imports use the `@/` shortcut (= the `frontend/` folder). Any "is this file used?" check must follow it.
 - Packages: install with `npm install` inside `frontend/`. Since the upgrade started, `package.json` and
   `package-lock.json` are changed on purpose and committed (the old advice to restore production's lock
-  file no longer applies).
+  file no longer applies). Many versions in `package.json` are **pinned on purpose**, including the
+  navigation packages and the `overrides` block: left alone, npm picks 2026 releases that do not fit
+  the SDK in use. Change them only as part of an SDK step, and log it.
+- There is no `babel.config.js` any more (Expo's default is used; see the log, step 1.3).
 - Test on a phone with the **Expo Go version that matches the SDK in `frontend/package.json`** (see the
   Status table in `docs/SDK_UPGRADE_LOG.md`). On this Windows PC start Expo with
   `$env:REACT_NATIVE_PACKAGER_HOSTNAME='<PC Wi-Fi IP>'; $env:EXPO_NO_TYPESCRIPT_SETUP='1'; npx expo start --offline --clear`.

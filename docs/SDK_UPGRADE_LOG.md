@@ -12,12 +12,14 @@ step was checked. Started 2026-11-10 at the founder's request. Production was **
 
 | Stage | What | State |
 |---|---|---|
-| 1 | SDK 52 → 54 | in progress |
+| 1 | SDK 52 → 54 | **code done, every PC check passes, waiting for the phone check** (see "Phone check for stage 1") |
 | 2 | SDK 54 → 55 | not started |
 | 3 | SDK 55 → 58 | not started |
 | 4 | UI polish (no logo, colour or font changes) | not started |
 
-Expo Go version needed on the phone right now: **SDK 52** (changes when stage 1 is ready to test).
+Expo Go version needed on the phone right now: **SDK 54**
+(https://expo.dev/go?sdkVersion=54&platform=android&device=true, file `Expo-Go-54.0.8.apk`).
+It replaces whatever Expo Go is installed; the Play Store version (SDK 58) will not open this project.
 
 ## Waiting on the founder
 
@@ -34,9 +36,12 @@ Unlike the cleanup, an upgrade cannot be proven "identical" on paper, because th
 changes. So each stage has two kinds of checks:
 
 - **On the PC (after every step):**
-  - Expo's health check (`npx expo-doctor`).
-  - The type-check (`npx tsc --noEmit`) must not get worse than the starting point.
-  - A full Android bundle build (`npx expo export --platform android`) must succeed.
+  - Expo's health check (`npx expo-doctor`). On 2026-11-11 the newest release of that tool (1.21.7)
+    crashed on start, so `npx expo-doctor@1.21.6` was used.
+  - The type-check (`npx tsc --noEmit`) must not get worse than the starting point. Only the two
+    `.tsx` entry files are type-checked; the screens are plain JavaScript, so they are also scanned
+    for functions the new versions removed.
+  - A full Android bundle build (`npx expo export --platform android --output-dir dist`) must succeed.
 - **On a phone (at the end of every stage):** every screen in `docs/SCREENS.md`, compared with how it
   looked and behaved before.
 
@@ -149,3 +154,135 @@ Known items this turned up for later steps:
   by three app files (`CHATSCREEN.js`, `GROUPCHATSCREEN.js`, `ReactBottomsheet.js`). Stage 3.
 - `react-native-paper` 3's Menu and Modal call a function React Native 0.77 removed. The app does not
   use those two components, so nothing breaks, but it is one more reason to replace this library later.
+
+### 1.3 Upgraded to SDK 54 (React Native 0.81, React 19.1)
+
+What changed:
+- **Expo's own packages:** 42 packages moved to the versions Expo lists for SDK 54: Expo 53 → 54,
+  React Native 0.79 → 0.81, React 19.0 → 19.1, Expo Router 5 → 6, and the animation library
+  Reanimated 3 → 4. Reanimated 4 needs a companion package, `react-native-worklets`, which was added
+  at the version Expo lists (0.5.1). Test tooling was moved to match.
+- **`@gorhom/bottom-sheet` 5.0.6 → 5.2.8** (the slide-up sheets: create post, comments, share, report).
+  5.0.6 uses animation functions that Reanimated 4 removed. 5.2.8 is the last release made while SDK
+  54 was the current SDK.
+- **Navigation packages** moved from the SDK 53 set to the set that was current when SDK 54 came out
+  (published 2025-08-02 to 2025-08-31): `@react-navigation/native` 7.1.17, `native-stack` 7.3.26,
+  `bottom-tabs` 7.4.7, `material-top-tabs` 7.3.7, `stack` 7.4.8, `react-native-tab-view` 4.1.3, and
+  through `overrides`: `core` 7.12.4, `routers` 7.5.1, `elements` 2.6.4. Same reason as in 1.2.
+- **`babel.config.js` removed.** It held Expo's standard setting plus one line for the animation
+  library's plugin. Expo now adds that plugin by itself (listing it again would run it twice), which
+  left the file as a copy of Expo's default, and Expo uses the same default when the file is absent.
+  Keeping it would also have broken the build, because npm 11 installs the standard setting in a
+  place the file cannot reach.
+- **Lock file** regenerated again, for the same reason as in 1.2. Nothing pinned moved.
+- `app.json`, `eas.json` and `google-services.json` are unchanged.
+
+How it was checked:
+- **Type-check:** 9 errors, the same 9 as at the starting point.
+- **Full Android build** (Hermes bytecode): succeeds, 3,284 files, 7.91 MB. The development version
+  of the bundle (the one Expo Go loads) builds too.
+- **Lock file:** `npm ci` (the strict install that build servers use) accepts it. Production's lock
+  file never passed this.
+- **Expo health check:** 16 of 18 checks pass. The two notes: the unknown `app.json` field already
+  listed in 1.2, and the unused `react-native-fs` being unmaintained.
+- **Animation functions:** every function that `moti` 0.30.0, `@gorhom/bottom-sheet` 5.2.8 and the
+  app itself take from Reanimated still exists in Reanimated 4.1.7.
+- **App code scanned for 12 things React 19 and React Native 0.77 to 0.81 removed** (old-style
+  references, removed listener functions, and so on): none are used.
+- **Options the app passes to the photo picker, blur and video components** are still accepted by
+  the SDK 54 versions (they are marked "old style" there, and go away in later SDKs).
+
+One warning remains in every build: `SCREENS/Settings.js` imports `moti` by a file path the library
+does not officially offer. It still works (the bundler falls back to the file). Left as is.
+
+### 1.4 Kept the screens laid out as before ("edge-to-edge")
+
+**Why this was needed.** SDK 54 follows Android 16's rules, and four things the screens rely on
+changed underneath them:
+
+| Before (the live app, SDK 52) | From SDK 54 | What depends on it |
+|---|---|---|
+| The app is drawn between the status bar and the navigation bar | The app is drawn behind both bars | Every screen: nothing in the code leaves room for the bars |
+| The code can colour the status bar | That call is ignored | 34 files call it (always `#16181a`, except `#1e1e1e` on `Signup10`) |
+| Android shrinks the app when the keyboard opens | It no longer does | Chat, login, sign-up, comments. The chat screens have no other keyboard handling at all, so the keyboard would cover the message box |
+| The "window height" given to the code is the screen minus the navigation bar | On Android 15+ it is the full screen | 68 files size or position things from it (the home screen's tab bar, the welcome screen's two halves, and more) |
+
+Rewriting about 70 screens without being able to see them would be the opposite of "nothing breaks",
+so the old behaviour is recreated in one place instead.
+
+**What was added** (no existing screen file was changed):
+- `frontend/compat/legacyWindow.js`: the compatibility layer itself. Heavily commented.
+- `frontend/index.js`: the app's new first file (`"main"` in `package.json` now points to it). It
+  loads the compatibility layer and then starts Expo Router exactly as before. The order matters:
+  screens measure the window the moment their file is loaded.
+- `frontend/app/_layout.tsx`: wraps every screen in the frame from the compatibility layer.
+  Without this file Expo Router used the same empty wrapper on its own.
+- `frontend/compat/check-legacy-window.cjs`: a test of the layer's logic (run it with
+  `node compat/check-legacy-window.cjs` inside `frontend/`).
+
+**What the layer does:**
+1. Paints a strip behind the status bar and re-points `StatusBar.setBackgroundColor(...)` at it, so
+   the 34 files keep working unchanged.
+2. Makes `Dimensions.get("window").height` report the old value again (screen minus navigation bar).
+3. Keeps all screens between the two bars, and makes that area shorter while the keyboard is open,
+   by the keyboard's height, like Android used to.
+4. Tells libraries that ask "how big are the bars?" the old answer, zero, inside that area. Without
+   this the bottom tab bar would add the navigation bar's height as padding inside its fixed 55-point
+   height and squash its icons.
+
+It only acts on Android. `Dimensions.get("screen")`, widths and font scale are untouched.
+
+**How it was checked on the PC:**
+- **Logic test, 20 checks, all pass:** with stand-in numbers for an Android 15+ phone, an older
+  phone, a cold start where Android has not reported the bar sizes yet, a phone that still shrinks
+  the app itself, and iOS, the layer produces the right strip heights, colours and window height.
+- **Load order:** in the built bundle the entry file loads the layer first and Expo Router second.
+- **Dry run of what Expo Go does:** the development server was started with the documented command,
+  asked for the app the way Expo Go asks (it answered: SDK 54, name Startsy), and the bundle it served
+  was downloaded and inspected: 17.5 MB, contains the real screens, the layer and the three route
+  files. So the "Welcome to Expo" problem seen on the older front end does not occur.
+- **Sources read rather than guessed:** how React Native 0.81 reports the window size and keyboard
+  events, how it treats the status bar and pop-up dialogs in this mode, how the tab bar uses the bar
+  sizes, how the safe-area library measures an area that is not full-screen, and how Expo Router 6
+  loads screen files (all at once in development, one by one in a real build).
+
+**What only a phone can confirm** (the layer is a reconstruction; nobody has seen it run yet):
+- **Navigation bar strip colour.** Painted black, Android's default when an app chooses none, which
+  is what the live app does. Some phones may have shown something else.
+- **Keyboard timing.** The screens now shrink a moment after the keyboard starts opening, not in the
+  same instant. If the keyboard changes height while open (for example the emoji panel), the screens
+  follow only the next time it opens.
+- **Pop-up dialogs** (delete post, choose aspect ratio, suggestion; 8 files). They now cover the
+  whole screen including the bars. Their boxes are centred, so they may sit a few points differently.
+- Everything in 1.3 that concerns behaviour rather than building: the new animation engine with
+  `moti` (the grey loading placeholders) and the sheets, React 19 with the older libraries, and the
+  newer navigation versions.
+
+## Phone check for stage 1
+
+Not done yet. It needs the founder's phone, and it should use a test database (see "Waiting on the
+founder"), because the check includes signing up, posting and chatting.
+
+Setup:
+1. Install Expo Go for SDK 54 on the phone (link in the Status section).
+2. Start the back end and the app with the commands in `CLAUDE.md` ("Local testing setup" and
+   "Front-end facts"). The start commands did not change.
+3. Compare with the live Startsy app installed on the same phone. It is the reference for "before".
+
+What to look at first (most likely to show a difference), then every screen in `docs/SCREENS.md`:
+
+| Area | What to check |
+|---|---|
+| Start-up and welcome screen | Logo animation, the two buttons, nothing hidden behind the status bar or the navigation bar |
+| Log in | Typing with the keyboard open: fields and the button stay visible |
+| Home feed | The tab bar at the bottom: position, icon size, hides while scrolling. Grey placeholders while loading. Videos play |
+| Sheets | Create post, comments (type a comment with the keyboard open), share, report |
+| Chat | Open a chat, type (the keyboard must not cover the message box), send, receive, group chat |
+| Profile | Swiping between the profile tabs, editing the profile, picking a photo |
+| Sign-up | Each step with the keyboard, the date picker, sliders, the 6-digit code boxes, document upload |
+| Pop-ups | Delete post, choose aspect ratio |
+| Back button | On every screen, including closing sheets with it |
+| Settings and log out | Open, change password, log out |
+
+Cannot be checked in Expo Go: **push notifications** (Expo removed them from Expo Go on Android in
+SDK 53). They need a real build of the app, which needs the founder's OK and the Expo account.
