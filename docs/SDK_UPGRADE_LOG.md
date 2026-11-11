@@ -48,6 +48,28 @@ changes. So each stage has two kinds of checks:
 Where a step should change nothing at all (for example removing an unused package), it is proven the
 same way as the cleanup: the Android bundle must come out byte-for-byte identical.
 
+## How one SDK step is done (recipe for stages 2 and 3)
+
+Worked out during stage 1 on the founder's PC (Windows, npm 11). All commands run inside `frontend/`.
+
+1. `npm install expo@~NN.0.0`, then `npx expo install --fix`. The second command writes that SDK's
+   versions into `package.json` and then usually stops with an npm "ERESOLVE" error. That is
+   expected: npm cannot move React and its neighbours in place.
+2. Set by hand what Expo's command leaves out:
+   - the test tools (`@types/react`, `jest-expo`, `typescript`, and `react-test-renderer` at the same
+     version as `react`);
+   - the navigation packages: use the versions that were current when that SDK came out (look up
+     their publish dates and what they require on the npm registry), with `core`, `routers` and
+     `elements` set in the `overrides` block;
+   - any third-party library the new SDK needs a newer version of.
+3. Delete `node_modules` and `package-lock.json` and run `npm install`. Because every third-party
+   package is pinned to an exact version, this cannot move them silently.
+4. Confirm there is a single copy of each navigation package, then run every check in the section
+   above, plus `node compat/check-legacy-window.cjs` and a dry run of the development server (start
+   it with the documented command, ask it for the app with the header `expo-platform: android`, and
+   download the bundle it points to).
+5. One commit per SDK. Log it here. No new stage before the phone check of the previous one passes.
+
 ## Stage 1: SDK 52 → 54
 
 ### 1.0 Starting point
