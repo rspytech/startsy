@@ -87,3 +87,65 @@ APK; to be decided before the first APK build): `@react-native-firebase/app`,
 `@react-native-firebase/messaging`, `react-native-fs`, `react-native-document-picker`,
 `react-native-date-picker`, `react-native-linear-gradient`, `react-native-keyboard-controller`,
 `@react-native-masked-view/masked-view`, `expo-calendar`, `expo-application`, `expo-web-browser`.
+
+### 1.2 Upgraded to SDK 53 (React 19, React Native 0.79)
+
+An intermediate step, kept as its own commit so a problem found later can be traced to SDK 53 or 54.
+It is **not** checked on a phone; the phone check happens at SDK 54.
+
+What changed:
+- **Expo's own packages:** 42 packages moved to the versions Expo lists for SDK 53
+  (`npx expo install --fix`): Expo 52 → 53, React 18.3 → 19.0, React Native 0.76 → 0.79, Expo Router
+  4 → 5, and so on. Test tooling (`jest-expo`, `react-test-renderer`, `@types/react`, `typescript`)
+  was moved to match.
+- **`react-native-deck-swiper` 2.0.17 → 2.0.19** (the card-swipe library). The old version refuses to
+  install next to React 19. The two versions were compared file by file: the code is identical, only
+  the version number and the "works with React 19" declaration changed.
+- **24 third-party packages pinned** to the exact versions that were installed before (for example
+  `@gorhom/bottom-sheet` 5.0.6, `moti` 0.30.0, `react-native-paper` 3.12.0). No version changed; this
+  only stops them from silently drifting to newer releases (see "lock file" below).
+- **Navigation packages pinned** to the set published together on 2025-05-11, the SDK 53 era:
+  `@react-navigation/native` 7.1.9, `native-stack` 7.3.13, `bottom-tabs` 7.3.13, `material-top-tabs`
+  7.2.13, `stack` 7.3.2, `react-native-tab-view` 4.1.0, and (through `overrides` in `package.json`)
+  `core` 7.9.2, `routers` 7.3.7, `elements` 2.4.2. Reason: left alone, npm picks the newest 2026
+  releases, and those no longer include a module (`query-string`) that this SDK's Expo Router needs,
+  so the app would not build. `expo.install.exclude` in `package.json` tells Expo's tools the pins are
+  deliberate.
+- **`app/index.tsx`, three small changes** required by the new notifications package:
+  - `shouldShowAlert: true` became `shouldShowBanner: true` + `shouldShowList: true`. SDK 53 split
+    the old setting in two; both on is the old behaviour.
+  - `Notifications.removeNotificationSubscription(x)` became `x.remove()`. Same effect; newer SDKs no
+    longer export the old function.
+  - `useRef<...>()` became `useRef<... | null>(null)`. React 19's types require a starting value.
+
+Why the lock file was rebuilt: npm could not move React from 18 to 19 in place, because old entries
+in the lock file held each other back. `node_modules` and `package-lock.json` were therefore
+regenerated from `package.json`. Pinning the third-party packages first is what kept that from
+changing versions the upgrade does not need to touch.
+
+How it was checked:
+- **Type-check:** 9 errors, the same 9 as at the starting point. (Two new ones appeared in
+  `app/index.tsx` after the upgrade; they are the last two changes listed above.)
+- **Full Android build** (Hermes bytecode, the APK format): succeeds, 7.59 MB.
+- **Expo health check:** 15 of 18 checks pass. The three notes:
+  1. `app.json` contains a field Expo does not know (`android.adaptiveIcon.resizeMode`). It is in
+     production too and is ignored. To be tidied when `app.json` has to change anyway (stage 2).
+  2. Libraries flagged as unmaintained or untested on React Native's new engine:
+     `react-native-keyboard-aware-scroll-view` (used on login, chat and sign-up), `expo-av` (video;
+     replaced in stage 2), `react-native-size-matters`, and the unused `react-native-fs` and
+     `@react-native-masked-view/masked-view`. These need the phone check.
+  3. The navigation pins above (deliberate).
+- **Old third-party libraries read for React 19 problems:** React 19 ignores "default settings" on
+  one kind of component (function components). Every component the app uses from the old libraries
+  (`react-native-paper` 3: Checkbox, ActivityIndicator, List, Avatar, Divider; `react-native-deck-swiper`;
+  `react-native-circular-progress`; `react-native-keyboard-aware-scroll-view`) is the other kind
+  (class components), where defaults still work. None of them calls a React Native function that
+  0.77 to 0.79 removed.
+
+Known items this turned up for later steps:
+- `@gorhom/bottom-sheet` 5.0.6 uses animation functions that the next animation library version
+  (Reanimated 4, SDK 54) removes. It must be updated in step 1.3.
+- `InteractionManager` (removed in SDK 58's React Native) is used by `react-native-deck-swiper` and
+  by three app files (`CHATSCREEN.js`, `GROUPCHATSCREEN.js`, `ReactBottomsheet.js`). Stage 3.
+- `react-native-paper` 3's Menu and Modal call a function React Native 0.77 removed. The app does not
+  use those two components, so nothing breaks, but it is one more reason to replace this library later.

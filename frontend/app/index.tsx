@@ -79,9 +79,12 @@ enableScreens();
 
 enableFreeze(true);
 
+// SDK 53 split the old `shouldShowAlert` into `shouldShowBanner` (the drop-down alert) and
+// `shouldShowList` (the entry in the notification drawer). Both true = the old behaviour.
 Notifications.setNotificationHandler({
     handleNotification: async () => ({
-        shouldShowAlert: true,
+        shouldShowBanner: true,
+        shouldShowList: true,
         shouldPlaySound: true,
         shouldSetBadge: true,
     }),
@@ -120,7 +123,7 @@ export default function App() {
     const [notification, setNotification] = useState<Notifications.Notification | undefined>(undefined);
     // const notificationListener = useRef();
     const notificationListener = useRef<Notifications.Subscription | null>(null);
-    const responseListener = useRef<Notifications.EventSubscription>();
+    const responseListener = useRef<Notifications.EventSubscription | null>(null);
 
     useEffect(() => {
         registerForPushNotificationsAsync().then((token) => token && setExpoPushToken(token));
@@ -134,11 +137,11 @@ export default function App() {
 
         responseListener.current = Notifications.addNotificationResponseReceivedListener((response) => {});
 
+        // `subscription.remove()` replaces `Notifications.removeNotificationSubscription()`, which newer
+        // SDKs no longer export. It does the same thing.
         return () => {
-            notificationListener.current &&
-                Notifications.removeNotificationSubscription(notificationListener.current);
-            responseListener.current &&
-                Notifications.removeNotificationSubscription(responseListener.current);
+            notificationListener.current && notificationListener.current.remove();
+            responseListener.current && responseListener.current.remove();
         };
     }, []);
 
