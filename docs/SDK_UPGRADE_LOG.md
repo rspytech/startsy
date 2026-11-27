@@ -12,14 +12,28 @@ step was checked. Started 2026-11-10 at the founder's request. Production was **
 
 | Stage | What | State |
 |---|---|---|
-| 1 | SDK 52 → 54 | **code done, every PC check passes, waiting for the phone check** (see "Phone check for stage 1") |
-| 2 | SDK 54 → 55 | not started |
-| 3 | SDK 55 → 58 | not started |
-| 4 | UI polish (no logo, colour or font changes) | not started |
+| 1 | SDK 52 → 54 | code done, every PC check passed (never checked on a phone on its own, see below) |
+| 2 | SDK 54 → 58 | **code done, every PC check passes, waiting for the phone check** (see "Phone check") |
+| 3 | UI polish (no logo, colour or font changes) | not started |
 
-Expo Go version needed on the phone right now: **SDK 54**
-(https://expo.dev/go?sdkVersion=54&platform=android&device=true, file `Expo-Go-54.0.8.apk`).
-It replaces whatever Expo Go is installed; the Play Store version (SDK 58) will not open this project.
+**Change of plan (founder, 2026-11-27):** "get the app to sdk 58". The separate stages 54 → 55 → 58
+with a phone check after each were replaced by one jump from 54 to 58 and **one phone check at SDK
+58**, using the Expo Go from the Play Store. The SDK 54 phone check never happened.
+
+Expo Go version needed on the phone right now: **SDK 58**, which is the normal Play Store version.
+
+## Commits
+
+| Commit | What |
+|---|---|
+| `8142e90` | Rules for the upgrade in `CLAUDE.md` |
+| `4fa2e2e` | Removed 28 unused packages (bundle proven byte-identical) |
+| `83c3015` | SDK 53 |
+| `e19ab87` | SDK 54 |
+| `f0e1621` | Layout compatibility layer (`compat/legacyWindow.js`) |
+| `ebc121b` | Expo Router removed (on SDK 54) |
+| `3e5c77e` | Video player replaced (on SDK 54) |
+| `1a58977` | SDK 58 |
 
 ## Waiting on the founder
 
@@ -28,7 +42,10 @@ It replaces whatever Expo Go is installed; the Play Store version (SDK 58) will 
    APK cannot update the app already on people's phones.
 2. **Seeing the phone.** Either the founder checks every screen by hand, or the phone is connected by
    USB (Google's `adb` tool plus "USB debugging") so screenshots can be taken and compared.
-3. **Test database** before the first phone check, so test sign-ups and posts do not land in the live app.
+3. **Test database** before the phone check, so test sign-ups and posts do not land in the live app.
+4. **Unused packages with an Android part** (list in step 1.1): remove them before the first APK build?
+   They do not matter in Expo Go. `react-native-fs` is flagged as untested on React Native's new
+   engine, which every SDK from 55 on requires, so it may break an APK build.
 
 ## How each step is checked
 
@@ -37,7 +54,7 @@ changes. So each stage has two kinds of checks:
 
 - **On the PC (after every step):**
   - Expo's health check (`npx expo-doctor`). On 2026-11-11 the newest release of that tool (1.21.7)
-    crashed on start, so `npx expo-doctor@1.21.6` was used.
+    crashed on start, so `npx expo-doctor@1.21.6` was used; on 2026-11-27 `@latest` (1.21.9) worked.
   - The type-check (`npx tsc --noEmit`) must not get worse than the starting point. Only the two
     `.tsx` entry files are type-checked; the screens are plain JavaScript, so they are also scanned
     for functions the new versions removed.
@@ -48,7 +65,7 @@ changes. So each stage has two kinds of checks:
 Where a step should change nothing at all (for example removing an unused package), it is proven the
 same way as the cleanup: the Android bundle must come out byte-for-byte identical.
 
-## How one SDK step is done (recipe for stages 2 and 3)
+## How one SDK step is done (recipe for future SDKs)
 
 Worked out during stage 1 on the founder's PC (Windows, npm 11). All commands run inside `frontend/`.
 
@@ -58,14 +75,16 @@ Worked out during stage 1 on the founder's PC (Windows, npm 11). All commands ru
 2. Set by hand what Expo's command leaves out:
    - the test tools (`@types/react`, `jest-expo`, `typescript`, and `react-test-renderer` at the same
      version as `react`);
-   - the navigation packages: use the versions that were current when that SDK came out (look up
-     their publish dates and what they require on the npm registry), with `core`, `routers` and
-     `elements` set in the `overrides` block;
+   - the navigation packages: use the React Navigation versions that were current when that SDK came
+     out (look up their publish dates and what they require on the npm registry), with `core`,
+     `routers` and `elements` set in the `overrides` block. (Since Expo Router was removed, nothing
+     else ties them to Expo, but they still need a matching `react-native-screens` and friends.);
    - any third-party library the new SDK needs a newer version of.
 3. Delete `node_modules` and `package-lock.json` and run `npm install`. Because every third-party
    package is pinned to an exact version, this cannot move them silently.
 4. Confirm there is a single copy of each navigation package, then run every check in the section
-   above, plus `node compat/check-legacy-window.cjs` and a dry run of the development server (start
+   above, plus the three logic tests in `frontend/compat/` (`check-legacy-window.cjs`,
+   `check-video.cjs`, `check-interaction-manager.cjs`) and a dry run of the development server (start
    it with the documented command, ask it for the app with the header `expo-platform: android`, and
    download the bundle it points to).
 5. One commit per SDK. Log it here. No new stage before the phone check of the previous one passes.
@@ -238,6 +257,7 @@ so the old behaviour is recreated in one place instead.
   loads the compatibility layer and then starts Expo Router exactly as before. The order matters:
   screens measure the window the moment their file is loaded.
 - `frontend/app/_layout.tsx`: wraps every screen in the frame from the compatibility layer.
+  (Replaced in step 2.1: since Expo Router was removed, `index.js` adds the frame itself.)
   Without this file Expo Router used the same empty wrapper on its own.
 - `frontend/compat/check-legacy-window.cjs`: a test of the layer's logic (run it with
   `node compat/check-legacy-window.cjs` inside `frontend/`).
@@ -280,15 +300,103 @@ It only acts on Android. `Dimensions.get("screen")`, widths and font scale are u
   `moti` (the grey loading placeholders) and the sheets, React 19 with the older libraries, and the
   newer navigation versions.
 
-## Phone check for stage 1
+## Stage 2: SDK 54 → 58
 
-Not done yet. It needs the founder's phone, and it should use a test database (see "Waiting on the
-founder"), because the check includes signing up, posting and chatting.
+Done on 2026-11-27 at the founder's request ("get the app to sdk 58"). The two biggest changes were
+made first, while still on SDK 54, so each could be built and checked on its own; then the packages
+jumped straight to SDK 58.
+
+### 2.1 Removed Expo Router (on SDK 54), commit `ebc121b`
+
+**Why.** Expo Router was the library that started the app. The app only used it as a wrapper: every
+screen is listed in `app/index.tsx` and handled by React Navigation, and the screens only took two
+hooks from it (`useFocusEffect`, `useNavigation`), which are React Navigation's own hooks under
+another name. From SDK 56 Expo Router no longer works with a React Navigation screen list (its
+replacement for the stack the app uses would mean rewriting all ~70 screens as files).
+
+**What changed.**
+- `frontend/index.js` now starts the app itself, recreating what Expo Router did: a safe-area
+  provider, React Navigation's container with its default settings (same theme as before), the
+  layout frame from step 1.4, then `app/index.tsx`. This was read from the source of the exact Expo
+  Router version the live app uses (4.0.17).
+- 59 screens import the two hooks from `@react-navigation/native`.
+- `app/index.tsx`: the one hook call that sat above the navigation is now a plain effect that runs
+  after every render (same behaviour; that component is always "focused").
+- Deleted `app/_layout.tsx` and the old leftover `app/(tabs)/index.tsx` (nothing opened it), two
+  unused imports of Expo Router internals, Expo Router's settings in `app.json`, and the package.
+
+**Small differences, by design.** Expo Router's version of `useFocusEffect` ran each screen's
+"on focus" code one render later than React Navigation's (it waited for its own state to load); now
+it runs on the first render. Expo Router hid the splash screen when navigation was ready; Expo now
+hides it when the app first draws, which is the same moment. Deep links (`myapp://...`) are no longer
+turned into screens; nothing in the app or its notifications used them.
+
+### 2.2 Replaced the video player (on SDK 54), commit `3e5c77e`
+
+`expo-av` is unmaintained, was removed from Expo Go in SDK 55 and has no version for SDK 55 or later.
+`frontend/compat/Video.js` is a drop-in `<Video>` built on `expo-video`. It accepts exactly what the
+feed screens pass (address, size, native controls, "contain"/"cover", looping, play/pause) and the one
+method they call (`pauseAsync()` when a video scrolls out of view), so the eight screens only changed
+their import line. Checked with a 12-check logic test (`compat/check-video.cjs`).
+
+### 2.3 Upgraded to SDK 58, commit `1a58977`
+
+**Packages.** 41 Expo-managed packages moved to their SDK 58 versions: Expo 58.1.0, React Native
+0.88.1, React 19.3.0, the touch library `react-native-gesture-handler` 3.3 (a new major version),
+Reanimated 4.7, worklets 0.13, screens 4.30, pager-view 9, `expo-video` 58. React Navigation was pinned
+to the set published together on 2026-10-13, two days before SDK 58 (`native` 7.5.1, `native-stack`
+and `bottom-tabs` 7.21.0, `material-top-tabs` 7.8.1, `stack` 7.12.1, `react-native-tab-view` 4.3.4,
+and through `overrides` `core` 7.24.0, `routers` 7.6.5, `elements` 2.9.45). `@gorhom/bottom-sheet`
+5.2.14 (latest). Test tools: TypeScript 6, Jest 30.
+
+**Code changes the upgrade forced:**
+
+| Change | Why |
+|---|---|
+| `compat/interactionManager.js` (new) | React Native 0.88 removed `InteractionManager`. Three screens (`CHATSCREEN.js`, `GROUPCHATSCREEN.js`, `ReactBottomsheet.js`) and the card-swipe library on the Card screens still call it; without this, leaving a card stack would crash. The stand-in behaves like React Native 0.81's version (runs the task right after the current work). 11-check logic test |
+| `index.js`: one `GestureHandlerRootView` around the whole app | Touch library 3 needs it above every sheet and swipe area, and throws in development if one is missing. Several screens already had their own; one at the top, as the library recommends, guarantees it. Invisible |
+| `SCREENS/Settings.js` imports `expo-media-library/legacy` | SDK 58 moved the original media-library functions, including the `usePermissions` the Settings screen calls when it opens, to that path. Without it the Settings screen would crash |
+| `frontend/.env`: `EXPO_PUBLIC_USE_RN_FETCH=1` | Since SDK 56 Expo replaces React Native's network function (`fetch`) with its own unless this is set. The app's 62 server calls, including 19 photo/video uploads, were written and tested with React Native's |
+| `blurMethod` instead of `experimentalBlurMethod` (4 files) | Renamed in SDK 55; same value |
+| `app/index.tsx`: dropped the `backgroundColor` setting on its `<StatusBar>` | React Native 0.88 removed it; it had done nothing since SDK 54 |
+| `types/react-native-legacy.d.ts`, `tsconfig.json` | Type-check only: React Native 0.88 removed `StatusBar.setBackgroundColor`, which `compat/legacyWindow.js` supplies on Android (so the 34 screens that call it keep working); TypeScript 6 no longer loads the test tool's types unless they are listed |
+
+**Checked and found unaffected:**
+- Touch library 3: everything the app renders from it (`GestureHandlerRootView`, its `ScrollView` and
+  `TextInput`) still exists, and its new `GestureDetector` still accepts the older gesture style the
+  bottom sheets use (read in its source).
+- The old keyboard library (login, chat, sign-up): every React Native function it calls still exists
+  in 0.88 (some marked "old style").
+- `Touchable` (imported but never used by six screens) still exists. The bundler still redirects
+  `react-native-vector-icons` (three screens) to Expo's icons. The photo picker's old
+  `MediaTypeOptions` still exists.
+- The notification settings in `app.json` still pass Expo's checks.
+
+**How it was checked on the PC:**
+- **Type-check:** 5 errors, the same 5 as before this stage (the other 4 of the original 9 were in the
+  deleted leftover file).
+- **Full Android build** (Hermes bytecode): succeeds, 3,204 files, 7 MB.
+- **Expo health check** (1.21.9): 18 of 20. The two notes are the old ones: the unknown `app.json`
+  field and the unused `react-native-fs`.
+- **Logic tests:** layout (20 checks), video (12), `InteractionManager` (11): all pass.
+- **Dry run of the development server** as Expo Go uses it: it reports SDK 58, the start-up file loads
+  the two compatibility files first, the fetch setting is applied, the card library reads the restored
+  `InteractionManager`, and neither Expo Router nor `expo-av` is left in the app.
+
+**Known, not changed (already like this in the live app):** the "Sended post" and "Suggested post"
+views use a `<Video>` they never import, plus two undefined values, so a video post there would fail.
+Listed in `docs/NOTICED_NOT_CHANGED.md`.
+
+## Phone check
+
+Not done yet. It is the only check that can show "nothing broke": everything above was checked on the
+PC. It should use a test database (see "Waiting on the founder"), because it includes signing up,
+posting and chatting.
 
 Setup:
-1. Install Expo Go for SDK 54 on the phone (link in the Status section).
+1. Expo Go from the Play Store (it is SDK 58).
 2. Start the back end and the app with the commands in `CLAUDE.md` ("Local testing setup" and
-   "Front-end facts"). The start commands did not change.
+   "Front-end facts"). Check the PC's Wi-Fi address first; `frontend/config.js` must match it.
 3. Compare with the live Startsy app installed on the same phone. It is the reference for "before".
 
 What to look at first (most likely to show a difference), then every screen in `docs/SCREENS.md`:
@@ -297,14 +405,15 @@ What to look at first (most likely to show a difference), then every screen in `
 |---|---|
 | Start-up and welcome screen | Logo animation, the two buttons, nothing hidden behind the status bar or the navigation bar |
 | Log in | Typing with the keyboard open: fields and the button stay visible |
-| Home feed | The tab bar at the bottom: position, icon size, hides while scrolling. Grey placeholders while loading. Videos play |
-| Sheets | Create post, comments (type a comment with the keyboard open), share, report |
+| Home feed | The tab bar at the bottom: position, icon size, hides while scrolling. Grey placeholders while loading. **Videos play, pause when scrolled away, and show their controls** |
+| Sheets | Create post, comments (type a comment with the keyboard open), share, report: they open, slide, and close by swiping down and with the back button |
 | Chat | Open a chat, type (the keyboard must not cover the message box), send, receive, group chat |
-| Profile | Swiping between the profile tabs, editing the profile, picking a photo |
+| Card screens | Swipe cards left and right, then leave the screen (this is where `InteractionManager` is used) |
+| Profile | Swiping between the profile tabs, editing the profile, picking a photo, **uploading a post with a photo** |
 | Sign-up | Each step with the keyboard, the date picker, sliders, the 6-digit code boxes, document upload |
 | Pop-ups | Delete post, choose aspect ratio |
 | Back button | On every screen, including closing sheets with it |
-| Settings and log out | Open, change password, log out |
+| Settings and log out | **Settings opens** (it asks for photo access), change password, log out |
 
 Cannot be checked in Expo Go: **push notifications** (Expo removed them from Expo Go on Android in
 SDK 53). They need a real build of the app, which needs the founder's OK and the Expo account.

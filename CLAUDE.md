@@ -94,10 +94,12 @@ applies: the HARD RULES, the back-end cleanup rules, and no changes to server ca
 on-screen text or features beyond what the upgrade forces.
 
 How the upgrade is done:
-- **Three stages:** SDK 52 → 54, then 55, then 58. The polish comes last, in separate commits.
-- **Before the next stage starts**, the current one must pass: `npx expo-doctor`, the type-check no
-  worse than before, a full Android bundle build (`npx expo export --platform android`), and a check of
-  every screen in `docs/SCREENS.md` on a phone.
+- **Stages:** SDK 52 → 54, then (founder's change of plan on 2026-11-27: "get the app to sdk 58")
+  straight from 54 to 58, with **one phone check at SDK 58** instead of one after each stage. The
+  polish comes last, in separate commits. **`frontend/` is on SDK 58 now; the phone check is open.**
+- **Before the polish starts**, SDK 58 must pass: `npx expo-doctor`, the type-check no worse than
+  before, a full Android bundle build (`npx expo export --platform android`), the logic tests in
+  `frontend/compat/`, and a check of every screen in `docs/SCREENS.md` on a phone.
 - **Going back:** local tag `pre-sdk-upgrade-2026-11-10` (d223bed) is the last commit where `frontend/`
   was proven identical to production.
 - **Log:** every change, why, and how it was checked goes in `docs/SDK_UPGRADE_LOG.md`. Open questions
@@ -107,15 +109,20 @@ How the upgrade is done:
 
 ## Front-end facts (code in `frontend/`)
 
-- Real entry file: `frontend/app/index.tsx` (registers every screen, starts on `Green`, sets up push
-  notifications). `app/(tabs)/index.tsx` is an older leftover entry file; `Main1.js` is never opened;
-  everyone uses `Main2`. Screens and their server calls: `docs/SCREENS.md`.
-- Since SDK 54 three small files run before and around it: `frontend/index.js` (the first file; loads
-  `compat/legacyWindow.js`, then Expo Router), `compat/legacyWindow.js` (recreates the old Android
-  layout: status bar strip, window height, shrinking for the keyboard) and `app/_layout.tsx` (wraps
-  every screen in that layer's frame). **Do not remove or reorder them**: 68 screens size themselves
-  from the window height the moment their file loads. Why and how it was checked:
-  `docs/SDK_UPGRADE_LOG.md`, step 1.4. Test its logic with `node compat/check-legacy-window.cjs`.
+- Main app component: `frontend/app/index.tsx` (registers every screen, starts on `Green`, sets up push
+  notifications). `Main1.js` is never opened; everyone uses `Main2`. Screens and their server calls:
+  `docs/SCREENS.md`. (The old leftover `app/(tabs)/index.tsx` was deleted in the upgrade.)
+- Start-up, since the upgrade: `frontend/index.js` is the first file ("main" in `package.json`). It
+  loads `compat/legacyWindow.js` (recreates the old Android layout: status bar strip, window height,
+  shrinking for the keyboard) and `compat/interactionManager.js` (puts back a React Native function
+  0.88 removed), then starts the app: touch root view, safe-area provider, React Navigation's
+  container, the layout frame, `app/index.tsx`. **Do not remove or reorder these**: 68 screens size
+  themselves from the window height the moment their file loads. The app no longer uses Expo Router
+  (removed in the upgrade); the screens take `useFocusEffect` / `useNavigation` from
+  `@react-navigation/native`. `compat/Video.js` replaces expo-av's video player. Why and how each was
+  checked: `docs/SDK_UPGRADE_LOG.md`. Logic tests: `node compat/check-legacy-window.cjs`,
+  `node compat/check-video.cjs`, `node compat/check-interaction-manager.cjs`.
+- `frontend/.env` sets `EXPO_PUBLIC_USE_RN_FETCH=1` (keeps React Native's own `fetch`; do not remove).
 - Imports use the `@/` shortcut (= the `frontend/` folder). Any "is this file used?" check must follow it.
 - Packages: install with `npm install` inside `frontend/`. Since the upgrade started, `package.json` and
   `package-lock.json` are changed on purpose and committed (the old advice to restore production's lock

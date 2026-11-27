@@ -2,7 +2,7 @@
 
 > **How to use:** start a new Claude Code session in `C:\Users\rajas\OneDrive\Desktop\startsy`
 > and paste everything below the line as your first message. (Claude also reads `CLAUDE.md`
-> automatically in this folder.) Last updated: 2026-11-11.
+> automatically in this folder.) Last updated: 2026-11-27.
 
 ---
 
@@ -15,8 +15,8 @@ is unclear or risky. Read `CLAUDE.md` first: its HARD RULES and CLEANUP RULES al
 - **Mobile app (front end):** React Native / Expo, Android only, package `com.rspytech.startsy`,
   shipped as an APK. Built with Expo's cloud builds (EAS). Supports over-the-air updates
   (`eas update`), which count as a production release. **The live app runs Expo SDK 52** (React
-  Native 0.76). **The `development` branch is being upgraded** and is on **SDK 54** (React Native
-  0.81, React 19); see section 3.
+  Native 0.76). **The `development` branch is being upgraded** and is on **SDK 58** (React Native
+  0.88, React 19.3); see section 3.
 - **Server (back end):** Node.js / Express + MongoDB (Mongoose) + Socket.IO chat, hosted on **Render**
   at `https://startsy.onrender.com`. Uses Cloudinary (photos), Gmail (OTP emails), Expo push.
 - **Database:** MongoDB Atlas. **The live database holds real users' data.**
@@ -51,17 +51,22 @@ proven identical to the live app).
 - Safety: `CLAUDE.md` rules + local git hooks in `.githooks/` (commits only on `development`, pushes
   only `development`, never force). Hooks are enabled in this folder.
 - **Front-end SDK upgrade (I asked for it on 2026-11-10; rules in `CLAUDE.md`, section "FRONT-END
-  UPGRADE"):** from SDK 52 to the latest (58) "without anything breaking", in three stages (54, 55,
-  58), then a UI polish. **Stage 1 (SDK 54) is coded and passes every check that can be done on the
-  PC, but has NOT been seen on a phone yet.** That phone check is the next step and nothing else in
-  the upgrade may start before it passes. Everything done, why, and how it was checked:
-  `docs/SDK_UPGRADE_LOG.md` (its top lists what is waiting on me, and it has the phone checklist).
+  UPGRADE"):** from SDK 52 to the latest (58) "without anything breaking", then a UI polish. On 2026-11-27 I
+  said "get the app to sdk 58": **the front end on `development` is now on SDK 58, passes every
+  check that can be done on the PC, but has NOT been seen on a phone yet.** That phone check (one, at
+  SDK 58, with the Play Store Expo Go) is the next step; the polish must not start before it passes.
+  Everything done, why, and how it was checked: `docs/SDK_UPGRADE_LOG.md` (its top lists what is
+  waiting on me, and it has the phone checklist).
   - 28 unused packages removed (proven: identical app bundle before and after).
-  - SDK 53, then SDK 54, each as its own commit.
-  - A small compatibility layer (`frontend/index.js`, `frontend/compat/legacyWindow.js`,
-    `frontend/app/_layout.tsx`) keeps the screens laid out as before, because SDK 54 makes Android
-    draw the app behind the status bar, ignore the status bar colour and stop shrinking the app for
-    the keyboard. It is a reconstruction: only the phone check can confirm it.
+  - SDK 53, SDK 54, then straight to SDK 58, each as its own commit.
+  - A compatibility layer (`frontend/index.js`, `frontend/compat/legacyWindow.js`) keeps the screens
+    laid out as before, because since SDK 54 Android draws the app behind the status bar, ignores the
+    status bar colour and stops shrinking the app for the keyboard. It is a reconstruction: only the
+    phone check can confirm it.
+  - Expo Router removed (the app only used it as a wrapper; it stopped fitting the app in SDK 56):
+    `frontend/index.js` starts the app with React Navigation directly.
+  - The discontinued video player (expo-av) replaced by `frontend/compat/Video.js` on expo-video.
+  - `frontend/compat/interactionManager.js` puts back a React Native function 0.88 removed.
 - **UI polish (after the upgrade):** I asked for a finishing touch on spacing and type using the
   "Impeccable" design skill. Do not change the logo, the colour scheme or the fonts, and it must not
   break anything. The skill's guidance text is installed at `C:\Users\rajas\.claude\skills\impeccable`
@@ -72,19 +77,20 @@ proven identical to the live app).
 
 - Working folder (open in VS Code): `C:\Users\rajas\OneDrive\Desktop\startsy`, branch `development`.
 - `backend/.env`: **live production settings** (git-ignored). Never print, copy or commit its values.
-- `frontend/config.js` is pointed at this PC (`http://192.168.29.114:5002/`). It is marked
+- `frontend/config.js` is pointed at this PC (`http://192.168.29.132:5002/` since 2026-11-27; the
+  router changes the PC's address now and then, so check it before each test). It is marked
   `git update-index --skip-worktree` so it can't be committed. Before any real release, undo with
   `git update-index --no-skip-worktree frontend/config.js` and `git checkout -- frontend/config.js`.
 - Start the **back end** (PowerShell, in `backend/`):
   `$env:NODE_OPTIONS='--require C:\Users\rajas\code\local-dev\use-router-dns.cjs'; npm run dev`
   (the helper fixes Node on this PC using DNS 127.0.0.1, which breaks the Atlas `mongodb+srv` lookup).
 - Start the **app** (PowerShell, in `frontend/`):
-  `$env:REACT_NATIVE_PACKAGER_HOSTNAME='192.168.29.114'; $env:EXPO_NO_TYPESCRIPT_SETUP='1'; npx expo start --offline --clear`
+  `$env:REACT_NATIVE_PACKAGER_HOSTNAME='192.168.29.132'; $env:EXPO_NO_TYPESCRIPT_SETUP='1'; npx expo start --offline --clear`
   (`--offline` avoids an Expo-account login prompt on every scan; check the PC's Wi-Fi IP first).
-- Phone: the **Expo Go that matches the SDK on `development`**. Right now that is **Expo Go for SDK 54**
-  (https://expo.dev/go?sdkVersion=54&platform=android&device=true), same Wi-Fi ("Chaudhari_5g"), scan
-  the QR code. The Play Store version of Expo Go (SDK 58) will not open the project yet. Push
-  notifications do not work inside Expo Go on Android any more; they need a real build.
+- Phone: the **Expo Go that matches the SDK on `development`**. Right now that is SDK 58, the normal
+  **Play Store Expo Go**. Same Wi-Fi ("Chaudhari_5g"), scan the QR code. When the app loads, the app
+  server's log prints "Android Bundled ..."; if that line never appears, the phone did not load the
+  app from this PC. Push notifications do not work inside Expo Go on Android; they need a real build.
 - Installing front-end packages: `npm install` inside `frontend/`. The lock file is now correct and
   committed, so the old "restore production's lock file" step is gone. Many versions in
   `package.json` are pinned on purpose (see `CLAUDE.md`, "Front-end facts").
@@ -93,10 +99,10 @@ proven identical to the live app).
 
 ## 5. Things to remember (gotchas)
 
-- The live app's real entry file is `frontend/app/index.tsx` (starts on `Green`, which shows the welcome
-  / login screen). `app/(tabs)/index.tsx` and `Main1.js` are older leftovers; everyone uses `Main2`.
-- Since SDK 54, `frontend/index.js` runs first and loads `compat/legacyWindow.js` before anything
-  else, and `app/_layout.tsx` wraps every screen in its frame. Do not remove or reorder these.
+- The app's main component is `frontend/app/index.tsx` (starts on `Green`, which shows the welcome
+  / login screen). `Main1.js` is an older leftover; everyone uses `Main2`.
+- `frontend/index.js` runs first and loads the files in `frontend/compat/` before anything else.
+  Do not remove or reorder them (see `CLAUDE.md`, "Front-end facts").
 - The app cannot be run on this PC: there is no Android emulator, and `adb` (Google's tool for
   talking to a phone over USB) is not installed. Seeing the app means my phone.
 - Front-end imports use the `@/` shortcut (= `frontend/` folder); follow it when checking file usage.
@@ -119,14 +125,15 @@ None of these are fixed yet: fixing them is a change of behaviour and needs its 
 
 Goal: **develop → test → clean → release**, safely:
 1. Make changes only on `development` (or short-lived branches off it), one concern per commit.
-2. Test on my phone (Expo Go SDK 52) against a **test** back end and a **test** database — never real
+2. Test on my phone (Expo Go matching the SDK, now 58) against a **test** back end and a **test** database — never real
    user data.
 3. When it works, clean it with the CLEANUP RULES and the same proofs as before.
 4. Release to production only through a reviewed **Pull Request** that I approve, then build the APK.
 
 **In progress right now (I started it on 2026-11-10): the front-end SDK upgrade, then the UI polish.**
-Next step: the phone check of stage 1 (SDK 54). It needs me: installing Expo Go for SDK 54 on my
-phone, and ideally task 1 below first, because the check includes signing up, posting and chatting.
+Next step: the phone check at SDK 58 (checklist at the end of `docs/SDK_UPGRADE_LOG.md`). It needs me
+and my phone with the Play Store Expo Go, and ideally task 1 below first, because the check includes
+signing up, posting and chatting.
 Still unanswered from me (listed at the top of `docs/SDK_UPGRADE_LOG.md`): whether I can log in to
 the Expo account `ansh333` that owns the app's build project and signing key, and whether the phone
 can be connected by USB so screenshots can be taken from the PC.

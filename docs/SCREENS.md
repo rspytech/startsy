@@ -6,8 +6,7 @@ open each screen on a phone and confirm it looks and works as before.
 Endpoint details (inputs/outputs) are in [ENDPOINTS.md](ENDPOINTS.md).
 
 How navigation works: the app's real entry file is `frontend/app/index.tsx`. It lists every full-screen
-page in one navigation stack and starts on **Green**, which shows the welcome / login screen when nobody is logged in. (`frontend/app/(tabs)/index.tsx` is an older entry
-file that is still in the project.) The home screen with the bottom tab bar is **Main2**, used by everyone (founders, investors,
+page in one navigation stack and starts on **Green**, which shows the welcome / login screen when nobody is logged in. (An older entry file, `frontend/app/(tabs)/index.tsx`, was deleted during the SDK upgrade.) The home screen with the bottom tab bar is **Main2**, used by everyone (founders, investors,
 community members, job seekers). **Main1**, an older investor home, is still registered but nothing opens it. Most screens are loaded only when first opened.
 
 All paths below are under `frontend/`. "Calls" lists `METHOD /path`; `:id` means a value filled in by the app.
@@ -104,7 +103,7 @@ Both chat screens open a live Socket.IO connection to the server address.
 ## 7. Leftover / test screens still registered
 
 Registered in `app/index.tsx`, but nothing obvious leads to them. Kept unchanged.
-(`SCREENS/main-2/skeleton.js` is only used by the older entry file `app/(tabs)/index.tsx`.)
+(`SCREENS/main-2/skeleton.js` was only used by the older entry file `app/(tabs)/index.tsx`, deleted during the SDK upgrade, so nothing opens it now.)
 
 | Screen | File |
 |---|---|

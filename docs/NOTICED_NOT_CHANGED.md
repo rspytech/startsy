@@ -34,7 +34,7 @@ Severity: 🔴 critical (fix first) · 🟠 high · 🟡 medium · ⚪ low / tid
 |---|---|---|
 | 🟠 | **Two sign-up steps send data to a developer's home network address** (`192.168.1.7`), not the real server, so these calls fail for real users (profile picture upload; community-member interests). | `frontend/SCREENS/signup5.js:224`; `frontend/SCREENS/signup6.js:129` |
 | 🟠 | Freelancer sign-up calls `/freelancerInfo` (missing `/api/`), so it gets "not found". | `frontend/SCREENS/signup8.js:85` |
-| ⚪ | Two entry files both claim the app's start page: the live `app/index.tsx` and an older `app/(tabs)/index.tsx`, which is still shipped in the app. | `frontend/app/index.tsx`, `frontend/app/(tabs)/index.tsx` |
+| ⚪ | Two entry files both claim the app's start page: the live `app/index.tsx` and an older `app/(tabs)/index.tsx`, which is still shipped in the app. **Fixed on `development`** (the older file was deleted in the SDK upgrade). | `frontend/app/index.tsx`, `frontend/app/(tabs)/index.tsx` |
 | 🟡 | `forgotPassword` answers with a generic error 500 when the email doesn't exist, because it uses the user before checking it was found. | `backend/src/controllers/authenticateUser/forgotPassword.js:8`–`19` |
 | 🟡 | **Google sign-in can't work:** the Google setup file is never loaded, so `/auth/google` has no strategy configured. | `backend/src/routes/google.auth.routes.js:11`, `:19`; `backend/src/config/passport.js` |
 | ⚪ | `/posts/groupPhoto/:comid` is registered twice (the second never runs). | `backend/src/routes/post.routes.js:27`, `:40` |
@@ -82,7 +82,10 @@ Things noticed while upgrading the front end. None of them was changed; each nee
 | ⚪ | Push notifications cannot be tested in Expo Go on Android any more (Expo removed that in SDK 53); they need a real build. | — |
 | ⚪ | `app.json` contains a field Expo does not know (`android.adaptiveIcon.resizeMode`). It is ignored. | `frontend/app.json:42` |
 | ⚪ | `SCREENS/Settings.js` imports the `moti` library by a file path the library does not officially offer. It works, with a warning on every build. | `frontend/SCREENS/Settings.js:17` |
-| ⚪ | Several screens import things by accident from web-only or internal places and never use them (`framer-motion` in four files, two internal Expo Router files). Harmless today; they could stop building in a later SDK. | `frontend/SCREENS/greenscreen.js:25`, `CommunityPage.jsx:26`, `main-1/Foryou.js:49`, `main-2/Placeholder.js:13`, `singleprofilepage.js:28`, `main-1/Ansh.js:2` |
+| ⚪ | Several screens import things by accident from web-only or internal places and never use them (`framer-motion` in four files, two internal Expo Router files). Harmless today; they could stop building in a later SDK. **The two Expo Router imports were removed on `development`** (Expo Router itself was removed). | `frontend/SCREENS/greenscreen.js:25`, `CommunityPage.jsx:26`, `main-1/Foryou.js:49`, `main-2/Placeholder.js:13`, `singleprofilepage.js:28`, `main-1/Ansh.js:2` |
+
+| 🟡 | **Video posts in the "Sended post" and "Suggested post" views would fail:** both use a `<Video>` they never import, plus `isVideoPlaying` and `videoRefs` that are never defined (`main-2/Scroll.js` and `main-2/SeperatePost.js` have the same two undefined values). Opening a shared or suggested **video** post there likely shows an error. Same in the live app; the SDK upgrade kept it as it was. | `frontend/SCREENS/JASH/View post/SendedPost.jsx:88`, `SuggestedPost.jsx:95`, `main-2/Scroll.js:284`, `main-2/SeperatePost.js:139` |
+| ⚪ | **When an app update is built (not Expo Go):** SDK 58 turns on Android's code shrinker (R8) for release builds by default. Libraries that rely on reflection can then need extra "keep" rules. To be checked with the first APK build. | Expo SDK 58 release notes |
 
 ## Suggested order of fixing
 

@@ -6,7 +6,7 @@ Android package name: `com.rspytech.startsy`.
 - **The live app** runs Expo SDK 52 (React Native 0.76). Its code is the branch `production/frontend`.
 - **This folder** (on the `development` branch) started as an exact copy of that code plus a
   behaviour-identical cleanup (`docs/CLEANUP_LOG.md`), and is now being **upgraded to the latest Expo
-  SDK**. It is currently on **SDK 54** (React Native 0.81, React 19). Every step and how it was
+  SDK**. It is currently on **SDK 58** (React Native 0.88, React 19.3). Every step and how it was
   checked: `docs/SDK_UPGRADE_LOG.md`. The last commit identical to the live app is the local tag
   `pre-sdk-upgrade-2026-11-10`.
 
@@ -19,9 +19,8 @@ uses a live Socket.IO connection to the same address for chat.
 ## How to run it on your computer
 
 1. Install [Node.js](https://nodejs.org) (20.19 or newer) and, on an Android phone, the **Expo Go
-   version that matches this folder's SDK**. Right now that is Expo Go for SDK 54
-   (https://expo.dev/go?sdkVersion=54&platform=android&device=true). The Play Store version is for
-   the newest SDK only and will not open this project until the upgrade reaches it.
+   version that matches this folder's SDK**. Right now that is SDK 58, the normal Play Store
+   version of Expo Go.
 2. Install the packages in this `frontend/` folder:
    ```bash
    npm install
@@ -59,12 +58,15 @@ never build or publish without the founder's OK.** Run the build tool with `npx 
 
 ```
 frontend/
-├── index.js               the very first file that runs: loads compat/legacyWindow.js, then Expo Router
-├── app/_layout.tsx        wraps every screen in the frame from compat/legacyWindow.js
+├── index.js               the very first file that runs: loads compat/, then starts the app with
+│                          React Navigation (Expo Router was removed in the upgrade)
 ├── app/index.tsx          START HERE: every screen (navigation stack), push-notification setup
-├── app/(tabs)/index.tsx   older entry file, not the live one
-├── compat/legacyWindow.js keeps the old screen layout on SDK 54+ (status bar strip, window height,
-│                          shrinking for the keyboard); compat/check-legacy-window.cjs tests its logic
+├── compat/                small pieces that keep the app behaving as before on the new SDK:
+│   ├── legacyWindow.js    old screen layout (status bar strip, window height, keyboard shrink)
+│   ├── interactionManager.js  a React Native function that 0.88 removed
+│   ├── Video.js           the old expo-av video player, rebuilt on expo-video
+│   └── check-*.cjs        logic tests for the three files above (node compat/check-....cjs)
+├── types/                 type information for the type-check only
 ├── config.js              server address
 ├── SCREENS/               every screen (see docs/SCREENS.md)
 │   ├── greenscreen.js     first screen: welcome / login, or straight to the home screen
