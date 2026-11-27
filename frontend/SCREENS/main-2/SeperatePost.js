@@ -3,7 +3,7 @@ import { FlatList, Text, Touchable, TouchableOpacity, ScrollView, Pressable, Vie
 import { LinearGradient } from "expo-linear-gradient";
 import FontAwesome from '@expo/vector-icons/FontAwesome';
 import styles from "../../styles/post.js"
-import { Video } from 'expo-av';
+import { Video } from '@/compat/Video';
 import Upvote from "@/assets/icons/upvote.js";
 import Share from "@/assets/icons/share.js";
 import { url } from "@/config.js";

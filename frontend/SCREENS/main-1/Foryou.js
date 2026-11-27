@@ -28,7 +28,7 @@ import { MotiView } from "moti";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import styles from "../../styles/post.js";
 
-import { Video } from "expo-av";
+import { Video } from "@/compat/Video";
 import FontAwesome6 from "@expo/vector-icons/FontAwesome6";
 import { NativeViewGestureHandler } from "react-native-gesture-handler";
 import Octicons from "@expo/vector-icons/Octicons";

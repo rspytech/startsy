@@ -15,7 +15,7 @@ import * as ImagePicker from 'expo-image-picker';
 import Post from "../components/Post.js"
 import { useRoute } from '@react-navigation/native';
 import { url } from "../config.js"
-import { Video } from 'expo-av';
+import { Video } from '@/compat/Video';
 import FontAwesome from '@expo/vector-icons/FontAwesome';
 import Share from "@/assets/icons/share.js";
 import styles from "../styles/post.js"
