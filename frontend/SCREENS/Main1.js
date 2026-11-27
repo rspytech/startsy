@@ -598,7 +598,7 @@ const Main1 = ({ navigation }) => {
 
                             tabBarBackground: () => (
                                 <BlurView
-                                    experimentalBlurMethod="dimezisBlurView"
+                                    blurMethod="dimezisBlurView"
                                     blurAmount={30}
                                     intensity={90} style={{ flex: 1 }} tint="dark" />
                             ),

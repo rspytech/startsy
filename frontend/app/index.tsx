@@ -169,7 +169,7 @@ export default function App() {
 
     return (
         <GlobalProvider>
-            <StatusBar backgroundColor="#16181a" barStyle={"light-content"} />
+            <StatusBar barStyle={"light-content"} />
             {appisready && (
                 <Stack.Navigator
                     initialRouteName="Green"

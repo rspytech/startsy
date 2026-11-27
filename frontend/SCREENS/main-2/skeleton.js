@@ -44,7 +44,7 @@ const Skeleton1 = () => {
                             style={styles.blurOverlay}
                             blurType="light"
                             blurAmount={32}
-                            experimentalBlurMethod="dimezisBlurView"
+                            blurMethod="dimezisBlurView"
                         />
                     )}
                     <Text style={styles.paragraph}>Drawer on the {drawerPosition}!</Text>

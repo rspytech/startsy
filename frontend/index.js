@@ -7,24 +7,33 @@
 //    SDK 56 on Expo Router no longer works with the app's screen list, so it was removed. What it did is
 //    recreated here: a safe-area provider, React Navigation's container with its default settings, and
 //    app/index.tsx inside it. See docs/SDK_UPGRADE_LOG.md, stage 2.
+// 3. compat/interactionManager puts back a React Native function that version 0.88 removed.
 import "./compat/legacyWindow";
+// (see point 3 above)
+import "./compat/interactionManager";
 
 import React from "react";
 import { registerRootComponent } from "expo";
 import { NavigationContainer } from "@react-navigation/native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { LegacyWindowFrame } from "./compat/legacyWindow";
 import App from "./app/index";
 
+// GestureHandlerRootView: the touch-handling library (version 3 since SDK 58) needs it above every
+// slide-up sheet and swipe area. Several screens already add their own; one around the whole app, as
+// the library recommends, makes sure none is ever missing. It is an invisible full-screen view.
 function Root() {
     return (
-        <SafeAreaProvider>
-            <NavigationContainer>
-                <LegacyWindowFrame>
-                    <App />
-                </LegacyWindowFrame>
-            </NavigationContainer>
-        </SafeAreaProvider>
+        <GestureHandlerRootView style={{ flex: 1 }}>
+            <SafeAreaProvider>
+                <NavigationContainer>
+                    <LegacyWindowFrame>
+                        <App />
+                    </LegacyWindowFrame>
+                </NavigationContainer>
+            </SafeAreaProvider>
+        </GestureHandlerRootView>
     );
 }
 

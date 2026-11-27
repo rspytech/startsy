@@ -199,7 +199,7 @@ const ReadMore1 = function ({ attop, setattop, animatedtop, animatedValue, Gener
           style={readmorestyles.sblock}
           intensity={90}
           blurAmount={32}
-          experimentalBlurMethod="dimezisBlurView"
+          blurMethod="dimezisBlurView"
           blurReductionFactor={12}
           tint="systemChromeMaterialDark"
 
@@ -226,7 +226,7 @@ const ReadMore1 = function ({ attop, setattop, animatedtop, animatedValue, Gener
 
           intensity={90}
           blurAmount={32}
-          experimentalBlurMethod="dimezisBlurView"
+          blurMethod="dimezisBlurView"
           blurReductionFactor={12}
           tint="systemChromeMaterialDark"
         >
@@ -252,7 +252,7 @@ const ReadMore1 = function ({ attop, setattop, animatedtop, animatedValue, Gener
 
           intensity={90}
           blurAmount={32}
-          experimentalBlurMethod="dimezisBlurView"
+          blurMethod="dimezisBlurView"
           blurReductionFactor={12}
           tint="systemChromeMaterialDark"
         >
