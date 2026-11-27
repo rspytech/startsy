@@ -8,7 +8,7 @@ import Search from "../../assets/icons/Search.js";
 
 
 import RequestsScreen from "../main-1/Request.js"
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect } from "@react-navigation/native";
 // Sample data for lists
 const DATA = Array(5).fill({
     username: "raz.shhh",

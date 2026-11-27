@@ -1,6 +1,7 @@
-// App entry point (the live app starts here). Lists every full-screen page in one navigation stack
-// (see docs/SCREENS.md), starts on the Green screen, loads fonts, and sets up push notifications
+// The app's main component (the live app starts here). Lists every full-screen page in one navigation
+// stack (see docs/SCREENS.md), starts on the Green screen, loads fonts, and sets up push notifications
 // (asks permission, gets the phone's Expo push token and saves it via POST /api/updateNotificationToken).
+// It is started by frontend/index.js, which wraps it in the navigation container.
 
 import React, { useState, useRef } from "react";
 
@@ -39,7 +40,6 @@ import * as SystemUI from "expo-system-ui";
 import { GlobalProvider } from "../Global/globalcontext.js";
 import { LogBox } from "react-native";
 import { StatusBar, Platform } from "react-native";
-import { useFocusEffect } from "expo-router";
 import CommunityPage from "../SCREENS/CommunityPage.jsx";
 import BlogPage from "../SCREENS/BlogPage.jsx";
 import MediaPost from "../SCREENS/MediaPost.js";
@@ -150,7 +150,9 @@ export default function App() {
         StatusBar.setBarStyle("light-content");
     }, []);
 
-    useFocusEffect(() => {
+    // Runs after every render, like the useFocusEffect from Expo Router that used to be here (this
+    // component is always "focused", and it now sits above the navigation, where that hook cannot run).
+    useEffect(() => {
         StatusBar.setBackgroundColor("#16181a");
         StatusBar.setBarStyle("light-content");
     });

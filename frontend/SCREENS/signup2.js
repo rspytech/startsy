@@ -12,7 +12,7 @@ import {
     ScrollView,
     TouchableOpacity,
 } from "react-native";
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect } from "@react-navigation/native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import signupstyles from "../styles/signup1styles.js";
 import Ionicons from "@expo/vector-icons/Ionicons";

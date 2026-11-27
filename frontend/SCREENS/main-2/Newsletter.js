@@ -31,7 +31,7 @@ import Profile from "@/assets/icons/profile.js";
 import Search from "../../assets/icons/Search.js";
 import main from "../../styles/main.js"
 import { LinearGradient } from "expo-linear-gradient";
-import { useFocusEffect, useNavigation } from "expo-router";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { url } from "../../config.js"
 import { GlobalContext } from "@/Global/globalcontext.js";
 import { createMaterialTopTabNavigator } from "@react-navigation/material-top-tabs";

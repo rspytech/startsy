@@ -14,7 +14,7 @@ import {
     ActivityIndicator,
     BackHandler,
 } from "react-native";
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect } from "@react-navigation/native";
 import signupstyles from "../styles/signup1styles.js";
 import s5 from "@/styles/s5.js";
 import Back from "@/components/back.js";

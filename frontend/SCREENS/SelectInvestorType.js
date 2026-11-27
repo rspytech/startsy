@@ -24,7 +24,7 @@ import signup3styles from "../styles/signup3styles.js";
 import Drop from "./dropdown.js";
 import Line3 from "./line3.js";
 import Line from "./line.js";
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect } from "@react-navigation/native";
 
 const SelectInvestor = ({ navigation, route }) => {
     const { form, image } = route.params;

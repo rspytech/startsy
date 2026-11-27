@@ -22,7 +22,7 @@ import {
 } from "react-native";
 import FontAwesome6 from "@expo/vector-icons/FontAwesome6";
 import { url } from "../config.js";
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect } from "@react-navigation/native";
 
 import signup3styles from "../styles/signup3styles.js";
 import Drop from "./dropdown.js";

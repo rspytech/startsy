@@ -20,7 +20,7 @@ import Upvote from "@/assets/icons/upvote.js";
 import Share from "@/assets/icons/share.js";
 import { url } from "@/config.js";
 import { GlobalContext } from "@/Global/globalcontext.js";
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect } from "@react-navigation/native";
 import Header from "../Header1.js";
 // import { Skeleton } from "moti/skeleton/index.js";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";

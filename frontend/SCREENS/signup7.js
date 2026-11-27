@@ -33,7 +33,7 @@ import Line2 from "./line2.js";
 import Line from "./line.js";
 import Line3 from "./line3.js";
 import Entypo from "@expo/vector-icons/Entypo";
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect } from "@react-navigation/native";
 import { GlobalContext } from "@/Global/globalcontext.js";
 
 import { url } from "../config.js";

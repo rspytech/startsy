@@ -12,7 +12,7 @@ import {
     TouchableOpacity,
     Vibration,
 } from "react-native";
-import { useFocusEffect, useNavigation } from "expo-router";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
 
 import { url } from "../../config.js";
 

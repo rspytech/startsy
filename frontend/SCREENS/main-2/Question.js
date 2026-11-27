@@ -25,11 +25,11 @@ import Share from "@/assets/icons/share.js";
 import { url } from "@/config.js";
 import { GlobalContext } from "@/Global/globalcontext.js";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect } from "@react-navigation/native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import QuestionReply from "./QuestionReply.js";
 
-import { useNavigation } from "expo-router";
+import { useNavigation } from "@react-navigation/native";
 
 const Question = ({ allpost, setallpost, getpost, scrollY, navigation }) => {
     const [isready, setisready] = useState(false);

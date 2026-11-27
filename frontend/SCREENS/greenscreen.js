@@ -24,7 +24,7 @@ import Login1 from "./logintrial.js";
 const { width, height } = Dimensions.get("window");
 import { motion } from "framer-motion";
 import Svg, { Text as SvgText } from "react-native-svg";
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect } from "@react-navigation/native";
 // import  {Global}  from "../app/(tabs)/index.tsx";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { jwtDecode } from "jwt-decode";

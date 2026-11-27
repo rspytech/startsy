@@ -40,7 +40,7 @@ import AntDesign from "@expo/vector-icons/AntDesign";
 // import BottomSheet from '@gorhom/bottom-sheet';
 
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { useFocusEffect, useNavigation } from "expo-router";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
 
 import B1 from "../../assets/icons/b1.js";
 import B2 from "../../assets/icons/b2.js";

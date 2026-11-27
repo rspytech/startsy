@@ -5,7 +5,7 @@ import B4 from "@/assets/icons/b4";
 import { useRoute } from "@react-navigation/native";
 import { url } from "@/config";
 import { ActivityIndicator } from "react-native-paper";
-import { useNavigation } from "expo-router";
+import { useNavigation } from "@react-navigation/native";
 
 const JobApplyScreen = () => {
     const [loading, setLoading] = useState(false);

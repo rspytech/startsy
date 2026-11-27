@@ -1,4 +1,4 @@
-import { useFocusEffect, useNavigation } from "expo-router";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import React, { useCallback, memo } from "react";
 import { Text, View, StyleSheet } from "react-native";
 // import { jwtDecode } from "jwt-decode";

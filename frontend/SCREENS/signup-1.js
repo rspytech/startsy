@@ -23,7 +23,7 @@ import {
     ActivityIndicator,
     Alert,
 } from "react-native";
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect } from "@react-navigation/native";
 import { GlobalContext } from "@/Global/globalcontext.js";
 
 const Signup1 = function ({ navigation, route }) {

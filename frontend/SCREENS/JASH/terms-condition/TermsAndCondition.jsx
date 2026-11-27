@@ -4,7 +4,7 @@ import React from 'react';
 import { View, Text, ScrollView, StyleSheet, TouchableOpacity ,Linking, Pressable} from 'react-native';
 import { useFonts } from 'expo-font';
 import { FontAwesome6 } from '@expo/vector-icons';
-import { useNavigation } from 'expo-router';
+import { useNavigation } from '@react-navigation/native';
 
 const TermsAndConditions = () => {
 

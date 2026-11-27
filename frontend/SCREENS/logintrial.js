@@ -15,7 +15,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 // import readmorestyles from "../styles/readmorestyles.js";
 const { height, width } = Dimensions.get('window');
 import { useNavigation, useRoute } from '@react-navigation/native';
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect } from "@react-navigation/native";
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { jwtDecode } from "jwt-decode";
 import { GlobalContext } from "@/Global/globalcontext.js";

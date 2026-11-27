@@ -26,7 +26,7 @@ import Line from "./line.js";
 import Line3 from "./line3.js";
 import Entypo from "@expo/vector-icons/Entypo";
 // import { FlatList } from "react-native-gesture-handler";
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect } from "@react-navigation/native";
 
 const Signup9 = ({ navigation, route }) => {
     useFocusEffect(() => {

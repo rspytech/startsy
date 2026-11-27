@@ -38,7 +38,7 @@ import Devi from "./Devi.js";
 import * as DocumentPicker from "expo-document-picker";
 
 import * as ImagePicker from "expo-image-picker";
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect } from "@react-navigation/native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 import { GlobalContext } from "@/Global/globalcontext.js";
 import AsyncStorage from "@react-native-async-storage/async-storage";

@@ -14,7 +14,7 @@ import {
 import { GlobalContext } from "@/Global/globalcontext.js";
 import { url } from "../config.js";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { useNavigation } from "expo-router";
+import { useNavigation } from "@react-navigation/native";
 import Drop from "@/SCREENS/dropdown.js";
 import styles from "../styles/JobStyles.jsx";
 import B1 from "@/assets/icons/b1.js";

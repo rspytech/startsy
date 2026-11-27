@@ -25,7 +25,7 @@ import Drop from "./dropdown.js";
 import Line2 from "./line2.js";
 import Line3 from "./line3.js";
 import Line from "./line.js";
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect } from "@react-navigation/native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 const Signup6 = ({ navigation, route }) => {

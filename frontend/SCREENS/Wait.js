@@ -1,7 +1,7 @@
 import React from "react";
 import { Text, View, Image, StatusBar } from "react-native";
 import readmorestyles from "../styles/readmorestyles.js";
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect } from "@react-navigation/native";
 const Wait = () => {
     useFocusEffect(() => {
         StatusBar.setBackgroundColor("#16181a");

@@ -6,7 +6,7 @@ import { Pressable } from "react-native";
 import ConnectionsScreen from "../main-1/connection.js"
 import SeperateInvestor from "../main-1/SeperateInvestor.js"
 import Communities from "../main-2/Communities.js"
-import { useNavigation } from "expo-router";
+import { useNavigation } from "@react-navigation/native";
 import Search from "../../assets/icons/Search.js";
 import { jwtDecode } from "jwt-decode";
 

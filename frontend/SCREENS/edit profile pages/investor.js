@@ -1,4 +1,4 @@
-import { useFocusEffect } from "expo-router"
+import { useFocusEffect } from "@react-navigation/native"
 import { useState, useEffect, useRef, useContext } from "react";
 import * as React from "react"
 import { SafeAreaView, BackHandler, ScrollView, StatusBar, TouchableOpacity, ActivityIndicator, Animated, Dimensions, Pressable, TextInput, TouchableWithoutFeedback, Image } from "react-native"

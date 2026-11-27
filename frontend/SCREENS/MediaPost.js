@@ -15,7 +15,7 @@ const { height, width } = Dimensions.get("window");
 import B3 from "../assets/icons/b3.js";
 import { GlobalContext } from "@/Global/globalcontext.js";
 import { url } from "../config.js";
-import { useNavigation } from "expo-router";
+import { useNavigation } from "@react-navigation/native";
 import { Checkbox } from "react-native-paper";
 
 const MediaPost = ({ route }) => {

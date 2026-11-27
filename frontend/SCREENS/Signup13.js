@@ -27,7 +27,7 @@ import signup3styles from "../styles/signup3styles.js";
 import Drop from "./dropdown.js";
 import Line from "./line.js";
 import * as DocumentPicker from 'expo-document-picker';
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect } from "@react-navigation/native";
 import { GlobalContext } from "@/Global/globalcontext.js";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { url } from "../config.js"

@@ -19,13 +19,12 @@ import { Video } from 'expo-av';
 import FontAwesome from '@expo/vector-icons/FontAwesome';
 import Share from "@/assets/icons/share.js";
 import styles from "../styles/post.js"
-import { useFocusEffect, useNavigation } from 'expo-router';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { jwtDecode } from 'jwt-decode';
 import BottomSheet, { BottomSheetView, BottomSheetScrollView, BottomSheetTextInput, BottomSheetDraggableView, BottomSheetFlatList, BottomSheetBackdrop } from '@gorhom/bottom-sheet';
 
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { useStoreRootState } from 'expo-router/build/global-state/router-store.js';
 
 
 import SimpleLineIcons from '@expo/vector-icons/SimpleLineIcons';

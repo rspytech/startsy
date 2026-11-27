@@ -1,6 +1,6 @@
 import React, { useContext, useState } from "react";
 import { View, Text, TextInput, Pressable, ActivityIndicator, Vibration, ToastAndroid } from "react-native";
-import { useNavigation } from "expo-router";
+import { useNavigation } from "@react-navigation/native";
 import { GlobalContext } from "@/Global/globalcontext.js";
 import { GestureHandlerRootView, ScrollView } from "react-native-gesture-handler";
 import Drop from "@/SCREENS/dropdown.js";

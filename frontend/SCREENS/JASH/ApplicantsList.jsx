@@ -15,7 +15,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import BottomSheet, { BottomSheetView, BottomSheetBackdrop } from "@gorhom/bottom-sheet";
 import BottomSheetContent from "../JASH/BottomSheetContent.jsx";
 import { url } from "../../config.js";
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect } from "@react-navigation/native";
 import { AutoSizeText, ResizeTextMode } from "react-native-auto-size-text";
 import { FontAwesome6, MaterialCommunityIcons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";

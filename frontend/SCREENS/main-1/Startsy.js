@@ -21,7 +21,7 @@ import Swiper from "react-native-deck-swiper";
 import main from "../../styles/main.js";
 import Cards from "./Card.js";
 // import Upvote from '@/assets/icons/upvote.js';
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect } from "@react-navigation/native";
 import { GlobalContext } from "@/Global/globalcontext.js";
 import { ActivityIndicator } from "react-native";
 import Addicon from "../../assets/icons/Addicon.js";

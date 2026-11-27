@@ -21,7 +21,7 @@ import {
 } from "react-native";
 
 import { LinearGradient } from "expo-linear-gradient";
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect } from "@react-navigation/native";
 const Signup3 = ({ navigation }) => {
     function nav() {
         navigation.reset({

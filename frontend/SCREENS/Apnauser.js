@@ -16,7 +16,7 @@ import FontAwesome from '@expo/vector-icons/FontAwesome';
 import Share from "@/assets/icons/share.js";
 import styles from "../styles/post.js"
 import { jwtDecode } from 'jwt-decode';
-import { useFocusEffect, useNavigation } from 'expo-router';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import Logout from "../assets/icons/logout.js"
 import { Alert } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';

@@ -19,7 +19,7 @@
 //      the old answer, zero, because the screens no longer sit behind the bars.
 //
 // index.js imports this file before anything else, because the screens measure the window the
-// moment their file is loaded. app/_layout.tsx wraps every screen in <LegacyWindowFrame>.
+// moment their file is loaded. index.js also wraps the whole app in <LegacyWindowFrame>.
 // iOS is left exactly as it was (the app ships on Android only).
 
 import React, { useEffect, useState, useSyncExternalStore } from "react";

@@ -6,7 +6,7 @@ import { Dimensions, PixelRatio } from "react-native"
 import Swiper from 'react-native-deck-swiper';
 import main from "../../styles/main.js"
 import Upvote from '@/assets/icons/upvote.js';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect } from '@react-navigation/native';
 import { GlobalContext } from '@/Global/globalcontext.js';
 import AntDesign from '@expo/vector-icons/AntDesign';
 

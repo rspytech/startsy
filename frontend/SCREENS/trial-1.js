@@ -6,7 +6,7 @@ import styles from "../styles/l.js";
 import readmorestyles from "../styles/readmorestyles.js";
 const { height } = Dimensions.get("window");
 import FontAwesome5 from '@expo/vector-icons/FontAwesome5';
-import { useFocusEffect, useNavigation } from "expo-router";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { url } from "@/config.js";
 import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
 

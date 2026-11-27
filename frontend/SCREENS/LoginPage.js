@@ -2,7 +2,7 @@
 
 import React, { useContext } from "react";
 import { useState, useEffect, useRef } from "react";
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect } from "@react-navigation/native";
 
 import signupstyles from "../styles/signup1styles.js";
 import s5 from "@/styles/s5.js";
@@ -29,7 +29,7 @@ import {
     Alert,
     TouchableOpacity,
 } from "react-native";
-import { useNavigation } from "expo-router";
+import { useNavigation } from "@react-navigation/native";
 import { GlobalContext } from "@/Global/globalcontext.js";
 
 import styles from "../styles/l.js";

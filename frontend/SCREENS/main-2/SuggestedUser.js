@@ -18,7 +18,7 @@ import {
     Vibration,
 } from "react-native";
 import { Image } from "expo-image";
-import { useFocusEffect, useNavigation } from "expo-router";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { url } from "../../config.js";
 import { GlobalContext } from "@/Global/globalcontext.js";
 import { jwtDecode } from "jwt-decode";

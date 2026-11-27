@@ -20,7 +20,7 @@ import { Skeleton } from 'moti/skeleton';
 import styles from "../../styles/post.js"
 import main from "../../styles/main.js"
 import AntDesign from '@expo/vector-icons/AntDesign';
-import {  useNavigation } from "expo-router";
+import {  useNavigation } from "@react-navigation/native";
 import * as ImagePicker from 'expo-image-picker';
 import { GlobalContext } from "@/Global/globalcontext.js";
 import Community from "./SeperateCommunity.js"

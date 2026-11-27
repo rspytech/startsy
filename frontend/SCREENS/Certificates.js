@@ -16,7 +16,7 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import styles from "../styles/post.js";
 import FontAwesome6 from "@expo/vector-icons/FontAwesome6";
 import { GlobalContext } from "@/Global/globalcontext.js";
-import { useNavigation } from "expo-router";
+import { useNavigation } from "@react-navigation/native";
 import { url } from "@/config.js";
 
 const CertificatePortfolioPage = () => {

@@ -23,7 +23,7 @@ import {
 import { CommonActions } from "@react-navigation/native";
 
 import { LinearGradient } from "expo-linear-gradient";
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect } from "@react-navigation/native";
 const Signup4 = ({ navigation, route }) => {
     const { type, username, password } = route.params;
     function nav() {}
