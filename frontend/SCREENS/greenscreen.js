@@ -22,7 +22,6 @@ import {
 import greenstyle from "../styles/greenstyle.js";
 import Login1 from "./logintrial.js";
 const { width, height } = Dimensions.get("window");
-import { motion } from "framer-motion";
 import Svg, { Text as SvgText } from "react-native-svg";
 import { useFocusEffect } from "@react-navigation/native";
 // import  {Global}  from "../app/(tabs)/index.tsx";

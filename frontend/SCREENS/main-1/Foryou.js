@@ -46,7 +46,6 @@ import B1 from "../../assets/icons/b1.js";
 import B2 from "../../assets/icons/b2.js";
 import B3 from "../../assets/icons/b3.js";
 import B4 from "../../assets/icons/b4.js";
-import { color } from "framer-motion";
 import Drop from "../dropdown.js";
 import * as ImagePicker from "expo-image-picker";
 

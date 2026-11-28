@@ -23,7 +23,6 @@ import B1 from "@/assets/icons/b1.js";
 import * as ImagePicker from "expo-image-picker";
 import Profile from "../assets/icons/profile.js";
 import { Checkbox } from "react-native-paper";
-import { color } from "framer-motion";
 
 const CommunityPage = () => {
     const data = useContext(GlobalContext);

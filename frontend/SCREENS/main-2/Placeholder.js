@@ -10,7 +10,6 @@ import {
     Keyboard,
 } from "react-native";
 import Header from "../header.js";
-import { useReducedMotion } from "framer-motion";
 
 const PL = ({ navigation }) => {
     navigation.setOptions({
