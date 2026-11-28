@@ -387,6 +387,27 @@ and through `overrides` `core` 7.24.0, `routers` 7.6.5, `elements` 2.9.45). `@go
 views use a `<Video>` they never import, plus two undefined values, so a video post there would fail.
 Listed in `docs/NOTICED_NOT_CHANGED.md`.
 
+### 2.4 First phone attempt: start-up crash fixed, commit `5dbf942`
+
+On 2026-11-28 the phone showed "Uncaught Error: TypeError: undefined is not a constructor" while the
+app loaded. Cause: `framer-motion` 12.0.6 (a web animation library) was imported by four screens that
+never used it. When the lock file was rebuilt for the upgrade, its helper `motion-dom` moved from
+12.0.0 to 12.43.0, which dropped a class `framer-motion` 12.0.6 builds on, so the library crashed as
+soon as it loaded. The four unused import lines and the package were removed.
+
+**Lesson, and the check added for it.** Rebuilding the lock file lets helper packages that are not
+listed in `package.json` move to newer versions. The other helpers that moved underneath an unchanged
+package were listed: all are bug-fix or minor moves, or false alarms because each user still has its
+own matching copy. The two that serve chat were pinned back to the live app's versions anyway
+(`engine.io-client` 6.6.3, `socket.io-parser` 4.2.4). New check: `frontend/compat/check-bundle-loads.cjs`
+loads the whole development bundle in Node with stand-ins for everything phone-side. On the crashing
+bundle it reproduces the phone's error at the same line; on the fixed bundle the whole app loads with
+no error. It checks loading only, not how screens look or behave.
+
+Earlier "Blue screen" attempts were not the app: the PC's Wi-Fi address had changed, so the phone was
+sent to an empty address. The local `frontend/config.js` now follows the address the app was loaded
+from.
+
 ## Phone check
 
 Not done yet. It is the only check that can show "nothing broke": everything above was checked on the
