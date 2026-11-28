@@ -8,7 +8,9 @@ var b = height / 800;
 
 const scalingfactor = Math.sqrt(a * b);
 
-export default styles = StyleSheet.create({
+// Declared with `const` (see the export at the end): assigning to an undeclared name crashes in strict
+// mode, which every file uses since SDK 58.
+const styles = StyleSheet.create({
     t1: {
         textAlign: "Left",
         marginLeft: 10,
@@ -194,3 +196,5 @@ export default styles = StyleSheet.create({
         // elevation : 10
     },
 });
+
+export default styles;

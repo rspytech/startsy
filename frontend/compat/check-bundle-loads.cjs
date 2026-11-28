@@ -60,9 +60,14 @@ sandbox.window = sandbox;
 // Phone-side global functions React Native expects (component registry, timers, tracing...): any
 // global the sandbox does not define answers with a stand-in instead of "is not defined".
 const NOT_GLOBAL = ['jest', 'expect', 'describe', 'document', 'location', '__REMOTEDEV__', '__REACT_DEVTOOLS_GLOBAL_HOOK__', 'nativeCallSyncHook'];
+// Phone-side globals React Native expects (component registry, timers, tracing...) answer with a
+// stand-in. Only names that look phone-side do (leading underscore, RN$..., native...); any other
+// unknown name is a real "doesn't exist" error, exactly as on the phone (e.g. an undeclared `Back`).
+const looksPhoneSide = (p) => /^_|$|^native|^Native|^RN|^Expo|^expo|^Hermes|^React|^__/.test(p) && !NOT_GLOBAL.includes(p) && !/^_(REANIMATED|WORKLETS)/.test(p);
+const unknownGlobalsSeen = new Set();
 Object.setPrototypeOf(sandbox, new Proxy({}, {
-  has: (t, p) => typeof p === 'string' && !NOT_GLOBAL.includes(p) && !/^_(REANIMATED|WORKLETS)/.test(p) && !['jest', 'expect', 'describe', 'document', 'location', 'Deno', 'Bun', 'module', 'exports', 'require', 'define', 'self', 'importScripts', 'WorkerGlobalScope', 'msCrypto', 'crypto', '__REACT_DEVTOOLS_GLOBAL_HOOK__', '__RCTProfileIsProfiling', 'nativePerformanceNow', 'nativeCallSyncHook', '__fbGenNativeModule', 'RN$Bridgeless_disabled'].includes(p),
-  get: (t, p) => (typeof p === 'string' && !NOT_GLOBAL.includes(p) && !/^_(REANIMATED|WORKLETS)/.test(p) ? makeStub(`global.${p}`) : undefined),
+  has: (t, p) => { if (typeof p !== 'string') return false; if (looksPhoneSide(p)) return true; unknownGlobalsSeen.add(p); return false; },
+  get: (t, p) => (typeof p === 'string' && looksPhoneSide(p) ? makeStub(`global.${p}`) : undefined),
 }));
 const problems = [];
 let currentPhase = 'start-up (the path the phone runs first)';
@@ -85,6 +90,7 @@ Object.defineProperty(sandbox, 'ErrorUtils', {
     }
   },
 });
+const initialGlobals = new Set(Object.getOwnPropertyNames(sandbox));
 const context = vm.createContext(sandbox);
 
 try {
@@ -116,6 +122,14 @@ for (const p of startupAll.slice(0, 3)) console.log(`   ${String(p.error && p.er
 console.log(`start-up ran: ${interesting.every((p) => !p.where.startsWith('start-up')) ? 'yes, no error' : 'NO (see below)'}  (errors caught in total: ${problems.length}, of which only caused by the stand-ins: ${problems.length - interesting.length})`);
 console.log(`modules loaded afterwards: ${loaded}, failed: ${failed}${modules ? '' : ' (module list unavailable)'}`);
 if (process.env.NOISE) { const c = {}; for (const p of problems) { const m = String(p.error && p.error.message).replace(/d+/g, "N").slice(0, 120); c[m] = (c[m] || 0) + 1; } Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, 15).forEach(([m, n]) => console.log(n + "  " + m)); }
+console.log(`unknown names asked for (fine when only checked with typeof): ${[...unknownGlobalsSeen].sort().join(', ') || 'none'}`);
+// Node runs strict-mode code inside a sandbox more leniently than the phone: assigning to an undeclared
+// name quietly creates a global instead of failing. So list the globals that appeared and flag the ones
+// that are not set up by React Native, Expo or the libraries on purpose.
+const createdByRuntime = /^(__|_|\$|RN\$|original|nativ|Native|Hermes|React|REACT_|Expo|expo|ErrorUtils|regeneratorRuntime|Symbol|fetch|Headers|Request|Response|FormData|URL|AbortController|AbortSignal|Event|EventTarget|CustomEvent|DOMException|DOMRect|HTML|Node|Document|CharacterData|Text$|Element$|Mutation|Performance|TaskAttributionTiming|Blob|File|FileReader|WebSocket|XMLHttpRequest|structuredClone|TextEncoder|TextDecoder|Readable|Writable|Transform|ByteLengthQueuingStrategy|CountQueuingStrategy|performance|window|self|navigator|process|setTimeout|clearTimeout|setInterval|clearInterval|setImmediate|clearImmediate|requestAnimationFrame|cancelAnimationFrame|requestIdleCallback|cancelIdleCallback|queueMicrotask|console|alert|Promise|Map$|Set$|WeakMap|WeakSet|Proxy|Reflect|Intl|crypto|atob|btoa|module|exports|global|globalThis|IntersectionObserver|ResizeObserver|MessageChannel|MessagePort)/;
+const newGlobals = Object.getOwnPropertyNames(sandbox).filter((n) => !initialGlobals.has(n) && !createdByRuntime.test(n));
+console.log(`globals created by code that are not runtime set-up (likely undeclared assignments, which crash on the phone): ${newGlobals.join(", ") || "none"}`);
+if (newGlobals.length) process.exitCode = 1;
 const seen = new Set();
 for (const p of interesting) {
   const msg = `${p.error && p.error.name}: ${p.error && p.error.message}`.slice(0, 300);

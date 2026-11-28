@@ -408,6 +408,23 @@ Earlier "Blue screen" attempts were not the app: the PC's Wi-Fi address had chan
 sent to an empty address. The local `frontend/config.js` now follows the address the app was loaded
 from.
 
+### 2.5 Second phone attempt: strict-mode crash fixed
+
+The phone showed "ReferenceError: Property 'Back' doesn't exist". `components/back.js` exported
+`Back = () => ...` without declaring `Back`. The older toolchain let that quietly become a global; since
+SDK 58 every file runs in strict mode, where it is an error. A scan of all 156 app files
+(`frontend/compat/check-undeclared.cjs`) found one more such spot, `SCREENS/commonstyles.js`
+(`styles = ...`, used by the four profile-editing screens). Both now declare the name with `const`
+before exporting it; nothing visible changes.
+
+The same scan lists 37 names that are read without ever being declared. They fail the same way in the
+live app, only when that particular action runs, so they were left as they are and added to
+`docs/NOTICED_NOT_CHANGED.md`.
+
+The load check (`check-bundle-loads.cjs`) missed this one, because Node is more lenient than the phone
+here. It now also lists globals created by accident; on the crashing bundle it names exactly `Back` and
+`styles`, and on the fixed bundle none.
+
 ## Phone check
 
 Not done yet. It is the only check that can show "nothing broke": everything above was checked on the
