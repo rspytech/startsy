@@ -28,6 +28,7 @@ export const getFounderChatUserList = async (req, res) => {
                     isGroup: false,
                 })
                     .sort({ updatedAt: -1 })
+                    .select("-messages") // the full message-id list is never used here and grows with every message
                     .populate("lastMessage");
 
                 return {
@@ -42,7 +43,6 @@ export const getFounderChatUserList = async (req, res) => {
             })
         );
 
-        console.log(chatList);
 
         return res.status(200).json(chatList);
     } catch (error) {

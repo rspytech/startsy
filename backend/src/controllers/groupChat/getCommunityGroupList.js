@@ -53,6 +53,7 @@ export const getCommunityGroupChatList = async (req, res) => {
                     isGroup: true,
                 })
                     .sort({ updatedAt: -1 })
+                    .select("-messages") // the full message-id list is never used here and grows with every message
                     .populate("lastMessage");
 
                 return {
