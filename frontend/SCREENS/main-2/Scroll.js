@@ -272,7 +272,7 @@ const Scroll = ({
                                     placeholder={require("../../assets/images/loading1.gif")}
                                     blurhash="LEHV6nWB2yk8pyo0adR*.7KCMdnj"
                                     transition={100}
-                                    cachePolicy="immutable"
+                                    cachePolicy="memory-disk"
                                     style={[
                                         styles.template,
                                         { aspectRatio: item.aspectRatio ? item.aspectRatio : 1 / 1 },
