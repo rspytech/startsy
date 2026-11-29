@@ -135,13 +135,15 @@ const styles = StyleSheet.create({
     com1: {
         fontFamily: "Alata",
         color: "#B8B8B8",
-        fontSize: 36,
-        marginBottom: 12,
+        fontSize: 26,
+        lineHeight: 32,
+        marginBottom: 10,
     },
     com2: {
         // fontFamily: "Roboto",
         color: "#999",
         fontSize: 14,
+        lineHeight: 21,
         marginBottom: 10,
     },
     u7: {
