@@ -193,8 +193,6 @@ const Main2 = ({ navigation, route }) => {
                 }
             } catch (err) {
                 console.log(err);
-            } finally {
-                setloading(false); // Set loading to false when done
             }
         }
     }
