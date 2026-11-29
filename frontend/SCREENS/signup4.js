@@ -114,7 +114,7 @@ const Signup4 = ({ navigation, route }) => {
                             navigation.goBack();
                         }}
                     >
-                        <FontAwesome6 name="chevron-left" size={25} color="#00DF60" />
+                        <FontAwesome6 name="chevron-left" size={25} color="#00DE62" />
                     </Pressable>
                 </View>
             </View>
@@ -146,7 +146,7 @@ const styles = StyleSheet.create({
         width: 188,
         height: 47,
         // height : scalingfactor*48,
-        backgroundColor: "#00DF60",
+        backgroundColor: "#00DE62",
         // padding: scalingfactor * 12,
         marginVertical: height * 0.018,
         justifyContent: "center",

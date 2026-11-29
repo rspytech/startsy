@@ -492,7 +492,7 @@ const Chat1 = ({ navigation, route }) => {
                         }}
                     >
                         {/* <Ionicons name="arrow-back-circle-outline" size={36} color="#00DE62" /> */}
-                        <FontAwesome6 name="chevron-left" size={25} color="#00DF60" />
+                        <FontAwesome6 name="chevron-left" size={25} color="#00DE62" />
                     </Pressable>
 
                     <Pressable
@@ -655,7 +655,7 @@ const styles = StyleSheet.create({
         // borderWidth: 1,
         borderRadius: 30,
         paddingHorizontal: 20,
-        color: "#bbbbbb",
+        color: "#B8B8B8",
         fontFamily: "Roboto",
         fontSize: 18,
         maxHeight: 100,

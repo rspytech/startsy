@@ -706,8 +706,8 @@ const NewsLetter = React.memo(
                                             styles.tabbarpill, {
                                                 fontSize: 16,
                                                 fontFamily: "Alata",
-                                                color: focused ? "#00DE62" : "#808080",
-                                                borderColor: focused ? "#00DE62" : "#808080",
+                                                color: focused ? "#00DE62" : "#828282",
+                                                borderColor: focused ? "#00DE62" : "#828282",
                                             }
                                         ]}> Newsletter
                                         </Text>
@@ -731,8 +731,8 @@ const NewsLetter = React.memo(
                                         styles.tabbarpill, {
                                             fontSize: 16,
                                             fontFamily: "Alata",
-                                            color: focused ? "#00DE62" : "#808080",
-                                            borderColor: focused ? "#00DE62" : "#808080",
+                                            color: focused ? "#00DE62" : "#828282",
+                                            borderColor: focused ? "#00DE62" : "#828282",
                                         }
                                     ]}> Users
                                     </Text>
@@ -762,7 +762,7 @@ const styles = StyleSheet.create({
         height: "auto",
         borderRadius: 15,
         width: width * 0.7,
-        backgroundColor: "#24272A",
+        backgroundColor: "#272A2E",
         // marginBottom : 20,
         padding: 10,
         minHeight: 242,
@@ -776,7 +776,7 @@ const styles = StyleSheet.create({
         width: "98%",
         marginHorizontal: "auto",
         marginVertical: 10,
-        backgroundColor: "#24272A",
+        backgroundColor: "#272A2E",
         // marginBottom : 20,
         padding: 10,
         marginHorizontal: 6,
@@ -950,7 +950,7 @@ const styles = StyleSheet.create({
         width: width,
         height: 1,
         marginTop: 5,
-        backgroundColor: "#24272A"
+        backgroundColor: "#272A2E"
     },
     search: {
         position: "absolute",
@@ -998,7 +998,7 @@ const styles = StyleSheet.create({
     },
     skeletonWrapper: {
         padding: 10,
-        backgroundColor: '#24272A',
+        backgroundColor: '#272A2E',
         marginHorizontal: 6,
         borderRadius: 15,
         marginBottom: 15,
@@ -1025,7 +1025,7 @@ const styles = StyleSheet.create({
         paddingVertical: 5,
         // borderBottomWidth: 1,
         borderRadius: 20,
-        // backgroundColor: "#24272A",
+        // backgroundColor: "#272A2E",
         width: "99%",
         borderBottomWidth: 1,
         borderBottomColor: "#333",

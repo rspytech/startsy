@@ -147,7 +147,7 @@ const ChangePassword2 = ({ navigation, route }) => {
             width: "50%",
             alignSelf: "center",
             marginVertical: 20,
-            backgroundColor: "#00DF60",
+            backgroundColor: "#00DE62",
         },
         btntext: {
             color: "#16181a",

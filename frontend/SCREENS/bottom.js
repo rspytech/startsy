@@ -57,7 +57,7 @@ export default function OK() {
                         style={{
                             width: "94%",
                             alignSelf: "center",
-                            backgroundColor: "#24272A",
+                            backgroundColor: "#272A2E",
                             borderRadius: 10,
                             borderWidth: 3,
                             borderColor: "#16181A",

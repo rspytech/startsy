@@ -170,14 +170,14 @@ const SelectInvestor = ({ navigation, route }) => {
                                     navigation.goBack();
                                 }}
                             >
-                                <FontAwesome6 name="chevron-left" size={25} color="#00DF60" />
+                                <FontAwesome6 name="chevron-left" size={25} color="#00DE62" />
                             </Pressable>
                             <Pressable
                                 onPress={() => {
                                     nextPage();
                                 }}
                             >
-                                <FontAwesome6 name="chevron-right" size={25} color="#00DF60" />
+                                <FontAwesome6 name="chevron-right" size={25} color="#00DE62" />
                             </Pressable>
                         </View>
                     </View>
@@ -214,7 +214,7 @@ const styles = StyleSheet.create({
     bottom: {
         width: "100%",
         height: height * 0.85,
-        backgroundColor: "#24272A",
+        backgroundColor: "#272A2E",
         // backgroundColor: "red",
         borderTopLeftRadius: 70,
         padding: height * 0.03,

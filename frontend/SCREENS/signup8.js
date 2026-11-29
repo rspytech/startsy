@@ -211,7 +211,7 @@ const Signup8 = ({ navigation, route }) => {
                                         navigation.goBack();
                                     }}
                                 >
-                                    <FontAwesome6 name="chevron-left" size={25} color="#00DF60" />
+                                    <FontAwesome6 name="chevron-left" size={25} color="#00DE62" />
                                 </Pressable>
                                 <Pressable
                                     style={[styles.submit]}
@@ -263,7 +263,7 @@ const styles = StyleSheet.create({
     bottom: {
         width: "100%",
         // height: height*0.85,
-        backgroundColor: "#24272A",
+        backgroundColor: "#272A2E",
         // backgroundColor: "red",
         borderTopLeftRadius: 70,
         padding: height * 0.03,
@@ -334,7 +334,7 @@ const styles = StyleSheet.create({
         marginTop: -4,
     },
     submit: {
-        backgroundColor: "#00DF60",
+        backgroundColor: "#00DE62",
         width: 168,
         height: 48,
         borderRadius: 15,

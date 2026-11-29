@@ -151,7 +151,7 @@ const CertificatePortfolioPage = () => {
                             name="chevron-left"
                             size={25}
                             style={styles1.backIcon}
-                            color="#00DF60"
+                            color="#00DE62"
                         />
                     </Pressable>
                 </View>
@@ -207,7 +207,7 @@ const styles1 = StyleSheet.create({
         paddingVertical: 15,
         paddingHorizontal: 20,
         borderBottomWidth: 1,
-        borderBottomColor: "#24272A",
+        borderBottomColor: "#272A2E",
     },
 
     headerSide: {

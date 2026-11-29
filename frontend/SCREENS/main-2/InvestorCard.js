@@ -340,7 +340,7 @@ const InvestorCard = ({ route }) => {
             <View style={styles.topHeader}>
                 <View style={styles.headerSide}>
                     <Pressable onPress={() => navigation.goBack()}>
-                        <FontAwesome6 name="chevron-left" size={25} style={styles.backIcon} color="#00DF60" />
+                        <FontAwesome6 name="chevron-left" size={25} style={styles.backIcon} color="#00DE62" />
                     </Pressable>
                 </View>
 
@@ -395,7 +395,7 @@ const styles = StyleSheet.create({
         marginHorizontal: "auto",
         // marginTop: 20,
         // marginBottom: 20,
-        backgroundColor: "#24272A",
+        backgroundColor: "#272A2E",
     },
     header: {
         flexDirection: "row",
@@ -505,7 +505,7 @@ const styles = StyleSheet.create({
         paddingVertical: 15,
         paddingHorizontal: 20,
         borderBottomWidth: 1,
-        borderBottomColor: "#24272A",
+        borderBottomColor: "#272A2E",
     },
 
     headerSide: {

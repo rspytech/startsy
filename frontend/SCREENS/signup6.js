@@ -298,14 +298,14 @@ const Signup6 = ({ navigation, route }) => {
                                         navigation.goBack();
                                     }}
                                 >
-                                    <FontAwesome6 name="chevron-left" size={25} color="#00DF60" />
+                                    <FontAwesome6 name="chevron-left" size={25} color="#00DE62" />
                                 </Pressable>
                                 <Pressable
                                     onPress={() => {
                                         nextpage();
                                     }}
                                 >
-                                    <FontAwesome6 name="chevron-right" size={25} color="#00DF60" />
+                                    <FontAwesome6 name="chevron-right" size={25} color="#00DE62" />
                                 </Pressable>
 
                                 {/* <Pressable style={styles.btn} onPress={() => { finalsubmit() }}>
@@ -376,7 +376,7 @@ const styles = StyleSheet.create({
         width: 168,
         height: 48,
         // height : scalingfactor*48,
-        backgroundColor: "#00DF60",
+        backgroundColor: "#00DE62",
         // padding: scalingfactor * 12,
         // marginVertical: height * 0.018,
         borderRadius: 20,
@@ -393,7 +393,7 @@ const styles = StyleSheet.create({
         justifyContent: "center",
     },
     nexttext: {
-        color: "#24272A",
+        color: "#272A2E",
         fontFamily: "Alata",
         fontSize: scalingfactor * 22,
         textAlign: "center",

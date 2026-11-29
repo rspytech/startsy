@@ -203,7 +203,7 @@ const Followerpage = ({ navigation, route }) => {
                             tabNavigation.navigate("Profile");
                         }}
                     >
-                        <FontAwesome6 name="chevron-left" size={25} style={styles.backIcon} color="#00DF60" />
+                        <FontAwesome6 name="chevron-left" size={25} style={styles.backIcon} color="#00DE62" />
                     </Pressable>
                 </View>
 
@@ -232,7 +232,7 @@ const styles = StyleSheet.create({
         paddingVertical: 5,
         // borderBottomWidth: 1,
         borderRadius: 20,
-        // backgroundColor: "#24272A",
+        // backgroundColor: "#272A2E",
         width: "99%",
         borderBottomWidth: 1,
         borderBottomColor: "#333",
@@ -270,7 +270,7 @@ const styles = StyleSheet.create({
         paddingVertical: 15,
         paddingHorizontal: 20,
         borderBottomWidth: 1,
-        borderBottomColor: "#24272A",
+        borderBottomColor: "#272A2E",
         marginBottom: 5,
     },
 

@@ -244,7 +244,7 @@ const Chat = ({ route }) => {
                                 padding: 5,
                                 paddingHorizontal: 10,
                                 borderRadius: 10,
-                                color: "#bbbbbb",
+                                color: "#B8B8B8",
                             }}
                         >
                             {messageDate2}
@@ -281,7 +281,7 @@ const Chat = ({ route }) => {
                             padding: 5,
                             paddingHorizontal: 10,
                             borderRadius: 10,
-                            color: "#bbbbbb",
+                            color: "#B8B8B8",
                         }}
                     >
                         {messageDate1}
@@ -635,7 +635,7 @@ const Chat = ({ route }) => {
                         }}
                     >
                         {/* <Ionicons name="arrow-back-circle-outline" size={40} color="#00DE62" /> */}
-                        <FontAwesome6 name="chevron-left" size={25} color="#00DF60" />
+                        <FontAwesome6 name="chevron-left" size={25} color="#00DE62" />
                     </Pressable>
 
                     <Pressable
@@ -783,7 +783,7 @@ const styles = StyleSheet.create({
         // borderWidth: 1,
         borderRadius: 20,
         paddingHorizontal: 20,
-        color: "#bbbbbb",
+        color: "#B8B8B8",
         fontFamily: "Roboto",
         fontSize: 18,
         maxHeight: 100,
@@ -1067,6 +1067,6 @@ const styles = StyleSheet.create({
         marginTop: 5,
         marginHorizontal: "auto",
         // marginBottom: 20,
-        backgroundColor: "#24272A",
+        backgroundColor: "#272A2E",
     },
 });

@@ -178,7 +178,7 @@ const LoginPage = function ({ navigation, route }) {
                             name="chevron-left"
                             size={25}
                             style={{ alignSelf: "flex-start", marginLeft: 16, paddingTop: 10 }}
-                            color="#00DF60"
+                            color="#00DE62"
                         />
                     </Pressable>
                     <View style={signupstyles.top}>

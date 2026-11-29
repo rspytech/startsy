@@ -355,7 +355,7 @@ const styles = StyleSheet.create({
         paddingVertical: 5,
         // borderBottomWidth: 1,
         borderRadius: 20,
-        // backgroundColor: "#24272A",
+        // backgroundColor: "#272A2E",
         width: "99%",
         borderBottomWidth: 1,
         borderBottomColor: "#333",

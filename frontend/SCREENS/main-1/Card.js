@@ -162,16 +162,16 @@ function Cards({ navigation, route }) {
 
       <View style={{ marginVertical: 30, marginBottom: 80, display: "flex", flexDirection: "row", gap: 20, justifyContent: "center", width: "100%" }}>
         {instaurl != "" && <Pressable onPress={() => Linking.openURL(instaurl)} >
-          <AntDesign name="instagram" style={styles.plus1} size={30} color="#bbbbbb" />
+          <AntDesign name="instagram" style={styles.plus1} size={30} color="#B8B8B8" />
         </Pressable>}
         {yturl != "" && <Pressable onPress={() => {
           Linking.openURL(yturl)
         }} >
-          <AntDesign name="youtube" style={styles.plus1} size={30} color="#bbbbbb" />
+          <AntDesign name="youtube" style={styles.plus1} size={30} color="#B8B8B8" />
         </Pressable>
         }
         {LinkedinURl != "" && <Pressable onPress={() => Linking.openURL(LinkedinURl)} >
-          <AntDesign name="linkedin-square" style={styles.plus1} size={28} color="#bbbbbb" />
+          <AntDesign name="linkedin-square" style={styles.plus1} size={28} color="#B8B8B8" />
         </Pressable>}
       </View>
 

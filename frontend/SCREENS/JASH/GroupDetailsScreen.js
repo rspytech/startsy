@@ -611,7 +611,7 @@ const styles = StyleSheet.create({
         fontSize: 16,
         flex: 1,
         //  maxWidth : 200,
-        color: "#bbbbbb",
+        color: "#B8B8B8",
         marginBottom: -10,
     },
 

@@ -228,7 +228,7 @@ const styles = StyleSheet.create({
         height: 1,
 
         marginTop: 16,
-        backgroundColor: "#24272A",
+        backgroundColor: "#272A2E",
     },
 
     contact: {

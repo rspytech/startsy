@@ -18,7 +18,7 @@ const CustomButton = ({ title, onpress, props }) => {
 
 const styles = StyleSheet.create({
     next: {
-        backgroundColor: "#00DF60",
+        backgroundColor: "#00DE62",
         padding: scalingfactor * 10,
         marginVertical: height * 0.018,
         borderRadius: 20,
@@ -26,7 +26,7 @@ const styles = StyleSheet.create({
         marginTop: scalingfactor * 20,
     },
     nexttext: {
-        color: "#24272A",
+        color: "#272A2E",
         fontFamily: "Alata",
         fontSize: scalingfactor * 24,
         textAlign: "center",

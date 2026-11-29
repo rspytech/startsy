@@ -415,7 +415,7 @@ const styles = StyleSheet.create({
         width: width,
         height: 3,
         marginTop: 20,
-        backgroundColor: "#24272A",
+        backgroundColor: "#272A2E",
     },
     iconcontainer: {
         display: "flex",

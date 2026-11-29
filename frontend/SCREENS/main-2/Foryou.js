@@ -319,8 +319,8 @@ const Foryou =
                                     <View>
                                         <Text allowFontScaling={false} style={[
                                             styles1.tabbarpill, {
-                                                color: focused ? "#00DE62" : "#808080",
-                                                borderColor: focused ? "#00DE62" : "#808080",
+                                                color: focused ? "#00DE62" : "#828282",
+                                                borderColor: focused ? "#00DE62" : "#828282",
                                             }
                                         ]}> Media
                                         </Text>
@@ -348,8 +348,8 @@ const Foryou =
                                 tabBarLabel: ({ focused }) => (
                                     <Text allowFontScaling={false} style={[
                                         styles1.tabbarpill, {
-                                            color: focused ? "#00DE62" : "#808080",
-                                            borderColor: focused ? "#00DE62" : "#808080",
+                                            color: focused ? "#00DE62" : "#828282",
+                                            borderColor: focused ? "#00DE62" : "#828282",
                                         }
                                     ]}> Q&A
                                     </Text>
@@ -374,8 +374,8 @@ const Foryou =
                                 tabBarLabel: ({ focused }) => (
                                     <Text allowFontScaling={false} style={[
                                         styles1.tabbarpill, {
-                                            color: focused ? "#00DE62" : "#808080",
-                                            borderColor: focused ? "#00DE62" : "#808080",
+                                            color: focused ? "#00DE62" : "#828282",
+                                            borderColor: focused ? "#00DE62" : "#828282",
                                         }
                                     ]}> Forums
                                     </Text>
@@ -401,8 +401,8 @@ const Foryou =
                                 tabBarLabel: ({ focused }) => (
                                     <Text allowFontScaling={false} style={[
                                         styles1.tabbarpill, {
-                                            color: focused ? "#00DE62" : "#808080",
-                                            borderColor: focused ? "#00DE62" : "#808080",
+                                            color: focused ? "#00DE62" : "#828282",
+                                            borderColor: focused ? "#00DE62" : "#828282",
                                         }
                                     ]}> Jobs
                                     </Text>
@@ -428,8 +428,8 @@ const Foryou =
                                     tabBarLabel: ({ focused }) => (
                                         <Text allowFontScaling={false} style={[
                                             styles1.tabbarpill, {
-                                                color: focused ? "#00DE62" : "#808080",
-                                                borderColor: focused ? "#00DE62" : "#808080",
+                                                color: focused ? "#00DE62" : "#828282",
+                                                borderColor: focused ? "#00DE62" : "#828282",
                                             }
                                         ]}> Startups
                                         </Text>

@@ -534,7 +534,7 @@ const Founder2 = ({ navigation, route }) => {
             <View style={styles1.header}>
                     <View style={styles1.headerSide}>
                         <Pressable onPress={() => navigation.goBack()}>
-                            <FontAwesome6 name="" size={34} style={styles1.backIcon} color="#00DF60" />
+                            <FontAwesome6 name="" size={34} style={styles1.backIcon} color="#00DE62" />
                         </Pressable>
                     </View>
 
@@ -701,7 +701,7 @@ const Founder2 = ({ navigation, route }) => {
 
                         <View style={styles1.v1} >
                             <Pressable onPress={addurl}>
-                                {/* <Feather name="youtube" style={styles.plus1} size={24} color="#bbbbbb" /> */}
+                                {/* <Feather name="youtube" style={styles.plus1} size={24} color="#B8B8B8" /> */}
                                 {/* <AntDesign name="youtube" style={styles1.plus1} size={24} color="#828282" /> */}
                                 {/* <Entypo style={styles.plus1} name="plus" size={24} color="#00DE62" /> */}
                             </Pressable>
@@ -797,7 +797,7 @@ const Founder2 = ({ navigation, route }) => {
 
 
                     <View onTouchStart={handleOutsideTouch} s style={styles1.icons}>
-                        <Pressable onPress={() => navigation.goBack()} style={{ alignSelf: "center" }}><FontAwesome6 name="chevron-left" size={25} color="#00DF60" /></Pressable>
+                        <Pressable onPress={() => navigation.goBack()} style={{ alignSelf: "center" }}><FontAwesome6 name="chevron-left" size={25} color="#00DE62" /></Pressable>
                         <Pressable onPress={savedata} style={styles1.btn}>
                             {loading && <ActivityIndicator size={24} color="#16181a" />}
                             {!loading && <Text allowFontScaling={false} style={styles1.nexttext}>Save</Text>}
@@ -838,7 +838,7 @@ const styles1 = StyleSheet.create({
         paddingVertical: 15,
         paddingHorizontal: 20,
         borderBottomWidth: 1,
-        borderBottomColor: "#24272A",
+        borderBottomColor: "#272A2E",
       },
     
       headerSide: {
@@ -905,7 +905,7 @@ const styles1 = StyleSheet.create({
         width: 120,
         height: 40,
         // height : scalingfactor*48,
-        backgroundColor: "#00DF60",
+        backgroundColor: "#00DE62",
         // padding: scalingfactor * 12,
         // marginVertical: height * 0.018,
         borderRadius: 20,
@@ -922,7 +922,7 @@ const styles1 = StyleSheet.create({
         justifyContent: 'center',
 
     }, nexttext: {
-        color: "#24272A",
+        color: "#272A2E",
         fontFamily: "Alata",
         fontSize:  20,
         textAlign: "center",
@@ -942,7 +942,7 @@ const styles1 = StyleSheet.create({
         marginTop: 10,
         margin: "auto",
         width: "92%",
-        // backgroundColor: "#24272A",
+        // backgroundColor: "#272A2E",
         borderWidth: 1,
         borderColor: "#ccc",
         borderRadius: 10,
@@ -1092,7 +1092,7 @@ const styles1 = StyleSheet.create({
     },
     // v1: {
     //     borderBottomWidth: 3,
-    //     borderBottomColor: "#bbbbbb",
+    //     borderBottomColor: "#B8B8B8",
     //     width: "90%",
     //     margin: "auto",
     //     //    backgroundColor :"red",

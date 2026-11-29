@@ -48,7 +48,7 @@ const signupstyles = StyleSheet.create({
         height: height * 0.7,
         margin: "auto",
         width: "100%",
-        backgroundColor: "#24272A",
+        backgroundColor: "#272A2E",
         borderTopLeftRadius: 70,
         padding: height * 0.03,
         paddingTop: height * 0.05,
@@ -122,7 +122,7 @@ const signupstyles = StyleSheet.create({
         fontFamily: "Alata",
     },
     next: {
-        backgroundColor: "#00DF60",
+        backgroundColor: "#00DE62",
         width: "80%",
         // padding: 10,
         marginVertical: height * 0.018,
@@ -132,7 +132,7 @@ const signupstyles = StyleSheet.create({
         height: 40,
     },
     nexttext: {
-        color: "#24272A",
+        color: "#272A2E",
         fontFamily: "Alata",
         fontSize: scalingfactor * 18,
         textAlign: "center",

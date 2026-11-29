@@ -94,7 +94,7 @@ const FP1 = ({ navigation }) => {
                     name="chevron-left"
                     size={25}
                     style={{ alignSelf: "flex-start", marginLeft: 16, marginTop: 20, position: "relative" }}
-                    color="#00DF60"
+                    color="#00DE62"
                 />
             </Pressable>
 
@@ -187,7 +187,7 @@ const styles = StyleSheet.create({
         width: "70%",
         marginHorizontal: "auto",
         marginVertical: 20,
-        backgroundColor: "#00DF60",
+        backgroundColor: "#00DE62",
     },
     btntext: {
         fontFamily: "Alata",

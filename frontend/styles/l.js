@@ -71,7 +71,7 @@ const styles = StyleSheet.create({
         // height : 0,
         margin: "auto",
         width: "100%",
-        // backgroundColor: "#24272A",
+        // backgroundColor: "#272A2E",
         borderTopLeftRadius: 70,
         padding: height * 0.03,
         paddingTop: height * 0.06,
@@ -208,7 +208,7 @@ const styles = StyleSheet.create({
         fontFamily: "Alata",
     },
     green: {
-        color: "#00DF60",
+        color: "#00DE62",
         fontSize: height * 0.022, // Responsive font size
         // marginBottom : 0
         fontFamily: "Alata",
@@ -258,7 +258,7 @@ const styles = StyleSheet.create({
         overflowX: "hidden",
     },
     btn4: {
-        backgroundColor: "#00DF60",
+        backgroundColor: "#00DE62",
         width: "92%",
         height: scalingfactor * 58,
         // padding: height * 0.022,
@@ -271,7 +271,7 @@ const styles = StyleSheet.create({
     btn4text: {
         fontSize: scalingfactor * 24, // Responsive font size
         // fontSize : 30,
-        color: "#24272A",
+        color: "#272A2E",
         textAlign: "center",
         fontWeight: "600",
         // letterSpacing: 1.5,

@@ -162,7 +162,7 @@ const Settings = ({ navigation, route }) => {
     <View style={styles.container}>
       <View style={styles.headerRow}>
         <Pressable onPress={() => navigation.goBack()}>
-          <FontAwesome6 name="chevron-left" size={25} style={{ alignSelf: 'flex-start', marginLeft: 6, marginTop: -6 }} color="#00DF60" />
+          <FontAwesome6 name="chevron-left" size={25} style={{ alignSelf: 'flex-start', marginLeft: 6, marginTop: -6 }} color="#00DE62" />
         </Pressable>
         <Text allowFontScaling={false} style={styles.headerText}>Settings</Text>
       </View>
@@ -268,7 +268,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingVertical: 15,
     borderBottomWidth: 1,
-    borderBottomColor: "#24272A",
+    borderBottomColor: "#272A2E",
   },
   optionText: {
     fontSize: 18,

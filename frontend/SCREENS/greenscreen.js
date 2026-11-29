@@ -142,7 +142,7 @@ const Green = ({ navigation }) => {
     }, [animatedtop1]);
 
     useFocusEffect(() => {
-        // StatusBar.setBackgroundColor("#00DF60"); // Set your desired color
+        // StatusBar.setBackgroundColor("#00DE62"); // Set your desired color
         // StatusBar.setBarStyle("light-content");
     });
 
@@ -204,7 +204,7 @@ const Green = ({ navigation }) => {
                                 fontSize="70"
                                 alignItems="center"
                                 fontWeight="bold"
-                                fill="#00DF60"
+                                fill="#00DE62"
                             >
                                 startsy
                             </SvgText>

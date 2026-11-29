@@ -96,7 +96,7 @@ const AllPostsScreen = ({ navigation, route }) => {
             <View style={styles.header}>
                 <View style={styles.headerSide}>
                     <Pressable onPress={() => navigation.goBack()}>
-                        <FontAwesome6 name="chevron-left" size={25} style={styles.backIcon} color="#00DF60" />
+                        <FontAwesome6 name="chevron-left" size={25} style={styles.backIcon} color="#00DE62" />
                     </Pressable>
                 </View>
                 <View style={styles.headerCenter}>
@@ -187,7 +187,7 @@ const styles = StyleSheet.create({
         paddingVertical: 15,
         paddingHorizontal: 20,
         borderBottomWidth: 1,
-        borderBottomColor: "#24272A",
+        borderBottomColor: "#272A2E",
     },
     box: {
         width: width * 0.96,
@@ -242,7 +242,7 @@ const styles = StyleSheet.create({
         backgroundColor: "#16181A",
         // borderWidth:1,
         borderBottomWidth: 1,
-        borderBottomColor: "#24272A",
+        borderBottomColor: "#272A2E",
     },
     tabButton: {
         paddingVertical: 8,
@@ -277,7 +277,7 @@ const styles = StyleSheet.create({
         flex: 1 / 3,
         aspectRatio: 1,
         borderWidth: 1,
-        borderColor: "#24272A",
+        borderColor: "#272A2E",
         alignItems: "center",
         width: "33.33%",
         overflow: "hidden",

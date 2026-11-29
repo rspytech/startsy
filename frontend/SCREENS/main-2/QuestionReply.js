@@ -293,10 +293,10 @@ const styles = StyleSheet.create({
         marginVertical: 5,
         borderRadius: 5,
         paddingBottom: 10,
-        borderBottomColor: "#24272A",
+        borderBottomColor: "#272A2E",
         borderBottomWidth: 1,
         marginBottom: 10,
-        // backgroundColor: "#24272A"
+        // backgroundColor: "#272A2E"
     },
     replyContainer: {
         flexDirection: "row",
@@ -399,7 +399,7 @@ const styles = StyleSheet.create({
         // borderWidth: 1,
         borderRadius: 30,
         paddingHorizontal: 20,
-        color: "#bbbbbb",
+        color: "#B8B8B8",
         fontFamily: "Roboto",
         fontSize: 18,
         maxHeight: 100,

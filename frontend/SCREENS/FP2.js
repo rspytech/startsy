@@ -127,10 +127,10 @@ const FP2 = ({ navigation, route }) => {
                 theme={{
                     containerStyle: { width: "80%", marginHorizontal: "auto" },
                     pinCodeContainerStyle: styles.pinCodeContainer,
-                    pinCodeTextStyle: { color: "#bbbbbb" },
+                    pinCodeTextStyle: { color: "#B8B8B8" },
                     focusStickStyle: styles.focusStick,
                     focusedPinCodeContainerStyle: styles.activePinCodeContainer,
-                    placeholderTextStyle: { color: "#bbbbbb" },
+                    placeholderTextStyle: { color: "#B8B8B8" },
                     filledPinCodeContainerStyle: styles.filledPinCodeContainer,
                     disabledPinCodeContainerStyle: styles.disabledPinCodeContainer,
                 }}
@@ -214,7 +214,7 @@ const styles = StyleSheet.create({
         width: "70%",
         marginHorizontal: "auto",
         marginVertical: 30,
-        backgroundColor: "#00DF60",
+        backgroundColor: "#00DE62",
     },
     btntext: {
         fontFamily: "Alata",

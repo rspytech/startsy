@@ -480,10 +480,10 @@ const Signup13 = ({ navigation, route }) => {
                                         theme={{
                                             containerStyle: { width: "80%", marginHorizontal: "auto" },
                                             pinCodeContainerStyle: styles.pinCodeContainer,
-                                            pinCodeTextStyle: { color: "#bbbbbb" },
+                                            pinCodeTextStyle: { color: "#B8B8B8" },
                                             focusStickStyle: styles.focusStick,
                                             focusedPinCodeContainerStyle: styles.activePinCodeContainer,
-                                            placeholderTextStyle: { color: "#bbbbbb" },
+                                            placeholderTextStyle: { color: "#B8B8B8" },
                                             filledPinCodeContainerStyle: styles.filledPinCodeContainer,
                                             disabledPinCodeContainerStyle: styles.disabledPinCodeContainer,
                                         }}
@@ -517,7 +517,7 @@ const Signup13 = ({ navigation, route }) => {
                             <Pressable onPress={() => {
 
                                 navigation.goBack();
-                            }}><FontAwesome6 name="chevron-left" size={25} color="#00DF60" /></Pressable>
+                            }}><FontAwesome6 name="chevron-left" size={25} color="#00DE62" /></Pressable>
 
                             {/* <Pressable style={[styles.btn,{ opacity: isOtpVerified ? 1 : 0.5 }]} onPress={() => { finalsubmit() }}>
 
@@ -600,7 +600,7 @@ const styles = StyleSheet.create({
     bottom: {
         width: "100%",
         height: height * 0.85,
-        backgroundColor: "#24272A",
+        backgroundColor: "#272A2E",
         // backgroundColor: "red",
         borderTopLeftRadius: 70,
         padding: height * 0.03,
@@ -631,7 +631,7 @@ const styles = StyleSheet.create({
         width: 150,
         height: 40,
         // height : scalingfactor*48,
-        backgroundColor: "#00DF60",
+        backgroundColor: "#00DE62",
         // padding: scalingfactor * 12,
         // marginVertical: height * 0.018,
         borderRadius: 20,
@@ -648,7 +648,7 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
 
     }, nexttext: {
-        color: "#24272A",
+        color: "#272A2E",
         fontFamily: "Alata",
         fontSize: scalingfactor * 20,
         textAlign: "center",
@@ -660,7 +660,7 @@ const styles = StyleSheet.create({
 
         width: 229,
         height: 48,
-        backgroundColor: "#00DF60",
+        backgroundColor: "#00DE62",
         borderRadius: 20,
         shadowColor: 'rgba(0,0,0, 0.5)', // Shadow color
         shadowOffset: {
@@ -756,7 +756,7 @@ const styles = StyleSheet.create({
         fontSize: 16,
         marginTop: -2,
         fontFamily: "Alata",
-        color: '#24272A',
+        color: '#272A2E',
     },
 
     otpContainer: {

@@ -582,7 +582,7 @@ const Editcommunity = ({ navigation }) => {
                             name="chevron-left"
                             size={25}
                             style={styles1.backIcon}
-                            color="#00DF60"
+                            color="#00DE62"
                         />
                     </Pressable>
                 </View>
@@ -921,7 +921,7 @@ const Editcommunity = ({ navigation }) => {
 
                             <View style={styles1.v1}>
                                 {/* <Pressable onPress={addurl}> */}
-                                {/* <Feather name="youtube" style={styles.plus1} size={24} color="#bbbbbb" /> */}
+                                {/* <Feather name="youtube" style={styles.plus1} size={24} color="#B8B8B8" /> */}
                                 {/* <AntDesign name="youtube" style={styles1.plusss} size={24} color="#828282" /> */}
                                 {/* <Entypo style={styles.plus1} name="plus" size={24} color="#00DE62" /> */}
                                 {/* </Pressable> */}
@@ -969,7 +969,7 @@ const Editcommunity = ({ navigation }) => {
                                 }}
                                 style={{ alignSelf: "center" }}
                             >
-                                <FontAwesome6 name="chevron-left" size={25} color="#00DF60" />
+                                <FontAwesome6 name="chevron-left" size={25} color="#00DE62" />
                             </Pressable>
                             <Pressable onPress={savedata} style={styles1.btn}>
                                 {loading && <ActivityIndicator size={24} color="#16181a" />}
@@ -1010,7 +1010,7 @@ const styles1 = StyleSheet.create({
         paddingVertical: 15,
         paddingHorizontal: 20,
         borderBottomWidth: 1,
-        borderBottomColor: "#24272A",
+        borderBottomColor: "#272A2E",
     },
 
     headerSide: {
@@ -1105,7 +1105,7 @@ const styles1 = StyleSheet.create({
         width: 100,
         height: 40,
         // height : scalingfactor*48,
-        backgroundColor: "#00DF60",
+        backgroundColor: "#00DE62",
         // padding: scalingfactor * 12,
         // marginVertical: height * 0.018,
         borderRadius: 20,
@@ -1122,7 +1122,7 @@ const styles1 = StyleSheet.create({
         justifyContent: "center",
     },
     nexttext: {
-        color: "#24272A",
+        color: "#272A2E",
         fontFamily: "Alata",
         fontSize: 20,
         textAlign: "center",

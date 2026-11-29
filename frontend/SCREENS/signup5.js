@@ -569,7 +569,7 @@ const Signup5 = ({ navigation, route }) => {
                                                 <FontAwesome6
                                                     name="chevron-down"
                                                     size={20}
-                                                    color="#00DF60"
+                                                    color="#00DE62"
                                                 />
                                             </Animated.View>
                                         </Pressable>
@@ -668,7 +668,7 @@ const Signup5 = ({ navigation, route }) => {
                                         // navigation.goBack()
                                     }}
                                 >
-                                    <FontAwesome6 name="chevron-left" size={25} color="#00DF60" />
+                                    <FontAwesome6 name="chevron-left" size={25} color="#00DE62" />
                                 </Pressable>
                                 {skip && (
                                     <Pressable
@@ -680,7 +680,7 @@ const Signup5 = ({ navigation, route }) => {
                                         <Text allowFontScaling={false} style={styles.nexttext}>
                                             Skip
                                         </Text>
-                                        {/* <FontAwesome6 name="chevron-right" size={40} color="#00DF60" /> */}
+                                        {/* <FontAwesome6 name="chevron-right" size={40} color="#00DE62" /> */}
                                     </Pressable>
                                 )}
                                 {!skip && (
@@ -690,7 +690,7 @@ const Signup5 = ({ navigation, route }) => {
                                         }}
                                     >
                                         {/* <Text allowFontScaling={false} style={styles.nexttext}>Skip</Text> */}
-                                        <FontAwesome6 name="chevron-right" size={25} color="#00DF60" />
+                                        <FontAwesome6 name="chevron-right" size={25} color="#00DE62" />
                                     </Pressable>
                                 )}
                             </View>
@@ -750,7 +750,7 @@ const styles = StyleSheet.create({
         marginHorizontal: "auto",
     },
     nexttext: {
-        color: "#24272A",
+        color: "#272A2E",
         fontFamily: "Alata",
         fontSize: 18,
         textAlign: "center",

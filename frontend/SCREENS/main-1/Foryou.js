@@ -906,7 +906,7 @@ const styles1 = StyleSheet.create({
         height: 3,
         marginTop: 5,
         marginBottom: 20,
-        backgroundColor: "#24272A",
+        backgroundColor: "#272A2E",
     },
 
     blurOverlay: {

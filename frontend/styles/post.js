@@ -19,7 +19,7 @@ const styles = StyleSheet.create({
         height: 1,
         marginTop: 5,
         marginBottom: 20,
-        backgroundColor: "#24272A",
+        backgroundColor: "#272A2E",
     },
     box: {
         width: width * 0.96,
@@ -250,7 +250,7 @@ const styles = StyleSheet.create({
         justifyContent: "center",
     },
     nexttext: {
-        color: "#24272A",
+        color: "#272A2E",
         fontFamily: "Alata",
         fontSize: scalingfactor * 14,
         textAlign: "center",
@@ -375,7 +375,7 @@ const styles = StyleSheet.create({
         marginTop: 0,
         borderWidth: 1,
         borderRadius: 20,
-        borderColor: "#bbbbbb",
+        borderColor: "#B8B8B8",
         fontSize: scalingfactor * 20,
         color: "#B8B8B8",
         paddingBottom: scalingfactor * 5,
@@ -514,7 +514,7 @@ const styles = StyleSheet.create({
         width: "100%",
         height: 50,
         paddingRight: 45,
-        color: "#bbbbbb",
+        color: "#B8B8B8",
         borderRadius: 30,
     },
 
@@ -569,7 +569,7 @@ const styles = StyleSheet.create({
     },
     comment: {
         fontFamily: "Roboto",
-        color: "#bbbbbb",
+        color: "#B8B8B8",
         fontSize: 24,
         marginVertical: 10,
         textAlign: "center",
@@ -601,7 +601,7 @@ const styles = StyleSheet.create({
         marginTop: 5,
         marginHorizontal: "auto",
         // marginBottom: 20,
-        backgroundColor: "#24272A",
+        backgroundColor: "#272A2E",
     },
 
     jobBtn: {

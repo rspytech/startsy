@@ -906,7 +906,7 @@ const styles = StyleSheet.create({
     },
 
     next: {
-        backgroundColor: "#00DF60",
+        backgroundColor: "#00DE62",
         borderRadius: 30,
         margin: "auto",
         // padding : 10,
@@ -919,7 +919,7 @@ const styles = StyleSheet.create({
         justifyContent: "center",
     },
     nexttext: {
-        color: "#24272A",
+        color: "#272A2E",
         fontFamily: "Alata",
         fontSize: scalingfactor * 16,
         textAlign: "center",
@@ -933,7 +933,7 @@ const styles = StyleSheet.create({
         height: 1,
         marginTop: 5,
         marginBottom: 20,
-        backgroundColor: "#24272A",
+        backgroundColor: "#272A2E",
     },
     ReadMore: {
         color: "#00de62",

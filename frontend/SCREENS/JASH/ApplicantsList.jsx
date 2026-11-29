@@ -211,7 +211,7 @@ const ApplicantsList = ({ route, navigation }) => {
             <View style={{ backgroundColor: "#16181a", flex: 1, paddingHorizontal: 10 }}>
                 {/* <View style={styles.headerRow}>
           <Pressable onPress={() => navigation.goBack()}>
-            <FontAwesome6 name="chevron-left" size={25} style={{ alignSelf: 'flex-start', marginLeft: 6, marginTop: -6 }} color="#00DF60" />
+            <FontAwesome6 name="chevron-left" size={25} style={{ alignSelf: 'flex-start', marginLeft: 6, marginTop: -6 }} color="#00DE62" />
           </Pressable>
           <View style={styles.headerCenter}>
             <Text style={styles.title}>Applicants</Text>
@@ -225,7 +225,7 @@ const ApplicantsList = ({ route, navigation }) => {
                                 name="chevron-left"
                                 size={25}
                                 style={styles.backIcon}
-                                color="#00DF60"
+                                color="#00DE62"
                             />
                         </Pressable>
                     </View>
@@ -407,7 +407,7 @@ const styles = StyleSheet.create({
         height: 1,
 
         marginTop: 16,
-        backgroundColor: "#24272A",
+        backgroundColor: "#272A2E",
     },
 
     contact: {
@@ -446,7 +446,7 @@ const styles = StyleSheet.create({
         paddingHorizontal: 20,
         borderBottomWidth: 1,
         marginBottom: 20,
-        borderBottomColor: "#24272A",
+        borderBottomColor: "#272A2E",
     },
 
     headerSide: {

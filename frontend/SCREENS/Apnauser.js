@@ -1100,14 +1100,14 @@ const Apnauser = ({ props, token, closeall, openshare , opencomment }) => {
                              }
                              
                                     {instaurl != "" && <Pressable onPress={() => Linking.openURL(instaurl)} >
-                                            <AntDesign name="instagram" style={styles.plus1} size={20} color="#bbbbbb" />
+                                            <AntDesign name="instagram" style={styles.plus1} size={20} color="#B8B8B8" />
                                         </Pressable>}
                                      {yturl != "" && <Pressable onPress={() => {Linking.openURL(yturl)}} >
-                                       <AntDesign name="youtube" style={styles.plus1} size={20} color="#bbbbbb" />
+                                       <AntDesign name="youtube" style={styles.plus1} size={20} color="#B8B8B8" />
                                      </Pressable>
                                      }
                                      {LinkedinURl != "" && <Pressable onPress={() => Linking.openURL(LinkedinURl)} >
-                                       <AntDesign name="linkedin-square" style={styles.plus1} size={20} color="#bbbbbb" />
+                                       <AntDesign name="linkedin-square" style={styles.plus1} size={20} color="#B8B8B8" />
                                      </Pressable>}
 
                            </View>
@@ -1955,7 +1955,7 @@ const styles1 = StyleSheet.create({
         height: 3,
         marginTop: 5,
         // marginBottom: 20,
-        backgroundColor: "#24272A"
+        backgroundColor: "#272A2E"
     },
 
     profilephoto: {

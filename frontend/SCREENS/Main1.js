@@ -888,7 +888,7 @@ const styles = StyleSheet.create({
     },
     comment: {
         fontFamily: "Roboto",
-        color: "#bbbbbb",
+        color: "#B8B8B8",
         fontSize: 24,
         marginVertical: 10,
         textAlign: "center",

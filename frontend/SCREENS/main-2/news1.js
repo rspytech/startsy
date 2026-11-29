@@ -85,7 +85,7 @@ const NewsletterPage = ({ openshare }) => {
             <View style={styles.iconcontainer}>
                 <View style={styles.i1}>
                     <Pressable onPress={() => navigation.goBack()}>
-                        <FontAwesome6 name="chevron-left" size={26} color="#00DF60" />
+                        <FontAwesome6 name="chevron-left" size={26} color="#00DE62" />
                     </Pressable>
                 </View>
                 <TouchableOpacity onPress={() => openshare(item._id)} style={styles.i2}>

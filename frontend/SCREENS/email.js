@@ -178,7 +178,7 @@ const Email = ({ navigation, route }) => {
                             }
                         }}
                     >
-                        {/* <FontAwesome6 name="chevron-left" size={34} style={{ alignSelf: 'flex-start', marginLeft: 16 }} color="#00DF60" /> */}
+                        {/* <FontAwesome6 name="chevron-left" size={34} style={{ alignSelf: 'flex-start', marginLeft: 16 }} color="#00DE62" /> */}
                     </Pressable>
                     <View style={signupstyles.top}>
                         <Image style={signupstyles.logo} source={require("../assets/images/logo.png")} />
@@ -254,10 +254,10 @@ const Email = ({ navigation, route }) => {
                                     theme={{
                                         containerStyle: { width: "80%", marginHorizontal: "auto" },
                                         pinCodeContainerStyle: s5.pinCodeContainer,
-                                        pinCodeTextStyle: { color: "#bbbbbb" },
+                                        pinCodeTextStyle: { color: "#B8B8B8" },
                                         focusStickStyle: s5.focusStick,
                                         focusedPinCodeContainerStyle: s5.activePinCodeContainer,
-                                        placeholderTextStyle: { color: "#bbbbbb" },
+                                        placeholderTextStyle: { color: "#B8B8B8" },
                                         filledPinCodeContainerStyle: s5.filledPinCodeContainer,
                                         disabledPinCodeContainerStyle: s5.disabledPinCodeContainer,
                                     }}

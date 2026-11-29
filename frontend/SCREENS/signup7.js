@@ -549,7 +549,7 @@ const Signup7 = ({ navigation, route }) => {
 
                             <View style={styles.v2}>
                                 <Pressable onPress={addurl}>
-                                    {/* <Feather name="youtube" style={styles.plus1} size={24} color="#bbbbbb" /> */}
+                                    {/* <Feather name="youtube" style={styles.plus1} size={24} color="#B8B8B8" /> */}
                                     {/* <AntDesign name="youtube" style={styles.plus2} size={24} color="#828282" /> */}
                                     {/* <Entypo style={styles.plus1} name="plus" size={24} color="#00DE62" /> */}
                                 </Pressable>
@@ -610,7 +610,7 @@ const Signup7 = ({ navigation, route }) => {
                                         // console.log(certificate);
                                     }}
                                 >
-                                    <FontAwesome6 name="chevron-left" size={25} color="#00DF60" />
+                                    <FontAwesome6 name="chevron-left" size={25} color="#00DE62" />
                                 </Pressable>
 
                                 <Pressable
@@ -627,7 +627,7 @@ const Signup7 = ({ navigation, route }) => {
                                     )}
                                 </Pressable>
 
-                                {/* <Pressable onPress={() => { nextpage(navigation, type) }}><FontAwesome6 name="chevron-right" size={40} color="#00DF60" /></Pressable> */}
+                                {/* <Pressable onPress={() => { nextpage(navigation, type) }}><FontAwesome6 name="chevron-right" size={40} color="#00DE62" /></Pressable> */}
                             </View>
                         </View>
                         {/* </KeyboardAvoidingView> */}
@@ -690,7 +690,7 @@ const styles = StyleSheet.create({
         width: 168,
         height: 40,
         // height : scalingfactor*48,
-        backgroundColor: "#00DF60",
+        backgroundColor: "#00DE62",
         // padding: scalingfactor * 12,
         // marginVertical: height * 0.018,
         borderRadius: 20,
@@ -707,7 +707,7 @@ const styles = StyleSheet.create({
         justifyContent: "center",
     },
     nexttext: {
-        color: "#24272A",
+        color: "#272A2E",
         fontFamily: "Alata",
         fontSize: 20,
         textAlign: "center",

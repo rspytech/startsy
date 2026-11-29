@@ -116,14 +116,14 @@ export default function Drop({
                 width: width ? width : "94%",
 
                 alignSelf: "center",
-                backgroundColor: "#24272A",
-                backgroundColor: bottomsheet ? "transparent" : "#24272A",
-                backgroundColor: edit ? "transparent" : "#24272A",
-                backgroundColor: job ? "transparent" : "#24272A",
+                backgroundColor: "#272A2E",
+                backgroundColor: bottomsheet ? "transparent" : "#272A2E",
+                backgroundColor: edit ? "transparent" : "#272A2E",
+                backgroundColor: job ? "transparent" : "#272A2E",
                 backgroundColor: "rgba(33, 34, 35, 0.5)",
                 backgroundColor: "transparent",
                 // rgba(33, 34, 35, 0.5)
-                // backgroundColor : backgroundColor  ? backgroundColor : "#24272A",
+                // backgroundColor : backgroundColor  ? backgroundColor : "#272A2E",
                 borderRadius: bradius ? bradius : 12,
                 borderWidth: 0,
                 // borderWidth: 3,
@@ -143,7 +143,7 @@ export default function Drop({
             dropDownContainerStyle={{
                 // backgroundColor: '#363A3E',
                 // backgroundColor: '#16181a',
-                backgroundColor: "#24272A",
+                backgroundColor: "#272A2E",
                 opacity: 0.99,
                 maxHeight: 200,
                 width: extra ? "90.5%" : "93%",
@@ -159,11 +159,11 @@ export default function Drop({
                 overflow: "scroll",
                 includeFontPadding: false,
             }}
-            TickIconComponent={() => <FontAwesome6 name="check" size={20} color="#00DF60" />}
+            TickIconComponent={() => <FontAwesome6 name="check" size={20} color="#00DE62" />}
             listItemContainerStyle={{
                 justifyContent: "center",
                 backgroundColor: "rgba(0, 0, 0, 0.1)",
-                borderBottomColor: "#24272A",
+                borderBottomColor: "#272A2E",
                 borderBottomWidth: 1,
                 height: 50,
                 includeFontPadding: false,

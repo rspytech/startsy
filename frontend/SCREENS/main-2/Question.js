@@ -296,7 +296,7 @@ const styles1 = StyleSheet.create({
         // borderWidth: 1,
         borderRadius: 30,
         paddingHorizontal: 20,
-        color: "#bbbbbb",
+        color: "#B8B8B8",
         fontFamily: "Roboto",
         fontSize: 18,
         maxHeight: 100,
@@ -380,6 +380,6 @@ const styles1 = StyleSheet.create({
         height: 1,
         marginTop: 3,
         // marginBottom: 20,
-        backgroundColor: "#24272A",
+        backgroundColor: "#272A2E",
     },
 });

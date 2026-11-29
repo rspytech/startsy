@@ -355,7 +355,7 @@ const Signup11 = ({ navigation, route }) => {
                                     // console.log(workexperience);
                                 }}
                             >
-                                <FontAwesome6 name="chevron-left" size={25} color="#00DF60" />
+                                <FontAwesome6 name="chevron-left" size={25} color="#00DE62" />
                             </Pressable>
                             <Pressable
                                 style={styles.btn}
@@ -413,7 +413,7 @@ const styles = StyleSheet.create({
     bottom: {
         width: "100%",
         // height: height*0.85,
-        // backgroundColor: "#24272A",
+        // backgroundColor: "#272A2E",
         backgroundColor: "rgba(33, 34, 35, 0.5)",
         // backgroundColor: "red",
         borderTopLeftRadius: 70,
@@ -430,7 +430,7 @@ const styles = StyleSheet.create({
     btn: {
         width: 140,
         height: 40,
-        backgroundColor: "#00DF60",
+        backgroundColor: "#00DE62",
 
         borderRadius: 20,
 
@@ -445,7 +445,7 @@ const styles = StyleSheet.create({
         justifyContent: "center",
     },
     nexttext: {
-        color: "#24272A",
+        color: "#272A2E",
         fontFamily: "Alata",
         fontSize: 20,
         textAlign: "center",

@@ -174,11 +174,11 @@ const styles = StyleSheet.create({
         width: "50%",
         marginHorizontal: "auto",
         marginVertical: 20,
-        backgroundColor: "#00DF60",
+        backgroundColor: "#00DE62",
     },
     btntext: {
         fontFamily: "Alata",
-        color: "#24272A",
+        color: "#272A2E",
         fontSize: 20,
         marginTop: -5,
     },

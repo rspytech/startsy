@@ -799,14 +799,14 @@ const Singleprofilepage = ({ props, openshare, onReportCallBack , opencomment })
                   {/* <MaterialCommunityIcons name="certificate-outline" size={24} color="#ccc" /> */}
 
                   {instaurl != "" && <Pressable onPress={() => Linking.openURL(instaurl)} >
-                    <AntDesign name="instagram" style={styles.plus1} size={20} color="#bbbbbb" />
+                    <AntDesign name="instagram" style={styles.plus1} size={20} color="#B8B8B8" />
                   </Pressable>}
                   {yturl != "" && <Pressable onPress={() => { Linking.openURL(yturl) }} >
-                    <AntDesign name="youtube" style={styles.plus1} size={20} color="#bbbbbb" />
+                    <AntDesign name="youtube" style={styles.plus1} size={20} color="#B8B8B8" />
                   </Pressable>
                   }
                   {LinkedinURl != "" && <Pressable onPress={() => Linking.openURL(LinkedinURl)} >
-                    <AntDesign name="linkedin-square" style={styles.plus1} size={20} color="#bbbbbb" />
+                    <AntDesign name="linkedin-square" style={styles.plus1} size={20} color="#B8B8B8" />
                   </Pressable>}
 
 
@@ -1554,7 +1554,7 @@ const styles1 = StyleSheet.create({
     height: 3,
     marginTop: 5,
     marginBottom: 20,
-    backgroundColor: "#24272A"
+    backgroundColor: "#272A2E"
   },
 
   profilephoto: {
@@ -1590,7 +1590,7 @@ const styles1 = StyleSheet.create({
     marginHorizontal: "auto",
     marginTop: 20,
     // marginBottom: 20,
-    backgroundColor: "#24272A"
+    backgroundColor: "#272A2E"
   },
   alagdivider: {
     width: "130%",
@@ -1599,7 +1599,7 @@ const styles1 = StyleSheet.create({
     marginHorizontal: "auto",
     marginTop: 0,
     marginBottom: 10,
-    backgroundColor: "#24272A"
+    backgroundColor: "#272A2E"
   },
 
   ss: {

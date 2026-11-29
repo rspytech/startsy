@@ -42,7 +42,7 @@ const s5 = StyleSheet.create({
         width: "100%",
         // height: height * 0.85,
         flex: 1,
-        backgroundColor: "#24272A",
+        backgroundColor: "#272A2E",
         backgroundColor: "rgba(33, 34, 35, 0.5)",
         // backgroundColor: "yellow",
         borderTopLeftRadius: 70,
@@ -62,7 +62,7 @@ const s5 = StyleSheet.create({
         position: "absolute",
         margin: "auto",
         bottom: 30,
-        // backgroundColor : "#24272A",
+        // backgroundColor : "#272A2E",
         // paddingBottom : 50,
         // marginTop : 80
     },
@@ -97,7 +97,7 @@ const s5 = StyleSheet.create({
         fontSize: scalingfactor * 20,
     },
     nexttext: {
-        color: "#24272A",
+        color: "#272A2E",
         fontFamily: "Alata",
         fontSize: scalingfactor * 18,
         textAlign: "center",
@@ -109,7 +109,7 @@ const s5 = StyleSheet.create({
         width: 90,
         marginRight: 0,
         height: 42,
-        backgroundColor: "#00DF60",
+        backgroundColor: "#00DE62",
         borderRadius: 20,
         shadowColor: "rgba(0,0,0, 0.5)",
         shadowOffset: {
