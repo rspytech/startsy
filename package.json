@@ -104,7 +104,8 @@
     "@react-navigation/elements": "2.9.45",
     "react-native-tab-view": "$react-native-tab-view",
     "engine.io-client": "6.6.3",
-    "socket.io-parser": "4.2.4"
+    "socket.io-parser": "4.2.4",
+    "@react-native-async-storage/async-storage": "$@react-native-async-storage/async-storage"
   },
   "expo": {
     "install": {
