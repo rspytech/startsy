@@ -1,6 +1,6 @@
 // URLs under /admin: admin login, newsletters, investor verification, reported posts,
 // APK download links, user exports and statistics.
-// Note: several of these do not require a login (see docs/ENDPOINTS.md).
+// Admin-only actions require an admin login (verifyUser + isAdmin). Public: admin login and the APK download links.
 
 import express from "express";
 import { isAdmin } from "../middleware/adminAuth.middleware.js";
@@ -27,21 +27,21 @@ import ApkFromAssets from "../controllers/adminControllers/ApkFromAssets.js";
 const router = express.Router();
 
 router
-    .post("/registerAdmin", registerAdmin)
+    .post("/registerAdmin", verifyUser, isAdmin, registerAdmin)
     .post("/login", loginAdmin)
     .post("/createNewsletter", verifyUser, upload.single("newsletterImage"), createNewsletter)
     .get("/getNewsletter/:id", verifyUser, getNewsletter)
     .get("/getAllNewletters", verifyUser, getAllNewsletters)
     .get("/leaderboard/:category", verifyUser, getLeaderboardNewsletters)
     .post("/addApkLink", verifyUser, isAdmin, addApkUrl)
-    .get("/getInvestor", getInvestor)
-    .post("/accptOrRejectInvestor/:id/:status", accptOrRejectInvestor)
-    .get("/reportedPost", fetchPendingReports)
-    .post("/deletePost/:id", deleteReportedPost)
+    .get("/getInvestor", verifyUser, isAdmin, getInvestor)
+    .post("/accptOrRejectInvestor/:id/:status", verifyUser, isAdmin, accptOrRejectInvestor)
+    .get("/reportedPost", verifyUser, isAdmin, fetchPendingReports)
+    .post("/deletePost/:id", verifyUser, isAdmin, deleteReportedPost)
     .get("/apkForWebsite", getApkUrlForwebsite)
-    .get("/convertUserDataToExcel", convertUserDataToExcel)
-    .get("/getBetaRating", getBetaRating)
-    .get("/getUserCounts", getUserCounts)
+    .get("/convertUserDataToExcel", verifyUser, isAdmin, convertUserDataToExcel)
+    .get("/getBetaRating", verifyUser, isAdmin, getBetaRating)
+    .get("/getUserCounts", verifyUser, isAdmin, getUserCounts)
     .get("/ApkFromAssets", ApkFromAssets);
 
 export default router;
