@@ -465,7 +465,13 @@ type and layout; fix spacing, sizes, alignment and details).
 | Step | What | How it was checked |
 |---|---|---|
 | 3.1 | Merged four near-duplicate colours into their twin (2–4 shades apart, not visible): `#00DF60`→`#00DE62`, `#BBBBBB`→`#B8B8B8`, `#808080`→`#828282`, `#24272A`→`#272A2E` (224 spots, 69 files) | grep: none of the four left; release bundle builds and loads |
-| next | Spacing, type sizes and corner sizes, screen by screen, starting with the feed post card | each screen needs a before/after phone screenshot (the app cannot run on this PC) |
+| 3.2 | Frosted bottom bar restored (founder's request, as in the live app): each tab screen is wrapped in a `BlurTargetView` (`screenLayout` in `Main2.js`) and the bar's `BlurView` blurs the focused one, re-created on tab change. Replaces E3's solid bar. Wrapping the whole navigator made the bar blur itself and crashed (stack overflow in the renderer) | Emulator: blur visible on feed and notifications, after scrolling and tab switches; no crash |
+| 3.3 | Post cards (`styles/post.js`, shared by 12 screens): name 20 → 18; date `#777` → `#828282`; comment count 16 → 14 and centred on its icon (`main-2/Scroll.js`) | Emulator before/after |
+| 3.4 | Job and forum cards: title (`com1`) 36 → 26 with line height 32; descriptions (`com2`) line height 21 | Emulator before/after |
+| 3.5 | Q&A cards (`main-2/Question.js`): question text `#ccc` → `#E9E9E9`, line height 23; "Anonymous" 18 → 16 in `#B8B8B8`; avatar 40 → 32; date re-centred | Emulator before/after |
+| 3.6 | **Icons that showed "?"** (upgrade bug): @expo/vector-icons 15 renamed AntDesign icons. Found by checking every icon name in the app against the installed glyph maps: `pluscircle`/`pluscircleo` → `plus-circle`, `linkedin-square` → `linkedin`, `mobile1` → `mobile` (11 files; `hearto` is only in commented-out code). The create-post button is drawn as a solid green circle with a dark Material `add`, as in the live app (the new set has no filled plus-circle) | Glyph-map check: no unknown names left; emulator |
+| 3.7 | Create-post flow (founder's request): the "+" sheet now dims the feed and closes on a tap outside (`backdropComponent`), the four options sit on equal tiles with labels on one line; Forum, Blog and Job Posting screens get a header with back arrow and title (new `components/ScreenHeader.js`, same look as Settings; titles reuse the option names), the floating icon on Blog/Job is dropped, and "Post" is a full-width 48-tall button | Emulator: sheet opens/dims/closes, back arrow returns, nothing posted |
+| next | Final polish: icons (founder asked for it last), notification rows and chat list | Emulator |
 
 Speed work done at the same time (feed list settings, logs stripped from the APK): `docs/PERFORMANCE_LOG.md`.
 
