@@ -2,7 +2,7 @@
 
 > **How to use:** start a new Claude Code session in `C:\Users\rajas\OneDrive\Desktop\startsy`
 > and paste everything below the line as your first message. (Claude also reads `CLAUDE.md`
-> automatically in this folder.) Last updated: 2026-11-27.
+> automatically in this folder.) Last updated: 2026-11-29.
 
 ---
 
@@ -52,9 +52,10 @@ proven identical to the live app).
   only `development`, never force). Hooks are enabled in this folder.
 - **Front-end SDK upgrade (I asked for it on 2026-11-10; rules in `CLAUDE.md`, section "FRONT-END
   UPGRADE"):** from SDK 52 to the latest (58) "without anything breaking", then a UI polish. On 2026-11-27 I
-  said "get the app to sdk 58": **the front end on `development` is now on SDK 58, passes every
-  check that can be done on the PC, but has NOT been seen on a phone yet.** That phone check (one, at
-  SDK 58, with the Play Store Expo Go) is the next step; the polish must not start before it passes.
+  said "get the app to sdk 58": **the front end on `development` is now on SDK 58 and passes every
+  check that can be done on the PC. The phone check (one, at SDK 58, with the Play Store Expo Go) has
+  started but is NOT finished** (see section 7, "Where we stopped"). The polish must not start before
+  it passes.
   Everything done, why, and how it was checked: `docs/SDK_UPGRADE_LOG.md` (its top lists what is
   waiting on me, and it has the phone checklist).
   - 28 unused packages removed (proven: identical app bundle before and after).
@@ -67,6 +68,13 @@ proven identical to the live app).
     `frontend/index.js` starts the app with React Navigation directly.
   - The discontinued video player (expo-av) replaced by `frontend/compat/Video.js` on expo-video.
   - `frontend/compat/interactionManager.js` puts back a React Native function 0.88 removed.
+  - Two start-up crashes found on the phone and fixed (2026-11-28): unused `framer-motion` imports
+    (a helper library had moved to an incompatible version when the lock file was rebuilt) and two
+    undeclared names (`Back`, `styles`) that SDK 58's strict mode rejects.
+  - PC checks for the next time (all in `frontend/compat/`): `check-bundle-loads.cjs` loads the whole
+    development bundle in Node and reports load-time crashes (proven: it reproduces both phone
+    crashes); `check-undeclared.cjs` scans the app for undeclared names; plus the three logic tests
+    (`check-legacy-window.cjs`, `check-video.cjs`, `check-interaction-manager.cjs`).
 - **UI polish (after the upgrade):** I asked for a finishing touch on spacing and type using the
   "Impeccable" design skill. Do not change the logo, the colour scheme or the fonts, and it must not
   break anything. The skill's guidance text is installed at `C:\Users\rajas\.claude\skills\impeccable`
@@ -77,16 +85,19 @@ proven identical to the live app).
 
 - Working folder (open in VS Code): `C:\Users\rajas\OneDrive\Desktop\startsy`, branch `development`.
 - `backend/.env`: **live production settings** (git-ignored). Never print, copy or commit its values.
-- `frontend/config.js` is pointed at this PC (`http://192.168.29.132:5002/` since 2026-11-27; the
-  router changes the PC's address now and then, so check it before each test). It is marked
+- `frontend/config.js` (local only) takes the back-end address from wherever the phone loaded the app,
+  falling back to `192.168.29.114`, so a changed Wi-Fi address no longer breaks the back-end link. It is marked
   `git update-index --skip-worktree` so it can't be committed. Before any real release, undo with
   `git update-index --no-skip-worktree frontend/config.js` and `git checkout -- frontend/config.js`.
 - Start the **back end** (PowerShell, in `backend/`):
   `$env:NODE_OPTIONS='--require C:\Users\rajas\code\local-dev\use-router-dns.cjs'; npm run dev`
   (the helper fixes Node on this PC using DNS 127.0.0.1, which breaks the Atlas `mongodb+srv` lookup).
 - Start the **app** (PowerShell, in `frontend/`):
-  `$env:REACT_NATIVE_PACKAGER_HOSTNAME='192.168.29.132'; $env:EXPO_NO_TYPESCRIPT_SETUP='1'; npx expo start --offline --clear`
-  (`--offline` avoids an Expo-account login prompt on every scan; check the PC's Wi-Fi IP first).
+  `$env:REACT_NATIVE_PACKAGER_HOSTNAME='<PC Wi-Fi IP>'; $env:EXPO_NO_TYPESCRIPT_SETUP='1'; npx expo start --offline --clear`
+  (`--offline` avoids an Expo-account login prompt on every scan). **Check the PC's Wi-Fi IP first**
+  (`Get-NetIPAddress -AddressFamily IPv4 -InterfaceAlias 'Wi-Fi'`): it flips between `192.168.29.114`
+  and `192.168.29.132`. A stale address gives a blue, endless loading screen in Expo Go and no
+  connection in the server log. It was `192.168.29.114` on 2026-11-29.
 - Phone: the **Expo Go that matches the SDK on `development`**. Right now that is SDK 58, the normal
   **Play Store Expo Go**. Same Wi-Fi ("Chaudhari_5g"), scan the QR code. When the app loads, the app
   server's log prints "Android Bundled ..."; if that line never appears, the phone did not load the
@@ -105,6 +116,20 @@ proven identical to the live app).
   Do not remove or reorder them (see `CLAUDE.md`, "Front-end facts").
 - The app cannot be run on this PC: there is no Android emulator, and `adb` (Google's tool for
   talking to a phone over USB) is not installed. Seeing the app means my phone.
+- When I send a phone screenshot of a red "Uncaught Error" screen, the numbers are line numbers in
+  the development bundle: download the same bundle from the running app server (ask it for the app
+  with the header `expo-platform: android`, then download its `launchAsset.url` with the host set to
+  127.0.0.1) and look up those lines to find the file.
+- To give me a scannable QR picture: SDK 58 no longer ships a QR library; one was downloaded to the
+  session scratchpad last time. A QR code from an earlier session only works if the Wi-Fi address is
+  unchanged AND the app server is running (it stops when a session ends).
+- Claude's own network tests run in a sandbox that cannot reach the PC's Wi-Fi address; test that
+  address with the sandbox turned off, or the test always times out.
+- The back end prints the password of anyone who logs in into its log (known issue). Do not read the
+  back-end terminal tab after I log in.
+- Expected, harmless messages in Expo Go: notification-channel errors (push is not available in Expo Go
+  since SDK 53), "Invalid token specified" (the welcome screen reads a login token before anyone is
+  logged in; same in the live app), media-library and SafeAreaView warnings.
 - Front-end imports use the `@/` shortcut (= `frontend/` folder); follow it when checking file usage.
 - Prettier can re-wrap JSX text; only keep formatting on files that compile to the identical program.
 - `docs/ENDPOINTS.md`, `docs/SCREENS.md`, `docs/CLEANUP_LOG.md` must be kept up to date.
@@ -131,9 +156,20 @@ Goal: **develop → test → clean → release**, safely:
 4. Release to production only through a reviewed **Pull Request** that I approve, then build the APK.
 
 **In progress right now (I started it on 2026-11-10): the front-end SDK upgrade, then the UI polish.**
-Next step: the phone check at SDK 58 (checklist at the end of `docs/SDK_UPGRADE_LOG.md`). It needs me
-and my phone with the Play Store Expo Go, and ideally task 1 below first, because the check includes
-signing up, posting and chatting.
+
+### Where we stopped (2026-11-29)
+
+- The SDK 58 app **opens on my phone** (Play Store Expo Go, address `192.168.29.114`), after the two
+  crash fixes. No new crash.
+- **Login was the next thing to test.** It had failed only because the back end was not running; it was
+  then started (against the live database, with my OK) and answered on the PC's Wi-Fi address. Whether
+  login now works was not confirmed before the session ended.
+- Both servers stop when a session ends. To continue: check the Wi-Fi address, start the back end and
+  the app server (section 4), give me a fresh QR picture, and continue the phone checklist at the end
+  of `docs/SDK_UPGRADE_LOG.md` from "Log in". Ask me for a screenshot whenever something looks wrong.
+- After the phone check passes: log the result in `docs/SDK_UPGRADE_LOG.md`, then the UI polish.
+- Nothing is pushed to GitHub: all upgrade commits are only on this PC (`development` is 15 commits
+  ahead of `origin/development`, counting this handoff update). Pushing needs my OK.
 Still unanswered from me (listed at the top of `docs/SDK_UPGRADE_LOG.md`): whether I can log in to
 the Expo account `ansh333` that owns the app's build project and signing key, and whether the phone
 can be connected by USB so screenshots can be taken from the PC.
