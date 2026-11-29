@@ -24,6 +24,9 @@ script (no password used).
 
 - **Make the GitHub repository private** (GitHub → Settings → General → Danger zone): the user file and
   the old session key stay readable in history until then.
-- If a separate admin website uses the admin endpoints, it must now send the admin's login token
-  (`Authorization: Bearer …`), which it gets from `POST /admin/login`.
+- Admin panel (`admin/`): done on 2026-11-29. Every admin page now sends the saved login token
+  (`admin/src/adminFetch.js`); a refused login (401) logs the panel out. The panel still signs in with
+  `POST /api/authenticate` (`isAdmin: true`, three allowed usernames), so the account used must also
+  have role `Admin` in the database, or the pages answer `403`. Checked locally with a fake token
+  (header sent, refused, logged out); not yet checked with a real admin sign-in.
 - CORS `*`, refresh token stored in plain form, app screens printing tokens: lower risk, not changed.
