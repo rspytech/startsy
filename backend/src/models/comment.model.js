@@ -19,4 +19,7 @@ const commentSchema = new mongoose.Schema({
     },
 });
 
+// Index: lets the database jump straight to matching rows instead of reading the whole collection.
+commentSchema.index({ postId: 1 });
+
 export const Comment = new mongoose.model("Comment", commentSchema);

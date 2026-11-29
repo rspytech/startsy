@@ -35,4 +35,7 @@ const messageSchema = new mongoose.Schema(
     { timestamps: true }
 );
 
+// Index: lets the database jump straight to matching rows instead of reading the whole collection.
+messageSchema.index({ receiverId: 1, senderId: 1, status: 1 });
+
 export const Message = mongoose.model("Message", messageSchema);

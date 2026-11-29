@@ -124,4 +124,8 @@ userSchema.methods.generateRefreshToken = function () {
     );
 };
 
+// Index: lets the database jump straight to matching rows instead of reading the whole collection.
+userSchema.index({ email: 1 });
+userSchema.index({ userName: 1 });
+
 export const User = new mongoose.model("User", userSchema);

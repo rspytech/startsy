@@ -37,4 +37,7 @@ const notificationSchema = new mongoose.Schema({
     },
 });
 
+// Index: lets the database jump straight to matching rows instead of reading the whole collection.
+notificationSchema.index({ receivingUserId: 1 });
+
 export const Notification = new mongoose.model("Notification", notificationSchema);

@@ -13,4 +13,7 @@ const saveSchema = new mongoose.Schema({
     ],
 });
 
+// Index: lets the database jump straight to matching rows instead of reading the whole collection.
+saveSchema.index({ userId: 1 });
+
 export const Save = mongoose.model("Save", saveSchema);

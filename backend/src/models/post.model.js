@@ -60,4 +60,7 @@ const postSchema = new mongoose.Schema({
     },
 });
 
+// Index: lets the database jump straight to matching rows instead of reading the whole collection.
+postSchema.index({ user_id: 1 });
+
 export const Post = mongoose.model("Post", postSchema);

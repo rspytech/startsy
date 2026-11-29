@@ -31,4 +31,8 @@ const conversationSchema = new mongoose.Schema(
     { timestamps: true }
 );
 
+// Index: lets the database jump straight to matching rows instead of reading the whole collection.
+conversationSchema.index({ members: 1 });
+conversationSchema.index({ communityId: 1 });
+
 export const Conversation = mongoose.model("Conversation", conversationSchema);

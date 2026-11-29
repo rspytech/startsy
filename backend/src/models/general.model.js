@@ -221,4 +221,7 @@ const generalSchema = new mongoose.Schema(
     { timestamps: true }
 );
 
+// Index: lets the database jump straight to matching rows instead of reading the whole collection.
+generalSchema.index({ user_id: 1 });
+
 export const General = mongoose.model("General", generalSchema);
