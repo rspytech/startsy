@@ -501,3 +501,25 @@ warning on the chat list.
 Emulator notes for next time: start it with `-gpu angle_indirect` (the default froze the display);
 open the app through `exp://<PC Wi-Fi IP>:8081`; Expo Go sometimes sticks on "Downloading 100%",
 and force-stopping and reopening it fixes that.
+
+### Sign-up and log-in check (2026-11-29, founder's request "is it bug free, account signup and everything?")
+
+Done on the emulator against the local back end (same code as the live server), with a throwaway
+account (`qaselftest01`, fake email `@example.invalid`; the sign-up code was read from the database).
+The account was deleted afterwards with the app's own delete request; nothing else was touched.
+
+Worked: choose username, password, email code, profile (country, date picker, gender), community
+member questions, profile form, Submit, home feed; log out; log in; forgot password (code, new
+password, the code is used up, log in with the new password); comment box with the keyboard open;
+switch role to Founder (all four Founder steps, server shows role Founder).
+
+| # | Problem found | Fix | How it was checked |
+|---|---|---|---|
+| E6 | **Log-in and sign-up forms vanished when the keyboard opened** (black area, fields and button off screen). On Android 15+ the bottom inset itself grows by the keyboard (24 -> 336 on a Pixel 8a), and the layout layer added the keyboard again, so screens shrank by two keyboards | `compat/legacyWindow.js`: only small bottom insets count as the navigation bar; the bottom space is `max(inset, navigation bar + keyboard)`, so the keyboard is counted once | New logic test scenario A2 (fails on the old code, passes now); emulator: log-in, password, comment box show their fields above the keyboard |
+| E7 | Settings showed an error each time it opened: `MediaLibrary.usePermissions()` now also asks about audio, which the app does not declare | Removed the hook from `SCREENS/Settings.js`; its result was only used in commented-out code | Settings opens without the error |
+| E8 | Switch-role cards see-through (the text behind them showed through), same expo-blur change as E3 | `SCREENS/trial-1.js`: the fixed background is a `BlurTargetView`; the three cards blur it (`blurTarget`) | Emulator: cards frosted and readable |
+
+Not checked: the investor sign-up (needs a PAN document upload and admin approval), the job-seeker
+switch, and sending chat messages (the test account had no chats). Harmless messages seen only in
+Expo Go or in the live app too: notification-channel errors, and `InvalidTokenError` on the welcome
+screen when logged out (`greenscreen.js` decodes a missing token; nothing breaks).
