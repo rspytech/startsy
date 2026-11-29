@@ -11,6 +11,7 @@ import cookieParser from "cookie-parser";
 import bodyParser from "body-parser";
 import cookieSession from "cookie-session";
 import compression from "compression";
+import crypto from "crypto";
 
 import authRoute from "./routes/auth.routes.js";
 import investorRoute from "./routes/investor.routes.js";
@@ -49,7 +50,9 @@ app.get("/", (req, res) => {
 app.use(
     cookieSession({
         name: "session",
-        keys: ["s5Lcz9k9mRkA5O5xT7n9R8l2sE6QvB8y"],
+        // Was a key written in the (public) code. Nothing reads sessions, so a random key per start is enough;
+        // set SESSION_KEY to keep sessions across restarts.
+        keys: [process.env.SESSION_KEY || crypto.randomBytes(32).toString("hex")],
         maxAge: 24 * 60 * 60 * 1000, // 24 hours
     })
 );
