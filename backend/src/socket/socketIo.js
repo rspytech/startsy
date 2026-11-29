@@ -26,19 +26,23 @@ export const configureSocketIO = (server) => {
             userSocketMap[senderId] = socket.id;
             console.log(`User ${senderId} registered with socket ID ${socket.id}`);
 
-            // Fetch pending messages
-            const pendingMessages = await Message.find({ receiverId, senderId, status: "pending" });
-            pendingMessages.forEach((msg) => {
-                socket.emit("privateMessage", {
-                    senderId: msg.senderId,
-                    message: msg.message,
-                    timestamp: msg.createdAt,
-                });
+            // Fetch pending messages. try/catch: an error here (e.g. a bad id) used to crash the whole server.
+            try {
+                const pendingMessages = await Message.find({ receiverId, senderId, status: "pending" });
+                pendingMessages.forEach((msg) => {
+                    socket.emit("privateMessage", {
+                        senderId: msg.senderId,
+                        message: msg.message,
+                        timestamp: msg.createdAt,
+                    });
 
-                // Mark as delivered
-                msg.status = "delivered";
-                msg.save();
-            });
+                    // Mark as delivered
+                    msg.status = "delivered";
+                    msg.save().catch((error) => console.error("Error marking message delivered:", error.message));
+                });
+            } catch (error) {
+                console.error("Error delivering pending messages:", error.message);
+            }
         });
 
         // Handle private messages

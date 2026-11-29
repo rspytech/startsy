@@ -7,6 +7,11 @@ import server from "./app.js"; // Import the server from app.js
 import dotenv from "dotenv";
 dotenv.config();
 
+// Safety net: a forgotten error in one request is logged instead of stopping the server for everyone.
+process.on("unhandledRejection", (error) => {
+    console.error("Unhandled error (server kept running):", error?.message || error);
+});
+
 const startServer = async () => {
     const PORT = process.env.PORT || 5000; // Use PORT from environment or fallback to 5000
     server.listen(PORT, "0.0.0.0", () => {
