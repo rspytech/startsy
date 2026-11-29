@@ -2,6 +2,7 @@
 // Notifications, the main feed, Messages and Profile, plus the create-post and comments sheets.
 // See docs/SCREENS.md section 4.
 
+import SheetBackdrop from "@/components/SheetBackdrop";
 import React, {
     useState,
     useRef,
@@ -131,7 +132,7 @@ const Main2 = ({ navigation, route }) => {
     const [people1, setpeople1] = useState([]);
 
     const renderBackdrop = (props) => (
-        <BottomSheetBackdrop
+        <SheetBackdrop
             {...props}
             disappearsOnIndex={-1} // Backdrop disappears when BottomSheet is closed
             appearsOnIndex={0} // Backdrop appears when BottomSheet is open
