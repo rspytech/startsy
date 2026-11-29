@@ -1,6 +1,7 @@
 // "Apna user" = your own profile: details, cover image, posts, comments and follow lists.
 // Used as the Profile tab on both home screens.
 
+import SheetBackdrop from "@/components/SheetBackdrop";
 import React, { useEffect, useState, useRef, useCallback, useMemo, memo } from 'react';
 import { View, Animated, Text, ToastAndroid,Image, Easing, FlatList, StatusBar,Linking, RefreshControl, ActivityIndicator, StyleSheet, BackHandler, SafeAreaView, ScrollView, Pressable, Dimensions, TouchableOpacity, Modal, TouchableWithoutFeedback, TextInput, Vibration } from "react-native";
 import Banner from "../assets/icons/banner.js"
@@ -1453,7 +1454,7 @@ const Apnauser = ({ props, token, closeall, openshare , opencomment }) => {
 
 
     const renderBackdrop = (props) => (
-        <BottomSheetBackdrop
+        <SheetBackdrop
             {...props}
             disappearsOnIndex={-1} // Backdrop disappears when BottomSheet is closed
             appearsOnIndex={0} // Backdrop appears when BottomSheet is open

@@ -1,3 +1,4 @@
+import SheetBackdrop from "@/components/SheetBackdrop";
 import { useEffect, useState, useRef, useMemo } from "react";
 import {
     Image,
@@ -45,7 +46,7 @@ const GroudDetailsScreen = ({ route }) => {
     const snapPoints = useMemo(() => ["20%"], []);
 
     const renderBackdrop = (props) => (
-        <BottomSheetBackdrop
+        <SheetBackdrop
             {...props}
             disappearsOnIndex={-1} // Backdrop disappears when BottomSheet is closed
             appearsOnIndex={0} // Backdrop appears when BottomSheet is open

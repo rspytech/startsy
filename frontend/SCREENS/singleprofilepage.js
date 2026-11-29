@@ -1,5 +1,6 @@
 // Another user's profile page: their details and posts, with follow, upvote, comment and job-apply actions.
 
+import SheetBackdrop from "@/components/SheetBackdrop";
 import React, { useEffect, useState, useRef, useCallback, useMemo } from 'react';
 import { View, Text, Linking, FlatList, StatusBar, Image, ActivityIndicator, RefreshControl, StyleSheet, BackHandler, SafeAreaView, ScrollView, Pressable, TextInput, Vibration, TouchableOpacity } from "react-native";
 import Entypo from '@expo/vector-icons/Entypo';
@@ -1056,7 +1057,7 @@ const Singleprofilepage = ({ props, openshare, onReportCallBack , opencomment })
 
   const [status1, setstatus] = useState(false)
   const renderBackdrop = (props) => (
-    <BottomSheetBackdrop
+    <SheetBackdrop
       {...props}
       disappearsOnIndex={-1} // Backdrop disappears when BottomSheet is closed
       appearsOnIndex={0} // Backdrop appears when BottomSheet is open

@@ -1,6 +1,7 @@
 // Older investor home screen (bottom tabs For You, Newsletter, Startsy founder cards, Messages, Profile).
 // It is still registered, but no code opens it any more: in the live app investors also use Main2.
 
+import SheetBackdrop from "@/components/SheetBackdrop";
 import React, { useState, useRef, useEffect, useCallback, useContext, useMemo } from "react";
 import { useFocusEffect } from "@react-navigation/native";
 import {
@@ -515,7 +516,7 @@ const Main1 = ({ navigation }) => {
     };
 
     const renderBackdrop = (props) => (
-        <BottomSheetBackdrop
+        <SheetBackdrop
             {...props}
             disappearsOnIndex={-1} // Backdrop disappears when BottomSheet is closed
             appearsOnIndex={0} // Backdrop appears when BottomSheet is open

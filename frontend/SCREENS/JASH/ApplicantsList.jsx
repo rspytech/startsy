@@ -1,3 +1,4 @@
+import SheetBackdrop from "@/components/SheetBackdrop";
 import {
     View,
     Text,
@@ -77,7 +78,7 @@ const ApplicantsList = ({ route, navigation }) => {
         }, 250);
     };
     const renderBackdrop = (props) => (
-        <BottomSheetBackdrop {...props} disappearsOnIndex={-1} appearsOnIndex={0} opacity={0.7} />
+        <SheetBackdrop {...props} disappearsOnIndex={-1} appearsOnIndex={0} opacity={0.7} />
     );
 
     const snapPoints7 = useMemo(() => ["30%"], []);
