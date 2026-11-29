@@ -523,3 +523,14 @@ Not checked: the investor sign-up (needs a PAN document upload and admin approva
 switch, and sending chat messages (the test account had no chats). Harmless messages seen only in
 Expo Go or in the live app too: notification-channel errors, and `InvalidTokenError` on the welcome
 screen when logged out (`greenscreen.js` decodes a missing token; nothing breaks).
+
+### First cloud build failed: package list (2026-11-30)
+
+Merging PR #2 started the Expo Workflow; the build stopped after 30 s at `npm ci`: "Missing:
+@react-native-async-storage/async-storage@1.24.0 from lock file". Expo's build server uses npm 10.9;
+the PC uses npm 11.8, which accepted the files. Cause: `@firebase/auth` (inside `@react-native-firebase/app`)
+names async-storage `^1.18.1` as an optional peer, while the app uses 2.2.0; npm 10 then wants a 1.x copy.
+Fix: `overrides` in `frontend/package.json` points firebase at the app's own async-storage
+(`"$@react-native-async-storage/async-storage"`). `package-lock.json` is unchanged.
+Checked: reproduced with npm 10.9.4 on the PC; after the fix `npm ci` passes with npm 10.9.4 and 11.8;
+a real npm 10 install gives the same 1243 packages, same versions, as the PC's `node_modules`.
