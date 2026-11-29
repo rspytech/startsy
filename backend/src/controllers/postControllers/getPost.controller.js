@@ -14,10 +14,8 @@ export const getPosts = async (req, res) => {
 
         // Fetch the user's followers and following list
         var user_id = req.user._id;
-        console.log(user_id, "logged in");
 
         var savePosts = await Save.findOne({ userId: user_id });
-        console.log(savePosts?.saveId);
         if (savePosts?.saveId == null) {
             var save = [];
         } else {
@@ -35,11 +33,8 @@ export const getPosts = async (req, res) => {
                 // Public posts are always visible
                 return true;
             }
-            console.log(post.user_id._id, "ok");
-            console.log(user_id, post.user_id._id);
 
             if (user_id.toString() == post.user_id._id.toString()) {
-                console.log("recahed here");
                 return true; // User is the owner of the post, always visible
             }
 
@@ -48,17 +43,16 @@ export const getPosts = async (req, res) => {
             return currentUser.followers.includes(postOwnerId) || currentUser.following.includes(postOwnerId);
         });
 
-        // Populate specific fields based on post type
-        const populatedPosts = await Promise.all(
-            visiblePosts.map(async (post) => {
-                if (post.type === "jobPost") {
-                    return await post.populate("jobPosts");
-                } else if (post.type === "communityPost") {
-                    return await post.populate("communityPost");
-                }
-                return post; // Return the original post if no type match
-            })
+        // Populate specific fields based on post type: one database trip per type, not one per post
+        await Post.populate(
+            visiblePosts.filter((post) => post.type === "jobPost"),
+            "jobPosts"
         );
+        await Post.populate(
+            visiblePosts.filter((post) => post.type === "communityPost"),
+            "communityPost"
+        );
+        const populatedPosts = visiblePosts;
 
         return res.status(200).json({
             message: "Posts retrieved successfully",
