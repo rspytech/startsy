@@ -49,9 +49,13 @@ const main = StyleSheet.create({
         // zIndex: 100,
 
         fontSize: 30,
+        // Header must stay 45 tall (8 + 33 + 4): the tab bar sits 45 below it. On SDK 58 this font's
+        // default line is taller (about 57) and the header covered the tab names.
+        lineHeight: 33,
+        paddingTop: 8,
         fontWeight: "bold",
         color: "#00DE62",
-        marginBottom: 12,
+        marginBottom: 4,
         fontFamily: "myanmar",
         backgroundColor: "#16181a",
 
