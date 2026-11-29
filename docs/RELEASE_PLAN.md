@@ -46,6 +46,19 @@ production branch except through a Pull Request the founder approves and merges;
 
 Users get the security fixes and the speed work immediately, still on the old app.
 
+### Done: back-end release 2026-11-29
+
+- Release commit `957c1cb` (branch `release/backend-2026-11-29`, pushed once as a founder-approved
+  exception): `origin/develop/backend` with only `backend/` replaced by `development`'s.
+- Before: clean `npm ci`, started as Render does; 8 read-only app requests gave byte-identical
+  answers on the release and on the old live server.
+- [Pull Request #1](https://github.com/rspytech/startsy/pull/1) merged by Claude at the founder's
+  request (merge `b713431`). Render: "Deploy started" 7:22 PM, **"Deploy live" 7:23 PM**.
+- After: on `https://startsy.onrender.com` the app requests answer as before (gzip on); admin export,
+  investor list, user counts and account deletion answer `401` without login; forgot-password without a
+  verified OTP `403`; a normal user on an admin page `403`.
+- Going back if needed: Render → startsy → Events → Rollback to the deploy before `b713431`.
+
 ## Phase 2: the new app
 
 1. One check on a real phone (Play Store Expo Go, SDK 58): log in, feed tabs, bottom bar, create-post

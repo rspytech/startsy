@@ -3,7 +3,7 @@
 Security fixes on `development`, asked for by the founder on 2026-11-29 ("Fix security holes").
 Each fix keeps the **live app (old APK) working**: the app never calls the locked admin, delete-account
 or maintenance endpoints, and the password-reset fix uses exactly the requests the app already sends.
-None of this is live until `backend/` is released to the production back end.
+**Live since 2026-11-29 7:23 PM** (Render deploy of `b713431`, PR #1); checked on the live server afterwards.
 
 | # | Hole | Fix | How it was checked |
 |---|---|---|---|
