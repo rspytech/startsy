@@ -1,5 +1,5 @@
 
-import { useFocusEffect, useNavigation } from "expo-router";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import React, { useState, useRef, useEffect, useCallback } from "react";
 import { Text, View, Image, Modal, TouchableWithoutFeedback, Animated, FlatList, TouchableOpacity, StyleSheet, RefreshControl, Dimensions, ScrollView, Pressable, Vibration } from "react-native";
 import { url } from "../../config.js"
@@ -234,7 +234,7 @@ function Upvotedata({ token }) {
                         colors={["rgba(33, 34, 35, 0.4)", "rgba(25, 26, 27, 0.6)"]}
                         locations={[0, 1]}
                         style={{
-                            backgroundColor: "#24272A",
+                            backgroundColor: "#272A2E",
                             borderRadius: 20,
                             height: "auto",
                             maxHeight: 300,
@@ -774,7 +774,7 @@ const styles = StyleSheet.create({
         height: 1,
         marginTop: 5,
         // marginBottom:10,
-        backgroundColor: "#24272A"
+        backgroundColor: "#272A2E"
     },
     tabbarpill: {
         borderWidth: 1,
@@ -842,7 +842,7 @@ const styles = StyleSheet.create({
         width: "97%",
         marginHorizontal: "auto",
         marginVertical: 7,
-        backgroundColor: "#24272A",
+        backgroundColor: "#272A2E",
         // marginBottom : 20,
         paddingHorizontal: 10,
         marginHorizontal: "auto",
@@ -859,7 +859,7 @@ const styles = StyleSheet.create({
         width: "70%",
         // marginHorizontal: "auto",
         marginVertical: 7,
-        backgroundColor: "#24272A",
+        backgroundColor: "#272A2E",
         // backgroundColor: "red",
         // marginBottom : 20,
         paddingHorizontal: 10,
@@ -956,7 +956,7 @@ const styles = StyleSheet.create({
     topu1: {
         fontFamily: "Alata",
         color: "#E9E9E9",
-        fontSize: 18,
+        fontSize: 16,
         marginLeft: 10,
         // backgroundColor : "red",
         // maxWidth : width * 0.8
@@ -1045,7 +1045,7 @@ const styles = StyleSheet.create({
         // paddingLeft: 10,
         marginTop: 5,
         // width : "30%",
-        color: "#bbbbbb",
+        color: "#B8B8B8",
         // fontFamily: "Roboto",
         // backgroundColor : "red"
     },

@@ -6,7 +6,7 @@ import { Pressable } from "react-native";
 import ConnectionsScreen from "../main-1/connection.js"
 import SeperateInvestor from "../main-1/SeperateInvestor.js"
 import Communities from "../main-2/Communities.js"
-import { useNavigation } from "expo-router";
+import { useNavigation } from "@react-navigation/native";
 import Search from "../../assets/icons/Search.js";
 import { jwtDecode } from "jwt-decode";
 
@@ -149,8 +149,8 @@ const ChatScreen = ({ token, mainpagebottomsheet, closeall, k, setk }) => {
                             <View>
                                 <Text allowFontScaling={false} style={[
                                     styles.tabbarpill, {
-                                        color: focused ? "#00DE62" : "#808080",
-                                        borderColor: focused ? "#00DE62" : "#808080",
+                                        color: focused ? "#00DE62" : "#828282",
+                                        borderColor: focused ? "#00DE62" : "#828282",
                                     }
                                 ]}> Personal
                                 </Text>
@@ -172,8 +172,8 @@ const ChatScreen = ({ token, mainpagebottomsheet, closeall, k, setk }) => {
                                 <View>
                                     <Text allowFontScaling={false} style={[
                                         styles.tabbarpill, {
-                                            color: focused ? "#00DE62" : "#808080",
-                                            borderColor: focused ? "#00DE62" : "#808080",
+                                            color: focused ? "#00DE62" : "#828282",
+                                            borderColor: focused ? "#00DE62" : "#828282",
                                         }
                                     ]}> Investors
                                     </Text>
@@ -194,8 +194,8 @@ const ChatScreen = ({ token, mainpagebottomsheet, closeall, k, setk }) => {
                         tabBarLabel: ({ focused }) => (
                             <Text allowFontScaling={false} style={[
                                 styles.tabbarpill, {
-                                    color: focused ? "#00DE62" : "#808080",
-                                    borderColor: focused ? "#00DE62" : "#808080",
+                                    color: focused ? "#00DE62" : "#828282",
+                                    borderColor: focused ? "#00DE62" : "#828282",
                                 }
                             ]}> Forums
                             </Text>

@@ -8,7 +8,7 @@ import Search from "../../assets/icons/Search.js";
 
 
 import RequestsScreen from "../main-1/Request.js"
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect } from "@react-navigation/native";
 // Sample data for lists
 const DATA = Array(5).fill({
     username: "raz.shhh",
@@ -81,8 +81,8 @@ const ChatScreen = ({ navigation, token }) => {
                         tabBarLabel: ({ focused }) => (
                             <Text allowFontScaling={false} style={[
                                 styles.tabbarpill, {
-                                    color: focused ? "#00DE62" : "#808080",
-                                    borderColor: focused ? "#00DE62" : "#808080",
+                                    color: focused ? "#00DE62" : "#828282",
+                                    borderColor: focused ? "#00DE62" : "#828282",
                                 },
 
                             ]}> Connections
@@ -99,8 +99,8 @@ const ChatScreen = ({ navigation, token }) => {
                         tabBarLabel: ({ focused }) => (
                             <Text allowFontScaling={false} style={[
                                 styles.tabbarpill, {
-                                    color: focused ? "#00DE62" : "#808080",
-                                    borderColor: focused ? "#00DE62" : "#808080",
+                                    color: focused ? "#00DE62" : "#828282",
+                                    borderColor: focused ? "#00DE62" : "#828282",
                                 }
                             ]}> Requests
                             </Text>

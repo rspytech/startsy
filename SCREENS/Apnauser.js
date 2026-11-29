@@ -1,3 +1,7 @@
+// "Apna user" = your own profile: details, cover image, posts, comments and follow lists.
+// Used as the Profile tab on both home screens.
+
+import SheetBackdrop from "@/components/SheetBackdrop";
 import React, { useEffect, useState, useRef, useCallback, useMemo, memo } from 'react';
 import { View, Animated, Text, ToastAndroid,Image, Easing, FlatList, StatusBar,Linking, RefreshControl, ActivityIndicator, StyleSheet, BackHandler, SafeAreaView, ScrollView, Pressable, Dimensions, TouchableOpacity, Modal, TouchableWithoutFeedback, TextInput, Vibration } from "react-native";
 import Banner from "../assets/icons/banner.js"
@@ -8,12 +12,12 @@ import * as ImagePicker from 'expo-image-picker';
 import Post from "../components/Post.js"
 import { useRoute } from '@react-navigation/native';
 import { url } from "../config.js"
-import { Video } from 'expo-av';
+import { Video } from '@/compat/Video';
 import FontAwesome from '@expo/vector-icons/FontAwesome';
 import Share from "@/assets/icons/share.js";
 import styles from "../styles/post.js"
 import { jwtDecode } from 'jwt-decode';
-import { useFocusEffect, useNavigation } from 'expo-router';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import Logout from "../assets/icons/logout.js"
 import { Alert } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
@@ -667,7 +671,7 @@ const Apnauser = ({ props, token, closeall, openshare , opencomment }) => {
 
                                             }}
                                             >
-                                                <FontAwesome name="comment-o" size={28} color="#ccc" />
+                                                <Feather name="message-circle" size={26} color="#ccc" />
 
                                             </TouchableOpacity>
 
@@ -1097,14 +1101,14 @@ const Apnauser = ({ props, token, closeall, openshare , opencomment }) => {
                              }
                              
                                     {instaurl != "" && <Pressable onPress={() => Linking.openURL(instaurl)} >
-                                            <AntDesign name="instagram" style={styles.plus1} size={20} color="#bbbbbb" />
+                                            <AntDesign name="instagram" style={styles.plus1} size={20} color="#B8B8B8" />
                                         </Pressable>}
                                      {yturl != "" && <Pressable onPress={() => {Linking.openURL(yturl)}} >
-                                       <AntDesign name="youtube" style={styles.plus1} size={20} color="#bbbbbb" />
+                                       <AntDesign name="youtube" style={styles.plus1} size={20} color="#B8B8B8" />
                                      </Pressable>
                                      }
                                      {LinkedinURl != "" && <Pressable onPress={() => Linking.openURL(LinkedinURl)} >
-                                       <AntDesign name="linkedin-square" style={styles.plus1} size={20} color="#bbbbbb" />
+                                       <AntDesign name="linkedin" style={styles.plus1} size={20} color="#B8B8B8" />
                                      </Pressable>}
 
                            </View>
@@ -1450,7 +1454,7 @@ const Apnauser = ({ props, token, closeall, openshare , opencomment }) => {
 
 
     const renderBackdrop = (props) => (
-        <BottomSheetBackdrop
+        <SheetBackdrop
             {...props}
             disappearsOnIndex={-1} // Backdrop disappears when BottomSheet is closed
             appearsOnIndex={0} // Backdrop appears when BottomSheet is open
@@ -1952,7 +1956,7 @@ const styles1 = StyleSheet.create({
         height: 3,
         marginTop: 5,
         // marginBottom: 20,
-        backgroundColor: "#24272A"
+        backgroundColor: "#272A2E"
     },
 
     profilephoto: {

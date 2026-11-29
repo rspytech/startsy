@@ -1,4 +1,4 @@
-import { useFocusEffect } from "expo-router"
+import { useFocusEffect } from "@react-navigation/native"
 import { useState, useEffect, useRef, useContext } from "react";
 import * as React from "react"
 import { SafeAreaView, BackHandler, ScrollView, StatusBar, TouchableOpacity, ActivityIndicator, Animated, Dimensions, Pressable, TextInput, TouchableWithoutFeedback, Image } from "react-native"
@@ -445,7 +445,7 @@ const EditInvestorInfo = ({ navigation }) => {
             <View style={styles1.header}>
                     <View style={styles1.headerSide}>
                         <Pressable onPress={() => navigation.goBack()}>
-                            <FontAwesome6 name="chevron-left" size={25} style={styles1.backIcon} color="#00DF60" />
+                            <FontAwesome6 name="chevron-left" size={25} style={styles1.backIcon} color="#00DE62" />
                         </Pressable>
                     </View>
 
@@ -590,7 +590,7 @@ const EditInvestorInfo = ({ navigation }) => {
 
 
                     <View onTouchStart={handleOutsideTouch} s style={styles1.icons}>
-                        <Pressable onPress={() => { navigation.goBack() }} style={{ alignSelf: "center" }}><FontAwesome6 name="chevron-left" size={25} color="#00DF60" /></Pressable>
+                        <Pressable onPress={() => { navigation.goBack() }} style={{ alignSelf: "center" }}><FontAwesome6 name="chevron-left" size={25} color="#00DE62" /></Pressable>
                         <Pressable onPress={savedata} style={styles1.btn}>
                             {loading && <ActivityIndicator size={24} color="#16181a" />}
                             {!loading && <Text allowFontScaling={false} style={styles1.nexttext}>Save</Text>}
@@ -630,7 +630,7 @@ const styles1 = StyleSheet.create({
         paddingVertical: 15,
         paddingHorizontal: 20,
         borderBottomWidth: 1,
-        borderBottomColor: "#24272A",
+        borderBottomColor: "#272A2E",
       },
     
       headerSide: {
@@ -697,7 +697,7 @@ const styles1 = StyleSheet.create({
         width: 120,
         height: 40,
         // height : scalingfactor*48,
-        backgroundColor: "#00DF60",
+        backgroundColor: "#00DE62",
         // padding: scalingfactor * 12,
         // marginVertical: height * 0.018,
         borderRadius: 20,
@@ -714,7 +714,7 @@ const styles1 = StyleSheet.create({
         justifyContent: 'center',
 
     }, nexttext: {
-        color: "#24272A",
+        color: "#272A2E",
         fontFamily: "Alata",
         fontSize: 20,
         textAlign: "center",

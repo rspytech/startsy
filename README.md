@@ -1,50 +1,103 @@
-# Welcome to your Expo app 👋
+# Startsy mobile app (front end)
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+The Android app users install as an APK. Built with **React Native** using **Expo**.
+Android package name: `com.rspytech.startsy`.
 
-## Get started
+- **The live app** runs Expo SDK 52 (React Native 0.76). Its code is the branch `production/frontend`.
+- **This folder** (on the `development` branch) started as an exact copy of that code plus a
+  behaviour-identical cleanup (`docs/CLEANUP_LOG.md`), and is now being **upgraded to the latest Expo
+  SDK**. It is currently on **SDK 58** (React Native 0.88, React 19.3). Every step and how it was
+  checked: `docs/SDK_UPGRADE_LOG.md`. The last commit identical to the live app is the local tag
+  `pre-sdk-upgrade-2026-11-10`.
 
-1. Install dependencies
+Source of the live code: https://github.com/Anshgala333/Startsy (`main`, commit b8f244a), forked to
+rspytech/Startsy-Production_Frontend and kept in this repo as branch `production/frontend`.
 
+The app talks to the back end at the address in `config.js` (`https://startsy.onrender.com/`) and
+uses a live Socket.IO connection to the same address for chat.
+
+## How to run it on your computer
+
+1. Install [Node.js](https://nodejs.org) (20.19 or newer) and, on an Android phone, the **Expo Go
+   version that matches this folder's SDK**. Right now that is SDK 58, the normal Play Store
+   version of Expo Go.
+2. Install the packages in this `frontend/` folder:
    ```bash
    npm install
    ```
-
-2. Start the app
-
+   Do not hand-edit versions in `package.json`: many are pinned on purpose (the reasons are in
+   `docs/SDK_UPGRADE_LOG.md`).
+3. Start the development server:
    ```bash
-    npx expo start
+   npx expo start
    ```
+   Scan the QR code with Expo Go (phone on the same Wi-Fi as the computer). On the founder's Windows
+   PC use the longer command in `CLAUDE.md`.
 
-In the output, you'll find options to open the app in a
+Push notifications cannot be tested in Expo Go on Android (Expo removed that in SDK 53). They need a
+real build of the app.
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+> **Careful:** by default the app talks to the **live** server and database (see `config.js`).
+> Anything you post, upvote or delete while testing is real. To use a server on your own computer,
+> change `config.js` locally and never commit that change.
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+## How the APK is built
 
-## Get a fresh project
+Builds use Expo's cloud build service (EAS) with `app.json` and `eas.json`. **Do not change these
+files or `google-services.json` (Firebase push notifications) unless the upgrade requires it, and
+never build or publish without the founder's OK.** Run the build tool with `npx eas-cli@latest`
+(it is no longer installed inside the project).
 
-When you're ready, run:
+- The app includes **expo-updates**, so JavaScript changes can be pushed to installed apps "over the
+  air" with `eas update`. Treat `eas update` like a production release. An SDK upgrade cannot be
+  shipped that way: it needs a new APK.
+- Push notifications: `app/index.tsx` asks for permission, gets the phone's Expo push token and saves
+  it on the server (`POST /api/updateNotificationToken`).
 
-```bash
-npm run reset-project
+## How the code is organised
+
+```
+frontend/
+├── index.js               the very first file that runs: loads compat/, then starts the app with
+│                          React Navigation (Expo Router was removed in the upgrade)
+├── app/index.tsx          START HERE: every screen (navigation stack), push-notification setup
+├── compat/                small pieces that keep the app behaving as before on the new SDK:
+│   ├── legacyWindow.js    old screen layout (status bar strip, window height, keyboard shrink)
+│   ├── interactionManager.js  a React Native function that 0.88 removed
+│   ├── Video.js           the old expo-av video player, rebuilt on expo-video
+│   └── check-*.cjs        logic tests for the three files above (node compat/check-....cjs)
+├── types/                 type information for the type-check only
+├── config.js              server address
+├── SCREENS/               every screen (see docs/SCREENS.md)
+│   ├── greenscreen.js     first screen: welcome / login, or straight to the home screen
+│   ├── logintrial.js      welcome screen with Log in / Create account / Terms & Conditions
+│   ├── Main2.js           home screen with bottom tabs (used by everyone)
+│   ├── Main1.js           older investor home screen (nothing opens it any more)
+│   ├── main-1/, main-2/   tabs, feed items and chat screens
+│   ├── JASH/              jobs, applicants, group details, terms & conditions, view post
+│   └── edit profile pages/  editing profiles
+├── Global/                app-wide shared data and the shared chat connection
+├── components/, styles/   reusable pieces and shared style sheets
+├── assets/                fonts, images, SVG icons
+└── app.json, eas.json, google-services.json, react-native.config.js,
+    withAndroidSoftInputMode.js   build configuration: change only when the upgrade requires it
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+There is no `babel.config.js` any more. The old one only added the animation library's plugin, which
+Expo now adds by itself, so the project uses Expo's default settings.
 
-## Learn more
+Expo starter-template leftovers (`constants/Colors.ts`, `hooks/useColorScheme*`, `hooks/useThemeColor.ts`,
+`components/navigation/TabBarIcon.tsx`) are not used by the app. The only test
+(`components/__tests__/ThemedText-test.tsx`) is already broken in production: the `ThemedText` file it
+tests no longer exists.
 
-To learn more about developing your project with Expo, look at the following resources:
+## Formatting
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+Style settings are in `.prettierrc.json`. Some screens were deliberately **not** auto-formatted
+because the formatter would re-wrap on-screen text (see `docs/CLEANUP_LOG.md`).
 
-## Join the community
+## More documentation
 
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- `docs/SCREENS.md`: every screen, what it does and which server endpoints it calls
+- `docs/ENDPOINTS.md`: every server endpoint
+- `CLAUDE.md`: working rules for this repository
