@@ -956,7 +956,7 @@ const styles = StyleSheet.create({
     topu1: {
         fontFamily: "Alata",
         color: "#E9E9E9",
-        fontSize: 18,
+        fontSize: 16,
         marginLeft: 10,
         // backgroundColor : "red",
         // maxWidth : width * 0.8
