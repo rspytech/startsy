@@ -171,27 +171,19 @@ export const configureSocketIO = (server) => {
                 chatScreen.to(groupId).emit("groupMessage", { data1: newMessage, pfp: profilePhoto });
 
                 var allUsersInCommunity = conversation.members;
-                console.log(allUsersInCommunity);
                 var rec2 = await User.findOne({ _id: senderId }).select("userName");
                 var userNameForNotification = rec2.userName;
 
-                for (var items of allUsersInCommunity) {
-                    if (items == senderId) continue;
-                    var receiverIdToken = await User.findById(items).select("notificationToken");
-                    console.log(receiverIdToken, "yeh yogesh ka token ");
-                    console.log(items);
-
-                    var receiverSocketId = userSocketMap[items.toString()];
-
-                    if (!receiverSocketId) {
-                        var response = await sendNotification(
-                            receiverIdToken.notificationToken,
-                            `${userNameForNotification} sent a message`,
-                            message
-                        );
-                        console.log(response, "response from notification");
-                    }
-                }
+                // Push to every offline member at once: one database trip, notifications sent in parallel
+                const offlineMembers = allUsersInCommunity.filter(
+                    (items) => items != senderId && !userSocketMap[items.toString()]
+                );
+                const receivers = await User.find({ _id: { $in: offlineMembers } }).select("notificationToken");
+                await Promise.allSettled(
+                    receivers.map((receiver) =>
+                        sendNotification(receiver.notificationToken, `${userNameForNotification} sent a message`, message)
+                    )
+                );
             } catch (error) {
                 console.error("Error handling groupMessage:", error.message);
             }
