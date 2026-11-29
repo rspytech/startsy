@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useContext } from "react";
-import { Text, View, Dimensions, StatusBar, Pressable, Image, SafeAreaView, BackHandler, ScrollView, Animated } from "react-native";
-import { BlurView } from "expo-blur";
+import { Text, View, Dimensions, StatusBar, Pressable, Image, SafeAreaView, BackHandler, ScrollView, Animated, StyleSheet } from "react-native";
+import { BlurView, BlurTargetView } from "expo-blur";
 import Ionicons from '@expo/vector-icons/Ionicons';
 import styles from "../styles/l.js";
 import readmorestyles from "../styles/readmorestyles.js";
@@ -19,6 +19,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 const ReadMore1 = function ({ attop, setattop, animatedtop, animatedValue, GeneralModelId, email, token }) {
   const navigation = useNavigation()
   const elementRef = useRef(null);
+  const blurBackground = useRef(null); // the fixed text behind the frosted cards (see the BlurTargetView below)
   const [top, settop] = useState(0)
 
   useFocusEffect(() => {
@@ -155,6 +156,8 @@ const ReadMore1 = function ({ attop, setattop, animatedtop, animatedValue, Gener
       </Pressable>
 
       {/* startsy info which will be fixed  */}
+      {/* Since SDK 58 the Android blur needs the view behind it (blurTarget); without it the cards were see-through. */}
+      <BlurTargetView ref={blurBackground} style={StyleSheet.absoluteFill}>
       <Animated.View style={[readmorestyles.block]}>
 
         {/* back button */}
@@ -175,6 +178,7 @@ const ReadMore1 = function ({ attop, setattop, animatedtop, animatedValue, Gener
 
         </View>
       </Animated.View>
+      </BlurTargetView>
       {/* startsy info which will be fixed  */}
 
       {/* 4 boxes */}
@@ -200,6 +204,7 @@ const ReadMore1 = function ({ attop, setattop, animatedtop, animatedValue, Gener
           intensity={90}
           blurAmount={32}
           blurMethod="dimezisBlurView"
+          blurTarget={blurBackground}
           blurReductionFactor={12}
           tint="systemChromeMaterialDark"
 
@@ -227,6 +232,7 @@ const ReadMore1 = function ({ attop, setattop, animatedtop, animatedValue, Gener
           intensity={90}
           blurAmount={32}
           blurMethod="dimezisBlurView"
+          blurTarget={blurBackground}
           blurReductionFactor={12}
           tint="systemChromeMaterialDark"
         >
@@ -253,6 +259,7 @@ const ReadMore1 = function ({ attop, setattop, animatedtop, animatedValue, Gener
           intensity={90}
           blurAmount={32}
           blurMethod="dimezisBlurView"
+          blurTarget={blurBackground}
           blurReductionFactor={12}
           tint="systemChromeMaterialDark"
         >
