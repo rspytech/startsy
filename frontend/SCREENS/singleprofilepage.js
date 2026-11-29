@@ -807,7 +807,7 @@ const Singleprofilepage = ({ props, openshare, onReportCallBack , opencomment })
                   </Pressable>
                   }
                   {LinkedinURl != "" && <Pressable onPress={() => Linking.openURL(LinkedinURl)} >
-                    <AntDesign name="linkedin-square" style={styles.plus1} size={20} color="#B8B8B8" />
+                    <AntDesign name="linkedin" style={styles.plus1} size={20} color="#B8B8B8" />
                   </Pressable>}
 
 

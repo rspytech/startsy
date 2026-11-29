@@ -721,7 +721,7 @@ const Founder2 = ({ navigation, route }) => {
 
                         <View style={styles1.v1} >
                             <Pressable onPress={addurl}>
-                                {/* <AntDesign name="linkedin-square" style={styles1.plus1} size={24} color="#828282" /> */}
+                                {/* <AntDesign name="linkedin" style={styles1.plus1} size={24} color="#828282" /> */}
                                 {/* <Entypo style={styles.plus1} name="plus" size={24} color="#00DE62" /> */}
                             </Pressable>
 

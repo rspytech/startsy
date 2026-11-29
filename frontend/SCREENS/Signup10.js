@@ -458,7 +458,7 @@ const Signup10 = ({ navigation, route }) => {
 
                             <View style={styles.v1} >
                                 <Pressable onPress={addurl}>
-                                    {/* <AntDesign name="linkedin-square" style={styles.plus1} size={24} color="#828282" /> */}
+                                    {/* <AntDesign name="linkedin" style={styles.plus1} size={24} color="#828282" /> */}
                                     {/* <Entypo style={styles.plus1} name="plus" size={24} color="#00DE62" /> */}
                                 </Pressable>
 

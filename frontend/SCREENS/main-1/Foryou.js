@@ -858,7 +858,7 @@ const Foryou = ({
                     ]}
                 >
                     <Pressable onPress={openBottomSheet}>
-                        <AntDesign name="pluscircle" size={50} color="#00de62" />
+                        <AntDesign name="plus-circle" size={50} color="#00de62" />
                     </Pressable>
                 </Animated.View>
 

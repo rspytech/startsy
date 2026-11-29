@@ -132,7 +132,7 @@ const JobsPostedScreen = ({ route, navigation }) => {
                     }}
                     style={styles.noparent}
                 >
-                    <AntDesign style={styles.plus} name="pluscircleo" size={56} color="#ccc" />
+                    <AntDesign style={styles.plus} name="plus-circle" size={56} color="#ccc" />
                     <Text style={styles.noJobtext1}>No active jobs</Text>
                 </Pressable>
             )}

@@ -20,6 +20,7 @@ import { Skeleton } from 'moti/skeleton';
 import styles from "../../styles/post.js"
 import main from "../../styles/main.js"
 import AntDesign from '@expo/vector-icons/AntDesign';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import {  useNavigation } from "@react-navigation/native";
 import * as ImagePicker from 'expo-image-picker';
 import { GlobalContext } from "@/Global/globalcontext.js";
@@ -445,7 +446,10 @@ const Foryou =
 
                 <Animated.View style={[styles.add, { transform: [{ scale: scale }] }]}>
                     {ActiveTab != "Cards" && <Pressable onPress={openBottomSheet} >
-                        <AntDesign name="pluscircle" size={50} color="#00de62" />
+                        {/* Solid green circle with a dark plus, as in the live app (the icon set lost its filled plus-circle in SDK 58) */}
+                        <View style={{ width: 50, height: 50, borderRadius: 25, backgroundColor: "#00de62", alignItems: "center", justifyContent: "center" }}>
+                            <MaterialIcons name="add" size={34} color="#16181a" />
+                        </View>
                     </Pressable>}
                 </Animated.View>
             </Animated.View>

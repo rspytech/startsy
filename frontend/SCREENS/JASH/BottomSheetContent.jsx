@@ -22,7 +22,7 @@ const BottomSheetContent = ({ name, email, phone }) => {
     return (
         <View style={styles.container}>
             <View style={styles.listContainer}>
-                <AntDesign name="mobile1" size={30} color="white" />
+                <AntDesign name="mobile" size={30} color="white" />
                 <TouchableOpacity onPress={() => openDialer(phone)}>
                     <Text style={styles.textStyle}>{phone}</Text>
                 </TouchableOpacity>
