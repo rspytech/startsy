@@ -1,3 +1,4 @@
+import Feather from "@expo/vector-icons/Feather";
 import React, { useContext, useState, useRef, useCallback } from "react";
 import { FlatList, Text, Touchable, TouchableOpacity, ScrollView, Pressable, View, Vibration, Image, SafeAreaView, RefreshControl } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
@@ -164,7 +165,7 @@ const Post = ({ allpost, setallpost, navigation }) => {
                                             Vibration.vibrate(20)
                                             opencomment(item._id)
                                         }}>
-                                            <FontAwesome style={{ marginLeft: 4 }} name="comment-o" size={30} color="#ccc" />
+                                            <Feather style={{ marginLeft: 4 }} name="message-circle" size={26} color="#ccc" />
                                         </Pressable>
                                     </View>
                                     <Pressable onPress={() => {

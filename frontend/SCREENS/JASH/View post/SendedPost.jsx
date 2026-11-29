@@ -1,3 +1,4 @@
+import Feather from "@expo/vector-icons/Feather";
 import {
     View,
     Text,
@@ -144,7 +145,7 @@ const SendedPost = ({ item, opencomment, openshare, upvotepost, index, toggleSav
                                         opencomment(item._id);
                                     }}
                                 >
-                                    <FontAwesome name="comment-o" size={28} color="#ccc" />
+                                    <Feather name="message-circle" size={26} color="#ccc" />
                                 </TouchableOpacity>
 
                                 <Text style={{ color: "#ccc", fontFamily: "Roboto", fontSize: 16, top: 3 }}>
@@ -167,11 +168,11 @@ const SendedPost = ({ item, opencomment, openshare, upvotepost, index, toggleSav
                             onPress={() => toggleSavePost(item._id, index, true)}
                         >
                             {!item.isSaved ? (
-                                <MaterialIcons name="bookmark-border" size={32} color="#ccc" />
+                                <Feather name="bookmark" size={26} color="#ccc" />
                             ) : (
                                 <MaterialCommunityIcons
                                     name="bookmark"
-                                    size={32}
+                                    size={28}
                                     color="#ccc" // Gray when unsaved
                                 />
                             )}

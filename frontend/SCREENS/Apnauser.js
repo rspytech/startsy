@@ -671,7 +671,7 @@ const Apnauser = ({ props, token, closeall, openshare , opencomment }) => {
 
                                             }}
                                             >
-                                                <FontAwesome name="comment-o" size={28} color="#ccc" />
+                                                <Feather name="message-circle" size={26} color="#ccc" />
 
                                             </TouchableOpacity>
 

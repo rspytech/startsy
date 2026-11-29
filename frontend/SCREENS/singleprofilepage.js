@@ -1,5 +1,6 @@
 // Another user's profile page: their details and posts, with follow, upvote, comment and job-apply actions.
 
+import Feather from "@expo/vector-icons/Feather";
 import SheetBackdrop from "@/components/SheetBackdrop";
 import React, { useEffect, useState, useRef, useCallback, useMemo } from 'react';
 import { View, Text, Linking, FlatList, StatusBar, Image, ActivityIndicator, RefreshControl, StyleSheet, BackHandler, SafeAreaView, ScrollView, Pressable, TextInput, Vibration, TouchableOpacity } from "react-native";
@@ -440,7 +441,7 @@ const Singleprofilepage = ({ props, openshare, onReportCallBack , opencomment })
               </View>
             </Pressable>
             <TouchableOpacity style={{ position: "absolute", top: 15, right: 15 }} onPress={() => onReportCallBack(item._id, true)}>
-              <SimpleLineIcons name="options-vertical" size={20} color="#ccc" />
+              <Feather name="more-vertical" size={22} color="#ccc" />
             </TouchableOpacity>
           </View>
           {item.type == "photo" && <Image style={[styles.template, { aspectRatio: item.aspectRatio ? item.aspectRatio : 1 / 1 }]} source={{ uri: item.mediaUrl }} />}
@@ -482,7 +483,7 @@ const Singleprofilepage = ({ props, openshare, onReportCallBack , opencomment })
 
                 }}
                 >
-                  <FontAwesome name="comment-o" size={28} color="#ccc" />
+                  <Feather name="message-circle" size={26} color="#ccc" />
 
                 </TouchableOpacity>
 
@@ -541,7 +542,7 @@ const Singleprofilepage = ({ props, openshare, onReportCallBack , opencomment })
               </View>
             </Pressable>
             <TouchableOpacity style={{ position: "absolute", top: 15, right: 15 }} onPress={() => onReportCallBack(item._id, true)}>
-              <SimpleLineIcons name="options-vertical" size={20} color="#ccc" />
+              <Feather name="more-vertical" size={22} color="#ccc" />
             </TouchableOpacity>
           </View>
           <View style={styles.lower}>
@@ -582,7 +583,7 @@ const Singleprofilepage = ({ props, openshare, onReportCallBack , opencomment })
             </Pressable>
 
             <TouchableOpacity style={{ position: "absolute", top: 15, right: 15 }} onPress={() => onReportCallBack(item._id, true)}>
-              <SimpleLineIcons name="options-vertical" size={20} color="#ccc" />
+              <Feather name="more-vertical" size={22} color="#ccc" />
             </TouchableOpacity>
           </View>
           <View style={styles.lower}>
@@ -776,7 +777,7 @@ const Singleprofilepage = ({ props, openshare, onReportCallBack , opencomment })
           <Text numberOfLines={1} style={styles1.username}>{userdata.user_id.userName}</Text>
           <View>
             <TouchableOpacity onPress={() => onReportCallBack(userdata.user_id._id)}>
-              <SimpleLineIcons name="options-vertical" size={20} color="#ccc" />
+              <Feather name="more-vertical" size={22} color="#ccc" />
             </TouchableOpacity>
           </View>
         </View>

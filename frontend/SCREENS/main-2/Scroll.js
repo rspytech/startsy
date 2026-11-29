@@ -1,3 +1,4 @@
+import Feather from "@expo/vector-icons/Feather";
 import React, { useContext, useState, useRef, memo, useCallback, useEffect } from "react";
 import {
     FlatList,
@@ -261,7 +262,7 @@ const Scroll = ({
                                     style={{ position: "absolute", top: 15, right: 15 }}
                                     onPress={() => onReportCallBack(item._id, true)}
                                 >
-                                    <SimpleLineIcons name="options-vertical" size={20} color="#ccc" />
+                                    <Feather name="more-vertical" size={22} color="#ccc" />
                                 </TouchableOpacity>
                             </View>
 
@@ -350,7 +351,7 @@ const Scroll = ({
                                                 opencomment(item._id);
                                             }}
                                         >
-                                            <FontAwesome name="comment-o" size={28} color="#ccc" />
+                                            <Feather name="message-circle" size={26} color="#ccc" />
                                         </TouchableOpacity>
 
                                         <Text style={{ color: "#ccc", fontFamily: "Roboto", fontSize: 14 }}>
@@ -364,7 +365,7 @@ const Scroll = ({
 
                                         }}
                                         >
-                                            <FontAwesome name="comment-o" size={27} color="#ccc" />
+                                            <Feather name="message-circle" size={26} color="#ccc" />
                                           
                                         </Pressable> */}
 
@@ -385,11 +386,11 @@ const Scroll = ({
                                     onPress={() => toggleSavePost(item._id, index)}
                                 >
                                     {item.issaved ? (
-                                        <MaterialIcons name="bookmark-border" size={32} color="#ccc" />
+                                        <Feather name="bookmark" size={26} color="#ccc" />
                                     ) : (
                                         <MaterialCommunityIcons
                                             name="bookmark"
-                                            size={32}
+                                            size={28}
                                             color="#ccc" // Gray when unsaved
                                         />
                                     )}

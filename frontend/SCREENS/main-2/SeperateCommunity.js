@@ -1,3 +1,4 @@
+import Feather from "@expo/vector-icons/Feather";
 import React, { useContext, useState, useRef, memo, useCallback, useEffect } from "react";
 import {
     FlatList,
@@ -199,7 +200,7 @@ const Community = ({ allpost, setallpost, getpost, scrollY, navigation, onReport
                             </TouchableOpacity>
                             <View style={{ right: 15, position: "absolute" }}>
                                 <TouchableOpacity onPress={() => onReportCallBack(item._id, true)}>
-                                    <SimpleLineIcons name="options-vertical" size={20} color="#ccc" />
+                                    <Feather name="more-vertical" size={22} color="#ccc" />
                                 </TouchableOpacity>
                             </View>
                         </View>

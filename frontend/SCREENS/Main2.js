@@ -924,7 +924,7 @@ const Main2 = ({ navigation, route }) => {
                                 tabBarLabel: "",
                                 tabBarIcon: ({ focused }) => (
                                     <View style={{ marginTop: -4 }}>
-                                        <Fontisto
+                                        <Feather
                                             name="bell"
                                             size={24}
                                             color={focused ? "#00DE62" : "#7A7B7C"}
@@ -996,8 +996,8 @@ const Main2 = ({ navigation, route }) => {
                                 tabBarLabel: "",
                                 tabBarIcon: ({ focused }) => (
                                     <View style={{ marginTop: -3 }}>
-                                        <MaterialCommunityIcons
-                                            name="message-text-outline"
+                                        <Feather
+                                            name="message-square"
                                             size={24}
                                             color={focused ? "#00DE62" : "#7A7B7C"}
                                         />

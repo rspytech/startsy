@@ -1,3 +1,4 @@
+import Feather from "@expo/vector-icons/Feather";
 import React, { useContext, useState, useRef, memo, useCallback, useEffect } from "react";
 import {
     FlatList,
@@ -172,7 +173,7 @@ const JobpostPage = memo(({ allpost, setallpost, getpost, scrollY, navigation, o
                             style={{ position: "absolute", top: 25, right: 15 }}
                             onPress={() => onReportCallBack(item._id, true)}
                         >
-                            <SimpleLineIcons name="options-vertical" size={20} color="#ccc" />
+                            <Feather name="more-vertical" size={22} color="#ccc" />
                         </TouchableOpacity>
                         <View style={styles.divider}></View>
                         <View style={styles.lower}>
