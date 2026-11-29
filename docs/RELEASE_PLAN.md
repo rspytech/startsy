@@ -1,0 +1,73 @@
+# Release plan
+
+How the work on `development` reaches real users. Written 2026-11-29. Rules: nothing goes to a
+production branch except through a Pull Request the founder approves and merges; no `eas build` /
+`eas update` without the founder's OK (`CLAUDE.md`).
+
+## What is waiting on `development`
+
+- **Back end (`backend/`):** speed work and crash protection (`docs/PERFORMANCE_LOG.md`), password
+  logging removed, eight security fixes (`docs/SECURITY_LOG.md`). Stays compatible with the **old**
+  app, so it can go live first.
+- **App (`frontend/`):** Expo SDK 52 → 58, the emulator bug fixes (taps, tabs, icons, bar) and the UI
+  polish (`docs/SDK_UPGRADE_LOG.md`). An SDK upgrade cannot ship as an over-the-air update: it needs a
+  new APK.
+
+## Step 0: decisions and facts only the founder can provide
+
+| # | What | Why it matters |
+|---|---|---|
+| D1 | **Render dashboard → the startsy service → Settings:** Branch, Root Directory, Build Command, Start Command, Auto-Deploy on/off, and the *names* of the environment variables (not values) | The back-end release must match it. The top-level `package.json` on `develop/backend` points at a `src/` that only exists in `backend/`, so the Root Directory is most likely `backend` |
+| D2 | **Decided 2026-11-29: new Expo account.** `ansh333` was the old CTO's account. The app now belongs to the Expo account `rspytechs-team` (owner `rspytech`, signed up with Google as rspymedia@gmail.com), project `@rspytechs-team/startsy`, ID `74bdac6b-700b-491c-8891-846ba788e502` (`frontend/app.json`: owner, slug `startsy`, projectId, updates URL). The EAS CLI on the founder's PC is logged in to it | The first build there creates a **new signing key**, so Android will not install the new APK over the old app: **every user uninstalls the old app once and installs the new one** (accounts and data are safe on the server; they log in again). Founder's choice (option A) |
+| D3 | Which build the live users installed: an APK from the website / a link (internal "preview" profile) or the Play Store | Decides the build profile (`preview` makes an APK; `production` makes a Play Store bundle) and where the new file goes |
+| D4 | Make the GitHub repository private | The removed user file and old session key stay readable in history until then |
+
+## Phase 1: back end (first, low risk)
+
+1. Branch `release/backend-<date>` from `origin/develop/backend`.
+2. Replace its `backend/` folder with `development`'s (`git rm -r backend` then
+   `git checkout development -- backend`), leaving the old top-level files alone unless D1 shows they
+   are used. One commit.
+3. Checks before the PR:
+   - route snapshot: the same 102 endpoints; only the documented login rules differ;
+   - run the release branch locally against the live database and repeat the old-app requests:
+     login, feed, chat list, send a message, notifications, profile, newsletters, a real forgot-password
+     round trip on an email the founder owns;
+   - `npm install` from a clean copy (adds `compression`).
+4. Open a Pull Request into `develop/backend` with the change list and the checks; **the founder
+   reviews and merges.**
+5. Render deploys (automatically if Auto-Deploy is on). Watch its log for start-up errors, open
+   `https://startsy.onrender.com/`, log in on the live app, open the feed and chats.
+6. **Going back:** Render's "Rollback" to the previous deploy (one click), or revert the merge.
+   Nothing to undo in the database: the new indexes are already there and harmless; the new `otps`
+   fields are optional.
+7. Optional: set a `SESSION_KEY` environment variable on Render (random string). Without it the server
+   makes a random one at each start, which is fine because nothing uses sessions.
+
+Users get the security fixes and the speed work immediately, still on the old app.
+
+## Phase 2: the new app
+
+1. One check on a real phone (Play Store Expo Go, SDK 58): log in, feed tabs, bottom bar, create-post
+   sheet and screens, chat, notifications, profile, settings. (Done on the emulator on 2026-11-29.)
+2. Point the app at the live server again: `git update-index --no-skip-worktree frontend/config.js`
+   and `git checkout -- frontend/config.js` (the committed file already says
+   `https://startsy.onrender.com/`).
+3. Branch `release/frontend-<date>` from `origin/production/frontend` (app at the root) and replace its
+   contents with `development`'s `frontend/` folder. One commit, then a Pull Request into
+   `production/frontend`; **the founder reviews and merges.**
+4. Build, with the founder's OK, on the `rspytechs-team` account (D2):
+   `eas build --platform android --profile preview` (APK; `production` if D3 says Play Store).
+   `appVersionSource` is remote and `autoIncrement` is on for `production`, so the version code goes up.
+5. Because of the new signing key (D2), the new APK cannot install over the old app: on a test phone,
+   uninstall the old app, install the new one, log in. Then publish the download link (admin
+   `addApkLink` / website / Play Store) with a short note telling users to uninstall the old app first.
+6. After this, small JavaScript-only changes can go out with `eas update` on the SDK 58 runtime.
+7. **Going back:** Android cannot install an older version over a newer one, so keep the old APK
+   file; the back end works with both versions, so a bad app release can be replaced by a fixed one
+   without touching the server.
+
+## Noticed while planning
+
+- `GET /admin/apkForWebsite` currently answers "artifact not found" from Expo: the website's APK
+  download link seems broken today. Worth checking when publishing the new APK.

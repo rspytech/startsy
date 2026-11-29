@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "Startsy",
-    "slug": "startsy1",
+    "slug": "startsy",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/logo.png",
@@ -58,12 +58,12 @@
       "policy": "appVersion"
     },
     "updates": {
-      "url": "https://u.expo.dev/104869d6-a4db-4041-8b76-8deb8d1a34c5"
+      "url": "https://u.expo.dev/74bdac6b-700b-491c-8891-846ba788e502"
     },
-    "owner": "ansh333",
+    "owner": "rspytechs-team",
     "extra": {
       "eas": {
-        "projectId": "104869d6-a4db-4041-8b76-8deb8d1a34c5"
+        "projectId": "74bdac6b-700b-491c-8891-846ba788e502"
       }
     }
   }
