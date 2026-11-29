@@ -13,7 +13,7 @@ step was checked. Started 2026-11-10 at the founder's request. Production was **
 | Stage | What | State |
 |---|---|---|
 | 1 | SDK 52 → 54 | code done, every PC check passed (never checked on a phone on its own, see below) |
-| 2 | SDK 54 → 58 | **code done, every PC check passes, waiting for the phone check** (see "Phone check") |
+| 2 | SDK 54 → 58 | code done, PC checks pass; **checked on the emulator 2026-11-29** (all main screens work after fixes E1–E5); a check on a real phone is still worth doing before release |
 | 3 | UI polish (no logo, colour or font changes) | started 2026-11-29 before the phone check, on the founder's instruction ("start the work now"); see "Stage 3" at the end |
 
 **Change of plan (founder, 2026-11-27):** "get the app to sdk 58". The separate stages 54 → 55 → 58
@@ -468,3 +468,29 @@ type and layout; fix spacing, sizes, alignment and details).
 | next | Spacing, type sizes and corner sizes, screen by screen, starting with the feed post card | each screen needs a before/after phone screenshot (the app cannot run on this PC) |
 
 Speed work done at the same time (feed list settings, logs stripped from the APK): `docs/PERFORMANCE_LOG.md`.
+
+## Emulator check of SDK 58 (2026-11-29)
+
+Run on the PC's Android emulator (Pixel 8a, Android 15, Expo Go 58.0.6) against the local back end
+and the live database, logged in as the founder (who typed the password). Screens opened and working
+after the fixes below: welcome, login, feed (Media, Q&A, Forums, Jobs), a Q&A thread, comments sheet,
+post menu sheet, notifications, chat list, a conversation, search (newsletter), own profile,
+settings, edit profile (viewed only, nothing saved), saved posts.
+
+| # | Bug found (all caused by the upgrade unless noted) | Fix | Checked |
+|---|---|---|---|
+| E1 | **Almost no tap worked.** A closed bottom sheet reports its position as -0.99999997 instead of -1 (rounding in Reanimated 4). The sheet library's backdrop checks `<= -1`, decided the sheet was open, and its invisible full-screen backdrop caught every tap (feed tabs, bottom bar, ? button) | New `components/SheetBackdrop.js`: draws the library backdrop only while the sheet position is above -0.9. Used by all six sheets that had a backdrop | Emulator: tabs, bottom bar, sheets open/dim/close |
+| E2 | Feed tab names (Media, Q&A, Forums, Jobs) cut off at the top: the "Startsy" title's font draws about 57 tall on SDK 58; the tab bar is placed 45 below the top | `styles/main.js` `headertext`: `lineHeight: 33`, `paddingTop: 8`, `marginBottom: 4` (still 45 in total) | Emulator screenshot |
+| E3 | Bottom bar see-through (feed photos visible behind the icons): expo-blur's Android blur now needs a blur target and silently fell back to no blur | `Main2.js` tab bar background: the app's own `#16181a` | Emulator screenshot |
+| E4 | Red "Cannot set prop 'cachePolicy'" on every launch: the feed's photos used `cachePolicy="immutable"`, which expo-image does not have (the newer version rejects it) | `"memory-disk"` in `SCREENS/main-2/Scroll.js` | Warning gone |
+| E5 | (Also in the live app) `Main2.js` called an undefined `setloading` after loading chat contacts, throwing every time | Removed the line | Error gone from the log |
+
+PC checks after the fixes: release bundle builds, `check-bundle-loads.cjs` passes, logic tests pass,
+`check-undeclared.cjs` no new names.
+
+Known, harmless in Expo Go: notification-channel errors (push needs a real build), a list "key"
+warning on the chat list.
+
+Emulator notes for next time: start it with `-gpu angle_indirect` (the default froze the display);
+open the app through `exp://<PC Wi-Fi IP>:8081`; Expo Go sometimes sticks on "Downloading 100%",
+and force-stopping and reopening it fixes that.
