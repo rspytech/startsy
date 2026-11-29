@@ -1,5 +1,9 @@
+// Login check used by most endpoints. Reads the access token from the Authorization header,
+// verifies it with ACCESS_TOKEN_SECRET, loads the matching user and puts it on req.user.
+// If the token is missing or invalid the request is refused with 401.
+
 import jwt from "jsonwebtoken";
-import { User } from '../models/user.model.js';
+import { User } from "../models/user.model.js";
 
 const verifyUser = async (req, res, next) => {
     try {
@@ -7,11 +11,7 @@ const verifyUser = async (req, res, next) => {
 
         // console.log(authHeader);
 
-        authHeader = authHeader.replaceAll(/Bearer/gi , "").trim()
-        console.log(authHeader);
-
-        
-        
+        authHeader = authHeader.replaceAll(/Bearer/gi, "").trim();
 
         // if (!authHeader || !authHeader.startsWith("Bearer ")) {
         //     return res.status(401).json({
@@ -19,9 +19,7 @@ const verifyUser = async (req, res, next) => {
         //     });
         // }
         let token;
-        token = authHeader
-
-
+        token = authHeader;
 
         const decodedToken = await jwt.verify(token, process.env.ACCESS_TOKEN_SECRET);
 
