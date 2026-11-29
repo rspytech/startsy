@@ -108,6 +108,9 @@ How the upgrade is done:
   for the founder are listed at the top of that file.
 - **Release:** an SDK upgrade cannot ship as an over-the-air update. It needs a new APK, which needs the
   founder's OK (never run `eas build`, `eas update` or publish anything without it).
+- **Automatic APK builds (since 2026-11-30):** an Expo Workflow (`frontend/.eas/workflows/build-apk.yml`)
+  builds an APK on every push to `production/frontend`, so merging the founder-approved release PR there
+  is the build OK. Never push anything else to that branch (see `docs/RELEASE_PLAN.md`, Phase 2).
 
 ## Front-end facts (code in `frontend/`)
 

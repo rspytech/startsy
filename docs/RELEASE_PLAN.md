@@ -69,9 +69,16 @@ Users get the security fixes and the speed work immediately, still on the old ap
 3. Branch `release/frontend-<date>` from `origin/production/frontend` (app at the root) and replace its
    contents with `development`'s `frontend/` folder. One commit, then a Pull Request into
    `production/frontend`; **the founder reviews and merges.**
-4. Build, with the founder's OK, on the `rspytechs-team` account (D2):
-   `eas build --platform android --profile preview` (APK; `production` if D3 says Play Store).
-   `appVersionSource` is remote and `autoIncrement` is on for `production`, so the version code goes up.
+4. **The build starts by itself when the PR is merged** (set up 2026-11-30, founder's decision:
+   "production branches ... frontend will be linked with expo so that the new code always goes in the
+   fresh apk"). The Expo project `@rspytechs-team/startsy` is connected to GitHub `rspytech/startsy`
+   (base directory blank: on `production/frontend` the app is at the root), and the Expo Workflow
+   `.eas/workflows/build-apk.yml` (kept in `frontend/` on `development`) builds an Android APK with the
+   `preview` profile on every push to `production/frontend`. **So merging into `production/frontend` is the
+   OK to build**; nothing should be pushed there otherwise. Each build uses one of the Expo plan's monthly
+   builds. The `preview` profile has `android.buildType: "apk"` (added 2026-11-30; without it Expo makes a
+   Play Store bundle that phones cannot install). Manual alternative:
+   `eas build --platform android --profile preview`.
 5. Because of the new signing key (D2), the new APK cannot install over the old app: on a test phone,
    uninstall the old app, install the new one, log in. Then publish the download link (admin
    `addApkLink` / website / Play Store) with a short note telling users to uninstall the old app first.
