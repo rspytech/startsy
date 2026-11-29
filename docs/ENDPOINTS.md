@@ -216,7 +216,7 @@ Switch the logged-in user to job-seeker mode.
 
 Permanently delete a user account and all their posts, comments, messages and notifications.
 
-- **Login required:** **no**
+- **Login required:** yes; only your own account, or any account as admin (`403` otherwise; since 2026-11-29)
 - **Inputs:** body —; URL `id`; query —
 - **Outputs:** `200 { message }`, `404 { message, error }`
 - **Code:** `backend/src/controllers/authenticateUser/deleteUserAccount.js`
@@ -243,6 +243,8 @@ Email a one-time password (OTP) code.
 
 Check a one-time password (OTP) code.
 
+Since 2026-11-29: a correct code is kept as "verified" (for `forgotPassword`) instead of deleted; after 5 wrong guesses the code is cancelled.
+
 - **Login required:** **no**
 - **Inputs:** body `email`, `otp`; URL —; query —
 - **Outputs:** `400 { message }`, `200 { message }`, `500 { message, error }`
@@ -250,11 +252,11 @@ Check a one-time password (OTP) code.
 
 ### `POST /api/forgotPassword`
 
-Set a new password for the account with the given email (the app checks the OTP first). WARNING: the server itself does not check the OTP.
+Set a new password for the account with the given email . Since 2026-11-29 the server requires that this email passed `POST /api/verifyOtp` in the last 15 minutes (used once).
 
 - **Login required:** **no**
 - **Inputs:** body `password`, `confirmPassword`, `email`; URL —; query —
-- **Outputs:** `400 { message }`, `200 { message }`, `500 { message }`
+- **Outputs:** `400 { message }`, `403 { message }` (OTP not verified), `404 { message }` (no account), `200 { message }`, `500 { message }`
 - **Code:** `backend/src/controllers/authenticateUser/forgotPassword.js`
 
 ### `GET /api/PFP`
@@ -640,9 +642,9 @@ Unfollow a user.
 
 ### `POST /admin/registerAdmin`
 
-Create an admin account. WARNING: no login required.
+Create an admin account.
 
-- **Login required:** **no**
+- **Login required:** yes, **admin** (since 2026-11-29; `403` for non-admins)
 - **Inputs:** body `userName`, `email`, `password`, `role`; URL —; query —
 - **Outputs:** `200 { message, accessToken }`, `500 { message, error }`
 - **Code:** `backend/src/controllers/adminControllers/addAdmin.js`
@@ -703,36 +705,36 @@ Admin adds a new APK version/link.
 
 ### `GET /admin/getInvestor`
 
-List investors awaiting verification. WARNING: no login required.
+List investors awaiting verification.
 
-- **Login required:** **no**
+- **Login required:** yes, **admin** (since 2026-11-29; `403` for non-admins)
 - **Inputs:** body —; URL —; query —
 - **Outputs:** `200 { message }`
 - **Code:** `backend/src/controllers/adminControllers/GetInvestor.js`
 
 ### `POST /admin/accptOrRejectInvestor/:id/:status`
 
-Approve or reject an investor's verification. WARNING: no login required.
+Approve or reject an investor's verification.
 
-- **Login required:** **no**
+- **Login required:** yes, **admin** (since 2026-11-29; `403` for non-admins)
 - **Inputs:** body —; URL `id`, `status`; query —
 - **Outputs:** `200 { message }`, `404 { message }`
 - **Code:** `backend/src/controllers/adminControllers/accptOrRejectInvestor.js`
 
 ### `GET /admin/reportedPost`
 
-List posts users have reported. WARNING: no login required.
+List posts users have reported.
 
-- **Login required:** **no**
+- **Login required:** yes, **admin** (since 2026-11-29; `403` for non-admins)
 - **Inputs:** body —; URL —; query —
 - **Outputs:** `200 { message }`, `200 text`
 - **Code:** `backend/src/controllers/adminControllers/getReportedPost.js`
 
 ### `POST /admin/deletePost/:id`
 
-Delete a reported post and close the report. WARNING: no login required.
+Delete a reported post and close the report.
 
-- **Login required:** **no**
+- **Login required:** yes, **admin** (since 2026-11-29; `403` for non-admins)
 - **Inputs:** body `reportId`; URL `id`; query —
 - **Outputs:** `400 { message }`, `200 { message }`, `404 { message }`
 - **Code:** `backend/src/controllers/adminControllers/deleteReportedPostController.js`
@@ -748,27 +750,27 @@ Download the APK for the website (fetched from Expo).
 
 ### `GET /admin/convertUserDataToExcel`
 
-Export all users to a spreadsheet file. WARNING: no login required.
+Export all users to a spreadsheet file.
 
-- **Login required:** **no**
+- **Login required:** yes, **admin** (since 2026-11-29; `403` for non-admins)
 - **Inputs:** body —; URL —; query —
 - **Outputs:** `200 text`
 - **Code:** `backend/src/controllers/adminControllers/Excel.js`
 
 ### `GET /admin/getBetaRating`
 
-List beta-tester app ratings. WARNING: no login required.
+List beta-tester app ratings.
 
-- **Login required:** **no**
+- **Login required:** yes, **admin** (since 2026-11-29; `403` for non-admins)
 - **Inputs:** body —; URL —; query —
 - **Outputs:** `200 { message }`, `404 { message }`
 - **Code:** `backend/src/controllers/adminControllers/getBetaRating.js`
 
 ### `GET /admin/getUserCounts`
 
-Count users with completed profiles, in total and per role. WARNING: no login required.
+Count users with completed profiles, in total and per role.
 
-- **Login required:** **no**
+- **Login required:** yes, **admin** (since 2026-11-29; `403` for non-admins)
 - **Inputs:** body —; URL —; query —
 - **Outputs:** `200 { message }`, `400 { message }`
 - **Code:** `backend/src/controllers/adminControllers/getUserCounts.js`
@@ -902,9 +904,9 @@ Mark chat messages as read.
 
 ### `POST /test/addField`
 
-One-off database maintenance: adds isInvestorVerified to users missing it. WARNING: no login required.
+One-off database maintenance: adds isInvestorVerified to users missing it.
 
-- **Login required:** **no**
+- **Login required:** yes, **admin** (since 2026-11-29; `403` for non-admins)
 - **Inputs:** body —; URL —; query —
 - **Outputs:** `200 text`, `500 text`
 - **Code:** `backend/src/controllers/adminControllers/addFieldcontroller.js`
