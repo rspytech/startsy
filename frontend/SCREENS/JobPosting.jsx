@@ -19,6 +19,7 @@ import Drop from "@/SCREENS/dropdown.js";
 import styles from "../styles/JobStyles.jsx";
 import B1 from "@/assets/icons/b1.js";
 import B4 from "@/assets/icons/b4.js";
+import ScreenHeader from "@/components/ScreenHeader";
 
 const JobPostingPage = () => {
     const data = useContext(GlobalContext);
@@ -141,9 +142,8 @@ const JobPostingPage = () => {
                 nestedScrollEnabled={true}
                 contentContainerStyle={{ flexGrow: 1 }}
             >
+                <ScreenHeader title="Job Posting" />
                 <View style={styles.container}>
-                    {/* image for community */}
-                    <B4 />
 
                     {/* Community name field */}
                     <View style={{ flex: 3 }}>

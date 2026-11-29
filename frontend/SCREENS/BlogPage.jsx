@@ -7,6 +7,7 @@ import Drop from "@/SCREENS/dropdown.js";
 import { Image } from "react-native-svg";
 import styles from "../styles/BlogStyle.jsx";
 import B2 from "@/assets/icons/b2.js";
+import ScreenHeader from "@/components/ScreenHeader";
 import { url } from "@/config.js";
 import { Checkbox } from "react-native-paper";
 
@@ -79,9 +80,8 @@ const BlogPage = () => {
                 nestedScrollEnabled={true}
                 contentContainerStyle={{ flexGrow: 1 }}
             >
+                <ScreenHeader title="Blog" />
                 <View style={styles.container}>
-                    {/* image for community */}
-                    <B2 />
 
                     <View style={{ flex: 3 }}>
                         {/* Description field */}

@@ -81,8 +81,8 @@ const styles = StyleSheet.create({
     button: {
         backgroundColor: "#00DE62",
         borderRadius: 25,
-        height: 42,
-        width: 180,
+        height: 48,
+        width: "100%", // full-width primary action
         justifyContent: "center",
         // margin: "auto",
         alignSelf: "center",

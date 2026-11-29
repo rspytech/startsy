@@ -20,6 +20,7 @@ import { useNavigation } from "@react-navigation/native";
 import Drop from "@/SCREENS/dropdown.js";
 import styles from "../styles/CommunityStyles.jsx";
 import B1 from "@/assets/icons/b1.js";
+import ScreenHeader from "@/components/ScreenHeader";
 import * as ImagePicker from "expo-image-picker";
 import Profile from "../assets/icons/profile.js";
 import { Checkbox } from "react-native-paper";
@@ -168,8 +169,9 @@ const CommunityPage = () => {
             nestedScrollEnabled={true}
             style={{ flex: 1, backgroundColor: "#16181a", flexGrow: 1 }}
         >
+            <ScreenHeader title="Forums" />
             <View style={styles.container}>
-                <Pressable onPress={fileupload} style={{ marginTop: 40 }}>
+                <Pressable onPress={fileupload} style={{ marginTop: 8 }}>
                     {image != "xyz" ? (
                         <Image style={styles.img} source={{ uri: image }} />
                     ) : (

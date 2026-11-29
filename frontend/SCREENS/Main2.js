@@ -634,30 +634,33 @@ const Main2 = ({ navigation, route }) => {
         }
     }
 
+    // Create-post options: equal icon boxes so the four labels line up, each option on a soft tile.
+    const createIconBox = { height: 56, width: "100%", alignSelf: "center", alignItems: "center", justifyContent: "center" };
+    const createTile = { backgroundColor: "#1A1D1F", borderRadius: 16, paddingVertical: 14, height: "auto", width: "22%", minWidth: "22%" };
     const BottomSheetContent = memo(() => {
         return (
-            <BottomSheetView style={styles.bottomSheetContent}>
-                <Pressable style={styles.iconButton} onPress={openBottomSheet1}>
-                    <View style={[styles.ic, { flex: 1, width: "100%", alignSelf: "center" }]}>
+            <BottomSheetView style={[styles.bottomSheetContent, { width: "100%", justifyContent: "space-evenly" }]}>
+                <Pressable style={[styles.iconButton, createTile]} onPress={openBottomSheet1}>
+                    <View style={[styles.ic, createIconBox]}>
                         <B1 />
                     </View>
                     <Text style={styles.bottomsheettext}>Forums</Text>
                 </Pressable>
-                <Pressable style={styles.iconButton} onPress={openBottomSheet2}>
-                    <View style={[styles.ic, { flex: 1, width: "100%", alignSelf: "center" }]}>
+                <Pressable style={[styles.iconButton, createTile]} onPress={openBottomSheet2}>
+                    <View style={[styles.ic, createIconBox]}>
                         <B2 />
                     </View>
                     <Text style={styles.bottomsheettext}>Blog</Text>
                 </Pressable>
-                <Pressable style={styles.iconButton} onPress={() => askAspectRatio()}>
-                    <View style={[styles.ic, { flex: 1, width: "100%", alignSelf: "center" }]}>
+                <Pressable style={[styles.iconButton, createTile]} onPress={() => askAspectRatio()}>
+                    <View style={[styles.ic, createIconBox]}>
                         <B3 />
                     </View>
                     <Text style={styles.bottomsheettext}>Media</Text>
                 </Pressable>
                 {loggedinrole != "Investor" && loggedinrole != "Job seeker" && (
-                    <Pressable style={styles.iconButton} onPress={openBottomSheet4}>
-                        <View style={[styles.ic, { flex: 1, width: "100%", alignSelf: "center" }]}>
+                    <Pressable style={[styles.iconButton, createTile]} onPress={openBottomSheet4}>
+                        <View style={[styles.ic, createIconBox]}>
                             <B4 />
                         </View>
                         <Text style={styles.bottomsheettext}>Job Posting</Text>
@@ -1125,7 +1128,7 @@ const Main2 = ({ navigation, route }) => {
                             enableDynamicSizing={false}
                             ref={mainpagebottomsheet}
                             snapPoints={snapPoints}
-                            // backdropComponent={renderBackdrop}
+                            backdropComponent={renderBackdrop} // dims the feed; tap outside to close
                             index={-1}
                         >
                             <BottomSheetContent />
