@@ -13,7 +13,11 @@ export const sendOtp = async (req, res) => {
         const otp = crypto.randomInt(1000, 9999).toString();
         const expiresAt = new Date(Date.now() + 5 * 60000);
 
-        await Otp.findOneAndUpdate({ email }, { otp, expiresAt }, { upsert: true, new: true });
+        await Otp.findOneAndUpdate(
+            { email },
+            { otp, expiresAt, attempts: 0, $unset: { verifiedAt: 1 } }, // a new code starts unverified
+            { upsert: true, new: true }
+        );
 
         await sendEmail(email, otp);
 
