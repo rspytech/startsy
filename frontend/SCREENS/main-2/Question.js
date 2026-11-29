@@ -182,7 +182,7 @@ const Question = ({ allpost, setallpost, getpost, scrollY, navigation }) => {
                         <View style={{ flexDirection: "row", gap: 10, alignItems: "center" }}>
                             <Image
                                 source={require("../../assets/images/incologo.png")}
-                                style={{ width: 40, height: 40, borderRadius: 30 }}
+                                style={{ width: 32, height: 32, borderRadius: 16 }}
                             />
                             <Text style={styles1.userNameStyle}>Anonymous</Text>
                             <Text style={styles1.time}>{time(item.createdAt)}</Text>
@@ -347,8 +347,8 @@ const styles1 = StyleSheet.create({
     },
     userNameStyle: {
         // fontWeight: 'bold',
-        color: "#ccc",
-        fontSize: 18,
+        color: "#B8B8B8",
+        fontSize: 16,
 
         fontFamily: "Alata",
         verticalAlign: "middle",
@@ -362,13 +362,14 @@ const styles1 = StyleSheet.create({
         width: "92%",
         paddingHorizontal: 5,
         marginVertical: 10,
-        color: "#ccc",
+        color: "#E9E9E9",
         fontSize: 16,
+        lineHeight: 23,
     },
     time: {
         position: "absolute",
         right: 0,
-        top: 15,
+        top: 8, // centred on the 32-tall avatar row
         fontSize: 11,
         color: "gray",
 
