@@ -66,7 +66,9 @@ const Settings = ({ navigation, route }) => {
   // ---------------------------------------------------------------------------
 
   const IMAGE_URL = "https://images.pexels.com/photos/417173/pexels-photo-417173.jpeg?cs=srgb&dl=pexels-pixabay-417173.jpg&fm=jpg"; // Replace with your image URL
-  const [status, requestPermission] = MediaLibrary.usePermissions();
+  // Removed 2026-11-29: `MediaLibrary.usePermissions()` was here, but its result is only used in the
+  // commented-out download code below. Since SDK 58 that check also asks about audio, which the app
+  // does not declare, so it failed with an error every time Settings opened (seen on the emulator).
 
 
 
