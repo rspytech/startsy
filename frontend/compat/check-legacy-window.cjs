@@ -108,6 +108,25 @@ function describeTree(renderer) {
   act(() => { renderer.unmount(); });
 }
 
+// --- Scenario A2: Android 15+ where the bottom inset itself grows by the keyboard (seen on a Pixel 8a
+// emulator, 2026-11-29: bottom 24 -> 336 with a 312 keyboard). The keyboard must be counted once.
+{
+  console.log('\nScenario A2: the bottom inset includes the keyboard');
+  const liveInsets = { top: 24, bottom: 48, left: 0, right: 0 };
+  const { compat, reactNative, fire } = loadCompat({ screenHeight: 800, windowHeight: 800, initialBottom: 48, liveInsets });
+  let renderer;
+  const App = () => React.createElement('App');
+  act(() => { renderer = TestRenderer.create(React.createElement(compat.LegacyWindowFrame, null, React.createElement(App))); });
+  act(() => { liveInsets.bottom = 328; fire('keyboardDidShow', { endCoordinates: { height: 280, screenY: 472 } }); });
+  check('keyboard open, inset grown: bottom space = nav bar + keyboard, not twice', describeTree(renderer).bottom.height, 328);
+  check('window height still ignores the keyboard', reactNative.Dimensions.get('window').height, 752);
+  act(() => { fire('keyboardDidHide', {}); });
+  check('in between (inset not shrunk yet): follows the inset', describeTree(renderer).bottom.height, 328);
+  act(() => { liveInsets.bottom = 48; renderer.update(React.createElement(compat.LegacyWindowFrame, null, React.createElement(App))); });
+  check('keyboard closed: nav bar only', describeTree(renderer).bottom.height, 48);
+  act(() => { renderer.unmount(); });
+}
+
 // --- Scenario B: Android 14 or older, gesture navigation. Android still reports window = screen - nav bar.
 {
   console.log('\nScenario B: Android 14 or older, window already reported without the nav bar');

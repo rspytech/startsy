@@ -74,6 +74,7 @@ const realDimensionsGet = Dimensions.get.bind(Dimensions);
 // units the screens use. The exact value arrives with the first render of <LegacyWindowFrame>;
 // until then use what Android has already told us, or work it out from the two sizes it reports.
 let navigationBarHeight = firstGuessOfNavigationBarHeight();
+const MAX_NAVIGATION_BAR_HEIGHT = 80;
 
 function firstGuessOfNavigationBarHeight() {
     const known = initialWindowMetrics?.insets?.bottom;
@@ -137,7 +138,13 @@ export function LegacyWindowFrame({ children }) {
 
     // The screens are rendered after this line, and they read the window height as their files are
     // loaded, so the exact navigation bar height has to be in place first.
-    navigationBarHeight = insets.bottom;
+    // While the keyboard is open, Android 15+ adds the keyboard to the bottom inset (24 -> 336 on a
+    // Pixel 8a). That is not the navigation bar, so only small values update it (bars are under 80;
+    // a keyboard is always taller). Found on the emulator 2026-11-29: counting the keyboard twice
+    // pushed the login and sign-up forms off the screen.
+    if (insets.bottom < MAX_NAVIGATION_BAR_HEIGHT) {
+        navigationBarHeight = insets.bottom;
+    }
 
     // Android should no longer shrink the app for the keyboard on SDK 54+. If it ever does (the
     // frame itself gets shorter while the keyboard is open), do not shrink the screens a second time.
@@ -167,7 +174,8 @@ export function LegacyWindowFrame({ children }) {
                 {children}
             </SafeAreaProvider>
             {/* Where the navigation bar is and, while it is open, the keyboard. */}
-            <View style={{ height: insets.bottom + keyboardSpace, backgroundColor: NAVIGATION_BAR_COLOR }} />
+            {/* The bottom inset may already include the keyboard (see above): count it once. */}
+            <View style={{ height: Math.max(insets.bottom, navigationBarHeight + keyboardSpace), backgroundColor: NAVIGATION_BAR_COLOR }} />
         </View>
     );
 }
