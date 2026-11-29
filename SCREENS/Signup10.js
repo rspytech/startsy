@@ -30,7 +30,7 @@ import signup3styles from "../styles/signup3styles.js";
 import Drop from "./dropdown.js";
 import Line3 from "./line3.js"
 import Line from "./line.js";
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect } from "@react-navigation/native";
 
 const Signup10 = ({ navigation, route }) => {
 
@@ -439,7 +439,7 @@ const Signup10 = ({ navigation, route }) => {
 
                             <View style={styles.v1} >
                                 <Pressable onPress={addurl}>
-                                    {/* <Feather name="youtube" style={styles.plus1} size={24} color="#bbbbbb" /> */}
+                                    {/* <Feather name="youtube" style={styles.plus1} size={24} color="#B8B8B8" /> */}
                                     {/* <AntDesign name="youtube" style={styles.plus1} size={24} color="#828282" /> */}
                                     {/* <Entypo style={styles.plus1} name="plus" size={24} color="#00DE62" /> */}
                                 </Pressable>
@@ -458,7 +458,7 @@ const Signup10 = ({ navigation, route }) => {
 
                             <View style={styles.v1} >
                                 <Pressable onPress={addurl}>
-                                    {/* <AntDesign name="linkedin-square" style={styles.plus1} size={24} color="#828282" /> */}
+                                    {/* <AntDesign name="linkedin" style={styles.plus1} size={24} color="#828282" /> */}
                                     {/* <Entypo style={styles.plus1} name="plus" size={24} color="#00DE62" /> */}
                                 </Pressable>
 
@@ -480,8 +480,8 @@ const Signup10 = ({ navigation, route }) => {
 
 
                             <View style={styles.icons}>
-                                <Pressable style={{ marginTop: 5 }} onPress={() => { navigation.goBack() }}><FontAwesome6 name="chevron-left" size={30} color="#00DF60" /></Pressable>
-                                <Pressable onPress={() => { nextpage(navigation, type) }}><FontAwesome6 name="chevron-right" size={25} color="#00DF60" /></Pressable>
+                                <Pressable style={{ marginTop: 5 }} onPress={() => { navigation.goBack() }}><FontAwesome6 name="chevron-left" size={30} color="#00DE62" /></Pressable>
+                                <Pressable onPress={() => { nextpage(navigation, type) }}><FontAwesome6 name="chevron-right" size={25} color="#00DE62" /></Pressable>
 
                             </View>
 

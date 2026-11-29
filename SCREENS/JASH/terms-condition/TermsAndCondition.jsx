@@ -1,8 +1,10 @@
+// The Terms & Conditions page, opened from the link on the welcome screen.
+
 import React from 'react';
 import { View, Text, ScrollView, StyleSheet, TouchableOpacity ,Linking, Pressable} from 'react-native';
 import { useFonts } from 'expo-font';
 import { FontAwesome6 } from '@expo/vector-icons';
-import { useNavigation } from 'expo-router';
+import { useNavigation } from '@react-navigation/native';
 
 const TermsAndConditions = () => {
 
@@ -14,7 +16,7 @@ const TermsAndConditions = () => {
              <View style={styles.header1}>
                     <View style={styles.headerSide}>
                       <Pressable onPress={() => navigation.goBack()}>
-                        <FontAwesome6 name="chevron-left" size={25} style={styles.backIcon} color="#00DF60" />
+                        <FontAwesome6 name="chevron-left" size={25} style={styles.backIcon} color="#00DE62" />
                       </Pressable>
                     </View>
             
@@ -157,7 +159,7 @@ const styles = StyleSheet.create({
         paddingVertical: 15,
         paddingHorizontal: 20,
         borderBottomWidth: 1,
-        borderBottomColor: "#24272A",
+        borderBottomColor: "#272A2E",
       },
     
       headerSide: {

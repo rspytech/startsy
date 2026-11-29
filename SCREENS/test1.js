@@ -189,7 +189,7 @@ const AboutTab = () => {
                   styles.tabbarpill, {
 
                     color: focused ? "#16181A" : "#00de62",
-                    borderColor: focused ? "#00DE62" : "#808080",
+                    borderColor: focused ? "#00DE62" : "#828282",
                     backgroundColor: focused ? "#00DE62" : "transparent",
                   }
                 ]}> Buy Plan
@@ -209,7 +209,7 @@ const AboutTab = () => {
                 <Text allowFontScaling={false} style={[
                   styles.tabbarpill, {
                     color: focused ? "#16181A" : "#00de62",
-                    borderColor: focused ? "#00DE62" : "#808080",
+                    borderColor: focused ? "#00DE62" : "#828282",
                     backgroundColor: focused ? "#00DE62" : "transparent",
                   }
                 ]}> Your Posts
@@ -550,7 +550,7 @@ const styles = StyleSheet.create({
     width: width,
     height: 3,
     marginTop: 20,
-    backgroundColor: "#24272A"
+    backgroundColor: "#272A2E"
   },
   iconcontainer: {
     display: "flex",

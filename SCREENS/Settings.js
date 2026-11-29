@@ -1,3 +1,5 @@
+// Settings: app update link, Edit Profile, Saved Posts, Switch Account, Beta Feedback.
+
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { jwtDecode } from "jwt-decode";
 import React, { useEffect, useState } from "react";
@@ -8,7 +10,7 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 // import * as FileSystem from "expo-file-system";
 // import * as IntentLauncher from "expo-intent-launcher";
 import * as Updates from "expo-updates";
-import * as MediaLibrary from 'expo-media-library';
+import * as MediaLibrary from 'expo-media-library/legacy'; // SDK 58 moved the original API (incl. usePermissions) here
 import { url } from "@/config.js";
 import FontAwesome6 from "@expo/vector-icons/FontAwesome6";
 import RatingPage from "../SCREENS/BetaRating.js";
@@ -64,7 +66,9 @@ const Settings = ({ navigation, route }) => {
   // ---------------------------------------------------------------------------
 
   const IMAGE_URL = "https://images.pexels.com/photos/417173/pexels-photo-417173.jpeg?cs=srgb&dl=pexels-pixabay-417173.jpg&fm=jpg"; // Replace with your image URL
-  const [status, requestPermission] = MediaLibrary.usePermissions();
+  // Removed 2026-11-29: `MediaLibrary.usePermissions()` was here, but its result is only used in the
+  // commented-out download code below. Since SDK 58 that check also asks about audio, which the app
+  // does not declare, so it failed with an error every time Settings opened (seen on the emulator).
 
 
 
@@ -160,7 +164,7 @@ const Settings = ({ navigation, route }) => {
     <View style={styles.container}>
       <View style={styles.headerRow}>
         <Pressable onPress={() => navigation.goBack()}>
-          <FontAwesome6 name="chevron-left" size={25} style={{ alignSelf: 'flex-start', marginLeft: 6, marginTop: -6 }} color="#00DF60" />
+          <FontAwesome6 name="chevron-left" size={25} style={{ alignSelf: 'flex-start', marginLeft: 6, marginTop: -6 }} color="#00DE62" />
         </Pressable>
         <Text allowFontScaling={false} style={styles.headerText}>Settings</Text>
       </View>
@@ -266,7 +270,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingVertical: 15,
     borderBottomWidth: 1,
-    borderBottomColor: "#24272A",
+    borderBottomColor: "#272A2E",
   },
   optionText: {
     fontSize: 18,

@@ -1,4 +1,4 @@
-import { useFocusEffect } from "expo-router"
+import { useFocusEffect } from "@react-navigation/native"
 import { useState, useEffect, useRef, useContext } from "react";
 import * as React from "react"
 import { SafeAreaView, ScrollView, StatusBar, Animated, TouchableOpacity, Dimensions, BackHandler, Pressable, TextInput, TouchableWithoutFeedback, Image } from "react-native"
@@ -468,7 +468,7 @@ const Founder1 = ({ navigation }) => {
             <View style={styles1.header}>
                     <View style={styles1.headerSide}>
                         <Pressable onPress={() => navigation.goBack()}>
-                            <FontAwesome6 name="chevron-left" size={25} style={styles1.backIcon} color="#00DF60" />
+                            <FontAwesome6 name="chevron-left" size={25} style={styles1.backIcon} color="#00DE62" />
                         </Pressable>
                     </View>
 
@@ -615,8 +615,8 @@ const Founder1 = ({ navigation }) => {
 
 
                     <View onTouchStart={handleOutsideTouch} style={styles1.icons}>
-                        <Pressable onPress={() => { navigation.goBack() }} style={{ alignSelf: "center" }}><FontAwesome6 name="chevron-left" size={25} color="#00DF60" /></Pressable>
-                        <Pressable onPress={nextpage} style={{ alignSelf: "center" }}><FontAwesome6 name="chevron-right" size={25} color="#00DF60" /></Pressable>
+                        <Pressable onPress={() => { navigation.goBack() }} style={{ alignSelf: "center" }}><FontAwesome6 name="chevron-left" size={25} color="#00DE62" /></Pressable>
+                        <Pressable onPress={nextpage} style={{ alignSelf: "center" }}><FontAwesome6 name="chevron-right" size={25} color="#00DE62" /></Pressable>
 
                     </View>
 
@@ -653,7 +653,7 @@ const styles1 = StyleSheet.create({
         paddingVertical: 15,
         paddingHorizontal: 20,
         borderBottomWidth: 1,
-        borderBottomColor: "#24272A",
+        borderBottomColor: "#272A2E",
       },
     
       headerSide: {

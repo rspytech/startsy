@@ -1,3 +1,7 @@
+// Older investor home screen (bottom tabs For You, Newsletter, Startsy founder cards, Messages, Profile).
+// It is still registered, but no code opens it any more: in the live app investors also use Main2.
+
+import SheetBackdrop from "@/components/SheetBackdrop";
 import React, { useState, useRef, useEffect, useCallback, useContext, useMemo } from "react";
 import { useFocusEffect } from "@react-navigation/native";
 import {
@@ -512,7 +516,7 @@ const Main1 = ({ navigation }) => {
     };
 
     const renderBackdrop = (props) => (
-        <BottomSheetBackdrop
+        <SheetBackdrop
             {...props}
             disappearsOnIndex={-1} // Backdrop disappears when BottomSheet is closed
             appearsOnIndex={0} // Backdrop appears when BottomSheet is open
@@ -595,7 +599,7 @@ const Main1 = ({ navigation }) => {
 
                             tabBarBackground: () => (
                                 <BlurView
-                                    experimentalBlurMethod="dimezisBlurView"
+                                    blurMethod="dimezisBlurView"
                                     blurAmount={30}
                                     intensity={90} style={{ flex: 1 }} tint="dark" />
                             ),
@@ -885,7 +889,7 @@ const styles = StyleSheet.create({
     },
     comment: {
         fontFamily: "Roboto",
-        color: "#bbbbbb",
+        color: "#B8B8B8",
         fontSize: 24,
         marginVertical: 10,
         textAlign: "center",

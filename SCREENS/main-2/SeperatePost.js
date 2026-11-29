@@ -1,9 +1,10 @@
+import Feather from "@expo/vector-icons/Feather";
 import React, { useContext, useState, useRef, useCallback } from "react";
 import { FlatList, Text, Touchable, TouchableOpacity, ScrollView, Pressable, View, Vibration, Image, SafeAreaView, RefreshControl } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import FontAwesome from '@expo/vector-icons/FontAwesome';
 import styles from "../../styles/post.js"
-import { Video } from 'expo-av';
+import { Video } from '@/compat/Video';
 import Upvote from "@/assets/icons/upvote.js";
 import Share from "@/assets/icons/share.js";
 import { url } from "@/config.js";
@@ -164,7 +165,7 @@ const Post = ({ allpost, setallpost, navigation }) => {
                                             Vibration.vibrate(20)
                                             opencomment(item._id)
                                         }}>
-                                            <FontAwesome style={{ marginLeft: 4 }} name="comment-o" size={30} color="#ccc" />
+                                            <Feather style={{ marginLeft: 4 }} name="message-circle" size={26} color="#ccc" />
                                         </Pressable>
                                     </View>
                                     <Pressable onPress={() => {

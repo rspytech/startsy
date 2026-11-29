@@ -1,3 +1,7 @@
+// Another user's profile page: their details and posts, with follow, upvote, comment and job-apply actions.
+
+import Feather from "@expo/vector-icons/Feather";
+import SheetBackdrop from "@/components/SheetBackdrop";
 import React, { useEffect, useState, useRef, useCallback, useMemo } from 'react';
 import { View, Text, Linking, FlatList, StatusBar, Image, ActivityIndicator, RefreshControl, StyleSheet, BackHandler, SafeAreaView, ScrollView, Pressable, TextInput, Vibration, TouchableOpacity } from "react-native";
 import Entypo from '@expo/vector-icons/Entypo';
@@ -13,17 +17,16 @@ import * as ImagePicker from 'expo-image-picker';
 import Post from "../components/Post.js"
 import { useRoute } from '@react-navigation/native';
 import { url } from "../config.js"
-import { Video } from 'expo-av';
+import { Video } from '@/compat/Video';
 import FontAwesome from '@expo/vector-icons/FontAwesome';
 import Share from "@/assets/icons/share.js";
 import styles from "../styles/post.js"
-import { useFocusEffect, useNavigation } from 'expo-router';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { jwtDecode } from 'jwt-decode';
 import BottomSheet, { BottomSheetView, BottomSheetScrollView, BottomSheetTextInput, BottomSheetDraggableView, BottomSheetFlatList, BottomSheetBackdrop } from '@gorhom/bottom-sheet';
 
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { useStoreRootState } from 'expo-router/build/global-state/router-store.js';
 
 
 import SimpleLineIcons from '@expo/vector-icons/SimpleLineIcons';
@@ -438,7 +441,7 @@ const Singleprofilepage = ({ props, openshare, onReportCallBack , opencomment })
               </View>
             </Pressable>
             <TouchableOpacity style={{ position: "absolute", top: 15, right: 15 }} onPress={() => onReportCallBack(item._id, true)}>
-              <SimpleLineIcons name="options-vertical" size={20} color="#ccc" />
+              <Feather name="more-vertical" size={22} color="#ccc" />
             </TouchableOpacity>
           </View>
           {item.type == "photo" && <Image style={[styles.template, { aspectRatio: item.aspectRatio ? item.aspectRatio : 1 / 1 }]} source={{ uri: item.mediaUrl }} />}
@@ -480,7 +483,7 @@ const Singleprofilepage = ({ props, openshare, onReportCallBack , opencomment })
 
                 }}
                 >
-                  <FontAwesome name="comment-o" size={28} color="#ccc" />
+                  <Feather name="message-circle" size={26} color="#ccc" />
 
                 </TouchableOpacity>
 
@@ -539,7 +542,7 @@ const Singleprofilepage = ({ props, openshare, onReportCallBack , opencomment })
               </View>
             </Pressable>
             <TouchableOpacity style={{ position: "absolute", top: 15, right: 15 }} onPress={() => onReportCallBack(item._id, true)}>
-              <SimpleLineIcons name="options-vertical" size={20} color="#ccc" />
+              <Feather name="more-vertical" size={22} color="#ccc" />
             </TouchableOpacity>
           </View>
           <View style={styles.lower}>
@@ -580,7 +583,7 @@ const Singleprofilepage = ({ props, openshare, onReportCallBack , opencomment })
             </Pressable>
 
             <TouchableOpacity style={{ position: "absolute", top: 15, right: 15 }} onPress={() => onReportCallBack(item._id, true)}>
-              <SimpleLineIcons name="options-vertical" size={20} color="#ccc" />
+              <Feather name="more-vertical" size={22} color="#ccc" />
             </TouchableOpacity>
           </View>
           <View style={styles.lower}>
@@ -774,7 +777,7 @@ const Singleprofilepage = ({ props, openshare, onReportCallBack , opencomment })
           <Text numberOfLines={1} style={styles1.username}>{userdata.user_id.userName}</Text>
           <View>
             <TouchableOpacity onPress={() => onReportCallBack(userdata.user_id._id)}>
-              <SimpleLineIcons name="options-vertical" size={20} color="#ccc" />
+              <Feather name="more-vertical" size={22} color="#ccc" />
             </TouchableOpacity>
           </View>
         </View>
@@ -798,14 +801,14 @@ const Singleprofilepage = ({ props, openshare, onReportCallBack , opencomment })
                   {/* <MaterialCommunityIcons name="certificate-outline" size={24} color="#ccc" /> */}
 
                   {instaurl != "" && <Pressable onPress={() => Linking.openURL(instaurl)} >
-                    <AntDesign name="instagram" style={styles.plus1} size={20} color="#bbbbbb" />
+                    <AntDesign name="instagram" style={styles.plus1} size={20} color="#B8B8B8" />
                   </Pressable>}
                   {yturl != "" && <Pressable onPress={() => { Linking.openURL(yturl) }} >
-                    <AntDesign name="youtube" style={styles.plus1} size={20} color="#bbbbbb" />
+                    <AntDesign name="youtube" style={styles.plus1} size={20} color="#B8B8B8" />
                   </Pressable>
                   }
                   {LinkedinURl != "" && <Pressable onPress={() => Linking.openURL(LinkedinURl)} >
-                    <AntDesign name="linkedin-square" style={styles.plus1} size={20} color="#bbbbbb" />
+                    <AntDesign name="linkedin" style={styles.plus1} size={20} color="#B8B8B8" />
                   </Pressable>}
 
 
@@ -1055,7 +1058,7 @@ const Singleprofilepage = ({ props, openshare, onReportCallBack , opencomment })
 
   const [status1, setstatus] = useState(false)
   const renderBackdrop = (props) => (
-    <BottomSheetBackdrop
+    <SheetBackdrop
       {...props}
       disappearsOnIndex={-1} // Backdrop disappears when BottomSheet is closed
       appearsOnIndex={0} // Backdrop appears when BottomSheet is open
@@ -1553,7 +1556,7 @@ const styles1 = StyleSheet.create({
     height: 3,
     marginTop: 5,
     marginBottom: 20,
-    backgroundColor: "#24272A"
+    backgroundColor: "#272A2E"
   },
 
   profilephoto: {
@@ -1589,7 +1592,7 @@ const styles1 = StyleSheet.create({
     marginHorizontal: "auto",
     marginTop: 20,
     // marginBottom: 20,
-    backgroundColor: "#24272A"
+    backgroundColor: "#272A2E"
   },
   alagdivider: {
     width: "130%",
@@ -1598,7 +1601,7 @@ const styles1 = StyleSheet.create({
     marginHorizontal: "auto",
     marginTop: 0,
     marginBottom: 10,
-    backgroundColor: "#24272A"
+    backgroundColor: "#272A2E"
   },
 
   ss: {
