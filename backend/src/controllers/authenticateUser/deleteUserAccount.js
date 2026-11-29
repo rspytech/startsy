@@ -14,6 +14,10 @@ import { General } from "../../models/general.model.js";
 export const deleteUserAccount = async (req, res) => {
     // Start a MongoDB session for transaction
     const userId = req.params.id;
+    // Only the account owner (or an admin) may delete an account.
+    if (String(req.user._id) !== String(userId) && req.user.role !== "Admin") {
+        return res.status(403).json({ message: "You can only delete your own account." });
+    }
     const session = await mongoose.startSession();
     const user = await User.findById(userId).populate("roleId");
     const userChatUserList = user.roleId.chatUsers;

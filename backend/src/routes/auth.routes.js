@@ -67,7 +67,7 @@ router.post("/getCommunityMemberProfile", verifyUser, getCommunityMemberProfile)
 router.post("/deleteUnauthenticatedUser", verifyUser, deleteUnAuthenticatedUser);
 router.post("/deleteMemberFromCommunity", verifyUser, deleteMemberFromCommunity);
 router.get("/updateToJobSeeker", verifyUser, updateToJobSeeker);
-router.post("/deleteUserAccount/:id", deleteUserAccount);
+router.post("/deleteUserAccount/:id", verifyUser, deleteUserAccount); // login required; own account or admin
 router.post("/updateNotificationToken", verifyUser, updateNotificationToken); //
 
 router.post("/sendOtp", sendOtp);
