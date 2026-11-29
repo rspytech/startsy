@@ -825,14 +825,10 @@ const Main2 = ({ navigation, route }) => {
                             // tabBarVisible: false,
                             tabBarHideOnKeyboard: true,
 
+                            // Was a blur; since SDK 58 the blur needs a target set up and silently fell
+                            // back to none, leaving the bar see-through. The app's background colour instead.
                             tabBarBackground: () => (
-                                <BlurView
-                                    blurMethod="dimezisBlurView"
-                                    blurAmount={30}
-                                    intensity={90}
-                                    style={{ flex: 1 }}
-                                    tint="dark"
-                                />
+                                <View style={{ flex: 1, backgroundColor: "#16181a" }} />
                             ),
 
                             tabBarButton: (props) => (
