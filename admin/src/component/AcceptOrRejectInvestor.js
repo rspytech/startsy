@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import adminFetch from "../adminFetch";
 import "bootstrap/dist/css/bootstrap.min.css";
 import "../styles/style.css";
 const AcceptInvestor = () => {
@@ -6,7 +7,7 @@ const AcceptInvestor = () => {
 
     useEffect(() => {
         async function getData() {
-            var response = await fetch(`${process.env.REACT_APP_URL}/admin/getInvestor`, {
+            var response = await adminFetch(`${process.env.REACT_APP_URL}/admin/getInvestor`, {
                 method: "GET",
                 headers: {
                     'Content-Type': 'application/json',
@@ -26,7 +27,7 @@ const AcceptInvestor = () => {
         console.log(id);
         
         if (window.confirm("Are you sure you want to accept?")) {
-            var response = await fetch(`${process.env.REACT_APP_URL}/admin/accptOrRejectInvestor/${id}/${true}`, {
+            var response = await adminFetch(`${process.env.REACT_APP_URL}/admin/accptOrRejectInvestor/${id}/${true}`, {
                 method: "POST",
                 headers: {
                     'Content-Type': 'application/json',
@@ -41,7 +42,7 @@ const AcceptInvestor = () => {
     const handleReject = async(id) => {
           
         if (window.confirm("Are you sure you want to reject?")) {
-            var response = await fetch(`${process.env.REACT_APP_URL}/admin/accptOrRejectInvestor/${id}/${false}`, {
+            var response = await adminFetch(`${process.env.REACT_APP_URL}/admin/accptOrRejectInvestor/${id}/${false}`, {
                 method: "POST",
                 headers: {
                     'Content-Type': 'application/json',

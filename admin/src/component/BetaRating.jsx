@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import adminFetch from "../adminFetch";
 import "../styles/betaRating.css"; // Import custom CSS for styling
 
 export default function BetaRating() {
@@ -10,7 +11,7 @@ export default function BetaRating() {
     useEffect(() => {
         async function getData(params) {
             try {
-                const response = await fetch(`${process.env.REACT_APP_URL}/admin/getBetaRating`);
+                const response = await adminFetch(`${process.env.REACT_APP_URL}/admin/getBetaRating`);
                 const data = await response.json();
                 console.log(data);
 

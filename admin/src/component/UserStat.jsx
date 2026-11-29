@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import adminFetch from "../adminFetch";
 import 'bootstrap/dist/css/bootstrap.min.css';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faUsers, faUserPlus, faUserShield } from '@fortawesome/free-solid-svg-icons';
@@ -17,7 +18,7 @@ const UserStat = () => {
 
 
         try {
-            var response = await fetch(`${process.env.REACT_APP_URL}/admin/convertUserDataToExcel`)
+            var response = await adminFetch(`${process.env.REACT_APP_URL}/admin/convertUserDataToExcel`)
             const blob = await response.blob();
             console.log(response.status);
             console.log(blob);
@@ -45,7 +46,7 @@ const UserStat = () => {
 
         async function getData() {
             try {
-                var response = await fetch(`${process.env.REACT_APP_URL}/admin/getUserCounts`)
+                var response = await adminFetch(`${process.env.REACT_APP_URL}/admin/getUserCounts`)
                 var data = await response.json()
                 setCounts(data.message)
             }

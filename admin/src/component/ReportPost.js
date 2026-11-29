@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import adminFetch from "../adminFetch";
 import { FaTrash } from "react-icons/fa";
 import "bootstrap/dist/css/bootstrap.min.css";
 import Modal from "react-bootstrap/Modal";
@@ -12,7 +13,7 @@ function Report() {
     useEffect(() => {
         async function getReport() {
             try {
-                const response = await fetch(`${process.env.REACT_APP_URL}/admin/reportedPost`);
+                const response = await adminFetch(`${process.env.REACT_APP_URL}/admin/reportedPost`);
                 const data = await response.json();
                 console.log(data.message);
 
@@ -33,7 +34,7 @@ function Report() {
             console.log(report._id);
 
             try {
-                const response = await fetch(`${process.env.REACT_APP_URL}/admin/deletepost/${report.postId._id}`, {
+                const response = await adminFetch(`${process.env.REACT_APP_URL}/admin/deletepost/${report.postId._id}`, {
                     method: 'POST',
                     body: JSON.stringify({ reportId: report._id }),
                     headers: {
