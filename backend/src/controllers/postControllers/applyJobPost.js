@@ -10,7 +10,6 @@ export const applyJobPost = async (req, res) => {
         const postId = req.params.id;
         const user_id = req.user._id;
         const { description, resume } = req.body;
-        console.log(req.body);
 
         const post = await Post.findById(postId).populate("jobPosts");
 

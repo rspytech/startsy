@@ -12,7 +12,6 @@ const verifyUser = async (req, res, next) => {
         // console.log(authHeader);
 
         authHeader = authHeader.replaceAll(/Bearer/gi, "").trim();
-        console.log(authHeader);
 
         // if (!authHeader || !authHeader.startsWith("Bearer ")) {
         //     return res.status(401).json({

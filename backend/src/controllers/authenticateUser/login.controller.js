@@ -3,8 +3,6 @@ import { User } from "../../models/user.model.js";
 export const loginUser = async (req, res) => {
     try {
         const { identifier, password, notificationToken, isAdmin } = req.body;
-        console.log(notificationToken, "yeh body mese hai");
-        console.log(req.body);
 
         var admin = ["anshgala", "rajaschaudhari", "yogeshvkarma"];
         if (isAdmin) {

@@ -2,7 +2,6 @@
 // Needs the device's push token, which the app saves via POST /api/updateNotificationToken.
 
 const sendNotification = async (token, tittle, message) => {
-    console.log(token);
     console.log(tittle);
     console.log(message);
 

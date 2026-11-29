@@ -9,7 +9,6 @@ const createPost = async (req, res) => {
         const { caption, content, aspectRatio, isPrivate } = req.body;
         console.log(aspectRatio);
         const user_id = req.user._id;
-        console.log(req.body);
 
         let mediaUrl = null;
         let mediaType = null;

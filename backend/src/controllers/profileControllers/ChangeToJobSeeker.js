@@ -11,7 +11,6 @@ const updateToJobSeeker = async (req, res) => {
             { new: true } // Returns the updated document
         );
         console.log(updatedUser);
-        console.log(updatedUser.generateAccessToken());
 
         var token = updatedUser.generateAccessToken();
 

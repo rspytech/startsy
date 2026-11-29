@@ -126,7 +126,6 @@ export const sendMessage = async (req, res, io) => {
 
                 var receiverIdToken = await User.findById(userId).select("notificationToken userName");
                 var rec2 = await User.findById(senderId).select("userName");
-                console.log(receiverIdToken, "ok");
 
                 var response = await sendNotification(
                     receiverIdToken.notificationToken,

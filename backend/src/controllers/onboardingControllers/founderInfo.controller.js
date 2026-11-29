@@ -40,7 +40,6 @@ export const FounderInfo = async (req, res) => {
         socialProof,
         generalModelId,
     } = req.body;
-    console.log(req.body);
 
     const profilePhoto = req.file;
 

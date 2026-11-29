@@ -4,7 +4,6 @@ export const getAllUsersWithStatus = async (req, res) => {
     try {
         const userId = req.user._id;
         const { userIdsArray } = req.body;
-        console.log(req.body);
 
         console.log(userIdsArray);
 

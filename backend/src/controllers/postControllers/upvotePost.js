@@ -80,7 +80,6 @@ export const upvotePost = async (req, res) => {
             var rec2 = await User.findOne({ _id: userId }).select("userName");
             var userNameForNotification = rec2.userName;
 
-            console.log(receiverIdToken.notificationToken);
             console.log(userNameForNotification);
 
             var response = await sendNotification(

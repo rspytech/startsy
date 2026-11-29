@@ -10,7 +10,6 @@ export const createCommunityPost = async (req, res) => {
         const type = req.params.postType;
 
         const { communityName, communityDescription, communityRules, groupPhoto } = req.body;
-        console.log(req.body);
 
         console.log(req.file, "file");
 

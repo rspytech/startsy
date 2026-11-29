@@ -4,7 +4,6 @@ export const forgotPassword = async (req, res) => {
     try {
         const { password, confirmPassword } = req.body;
         const { email } = req.body;
-        console.log(password, confirmPassword, email);
         const user = await User.findOne({ email: email });
         console.log(user);
 

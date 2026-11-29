@@ -10,7 +10,6 @@ const getInvestorStatus = async (req, res) => {
         console.log(rec1);
 
         const accessToken = rec1.generateAccessToken();
-        console.log(accessToken);
 
         return res.status(200).json({ message: rec1, token: accessToken });
     } catch (e) {

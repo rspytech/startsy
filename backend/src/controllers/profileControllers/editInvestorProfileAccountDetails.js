@@ -3,7 +3,6 @@ import { uploadOnCloudinary } from "../../../cloudinary.js";
 import { General } from "../../models/general.model.js";
 
 export const editInvestorAccountProfileDetails = async (req, res) => {
-    console.log(req.body);
     console.log(req.file);
 
     const {

@@ -5,7 +5,6 @@ export const getCommunityMemberProfile = async (req, res) => {
         const userId = req.user._id;
         var { array } = req.body;
         console.log(userId);
-        console.log(req.body);
         console.log(array);
 
         const users = await User.find(
