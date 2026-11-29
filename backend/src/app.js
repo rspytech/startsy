@@ -10,6 +10,7 @@ import cors from "cors";
 import cookieParser from "cookie-parser";
 import bodyParser from "body-parser";
 import cookieSession from "cookie-session";
+import compression from "compression";
 
 import authRoute from "./routes/auth.routes.js";
 import investorRoute from "./routes/investor.routes.js";
@@ -31,6 +32,7 @@ const server = http.createServer(app); // Create the HTTP server
 configureSocketIO(server); // Configure Socket.IO with the server
 
 // Middleware
+app.use(compression()); // gzip responses: the feed downloads about 5x smaller on mobile data
 app.use(
     cors({
         origin: "*", // Adjust origin for production
