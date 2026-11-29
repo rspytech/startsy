@@ -340,7 +340,7 @@ const Scroll = ({
                                             flexDirection: "row",
                                             gap: 7,
                                             marginRight: 4,
-                                            alignItems: "flex-start",
+                                            alignItems: "center",
                                             justifyContent: "flex-start",
                                         }}
                                     >
@@ -349,12 +349,11 @@ const Scroll = ({
                                                 Vibration.vibrate(20);
                                                 opencomment(item._id);
                                             }}
-                                            style={{ marginTop: -6 }}
                                         >
                                             <FontAwesome name="comment-o" size={28} color="#ccc" />
                                         </TouchableOpacity>
 
-                                        <Text style={{ color: "#ccc", fontFamily: "Roboto", fontSize: 16 }}>
+                                        <Text style={{ color: "#ccc", fontFamily: "Roboto", fontSize: 14 }}>
                                             {item.postComments.length}
                                         </Text>
                                     </View>

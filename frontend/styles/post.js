@@ -66,7 +66,7 @@ const styles = StyleSheet.create({
     },
     u1: {
         fontFamily: "Alata",
-        fontSize: 20,
+        fontSize: 18,
         color: "#E9E9E9",
     },
     temp: {
@@ -87,8 +87,8 @@ const styles = StyleSheet.create({
     u4: {
         fontFamily: "Roboto",
         fontSize: 11,
-        color: "#777",
-        marginTop: 3,
+        color: "#828282",
+        marginTop: 4,
     },
     upvote: {
         marginRight: -3,
