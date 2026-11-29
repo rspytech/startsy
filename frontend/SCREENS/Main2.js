@@ -36,7 +36,7 @@ import Feather from "@expo/vector-icons/Feather";
 
 import io from "socket.io-client";
 
-import { BlurView } from "expo-blur";
+import { BlurView, BlurTargetView } from "expo-blur";
 
 import { configureReanimatedLogger, ReanimatedLogLevel } from "react-native-reanimated";
 import styles from "../styles/post.js";
@@ -79,6 +79,13 @@ configureReanimatedLogger({
 
 const Main2 = ({ navigation, route }) => {
     // console.log("main 2 re render");
+    // Frosted bottom bar: since SDK 58 the Android blur must be given the view to blur (a BlurTargetView)
+    // that does not contain the bar itself (that recursed and crashed). Each tab screen gets its own
+    // target; the bar blurs the focused one and is re-created on tab change, because it reads its
+    // target only once.
+    const blurTargets = useRef({});
+    const [focusedTabKey, setFocusedTabKey] = useState(null);
+    const blurTargetFor = (key) => (blurTargets.current[key] ??= React.createRef());
 
     const query = route?.params;
     const focus = query?.focus;
@@ -805,6 +812,12 @@ const Main2 = ({ navigation, route }) => {
                     }}
                 >
                     <Tab.Navigator
+                        screenLayout={({ children, route }) => (
+                            <BlurTargetView ref={blurTargetFor(route.key)} style={{ flex: 1 }}>
+                                {children}
+                            </BlurTargetView>
+                        )}
+                        screenListeners={{ focus: (e) => setFocusedTabKey(e.target) }}
                         lazy={false}
                         // unmountOnBlur={false}
                         firstRoute="Startsy"
@@ -823,11 +836,19 @@ const Main2 = ({ navigation, route }) => {
                             // tabBarVisible: false,
                             tabBarHideOnKeyboard: true,
 
-                            // Was a blur; since SDK 58 the blur needs a target set up and silently fell
-                            // back to none, leaving the bar see-through. The app's background colour instead.
-                            tabBarBackground: () => (
-                                <View style={{ flex: 1, backgroundColor: "#16181a" }} />
-                            ),
+                            // Frosted bar as in the live app. Since SDK 58 the Android blur needs blurTarget,
+                            // otherwise it silently falls back to no blur (bar see-through).
+                            tabBarBackground: () =>
+                                focusedTabKey && (
+                                <BlurView
+                                    key={focusedTabKey}
+                                    blurTarget={blurTargetFor(focusedTabKey)}
+                                    blurMethod="dimezisBlurView"
+                                    intensity={90}
+                                    style={{ flex: 1 }}
+                                    tint="dark"
+                                />
+                                ),
 
                             tabBarButton: (props) => (
                                 <TouchableOpacity
