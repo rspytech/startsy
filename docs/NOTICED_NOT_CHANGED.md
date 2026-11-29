@@ -19,10 +19,10 @@ Severity: 🔴 critical (fix first) · 🟠 high · 🟡 medium · ⚪ low / tid
 | 🟠 | **The GitHub repository is public**, so all code, history and the files below are visible to anyone. | GitHub → Settings → General → Danger zone |
 | 🟠 | **Real user data in the repository:** `userdetails.csv` holds 53 users' usernames, full names, roles and emails (also in git history). It looks like an old download from the open "export all users" endpoint, which sends a file with that name. | `backend/userdetails.csv`, `backend/src/controllers/adminControllers/Excel.js:27` |
 | 🟠 | **Session signing key is written in the code** (public repo), instead of being a setting. | `backend/src/app.js:50` |
-| 🟡 | Every request's login token is printed to the server log. | `backend/src/middleware/user.auth.middleware.js:15` |
-| 🟡 | The admin check prints the whole user record (including password hash) to the log. | `backend/src/middleware/adminAuth.middleware.js:6` |
-| 🟡 | Push-notification tokens are printed to the log. | `backend/src/utils/sendNotification.js:5` |
-| 🟠 | **The server writes what users type at login, including their password, into the server log** ("yeh body mese hai"). The live server on Render does the same, so real passwords are likely in the Render logs. | `backend/src/controllers/authenticateUser/login.controller.js:6`, `:7` |
+| ✅ fixed on `development` 2026-11-29 (PERFORMANCE_LOG S7), was 🟡 | Every request's login token is printed to the server log. | `backend/src/middleware/user.auth.middleware.js:15` |
+| ✅ fixed on `development` 2026-11-29 (PERFORMANCE_LOG S7), was 🟡 | The admin check prints the whole user record (including password hash) to the log. | `backend/src/middleware/adminAuth.middleware.js:6` |
+| ✅ fixed on `development` 2026-11-29 (PERFORMANCE_LOG S7), was 🟡 | Push-notification tokens are printed to the log. | `backend/src/utils/sendNotification.js:5` |
+| ✅ fixed on `development` 2026-11-29 (PERFORMANCE_LOG S7), was 🟠 | **The server writes what users type at login, including their password, into the server log** ("yeh body mese hai"). The live server on Render does the same, so real passwords are likely in the Render logs. | `backend/src/controllers/authenticateUser/login.controller.js:6`, `:7` |
 | 🟡 | Several app screens print login tokens to the phone log. | `frontend/SCREENS/NotVerified.js:18`, `main-1/Profile.js:23`, `main-1/Request.js:62`, `main-1/SeperateInvestor.js:144`, `main-2/SeperatePost.js:55`, `trial-1.js:104` |
 | 🟡 | Server accepts requests from any website (CORS `*`). | `backend/src/app.js:36` |
 | 🟡 | The refresh token is saved in plain form in the user's database record on each login. | `backend/src/controllers/authenticateUser/login.controller.js:45` |

@@ -14,7 +14,7 @@ step was checked. Started 2026-11-10 at the founder's request. Production was **
 |---|---|---|
 | 1 | SDK 52 → 54 | code done, every PC check passed (never checked on a phone on its own, see below) |
 | 2 | SDK 54 → 58 | **code done, every PC check passes, waiting for the phone check** (see "Phone check") |
-| 3 | UI polish (no logo, colour or font changes) | not started |
+| 3 | UI polish (no logo, colour or font changes) | started 2026-11-29 before the phone check, on the founder's instruction ("start the work now"); see "Stage 3" at the end |
 
 **Change of plan (founder, 2026-11-27):** "get the app to sdk 58". The separate stages 54 → 55 → 58
 with a phone check after each were replaced by one jump from 54 to 58 and **one phone check at SDK
@@ -455,3 +455,16 @@ What to look at first (most likely to show a difference), then every screen in `
 
 Cannot be checked in Expo Go: **push notifications** (Expo removed them from Expo Go on Android in
 SDK 53). They need a real build of the app, which needs the founder's OK and the Expo account.
+
+## Stage 3: UI polish (started 2026-11-29)
+
+The founder asked for the polish to start before the SDK 58 phone check finished, keeping the logo,
+colours and fonts. Guidance: the Impeccable and unslop skills, unslop's "polish mode" (keep palette,
+type and layout; fix spacing, sizes, alignment and details).
+
+| Step | What | How it was checked |
+|---|---|---|
+| 3.1 | Merged four near-duplicate colours into their twin (2–4 shades apart, not visible): `#00DF60`→`#00DE62`, `#BBBBBB`→`#B8B8B8`, `#808080`→`#828282`, `#24272A`→`#272A2E` (224 spots, 69 files) | grep: none of the four left; release bundle builds and loads |
+| next | Spacing, type sizes and corner sizes, screen by screen, starting with the feed post card | each screen needs a before/after phone screenshot (the app cannot run on this PC) |
+
+Speed work done at the same time (feed list settings, logs stripped from the APK): `docs/PERFORMANCE_LOG.md`.
