@@ -591,10 +591,10 @@ const Scroll = ({
             {!skeleton && (
                 <FlatList
                     showsVerticalScrollIndicator={false}
-                    // initialNumToRender={5}
-                    // windowSize={10}
+                    initialNumToRender={5}
+                    windowSize={10}
                     ref={flatlistref}
-                    // maxToRenderPerBatch={5}
+                    maxToRenderPerBatch={5}
                     scrollEventThrottle={16}
                     keyExtractor={(item) => item._id.toString()}
                     // removeClippedSubview={false}
