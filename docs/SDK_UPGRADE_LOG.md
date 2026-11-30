@@ -534,3 +534,15 @@ Fix: `overrides` in `frontend/package.json` points firebase at the app's own asy
 (`"$@react-native-async-storage/async-storage"`). `package-lock.json` is unchanged.
 Checked: reproduced with npm 10.9.4 on the PC; after the fix `npm ci` passes with npm 10.9.4 and 11.8;
 a real npm 10 install gives the same 1243 packages, same versions, as the PC's `node_modules`.
+
+### Second cloud build failed: unused date-picker package (2026-11-30)
+
+After the fix above the build installed packages and bundled the app, then Gradle stopped while reading
+`react-native-date-picker`: its `build.gradle` uses `getDefaultProguardFile('proguard-android.txt')`, which the
+Android build tools of SDK 58 reject (even its newest version, 5.0.13, still does). Expo Go never compiles
+native code, so only a real build could show this. **No code uses the package** (the only import, in the
+leftover `SCREENS/Date.js`, is commented out), so it was uninstalled: one line in `package.json`, its entry in
+`package-lock.json`. Checked: no other package depends on it; npm 10.9.4 `npm ci` passes. A scan of every
+native package found no other use of that setting; `react-native-fs` and `react-native-linear-gradient` have
+no `namespace` (React Native's build plugin normally fills it in from their manifest), so the next build is
+the real test. A local Android build was tried but `expo prebuild` hangs on this Windows PC.

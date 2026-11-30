@@ -87,6 +87,17 @@ Users get the security fixes and the speed work immediately, still on the old ap
    file; the back end works with both versions, so a bad app release can be replaced by a fixed one
    without touching the server.
 
+### In progress: app release 2026-11-30
+
+- [Pull Request #2](https://github.com/rspytech/startsy/pull/2) merged by Claude at the founder's request
+  (release commit `18a6684`, = `development:frontend` @ 4dd26d7; branch pushed once as a founder-approved
+  exception). The Expo Workflow started by itself, so the GitHub link works.
+- First build failed at `npm ci` (Expo's npm 10.9 vs the PC's npm 11.8; see `SDK_UPGRADE_LOG.md`, "First cloud
+  build failed"). Fixed on `development` (`2898bf5`) and released with
+  [Pull Request #3](https://github.com/rspytech/startsy/pull/3) (only `package.json`), merged at the founder's
+  request; the second build started automatically.
+- Still to do: build result, install the APK on the emulator, check the screens, publish the link with the "uninstall the old app first" note.
+
 ## Noticed while planning
 
 - `GET /admin/apkForWebsite` currently answers "artifact not found" from Expo: the website's APK
