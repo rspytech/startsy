@@ -11,7 +11,7 @@ The owner is a non-technical founder. Explain everything in plain English.
 | Older front end (NOT what the live app runs) | `Ansh-Final` in this repo | repo root |
 | Working branch (cleanup of both halves, plus the front-end SDK upgrade since 2026-11-10) | `development` | `backend/` and `frontend/` |
 | Admin panel (React, Create React App; server address in `admin/.env` → `REACT_APP_URL`, git-ignored) | `development` (added 2026-11-29 from the founder's zip; originally Anshgala333/StartsyAdmin `main` @ fbba1f6) | `admin/` |
-| Main website startsy.in (React + Vite; Netlify publishes it from `production/website`, base directory `website`, settings in `website/netlify.toml`) | `development` (added 2026-11-29 from the founder's zip; originally jashDevkar/startsy-web `main` @ 3b7a523 plus unsaved edits to `index.html` and `src/Sroll.jsx` that were in the zip) | `website/` |
+| Main website startsy.in (React + Vite; Netlify site "startsy" on the founder's account publishes it from `production/website`, package directory `website`, build command `bash build-with-admin.sh`, which also builds `admin/` into `/admin`; Netlify ignores a `netlify.toml` inside `website/`, so settings live in that script, `website/public/_redirects` and the Netlify UI) | `development` (added 2026-11-29 from the founder's zip; originally jashDevkar/startsy-web `main` @ 3b7a523 plus unsaved edits to `index.html` and `src/Sroll.jsx` that were in the zip) | `website/` |
 
 Snapshots (local tags, never pushed):
 - `production-snapshot-2026-11-07` → `develop/backend` @ 0b9f871 (back end)
