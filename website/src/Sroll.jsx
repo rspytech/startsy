@@ -51,18 +51,28 @@ const Nav = () => {
 
       <img src="/startsyLogo.svg" alt="Logo" width={30} height={30} />
 
-      <button
-        onClick={() => {
-          console.log("hi");
+      <div className="flex items-center gap-5">
+        <button
+          onClick={() => {
+            console.log("hi");
 
-          document.getElementById("launch-schedule")?.scrollIntoView({
-            behavior: "smooth",
-          });
-        }}
-        className="flex items-center gap-1 text-xs text-zinc-400 font-roboto"
-      >
-        Download APK <FiArrowRight />
-      </button>
+            document.getElementById("launch-schedule")?.scrollIntoView({
+              behavior: "smooth",
+            });
+          }}
+          className="flex items-center gap-1 text-xs text-zinc-400 font-roboto"
+        >
+          Download APK <FiArrowRight />
+        </button>
+
+        {/* Opens the admin panel (served at /admin; see website/netlify.toml). */}
+        <a
+          href="/admin"
+          className="text-xs text-[#16181a] font-roboto bg-[#00de62] px-3 py-1.5 rounded-2xl"
+        >
+          Login
+        </a>
+      </div>
     </nav>
   );
 };
