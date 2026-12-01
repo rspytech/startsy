@@ -546,3 +546,14 @@ leftover `SCREENS/Date.js`, is commented out), so it was uninstalled: one line i
 native package found no other use of that setting; `react-native-fs` and `react-native-linear-gradient` have
 no `namespace` (React Native's build plugin normally fills it in from their manifest), so the next build is
 the real test. A local Android build was tried but `expo prebuild` hangs on this Windows PC.
+
+### Third cloud build failed: three unused native packages (2026-12-01)
+
+Test build `f0797e67` (from `development` @ cadd7f9) got past installing and well into Gradle, then failed
+compiling `react-native-document-picker` 9.3.1: its Java code calls React Native functions that 0.88 removed.
+**No code in the app mentions it**, nor `react-native-fs` or `react-native-linear-gradient` (old, unmaintained
+native packages flagged above), so all three were uninstalled (three lines in `package.json`, their entries in
+`package-lock.json`). File picking uses `expo-document-picker`; gradients use `expo-linear-gradient`.
+Checked: no file outside `node_modules` names them; npm 10.9.4 `npm ci --dry-run` passes; full Android bundle
+export passes. The build also warned that `android.adaptiveIcon.resizeMode` in `app.json` is no longer a valid
+field (harmless; left alone).
