@@ -8,6 +8,7 @@ import {
 import { SiSpacex } from "react-icons/si";
 import { FiArrowRight, FiMapPin } from "react-icons/fi";
 import { useRef } from "react";
+import LoginDrawer from "./LoginDrawer";
 import StarBorder from '../StarBorder/StarBorder'
 
 import TrueFocus from '../TrueFocus/TrueFocus'
@@ -65,13 +66,8 @@ const Nav = () => {
           Download APK <FiArrowRight />
         </button>
 
-        {/* Opens the admin panel (served at /admin; see website/netlify.toml). */}
-        <a
-          href="/admin"
-          className="text-xs text-[#16181a] font-roboto bg-[#00de62] px-3 py-1.5 rounded-2xl"
-        >
-          Login
-        </a>
+        {/* Admin login: opens a small panel below the button (LoginDrawer.jsx). */}
+        <LoginDrawer />
       </div>
     </nav>
   );
