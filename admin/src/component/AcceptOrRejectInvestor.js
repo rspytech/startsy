@@ -57,13 +57,13 @@ const AcceptInvestor = () => {
 
     return (
 
-        <div className="container mt-4" >
-            <h1 className="text-center mt-3 mb-3">Investor Verification</h1>
-            {users.length == 0 && <p className="text-center no">No Investor Pending For Verification</p>}
+        <div className="page">
+            <h1 className="page-title">Investor Verification</h1>
+            {users.length == 0 && <p className="no">No Investor Pending For Verification</p>}
             { users.length >0 && users.map((user) => (
                 <div
                     key={user._id}
-                    className="d-flex align-items-center justify-content-between border p-3 mb-3   list "
+                    className="d-flex align-items-center justify-content-between mb-3 list"
                 >
                     {/* Left Side: Image */}
                     <img
@@ -75,8 +75,8 @@ const AcceptInvestor = () => {
 
                     {/* Middle Section: User Info */}
                     <div className="flex-grow-1">
-                        <h5 className="mb-1">{user.userName} <span style={{ fontSize: "14px", color: "gray" }}>{user.roleId.investorType}</span></h5>
-                        <a href={user.roleId.linkedInUrl} target="_blank" rel="noopener noreferrer" className="text-primary">
+                        <h5 className="mb-1">{user.userName} <span className="investor-type">{user.roleId.investorType}</span></h5>
+                        <a href={user.roleId.linkedInUrl} target="_blank" rel="noopener noreferrer" className="small">
                             LinkedIn Profile
                         </a>
                         {user.roleId.domainEmail != "" && <p>Domain Email :- {user.roleId.domainEmail}</p>}
@@ -84,8 +84,8 @@ const AcceptInvestor = () => {
                     </div>
 
                     {/* Right Side: Buttons */}
-                    <div>
-                        <button className="btn btn-success me-2" onClick={()=>handleAccept(user._id)}>Accept</button>
+                    <div className="row-actions">
+                        <button className="btn btn-success" onClick={()=>handleAccept(user._id)}>Accept</button>
                         <button className="btn btn-danger" onClick={()=>handleReject(user._id)}>Reject</button>
                     </div>
                 </div>

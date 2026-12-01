@@ -61,12 +61,12 @@ export default function BetaRating() {
     };
 
     return (
-        <div className="container-fluid my-2 mx-3">
-            <h2 className="text-center mb-4">Beta Rating</h2>
+        <div className="page">
+            <h1 className="page-title">Beta Rating</h1>
 
             {/* Filter and Sort Controls */}
-            <div className="d-flex mb-4 " style={{width : "95%"}}>
-                <div className="col-6 mx-2">
+            <div className="filters">
+                <div>
                     <select
                         className="form-control"
                         value={selectedRole}
@@ -81,7 +81,7 @@ export default function BetaRating() {
                         {/* Add more roles here if needed */}
                     </select>
                 </div>
-                <div className="col-6 mx-2">
+                <div>
                     <select
                         className="form-control"
                         value={sortOrder}
@@ -96,8 +96,9 @@ export default function BetaRating() {
             </div>
 
             {/* Table */}
-            <table className="table table-bordered table-striped">
-                <thead className="thead-dark">
+            <div className="table-wrap">
+            <table className="table table-hover">
+                <thead>
                     <tr>
                         <th>#</th>
                         <th>Profile</th>
@@ -112,7 +113,7 @@ export default function BetaRating() {
                 <tbody>
                     {filteredRatings.map((rating, index) => (
                         <tr key={rating._id}>
-                            <td>{index + 1}</td>
+                            <td className="num">{index + 1}</td>
                             <td>
                                 <div className='d-flex align-items-center'>
                                     <div className='tabledetails'>
@@ -122,25 +123,26 @@ export default function BetaRating() {
                                             className="img-fluid tableImg"
                                         />
                                     </div>
-                                    <div className='col-6 text-start'>
+                                    <div className='text-start'>
                                         <div className='name'>{rating.userId.userName}</div>
                                     </div>
                                 </div>
                             </td>
                             <td><p className='text-start'>{rating.userId.roleId.fullName}</p></td>
                             <td>{rating.userId.role}</td>
-                            <td>
+                            <td className="stars">
                                 {'★'.repeat(rating.ratingStars)} {/* Render stars */}
                             </td>
                             <td className="message-cell">
                                 {rating.ratingText || "--"} {/* The literal message */}
                             </td>
-                            <td>{rating.version}</td>
-                            <td>{formatDate(rating.createdAt)}</td> {/* Format the date */}
+                            <td className="num">{rating.version}</td>
+                            <td className="num">{formatDate(rating.createdAt)}</td> {/* Format the date */}
                         </tr>
                     ))}
                 </tbody>
             </table>
+            </div>
         </div>
     );
 }

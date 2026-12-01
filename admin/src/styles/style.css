@@ -1,70 +1,279 @@
-.list {
-  background-color: rgb(232, 230, 230);
-  border-radius: 20px;
-  border: 1px solid gray;
+/* Page-level styles for the admin panel. Colours and fonts come from theme.css. */
+
+/* ---------- Header ---------- */
+
+.header {
+  background-color: var(--st-bg) !important;
+  border-bottom: 1px solid var(--st-hairline);
+  padding: 12px 0;
 }
-body {
-  background-color: white;
+
+.header .container {
+  max-width: 1200px;
+  padding: 0 24px;
 }
-.userImg {
-  width: 100px;
-  height: 100px;
-  border-radius: 50%;
-  object-fit: cover;
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--st-text) !important;
+  font-size: 1.125rem;
+}
+
+.brand img {
+  width: 28px;
+  height: 28px;
+}
+
+.headerParent {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+}
+
+.link {
+  color: var(--st-text-3);
+  text-decoration: none;
+  font-size: 0.875rem;
+  padding: 6px 12px;
+  border-radius: var(--st-radius-control);
+  transition: color 150ms var(--st-ease), background-color 150ms var(--st-ease);
+}
+
+.link:hover {
+  color: var(--st-text);
+}
+
+.link.active {
+  color: var(--st-text);
+  background-color: var(--st-surface-2);
 }
 
 .login {
-  position: absolute;
-  right: 30px;
-  top: 50%;
-  transform: translateY(-50%);
+  margin-left: auto;
 }
 
+.navbar-toggler {
+  border-color: var(--st-hairline-strong);
+}
+
+@media (max-width: 991px) {
+  .headerParent {
+    flex-direction: column;
+    align-items: stretch;
+    padding-top: 12px;
+  }
+
+  .login {
+    margin: 8px 0 0;
+  }
+}
+
+/* ---------- Login page ---------- */
+
 .loginCard {
+  background-color: var(--st-bg);
   background-image: url("../component/Startsy.png");
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-position: center;
   min-height: 100vh;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 1rem;
-  background-repeat: no-repeat;
-  background-size: cover;
-  background-size: cover;
+  padding: 16px;
 }
+
+.login-panel {
+  max-width: 400px;
+}
+
+.login-panel .card {
+  --bs-card-bg: var(--st-surface);
+  --bs-card-spacer-x: 32px;
+  --bs-card-spacer-y: 32px;
+  border-radius: 16px;
+}
+
+.login-title {
+  font-size: 1.5rem;
+  color: var(--st-text);
+  margin-bottom: 24px;
+}
+
 .label {
-  color: black;
+  color: var(--st-text-2);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  margin-bottom: 6px;
+}
+
+/* ---------- Investor verification ---------- */
+
+.list {
+  background-color: var(--st-surface);
+  border: 1px solid var(--st-hairline) !important;
+  border-radius: var(--st-radius-card);
+  padding: 20px !important;
+  gap: 16px;
+}
+
+.list h5 {
+  font-size: 1rem;
+  margin-bottom: 4px !important;
+}
+
+.list p {
+  margin: 4px 0 0;
+  font-size: 0.875rem;
+}
+
+.userImg {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  object-fit: cover;
+  margin-right: 0 !important;
+}
+
+.investor-type {
+  font-family: "Roboto", sans-serif;
+  font-size: 0.8125rem;
+  color: var(--st-text-3);
+  margin-left: 8px;
+}
+
+.row-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* ---------- Reported posts ---------- */
+
+.report-card .card-body {
+  gap: 16px;
+}
+
+.report-card h5 {
+  font-size: 1rem;
+}
+
+.report-body {
+  min-height: 96px;
+  max-height: 200px;
+  overflow: hidden;
+  font-size: 0.875rem;
+}
+
+.report-body p {
+  margin-bottom: 6px;
+}
+
+.report-body strong {
+  color: var(--st-text);
   font-weight: 500;
 }
 
-.header {
-  background-color: white !important;
-  /* position: absolute !important; */
-  min-width: 100vw;
+.report-count {
+  font-size: 0.8125rem;
+  color: var(--st-text-3);
+  margin-bottom: 8px;
 }
+
+.icon-button {
+  background: none;
+  border: 0;
+  padding: 8px;
+  border-radius: var(--st-radius-control);
+  color: var(--st-text-3);
+  line-height: 0;
+  transition: color 150ms var(--st-ease), background-color 150ms var(--st-ease);
+}
+
+.icon-button:hover {
+  color: var(--st-danger);
+  background-color: var(--st-surface-2);
+}
+
+.icon-button svg {
+  width: 16px;
+  height: 16px;
+}
+
+.avatar-40 {
+  width: 40px;
+  height: 40px;
+  object-fit: cover;
+}
+
+.avatar-32 {
+  width: 32px;
+  height: 32px;
+  object-fit: cover;
+}
+
+/* ---------- Empty states ---------- */
 
 .no {
-  align-self: center;
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50% , -50%);
-  font-size: 22px;
-  color: #16181a;
+  color: var(--st-text-3);
+  font-size: 0.9375rem;
+  text-align: center;
+  padding: 64px 0;
+  margin: 0;
 }
 
-.link{
-  margin-left: 10px;
-  color: black;
-}
-.btn-hover-green:hover {
-  background-color: green;
-  color: white;
+/* ---------- User status ---------- */
+
+.stat-card .card-body {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
 }
 
-.headerParent{
-  position: relative;
-  width: 100%;
+.stat-label {
+  font-size: 0.875rem;
+  color: var(--st-text-3);
+  margin-bottom: 8px;
 }
-.error{
-  color: red;
+
+.stat-figure {
+  font-family: "Alata", sans-serif;
+  font-size: 2.25rem;
+  line-height: 1.1;
+  color: var(--st-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-icon {
+  color: var(--st-text-3);
+  width: 18px !important;
+  height: 18px;
+}
+
+/* ---------- Newsletter form ---------- */
+
+.form-narrow {
+  max-width: 640px;
+}
+
+.field {
+  margin-bottom: 16px;
+}
+
+.error {
+  color: var(--st-danger);
+  font-size: 0.8125rem;
+  margin-top: 6px;
+}
+
+.form-narrow .form-control {
+  margin-bottom: 16px;
+}
+
+.form-narrow .error {
+  margin: -10px 0 16px;
 }

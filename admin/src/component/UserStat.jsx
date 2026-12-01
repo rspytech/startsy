@@ -67,16 +67,15 @@ const UserStat = () => {
     }, []);
 
     const RoleCard = ({ count, title, icon, color }) => (
-        <div className={`card border-left-${color} shadow h-100 py-2`}>
+        <div className="card stat-card h-100">
             <div className="card-body">
-                <div className="row no-gutters align-items-center">
-                    <div className="col mr-2">
-                        <div className={`text-xs font-weight-bold text-${color} text-uppercase mb-1`}>
+                    <div>
+                        <div className="stat-label">
                             {title}
                         </div>
-                        <div className="h2 mb-0 font-weight-bold text-gray-800">
+                        <div className="stat-figure">
                             {counts.loading ? (
-                                <div className="spinner-border text-primary" role="status">
+                                <div className="spinner-border" role="status">
                                     <span className="visually-hidden">Loading...</span>
                                 </div>
                             ) : (
@@ -84,10 +83,7 @@ const UserStat = () => {
                             )}
                         </div>
                     </div>
-                    <div className="col-auto">
-                        <FontAwesomeIcon icon={icon} size="2x" className={`text-${color}`} />
-                    </div>
-                </div>
+                    <FontAwesomeIcon icon={icon} className="stat-icon" />
             </div>
         </div>
     );
@@ -101,9 +97,9 @@ const UserStat = () => {
     }
 
     return (
-        <div className="container py-4">
-            <div className="row">
-                <div className="col-xl-4 col-md-6 mb-4">
+        <div className="page">
+            <div className="row g-3">
+                <div className="col-xl-4 col-md-6">
                     <RoleCard
                         count={counts.all}
                         title="All Users"
@@ -111,7 +107,7 @@ const UserStat = () => {
                         color="primary"
                     />
                 </div>
-                <div className="col-xl-4 col-md-6 mb-4">
+                <div className="col-xl-4 col-md-6">
                     <RoleCard
                         count={counts.Investor}
                         title="Investor "
@@ -119,7 +115,7 @@ const UserStat = () => {
                         color="success"
                     />
                 </div>
-                <div className="col-xl-4 col-md-6 mb-4">
+                <div className="col-xl-4 col-md-6">
                     <RoleCard
                         count={counts.Founder}
                         title="Founder"
@@ -127,7 +123,7 @@ const UserStat = () => {
                         color="info"
                     />
                 </div>
-                <div className="col-xl-4 col-md-6 mb-4">
+                <div className="col-xl-4 col-md-6">
                     <RoleCard
                         count={counts.CommunityMember}
                         title="Members"
@@ -135,7 +131,7 @@ const UserStat = () => {
                         color="info"
                     />
                 </div>
-                <div className="col-xl-4 col-md-6 mb-4">
+                <div className="col-xl-4 col-md-6">
                     <RoleCard
                         count={counts.Jobseeker}
                         title="Job seekers"
@@ -145,7 +141,7 @@ const UserStat = () => {
                 </div>
             </div>
 
-            <p className='text-center my-5'><button onClick={download} className='btn btn-outline-success'>Download user data in CSV</button></p>
+            <p className='mt-4'><button onClick={download} className='btn btn-outline-success'>Download user data in CSV</button></p>
         </div>
     );
 };

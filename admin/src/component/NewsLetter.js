@@ -87,10 +87,10 @@ export default function NewsLetter() {
 
     });
     return (
-        <div className='container my-2'>
-            <h2 className='text-center mb-3'>Add NewsLetter</h2>
+        <div className='page'>
+            <h1 className='page-title'>Add NewsLetter</h1>
 
-            <form onSubmit={formik.handleSubmit}>
+            <form onSubmit={formik.handleSubmit} className='form-narrow'>
 
                 <input
                     id="title"
@@ -106,7 +106,6 @@ export default function NewsLetter() {
                 {formik.touched.title && formik.errors.title ? (
                     <div className='error'>{formik.errors.title}</div>
                 ) : null}
-                <br />
 
                 <input
                     id="content"
@@ -122,7 +121,6 @@ export default function NewsLetter() {
                 {formik.touched.content && formik.errors.content ? (
                     <div className='error'>{formik.errors.content}</div>
                 ) : null}
-                <br />
                 <input
                     id="taggedUserName"
                     name="taggedUserName"
@@ -137,7 +135,6 @@ export default function NewsLetter() {
                 {formik.touched.taggedUserName && formik.errors.taggedUserName ? (
                     <div className='error'>{formik.errors.taggedUserName}</div>
                 ) : null}
-                <br />
 
                 <input
                     id="leaderboardCategory"
@@ -153,7 +150,6 @@ export default function NewsLetter() {
                 {formik.touched.leaderboardCategory && formik.errors.leaderboardCategory ? (
                     <div className='error'>{formik.errors.leaderboardCategory}</div>
                 ) : null}
-                <br />
 
                 <input
                     id="newsletterImage"
@@ -169,10 +165,8 @@ export default function NewsLetter() {
                 {formik.touched.newsletterImage && formik.errors.newsletterImage ? (
                     <div className='error'>{formik.errors.newsletterImage}</div>
                 ) : null}
-                <br />
 
-                <br />
-                <button type='submit' className='btn btn-dark'>Submit</button>
+                <button type='submit' className='btn btn-dark mt-2'>Submit</button>
 
             </form>
 

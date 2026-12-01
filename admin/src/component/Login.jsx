@@ -51,16 +51,10 @@ function Login() {
     return (
         <div className='loginCard'>
              <ToastContainer position="top-center"/>
-            <Container style={{ maxWidth: '450px' }}>
-                <Card style={{
-                    padding: '2rem',
-                    borderRadius: '1.5rem',
-                    boxShadow: '0 10px 25px rgba(0, 0, 0, 0.2)',
-                    backgroundColor: 'rgba(255,255,255,0.2)',
-                    backdropFilter: 'blur(20px)'
-                }}>
+            <Container className="login-panel">
+                <Card>
                     <Card.Body>
-                        <h2 className="text-center mb-4" style={{ fontWeight: 700, color: "white" }}>Login</h2>
+                        <h2 className="login-title">Login</h2>
                         <Form onSubmit={handleSubmit}>
                             <Form.Group controlId="formEmail" className="mb-3">
                                 <Form.Label className='label'>Username</Form.Label>
@@ -69,11 +63,6 @@ function Login() {
                                     name="identifier"
                                     placeholder="Enter Username"
                                     onChange={handleChange}
-                                    style={{
-                                        borderRadius: '0.75rem',
-                                        border: '1px solid #ccc',
-                                        padding: '0.75rem'
-                                    }}
                                 />
                             </Form.Group>
                             <Form.Group controlId="formPassword" className="mb-4">
@@ -83,11 +72,6 @@ function Login() {
                                     name="password"
                                     placeholder="Enter password"
                                     onChange={handleChange}
-                                    style={{
-                                        borderRadius: '0.75rem',
-                                        border: '1px solid #ccc',
-                                        padding: '0.75rem'
-                                    }}
                                 />
                             </Form.Group>
                             <Button
@@ -95,16 +79,6 @@ function Login() {
                                 // type="submit"
                                 className="w-100"
                                 onClick={handleSubmit}
-                                style={{
-                                    padding: '0.75rem',
-                                    borderRadius: '0.75rem',
-                                    fontWeight: 600,
-                                    transition: 'all 0.3s ease',
-                                    backgroundColor: '#4b6cb7',
-                                    border: 'none'
-                                }}
-                                onMouseOver={(e) => e.target.style.backgroundColor = '#3a56a1'}
-                                onMouseOut={(e) => e.target.style.backgroundColor = '#4b6cb7'}
                             >
                                 Login
                             </Button>

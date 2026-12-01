@@ -99,34 +99,37 @@ function Report() {
     };
 
     return (
-        <div className="container py-3">
-            <h1 className="mb-4 text-center">Reported Posts</h1>
+        <div className="page">
+            <h1 className="page-title">Reported Posts</h1>
             {reports.length == 0 && <p className="no">No reported Post</p>}
-            <div className="row">
+            <div className="row g-3">
                 {reports && reports.length > 0 && reports.map((report) => (
-                    <div key={report._id} className="col-xl-4 mb-4">
-                        <div className="card shadow-sm" style={{ maxHeight: "800px" }}>
+                    <div key={report._id} className="col-lg-6 col-xl-4">
+                        <div className="card report-card h-100">
                             <div className="card-body d-flex flex-column justify-content-between">
                                 <div className="d-flex justify-content-between align-items-center">
                                     <div className="d-flex align-items-center">
                                         <img
                                             src={report.postId.user_id.profilePhoto}
                                             alt="User Profile"
-                                            className="rounded-circle me-3"
-                                            style={{ width: "50px", height: "50px" }}
+                                            className="rounded-circle me-3 avatar-40"
                                         />
                                         <div>
                                             <h5 className="mb-1">{report.postId.user_id.userName}</h5>
                                             <p className="text-muted mb-0">{report.postId.user_id.role}</p>
                                         </div>
                                     </div>
-                                    <FaTrash
-                                        className="text-danger fs-4 cursor-pointer"
+                                    <button
+                                        type="button"
+                                        className="icon-button"
+                                        aria-label="Delete post"
                                         onClick={() => handleDelete(report, report._id)}
-                                    />
+                                    >
+                                        <FaTrash />
+                                    </button>
                                 </div>
 
-                                <div className="mt-3" style={{ height: "200px", overflow: "hidden" }}>
+                                <div className="report-body">
                                     {report.postId.mediaUrl ? (
                                         <img
                                             src={report.postId.mediaUrl}
@@ -140,13 +143,13 @@ function Report() {
                                     )}
                                 </div>
 
-                                <div className="mt-3">
-                                    <h6>Reports ({report.reports.length}):</h6>
+                                <div>
+                                    <h6 className="report-count">Reports ({report.reports.length}):</h6>
                                     <div style={{ maxHeight: "200px", overflowY: "auto" }}>
                                         <ul className="list-group">
                                             {report.reports.map((r, index) => (
                                                 <li key={index} className="list-group-item d-flex align-items-center">
-                                                    <img src={r.reportedBy.profilePhoto} alt="PFP" className="rounded-circle me-3" style={{ width: "40px", height: "40px" }} />
+                                                    <img src={r.reportedBy.profilePhoto} alt="PFP" className="rounded-circle me-3 avatar-32" />
                                                     <div>
                                                         <span className="fw-bold">{r.reportedBy.userName}</span>
                                                         <p className="text-muted mb-0" style={{ maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: expandedReason === r._id ? "unset" : 2 }}>
