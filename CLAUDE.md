@@ -11,7 +11,7 @@ The owner is a non-technical founder. Explain everything in plain English.
 | Older front end (NOT what the live app runs) | `Ansh-Final` in this repo | repo root |
 | Working branch (cleanup of both halves, plus the front-end SDK upgrade since 2026-11-10) | `development` | `backend/` and `frontend/` |
 | Admin panel (React, Create React App; server address in `admin/.env` → `REACT_APP_URL`, git-ignored) | `development` (added 2026-11-29 from the founder's zip; originally Anshgala333/StartsyAdmin `main` @ fbba1f6) | `admin/` |
-| Main website startsy.in (React + Vite) | `development` (added 2026-11-29 from the founder's zip; originally jashDevkar/startsy-web `main` @ 3b7a523 plus unsaved edits to `index.html` and `src/Sroll.jsx` that were in the zip) | `website/` |
+| Main website startsy.in (React + Vite; Netlify publishes it from `production/website`, base directory `website`, settings in `website/netlify.toml`) | `development` (added 2026-11-29 from the founder's zip; originally jashDevkar/startsy-web `main` @ 3b7a523 plus unsaved edits to `index.html` and `src/Sroll.jsx` that were in the zip) | `website/` |
 
 Snapshots (local tags, never pushed):
 - `production-snapshot-2026-11-07` → `develop/backend` @ 0b9f871 (back end)
@@ -32,14 +32,17 @@ New Claude session? Also read `docs/SESSION_HANDOFF.md`.
 ## HARD RULES (never break these)
 
 1. Never commit, merge, rebase, push, force-push, delete or rename anything on production
-   branches (`develop/backend`, `production/frontend`, `Ansh-Final`, `main`, and anything Render deploys from),
+   branches (`develop/backend`, `production/frontend`, `production/website`, `Ansh-Final`, `main`, and anything
+   Render or Netlify deploys from),
    nor on any branch of Anshgala333/Startsy or rspytech/Startsy-Production_Frontend,
    until the founder explicitly says so.
 2. Every commit goes on the `development` branch only. Before every commit, run
    `git branch --show-current` and confirm it says `development`.
 3. Push only the `development` branch to origin. Never push any other branch or tag,
    and never use `--force`. (One founder-approved exception on 2026-11-10: the new branch
-   `production/frontend` was created once, by a normal push.)
+   `production/frontend` was created once, by a normal push. Second one on 2026-12-01: the new branch
+   `production/website` (Netlify publishes startsy.in from it) was created once from `development` @ ebd0ed0,
+   by a normal push with `--no-verify` because the local hook only allows `development`.)
 4. Never connect to or run anything against the production database. Never print, move
    or commit secrets (keys, passwords, database links). Refer to them by variable name only.
 5. If anything is unclear or risky, stop and ask the founder.
