@@ -15,7 +15,8 @@ export default async function adminFetch(url, options = {}) {
 
     if (response.status === 401) {
         Cookies.remove("admin");
-        window.location.href = "/login";
+        // PUBLIC_URL is "/admin" when the panel is served at startsy.in/admin, empty when run on its own.
+        window.location.href = `${process.env.PUBLIC_URL}/login`;
     }
     return response;
 }

@@ -20,7 +20,8 @@ var CustomRoute = () => {
 
     return (
 
-        <BrowserRouter>
+        // basename: "/admin" when served at startsy.in/admin (set by the website's Netlify build), empty otherwise.
+        <BrowserRouter basename={process.env.PUBLIC_URL || "/"}>
             <Routes>
                 <Route path="/login" element={loginStatus ? null : <Login />} />
                 <Route path="" element={loginStatus ? <App /> : <Navigate to="/login" />}>

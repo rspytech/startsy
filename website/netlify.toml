@@ -1,11 +1,27 @@
 # Netlify settings for startsy.in.
 # In Netlify the site's "Base directory" is set to `website`, so these paths are relative to this folder.
-# Netlify only rebuilds when something inside website/ changed.
+#
+# The build makes two things:
+#   1. the website itself (website/ -> dist/)
+#   2. the admin panel (../admin -> dist/admin/), reachable at startsy.in/admin
+# CI=false: Netlify sets CI=true, which would make the admin panel's build stop on harmless code warnings.
 
 [build]
-  command = "npm run build"
+  command = "npm run build && cd ../admin && npm ci && CI=false npm run build && cp -r build ../website/dist/admin"
   publish = "dist"
+  # Rebuild when either the website or the admin panel changed (Netlify only watches website/ by default).
+  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- . ../admin"
 
 [build.environment]
   # Same major Node version the site was checked with.
   NODE_VERSION = "22"
+  # Admin panel: lives under /admin and talks to the live back end.
+  PUBLIC_URL = "/admin"
+  REACT_APP_URL = "https://startsy.onrender.com"
+
+# The admin panel has its own pages (/admin/login, /admin/ReportPost, ...). They all load the same file,
+# and the panel picks the page itself.
+[[redirects]]
+  from = "/admin/*"
+  to = "/admin/index.html"
+  status = 200
