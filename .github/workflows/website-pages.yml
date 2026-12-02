@@ -1,12 +1,12 @@
 # Publishes startsy.in on GitHub Pages (free, no badge).
-# Runs on every push to production/website: builds the website and the admin panel
+# Runs on every push to production-web: builds the website and the admin panel
 # (website/build-with-admin.sh) and publishes website/dist. The address www.startsy.in is set
 # in GitHub → Settings → Pages.
 name: Publish startsy.in
 
 on:
   push:
-    branches: [production/website]
+    branches: [production-web]
   workflow_dispatch:
 
 permissions:
