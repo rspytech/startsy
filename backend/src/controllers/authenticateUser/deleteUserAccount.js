@@ -1,3 +1,4 @@
+import { isAdminUser } from "../../config/admins.js";
 // Permanently deletes a user and everything they created (posts, communities, comments,
 // messages, notifications) and removes them from other users' lists.
 
@@ -15,7 +16,7 @@ export const deleteUserAccount = async (req, res) => {
     // Start a MongoDB session for transaction
     const userId = req.params.id;
     // Only the account owner (or an admin) may delete an account.
-    if (String(req.user._id) !== String(userId) && req.user.role !== "Admin") {
+    if (String(req.user._id) !== String(userId) && !isAdminUser(req.user)) {
         return res.status(403).json({ message: "You can only delete your own account." });
     }
     const session = await mongoose.startSession();
