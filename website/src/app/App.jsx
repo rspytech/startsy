@@ -18,6 +18,8 @@ const Chat = lazy(() => import('./screens/Chat'))
 const Settings = lazy(() => import('./screens/Settings'))
 const PostPage = lazy(() => import('./screens/PostPage'))
 const Onboarding = lazy(() => import('./screens/Onboarding'))
+const Jobs = lazy(() => import('./screens/Jobs'))
+const EditProfile = lazy(() => import('./screens/EditProfile'))
 
 const Loading = () => (
   <div className="grid min-h-[50dvh] place-items-center text-muted"><Spinner /></div>
@@ -105,6 +107,8 @@ export default function App() {
                 <Route path="/u/:id" element={<Profile />} />
                 <Route path="/post/:id" element={<PostPage />} />
                 <Route path="/settings" element={<Settings />} />
+                <Route path="/jobs" element={<Jobs />} />
+                <Route path="/profile/edit" element={<EditProfile />} />
               </Route>
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />

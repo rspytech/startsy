@@ -9,12 +9,12 @@ import { track } from '../track'
 import { Button, Field } from '../ui'
 import { AuthLayout } from './Login'
 
-const STAGES = ['Ideation Stage', 'Pre-Seed Stage', 'Seed Stage', 'Early Stage (Series A)', 'Growth Stage (Series B and Beyond)', 'Expansion/Late Stage']
-const SECTORS = ['AI', 'SaaS', 'FinTech', 'EdTech', 'HealthTech', 'AgriTech', 'D2C', 'B2B', 'Marketplaces', 'Logistics', 'FoodTech', 'Cleantech', 'Gaming', 'Media', 'Cybersecurity', 'Biotech', 'EVs', 'Non-profits']
+export const STAGES = ['Ideation Stage', 'Pre-Seed Stage', 'Seed Stage', 'Early Stage (Series A)', 'Growth Stage (Series B and Beyond)', 'Expansion/Late Stage']
+export const SECTORS = ['AI', 'SaaS', 'FinTech', 'EdTech', 'HealthTech', 'AgriTech', 'D2C', 'B2B', 'Marketplaces', 'Logistics', 'FoodTech', 'Cleantech', 'Gaming', 'Media', 'Cybersecurity', 'Biotech', 'EVs', 'Non-profits']
 const INVESTOR_TYPES = ['Angel Investor', 'Venture Capitalist', 'Family Offices', 'Institutional Investor', 'New Investor']
-const RANGES = [['0', 'Not yet / up to ₹10 lakh'], ['1000000', '₹10 lakh'], ['2000000', '₹20 lakh'], ['5000000', '₹50 lakh'], ['10000000', '₹1 crore+']]
+export const RANGES = [['0', 'Not yet / up to ₹10 lakh'], ['1000000', '₹10 lakh'], ['2000000', '₹20 lakh'], ['5000000', '₹50 lakh'], ['10000000', '₹1 crore+']]
 
-function Select({ id, label, options, value, onChange, error }) {
+export function Select({ id, label, options, value, onChange, error }) {
   return (
     <label className="block" htmlFor={id}>
       <span className="mb-1.5 block text-[13px] font-medium text-soft">{label}</span>

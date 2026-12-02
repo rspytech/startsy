@@ -66,6 +66,12 @@ export default function Profile() {
           <span><b className="font-medium tabular-nums text-ink">{u.following?.length ?? 0}</b> following</span>
           {isMe && completion != null && <span><b className="font-medium tabular-nums text-ink">{completion}%</b> profile complete</span>}
         </p>
+        {isMe && (
+          <div className="mt-4 flex gap-2">
+            <Link to="/profile/edit" className="rounded-lg border border-line-strong px-4 py-2.5 text-sm text-ink hover:bg-raised">Edit profile</Link>
+            {u.role === 'Founder' && <Link to="/jobs" className="rounded-lg border border-line-strong px-4 py-2.5 text-sm text-ink hover:bg-raised">Your job posts</Link>}
+          </div>
+        )}
         {!isMe && (
           <div className="mt-4 flex gap-2">
             <Button variant={status === 'Follow' ? 'primary' : 'quiet'} busy={busy} onClick={follow}>

@@ -7,6 +7,7 @@ import { useAuth } from '../auth'
 import { track } from '../track'
 import { Avatar, Button, timeAgo } from '../ui'
 import Comments from './Comments'
+import JobApply from './JobApply'
 
 const REPORT_REASONS = ['Spam or scam', 'Harassment', 'False information', 'Inappropriate content']
 
@@ -19,6 +20,8 @@ export default function PostCard({ post, saved: savedInitially = false }) {
   const [showComments, setShowComments] = useState(false)
   const [commentCount, setCommentCount] = useState(post.postComments?.length || 0)
   const [reporting, setReporting] = useState(false)
+  const [applying, setApplying] = useState(false)
+  const isMine = author._id === user?._id
   const [note, setNote] = useState('')
 
   // Optimistic: flip now, undo if the server says no.
@@ -82,6 +85,11 @@ export default function PostCard({ post, saved: savedInitially = false }) {
             <p className="flex items-center gap-2 font-medium text-ink"><Briefcase size={16} strokeWidth={1.75} />{post.jobPosts.role}</p>
             {post.jobPosts.description && <p className="mt-2 text-sm">{post.jobPosts.description}</p>}
             <p className="mt-2 text-[13px] text-muted">{[post.jobPosts.duration, post.jobPosts.pay, post.jobPosts.amount].filter(Boolean).join(' · ')}</p>
+            {isMine ? (
+              <Link to="/jobs" className="mt-3 inline-block text-sm text-go hover:underline">View applicants</Link>
+            ) : !applying && (
+              <Button className="mt-3 py-1.5" onClick={() => setApplying(true)}>Apply</Button>
+            )}
           </div>
         )}
         {post.type === 'communityPost' && post.communityPost && (
@@ -118,6 +126,7 @@ export default function PostCard({ post, saved: savedInitially = false }) {
         </div>
       )}
       {note && <p role="status" className="mt-2 text-[13px] text-muted">{note}</p>}
+      {applying && <JobApply postId={post._id} onDone={(m) => (setApplying(false), setNote(m))} />}
       {showComments && <Comments postId={post._id} onAdded={() => setCommentCount((n) => n + 1)} />}
     </article>
   )

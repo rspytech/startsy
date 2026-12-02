@@ -83,3 +83,48 @@ for (const screen of Object.keys(screens)) {
     await page.waitForURL(/\/admin\//)
   }))
 }
+
+const loginAs = async (page, who) => {
+  await page.goto('/app/login')
+  await page.getByLabel('Username or email').fill(who)
+  await page.getByLabel('Password').fill('Test@12345')
+  await page.getByRole('button', { name: 'Log in' }).click()
+  await page.waitForURL(/\/app\/?$/)
+}
+
+test('jobs: founder posts, member applies, founder sees the application', async () => {
+  const role = `Tester ${Date.now() % 100000}`
+  await withPage('desktop', async (page) => {
+    await loginAs(page, 'testfounder')
+    await page.goto('/app/create')
+    await page.getByRole('tab', { name: 'Job' }).click()
+    await page.getByLabel('Role').fill(role)
+    await page.getByLabel('Description').fill('Test the web app before launch')
+    await page.getByRole('button', { name: 'Post', exact: true }).click()
+    await page.getByText(role).waitFor()
+  })
+  await withPage('phone', async (page) => {
+    await loginAs(page, 'testmember')
+    const card = page.locator('article', { hasText: role })
+    await card.getByRole('button', { name: 'Apply' }).click()
+    await card.getByLabel('Why you fit').fill('I test every app I use')
+    await card.getByRole('button', { name: 'Send application' }).click()
+    await card.getByText('Application sent').waitFor()
+  })
+  await withPage('desktop', async (page) => {
+    await loginAs(page, 'testfounder')
+    await page.goto('/app/jobs')
+    const job = page.locator('li', { hasText: role }).first()
+    await job.getByRole('button', { name: 'View applicants' }).click()
+    await job.getByText('I test every app I use').waitFor()
+  })
+})
+
+test('edit profile saves', () => withPage('desktop', async (page) => {
+  await loginAs(page, 'testmember')
+  await page.goto('/app/profile/edit')
+  await page.getByLabel('Tagline').fill('Designer who ships')
+  await page.getByRole('button', { name: 'Save' }).click()
+  await page.waitForURL(/\/app\/profile$/)
+  await page.getByText('Designer who ships').waitFor()
+}))
