@@ -4,6 +4,7 @@
 import mongoose from "mongoose";
 import { Community } from "../models/community.model.js";
 import { Post } from "../models/post.model.js";
+import { isAdminUser } from "../config/admins.js";
 
 const deny = (res) => res.status(403).json({ message: "You can only change your own content" });
 const same = (a, b) => a != null && String(a) === String(b);
@@ -11,7 +12,7 @@ const valid = (id) => mongoose.isValidObjectId(id);
 
 // POST /posts/deletePost/:id — only the post's author.
 export const requirePostOwner = async (req, res, next) => {
-    if (req.user.role === "Admin") return next();
+    if (isAdminUser(req.user)) return next();
     if (!valid(req.params.id)) return res.status(400).json({ message: "Post not found" });
     const post = await Post.findById(req.params.id).select("user_id").lean();
     if (!post) return res.status(400).json({ message: "Post not found" }); // same answer as the controller
@@ -20,7 +21,7 @@ export const requirePostOwner = async (req, res, next) => {
 
 // Community settings — only the community's admin. getId picks the community id from the request.
 export const requireCommunityAdmin = (getId) => async (req, res, next) => {
-    if (req.user.role === "Admin") return next();
+    if (isAdminUser(req.user)) return next();
     const id = getId(req);
     // Removing yourself from a community (leaving) stays allowed.
     if (req.body?.userId && same(req.body.userId, req.user._id) && req.path.includes("deleteMemberFromCommunity")) return next();
@@ -31,7 +32,7 @@ export const requireCommunityAdmin = (getId) => async (req, res, next) => {
 
 // POST /posts/getAppliedJobApplicants — only the author of the job post.
 export const requireJobOwner = async (req, res, next) => {
-    if (req.user.role === "Admin") return next();
+    if (isAdminUser(req.user)) return next();
     const { jobId } = req.body || {};
     if (!valid(jobId)) return deny(res);
     const owns = await Post.exists({ user_id: req.user._id, jobPosts: jobId });
