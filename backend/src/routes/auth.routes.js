@@ -28,6 +28,7 @@ import { forgotPassword } from "../controllers/authenticateUser/forgotPassword.j
 import { getProfileDetailsForEditProfile } from "../controllers/profileControllers/getProfileDetailsForEditProfile.js";
 import { getCommunityMemberProfile } from "../controllers/profileControllers/getCommunityMemberProfile.js";
 import deleteMemberFromCommunity from "../controllers/postControllers/deleteMemberFromCommunity.js";
+import { requireCommunityAdmin } from "../middleware/ownership.middleware.js";
 import PFP from "../controllers/profileControllers/PFP.js";
 import getjobs from "../controllers/postControllers/getjobs.js";
 import { getProfiledetailForSwitch } from "../controllers/profileControllers/getProfileDetailsForswitch.js";
@@ -67,7 +68,7 @@ router.get("/getInvestorProfile", verifyUser, getInvestorProfile);
 router.get("/getUserNameSuggestions/:userName", verifyUser, getUserNameSuggestions);
 router.post("/getCommunityMemberProfile", verifyUser, getCommunityMemberProfile);
 router.post("/deleteUnauthenticatedUser", verifyUser, deleteUnAuthenticatedUser);
-router.post("/deleteMemberFromCommunity", verifyUser, deleteMemberFromCommunity);
+router.post("/deleteMemberFromCommunity", verifyUser, requireCommunityAdmin((req) => req.body?.communityId), deleteMemberFromCommunity);
 router.get("/updateToJobSeeker", verifyUser, updateToJobSeeker);
 router.post("/deleteUserAccount/:id", verifyUser, deleteUserAccount); // login required; own account or admin
 router.post("/updateNotificationToken", verifyUser, updateNotificationToken); //

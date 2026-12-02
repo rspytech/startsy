@@ -16,6 +16,9 @@ that **nothing here changed**.
   no Origin, so it is unaffected). Login, sign-up, OTP and password endpoints allow 20 tries per 15 minutes per
   IP and account, everything else 600 requests per minute per IP; over the limit the answer is
   `429 { message }`. Keys starting with `$` or containing `.` are removed from inputs.
+- **Owner checks (Phase 2):** `POST /posts/deletePost/:id` (post author), `/posts/lockCommunity`, `/posts/updateCommunity`,
+  `/posts/groupPhoto`, `/api/deleteMemberFromCommunity` (community admin, or a member leaving) and
+  `/posts/getAppliedJobApplicants` (job author) now answer `403 { message }` to anyone else. Admins pass.
 
 ## Root
 

@@ -21,10 +21,11 @@ import { UsersAppliedForJobs } from "../controllers/postControllers/getAppliedJo
 import { groupPhoto } from "../controllers/postControllers/groupPhoto.js";
 import lockCommunity from "../controllers/postControllers/lockController.js";
 import UpdateCommunity from "../controllers/postControllers/updateCommunity.js";
+import { requirePostOwner, requireCommunityAdmin, requireJobOwner } from "../middleware/ownership.middleware.js";
 const router = express.Router();
 
 router.post("/createPost/:postType", verifyUser, upload.single("media"), createPost); // TESTED
-router.post("/groupPhoto/:comid", verifyUser, upload.single("media"), groupPhoto); // TESTED
+router.post("/groupPhoto/:comid", verifyUser, requireCommunityAdmin((req) => req.params.comid), upload.single("media"), groupPhoto); // TESTED
 router.post("/createJobPost/:postType", verifyUser, createJobPost); // TESTED
 router.post("/createCommunityPost/:postType", verifyUser, upload.single("groupPhoto"), createCommunityPost);
 router.post("/applyJobPost/:id", verifyUser, applyJobPost); // TESTED
@@ -34,11 +35,11 @@ router.get("/getCommunityChatList", verifyUser, getCommunityChatList); // TESTED
 router.post("/upvotePost/:postId/:likeStatus", verifyUser, upvotePost); // TESTED
 router.post("/createComment/:id", verifyUser, createComment); // TESTED
 router.get("/getComments/:id", verifyUser, getComments); // TESTED
-router.post("/deletePost/:id", verifyUser, deletePost);
+router.post("/deletePost/:id", verifyUser, requirePostOwner, deletePost);
 router.get("/getPosts", verifyUser, getPosts);
-router.post("/getAppliedJobApplicants", verifyUser, UsersAppliedForJobs);
+router.post("/getAppliedJobApplicants", verifyUser, requireJobOwner, UsersAppliedForJobs);
 router.post("/groupPhoto/:comid", verifyUser, upload.single("media"), groupPhoto);
-router.post("/lockCommunity/:id/:status", verifyUser, lockCommunity);
-router.post("/updateCommunity/:id", verifyUser, UpdateCommunity);
+router.post("/lockCommunity/:id/:status", verifyUser, requireCommunityAdmin((req) => req.params.id), lockCommunity);
+router.post("/updateCommunity/:id", verifyUser, requireCommunityAdmin((req) => req.params.id), UpdateCommunity);
 
 export default router;
