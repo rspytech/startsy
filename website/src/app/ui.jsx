@@ -25,17 +25,19 @@ export const Spinner = () => (
 )
 
 export function Field({ label, error, hint, id, ...props }) {
+  const note = error || hint
   return (
-    <label className="block" htmlFor={id}>
-      <span className="mb-1.5 block text-[13px] font-medium text-soft">{label}</span>
+    <div>
+      <label className="mb-1.5 block text-[13px] font-medium text-soft" htmlFor={id}>{label}</label>
       <input
         id={id}
         {...props}
         aria-invalid={!!error}
+        aria-describedby={note ? `${id}-note` : undefined}
         className="w-full rounded-lg border border-line-strong bg-night px-3 py-2.5 text-[15px] text-ink placeholder:text-muted outline-none transition-[border-color,box-shadow] duration-150 focus:border-go focus:shadow-[0_0_0_3px_rgba(0,222,98,0.2)] aria-[invalid=true]:border-alert"
       />
-      {error ? <span className="mt-1.5 block text-[13px] text-alert">{error}</span> : hint ? <span className="mt-1.5 block text-[13px] text-muted">{hint}</span> : null}
-    </label>
+      {note && <p id={`${id}-note`} className={`mt-1.5 text-[13px] ${error ? 'text-alert' : 'text-muted'}`}>{note}</p>}
+    </div>
   )
 }
 

@@ -2,7 +2,7 @@
 // - adds the login token, refreshes it once on 401, then logs out
 // - times out (the free server can take ~1 minute to wake), retries GETs once
 // - reports "waking up" so the UI can show it instead of a blank screen
-export const API_URL = import.meta.env.VITE_API_URL || 'https://startsy.onrender.com'
+export const API_URL = import.meta.env?.VITE_API_URL || 'https://startsy.onrender.com'
 
 const KEY_ACCESS = 'startsy.access'
 const KEY_REFRESH = 'startsy.refresh'

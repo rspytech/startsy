@@ -31,6 +31,8 @@ jobs:
 
       - name: Build website and admin panel
         working-directory: website
+        env:
+          VITE_FEEDBACK_URL: ${{ vars.VITE_FEEDBACK_URL }}
         run: |
           npm ci
           bash build-with-admin.sh
