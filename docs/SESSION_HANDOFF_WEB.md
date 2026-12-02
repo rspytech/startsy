@@ -105,7 +105,7 @@ Web release: PR `development-web` → `production-web`; GitHub Pages publishes i
 ## 7. Things that bit us (save time)
 
 - Windows line endings: many backend files are CRLF; edit with tools that keep them (python with `newline=""`).
-- Express `configureServer` must not return the middleware (Vite calls it).
+- Vite plugins: `configureServer` must not return the middleware (Vite would call it as a post-hook).
 - GitHub Pages has no rewrites: `404.html` (generated in `build-with-admin.sh`) sends `/app/...` to the web
   app (`?p=`) and serves the admin panel for `/admin/...`.
 - GitHub "custom domain" form needs a fresh page load and a real click to save; "DNS check in progress" can
