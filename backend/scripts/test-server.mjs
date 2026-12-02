@@ -1,0 +1,45 @@
+// Runs the real Startsy server on this PC against a THROWAWAY database (in memory, wiped on exit),
+// filled with made-up test data. Never touches the live database, Cloudinary or Gmail.
+//
+//   node scripts/test-server.mjs            (from backend/; listens on PORT, default 5055)
+//
+// Test accounts (password for all: Test@12345):
+//   testfounder (Founder), testinvestor (Investor), testmember (CommunityMember), testadmin (Admin)
+import { MongoMemoryServer } from "mongodb-memory-server";
+import crypto from "node:crypto";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+// Run from a folder without a .env file, and set every setting the server reads, so no live value is ever loaded.
+process.chdir(path.join(here));
+const mongo = await MongoMemoryServer.create();
+Object.assign(process.env, {
+    NODE_ENV: "test",
+    PORT: process.env.PORT || "5055",
+    MONGODB_URI: mongo.getUri().replace(/\/$/, ""),
+    DB_NAME: "startsy_test",
+    ACCESS_TOKEN_SECRET: crypto.randomBytes(32).toString("hex"),
+    ACCESS_TOKEN_EXPIRY: "1d",
+    REFRESH_TOKEN_SECRET: crypto.randomBytes(32).toString("hex"),
+    REFRESH_TOKEN_EXPIRY: "10d",
+    AES_KEY: crypto.randomBytes(32).toString("hex"),
+    CLOUDINARY_CLOUD_NAME: "test-not-real",
+    CLOUDINARY_API_KEY: "test-not-real",
+    CLOUDINARY_API_SECRET: "test-not-real",
+    EMAIL_USER: "test-not-real@example.invalid",
+    EMAIL_PASS: "test-not-real",
+});
+
+const { seed } = await import("./seed-test-data.mjs");
+await import("../src/index.js");
+const mongoose = (await import("mongoose")).default;
+mongoose.connection.once("open", () => seed().then(() => console.log("Test data ready")));
+
+const stop = async () => {
+    await mongoose.disconnect().catch(() => {});
+    await mongo.stop();
+    process.exit(0);
+};
+process.on("SIGINT", stop);
+process.on("SIGTERM", stop);

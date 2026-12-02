@@ -35,5 +35,8 @@
     "sharp": "^0.34.1",
     "socket.io": "^4.8.1",
     "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "mongodb-memory-server": "^10.4.3"
   }
 }
