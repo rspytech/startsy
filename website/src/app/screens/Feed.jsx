@@ -4,7 +4,7 @@ import { api, ApiError } from '../api'
 import { Button, EmptyState, ErrorState, Skeleton } from '../ui'
 import PostCard from '../components/PostCard'
 
-const PAGE = 20 // shortcut: the server sends the whole feed at once; render it in pages until it supports paging
+const PAGE = 20 // server caps at 50; ?before=<id> fetches the next, older page
 
 export function FeedSkeleton() {
   return (
@@ -20,33 +20,46 @@ export function FeedSkeleton() {
 }
 
 export default function Feed() {
-  const [state, setState] = useState({ posts: null, bookmarks: [], error: '' })
-  const [shown, setShown] = useState(PAGE)
+  const [posts, setPosts] = useState(null)
+  const [bookmarks, setBookmarks] = useState([])
+  const [error, setError] = useState('')
+  const [more, setMore] = useState(true)
+  const [busy, setBusy] = useState(false)
 
-  const load = () => {
-    setState((s) => ({ ...s, error: '' }))
-    api('/posts/getPosts').then(
-      (d) => setState({ posts: d.data || [], bookmarks: (d.bookmarks || []).map(String), error: '' }),
-      // The server answers 404 when there are no posts at all.
-      (e) => setState({ posts: e instanceof ApiError && e.status === 404 ? [] : null, bookmarks: [], error: e.status === 404 ? '' : e.message }),
-    )
+  const load = async (before) => {
+    setError('')
+    setBusy(true)
+    try {
+      const d = await api(`/posts/getPosts?limit=${PAGE}${before ? `&before=${before}` : ''}`)
+      const page = d.data || []
+      setPosts((p) => (before ? [...(p || []), ...page] : page))
+      setBookmarks((d.bookmarks || []).map(String))
+      setMore(page.length > 0)
+    } catch (e) {
+      // An older server without paging answers 404 when there are no posts at all.
+      if (e instanceof ApiError && e.status === 404) (setPosts((p) => p || []), setMore(false))
+      else setError(e.message)
+    }
+    setBusy(false)
   }
-  useEffect(load, [])
+  useEffect(() => { load() }, [])
 
-  const { posts, bookmarks, error } = state
   return (
     <section aria-label="Feed">
       <h1 className="sr-only">Feed</h1>
-      {error && <ErrorState message={error} onRetry={load} />}
+      {error && !posts && <ErrorState message={error} onRetry={() => load()} />}
       {!posts && !error && <FeedSkeleton />}
-      {posts?.length === 0 && (
+      {posts?.length === 0 && !more && (
         <EmptyState title="Nothing here yet">
           Be the first to share what you are building. <Link to="/create" className="text-go hover:underline">Write a post</Link>
         </EmptyState>
       )}
-      {posts?.slice(0, shown).map((p) => <PostCard key={p._id} post={p} saved={bookmarks.includes(String(p._id))} />)}
-      {posts && shown < posts.length && (
-        <div className="p-4 text-center"><Button variant="quiet" onClick={() => setShown((n) => n + PAGE)}>Show more</Button></div>
+      {posts?.map((p) => <PostCard key={p._id} post={p} saved={bookmarks.includes(String(p._id))} />)}
+      {posts && more && (
+        <div className="p-4 text-center">
+          {error && <p className="mb-2 text-sm text-alert">{error}</p>}
+          <Button variant="quiet" busy={busy} onClick={() => load(posts.at(-1)?._id)}>Show more</Button>
+        </div>
       )}
     </section>
   )

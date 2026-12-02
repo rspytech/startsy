@@ -31,3 +31,12 @@ Upgrade path: put the API on `api.startsy.in`, then move to an httpOnly cookie. 
 ## D6. Admins log in on the same page
 After login the web app calls the same login; if the account's role is Admin it saves the admin panel's cookie and
 opens `/admin` (the panel is kept as is; merging it into the web app is a later step). The server enforces the role.
+
+## D7. Browser tests drive Chromium directly (forced)
+Playwright's test runner hangs on this PC while loading files (even with no tests). `website/tests/e2e.mjs` uses
+Playwright's browser library with Node's built-in test runner instead: same coverage, phone and desktop sizes.
+Reverse: move the steps back into a `*.spec.js` once the runner works.
+
+## D8. Feed paging is opt-in
+`GET /posts/getPosts?limit=N&before=<id>` pages the feed for the web app; without `limit` the app's answer is
+byte-identical to before. Making the app page too needs an APK release (MORNING_REPORT, decision 2).
