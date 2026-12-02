@@ -1,12 +1,12 @@
+import { ADMIN_USERNAMES } from "../../config/admins.js";
 import { User } from "../../models/user.model.js";
 
 export const loginUser = async (req, res) => {
     try {
         const { identifier, password, notificationToken, isAdmin } = req.body;
 
-        var admin = ["anshgala", "rajaschaudhari", "yogeshvkarma"];
         if (isAdmin) {
-            if (!admin.includes(identifier)) {
+            if (!ADMIN_USERNAMES.includes(String(identifier).toLowerCase())) {
                 res.status(403).json({ message: "Unauthorized access" });
                 return;
             }

@@ -29,6 +29,7 @@ Object.assign(process.env, {
     CLOUDINARY_API_SECRET: "test-not-real",
     EMAIL_USER: "test-not-real@example.invalid",
     EMAIL_PASS: "test-not-real",
+    ADMIN_USERNAMES: process.env.ADMIN_USERNAMES || "testadmin", // the seeded admin; the live server defaults to rajaschaudhari
 });
 
 const { seed } = await import("./seed-test-data.mjs");

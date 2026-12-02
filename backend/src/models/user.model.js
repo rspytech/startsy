@@ -1,3 +1,4 @@
+import { isAdminUser } from "../config/admins.js";
 import mongoose from "mongoose";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
@@ -106,6 +107,7 @@ userSchema.methods.generateAccessToken = function () {
             status: this.isProfileComplete,
             isInvestorVerified: this.isInvestorVerified,
             investorRejected: this.investorRejected,
+            isAdmin: isAdminUser(this), // shows the web app's admin button; the server re-checks on every admin page
         },
         process.env.ACCESS_TOKEN_SECRET,
         {

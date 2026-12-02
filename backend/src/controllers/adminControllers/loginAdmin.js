@@ -1,3 +1,4 @@
+import { isAdminUser } from "../../config/admins.js";
 import { User } from "../../models/user.model.js";
 
 const loginAdmin = async (req, res) => {
@@ -5,7 +6,7 @@ const loginAdmin = async (req, res) => {
         const { email, password } = req.body;
 
         const admin = await User.findOne({ email, role: "Admin" }).select("+password");
-        if (!admin) {
+        if (!admin || !isAdminUser(admin)) {
             return res.status(404).send("Admin not found");
         }
 
