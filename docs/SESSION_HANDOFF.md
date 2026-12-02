@@ -1,5 +1,8 @@
 # Startsy — new session handoff prompt
 
+> **Newer:** the website, admin panel, web app (startsy.in/app), GitHub Pages hosting, four-branch layout,
+> server hardening and the 2026-12-02 releases are in [`SESSION_HANDOFF_WEB.md`](SESSION_HANDOFF_WEB.md). Read that too.
+
 > **How to use:** start a new Claude Code session in `C:\Users\rajas\OneDrive\Desktop\startsy`
 > and paste everything below the line as your first message. (Claude also reads `CLAUDE.md`
 > automatically in this folder.) Last updated: 2026-11-29.

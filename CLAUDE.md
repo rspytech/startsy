@@ -2,16 +2,34 @@
 
 The owner is a non-technical founder. Explain everything in plain English.
 
-## What lives where
+## GitHub branches (since 2026-12-02)
 
-| Thing | Branch | Folder |
-|---|---|---|
-| Production back end (Express + MongoDB, hosted on Render at startsy.onrender.com) | `develop/backend` | `backend/` |
-| Production front end (React Native / Expo SDK 52 app, shipped as an APK) | `production/frontend` in this repo (copied 2026-11-10 from rspytech/Startsy-Production_Frontend `main`, itself a fork of https://github.com/Anshgala333/Startsy) | repo root |
-| Older front end (NOT what the live app runs) | `Ansh-Final` in this repo | repo root |
-| Working branch (cleanup of both halves, plus the front-end SDK upgrade since 2026-11-10) | `development` | `backend/` and `frontend/` |
-| Admin panel (React, Create React App; server address in `admin/.env` → `REACT_APP_URL`, git-ignored) | `development` (added 2026-11-29 from the founder's zip; originally Anshgala333/StartsyAdmin `main` @ fbba1f6) | `admin/` |
-| Main website startsy.in (React + Vite; since 2026-12-02 GitHub Pages publishes it from `production/website` via `.github/workflows/website-pages.yml`, which runs `website/build-with-admin.sh` (also builds `admin/` into `/admin`); GoDaddy DNS points `startsy.in` and `www` at GitHub. Free Pages needs this repo to stay public. The Netlify site "startsy" is the previous host, still connected but not used by the domain) | `development` (added 2026-11-29 from the founder's zip; originally jashDevkar/startsy-web `main` @ 3b7a523 plus unsaved edits to `index.html` and `src/Sroll.jsx` that were in the zip) | `website/` |
+The founder asked (2026-12-02) for exactly four working branches. Branch names cannot contain spaces.
+
+| Branch | What it is | Folders | What publishes from it |
+|---|---|---|---|
+| `production-app` | Startsy app, production (GitHub's default branch) | `backend/` (Express + MongoDB server), `frontend/` (React Native / Expo app) | **Render** runs the live server (startsy.onrender.com) from `backend/` (Render's root directory is `backend`, so app-only changes do not redeploy it). **Expo** builds a new APK on every push that changes `frontend/` (`frontend/.eas/workflows/build-apk.yml`; Expo's GitHub base directory is `frontend`) |
+| `development-app` | Startsy app, development (testing) | `backend/`, `frontend/`, `docs/` | nothing |
+| `production-web` | Startsy website, production | `website/` (startsy.in, React + Vite), `admin/` (admin panel, Create React App) | **GitHub Pages** publishes startsy.in on every push (`.github/workflows/website-pages.yml` runs `website/build-with-admin.sh`, which also builds `admin/` into `/admin`; only `production-web` may deploy to the `github-pages` environment). GoDaddy DNS points `startsy.in` and `www` at GitHub; free Pages needs this repo to stay public |
+| `development-web` | Startsy website, development (testing) | `website/`, `admin/`, `docs/` | nothing |
+
+The website has no server of its own: the admin panel talks to the app's server (`REACT_APP_URL`, set
+in `admin/.env`, git-ignored). A release is a Pull Request from a development branch into its
+production branch, merged only with the founder's OK.
+
+Old branches (`develop/backend`, `production/frontend`, `production/website`, `development`, `main`,
+`Ansh`, `Ansh-Final` and the intern branches) were deleted from GitHub on 2026-12-02. Every one is in
+the backup file `C:\Users\rajas\OneDrive\Desktop\startsy-github-backup-2026-12-02.bundle`
+(restore one with `git fetch <bundle> refs/remotes/origin/<name>:refs/heads/<name>`). Where the
+history below names them: `develop/backend` became `production-app` (`backend/`), `production/frontend`
+became `production-app` (`frontend/`), `production/website` became `production-web`, and `development`
+was split into `development-app` and `development-web`.
+
+History of the folders: `admin/` was added 2026-11-29 from the founder's zip (originally
+Anshgala333/StartsyAdmin `main` @ fbba1f6); `website/` likewise (originally jashDevkar/startsy-web
+`main` @ 3b7a523 plus unsaved edits to `index.html` and `src/Sroll.jsx`). The Netlify site "startsy"
+was the website's previous host. The production front end was copied 2026-11-10 from
+rspytech/Startsy-Production_Frontend `main`, itself a fork of https://github.com/Anshgala333/Startsy.
 
 Snapshots (local tags, never pushed):
 - `production-snapshot-2026-11-07` → `develop/backend` @ 0b9f871 (back end)
@@ -31,18 +49,16 @@ New Claude session? Also read `docs/SESSION_HANDOFF.md`.
 
 ## HARD RULES (never break these)
 
-1. Never commit, merge, rebase, push, force-push, delete or rename anything on production
-   branches (`develop/backend`, `production/frontend`, `production/website`, `Ansh-Final`, `main`, and anything
-   Render or Netlify deploys from),
-   nor on any branch of Anshgala333/Startsy or rspytech/Startsy-Production_Frontend,
+1. Never commit, merge, rebase, push, force-push, delete or rename anything on the production
+   branches (`production-app`, `production-web`, and anything Render, Expo or GitHub Pages publishes
+   from), nor on any branch of Anshgala333/Startsy or rspytech/Startsy-Production_Frontend,
    until the founder explicitly says so.
-2. Every commit goes on the `development` branch only. Before every commit, run
-   `git branch --show-current` and confirm it says `development`.
-3. Push only the `development` branch to origin. Never push any other branch or tag,
-   and never use `--force`. (One founder-approved exception on 2026-11-10: the new branch
-   `production/frontend` was created once, by a normal push. Second one on 2026-12-01: the new branch
-   `production/website` (Netlify publishes startsy.in from it) was created once from `development` @ ebd0ed0,
-   by a normal push with `--no-verify` because the local hook only allows `development`.)
+2. Every commit goes on `development-app` (app and server) or `development-web` (website and admin
+   panel) only. Before every commit, run `git branch --show-current` and confirm it is one of them.
+3. Push only `development-app` and `development-web` to origin. Never push any other branch or tag,
+   and never use `--force`. (Founder-approved exceptions: 2026-11-10 created `production/frontend`;
+   2026-12-01 created `production/website`; 2026-12-02 created the four current branches and deleted
+   all the others, with `--no-verify` because the local hooks block it.)
 4. Never connect to or run anything against the production database. Never print, move
    or commit secrets (keys, passwords, database links). Refer to them by variable name only.
 5. If anything is unclear or risky, stop and ask the founder.
@@ -50,7 +66,7 @@ New Claude session? Also read `docs/SESSION_HANDOFF.md`.
 Local git hooks in `.githooks/` enforce rules 2 and 3. Enable them once per clone with:
 `git config core.hooksPath .githooks`
 
-## CLEANUP RULES (for the `development` branch)
+## CLEANUP RULES (for the development branches)
 
 Goal: same behavior and logic as production, but cleaner and easier to understand.
 Do not optimize, fix, upgrade or add features.
@@ -112,7 +128,7 @@ How the upgrade is done:
 - **Release:** an SDK upgrade cannot ship as an over-the-air update. It needs a new APK, which needs the
   founder's OK (never run `eas build`, `eas update` or publish anything without it).
 - **Automatic APK builds (since 2026-11-30):** an Expo Workflow (`frontend/.eas/workflows/build-apk.yml`)
-  builds an APK on every push to `production/frontend`, so merging the founder-approved release PR there
+  builds an APK on every push to `production-app` that changes `frontend/`, so merging the founder-approved release PR there
   is the build OK. Never push anything else to that branch (see `docs/RELEASE_PLAN.md`, Phase 2).
 
 ## Front-end facts (code in `frontend/`)

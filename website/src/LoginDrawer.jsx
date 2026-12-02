@@ -1,10 +1,8 @@
 // "Login" button in the top bar. Clicking it opens a small panel just below it asking for the
-// admin username and password, instead of going to a separate page.
+// username and password, instead of going to a separate page.
 //
-// Signing in works exactly like the admin panel's own login page (admin/src/component/Login.jsx):
-// POST /api/authenticate with { identifier, password, isAdmin: true }. On success the token is saved
-// in the "admin" cookie for 1 day (the cookie the admin panel reads), then the admin panel opens at
-// /admin/getUnverifiedInvetsor, already logged in.
+// Same login as the app (POST /api/authenticate). The token is saved the way the web app keeps it
+// (src/app/api.js) and the web app opens at /app, already logged in. Admins open the admin panel from Settings.
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 
@@ -44,13 +42,15 @@ export default function LoginDrawer() {
     try {
       const response = await fetch(`${API_URL}/api/authenticate`, {
         method: "POST",
-        body: JSON.stringify({ ...form, isAdmin: true }),
+        body: JSON.stringify(form),
         headers: { "Content-Type": "application/json" },
       });
       const data = await response.json().catch(() => ({}));
       if (response.status === 200 && data.accessToken) {
-        document.cookie = `admin=${encodeURIComponent(data.accessToken)}; path=/; max-age=86400; secure; samesite=lax`;
-        window.location.href = "/admin/getUnverifiedInvetsor";
+        // Everyone opens the web app; admins reach the admin panel from Settings there.
+        localStorage.setItem("startsy.access", data.accessToken);
+        localStorage.setItem("startsy.refresh", data.refreshToken);
+        window.location.href = "/app/";
         return;
       }
       setError(data.message || "Login failed");
@@ -118,6 +118,10 @@ export default function LoginDrawer() {
             >
               Login
             </button>
+            <p className="mt-3 text-center text-xs text-zinc-400">
+              New here? <a href="/app/signup" className="text-[#00de62] hover:underline">Create an account</a>
+              {" · "}<a href="/app/forgot" className="hover:text-zinc-50">Forgot password</a>
+            </p>
           </motion.form>
         )}
       </AnimatePresence>
