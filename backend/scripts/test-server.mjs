@@ -36,6 +36,17 @@ await import("../src/index.js");
 const mongoose = (await import("mongoose")).default;
 mongoose.connection.once("open", () => seed().then(() => console.log("Test data ready")));
 
+// Test-only side door for automated tests: GET http://localhost:<PORT+1>/otp?email=... returns the latest
+// email code from the throwaway database (real servers email it instead).
+const http = await import("node:http");
+const { Otp } = await import("../src/models/otp.model.js");
+http.createServer(async (req, res) => {
+    const email = new URL(req.url, "http://x").searchParams.get("email");
+    const rec = email && (await Otp.findOne({ email }).sort({ _id: -1 }).lean());
+    res.writeHead(rec ? 200 : 404, { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" });
+    res.end(JSON.stringify({ otp: rec?.otp ?? null }));
+}).listen(Number(process.env.PORT) + 1, "127.0.0.1");
+
 const stop = async () => {
     await mongoose.disconnect().catch(() => {});
     await mongo.stop();

@@ -548,7 +548,8 @@ Delete a post (and its community, if it is a community post).
 Get the home feed of posts.
 
 - **Login required:** yes
-- **Inputs:** body —; URL —; query —
+- **Inputs:** body —; URL —; query — (new, Phase 2, optional: `limit` (max 50) and `before` (a post id) return one
+  page, newest first, and an empty page answers `200 { data: [] }`; without `limit` the whole feed, as before)
 - **Outputs:** `404 { message }`, `200 { message, data, bookmarks }`, `500 { message, error }`
 - **Code:** `backend/src/controllers/postControllers/getPost.controller.js`
 

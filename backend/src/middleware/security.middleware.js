@@ -34,7 +34,7 @@ export const strictLimiter = rateLimit({
 // Everything else: a loose ceiling against floods.
 export const generalLimiter = rateLimit({
     windowMs: 60 * 1000,
-    limit: 600,
+    limit: Number(process.env.RATE_LIMIT_PER_MIN) || 600, // the load test raises it on the throwaway server
     standardHeaders: "draft-7",
     legacyHeaders: false,
     message,
