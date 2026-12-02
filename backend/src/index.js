@@ -21,7 +21,12 @@ const startServer = async () => {
 
 // Connect to MongoDB and start the server
 mongoose
-    .connect(`${process.env.MONGODB_URI}/${process.env.DB_NAME}`)
+    // Small pool (Atlas free tier limits connections) and timeouts so a slow database fails fast.
+    .connect(`${process.env.MONGODB_URI}/${process.env.DB_NAME}`, {
+        maxPoolSize: 15,
+        serverSelectionTimeoutMS: 10000,
+        socketTimeoutMS: 45000,
+    })
     .then(() => {
         console.log("Database connection successful");
         startServer();
@@ -29,3 +34,9 @@ mongoose
     .catch((error) => {
         console.error("Database connection failed:", error);
     });
+
+// Render sends SIGTERM before replacing the server: finish open requests, then close the database.
+process.on("SIGTERM", () => {
+    server.close(() => mongoose.disconnect().finally(() => process.exit(0)));
+    setTimeout(() => process.exit(0), 10000).unref();
+});
