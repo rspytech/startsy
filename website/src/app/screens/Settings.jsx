@@ -79,8 +79,8 @@ function Rating() {
   )
 }
 
-// The admin panel (/admin) reads its login from the "admin" cookie. Shown only to accounts whose role is Admin;
-// the server checks the role again on every admin page.
+// The admin panel (/admin) reads its login from the "admin" cookie. Shown only when the server's login token says
+// isAdmin (the server's admin list: rajaschaudhari); the server checks again on every admin page.
 function openAdmin() {
   document.cookie = `admin=${encodeURIComponent(tokens.access)}; path=/; max-age=86400; samesite=lax${location.protocol === 'https:' ? '; secure' : ''}`
   location.href = '/admin/getUnverifiedInvetsor'
@@ -96,7 +96,7 @@ export default function Settings() {
     <div>
       <h1 className="p-4 pb-0 font-display text-2xl text-ink">Settings</h1>
       <p className="px-4 pb-2 text-sm text-muted">Signed in as @{user.userName}</p>
-      {user.role === 'Admin' && (
+      {user.isAdmin && (
         <Section title="Admin">
           <p className="mb-3 text-sm text-muted">Investor checks, reported posts, ratings, newsletters and user numbers</p>
           <Button onClick={openAdmin}>Open admin panel</Button>
