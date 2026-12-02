@@ -20,5 +20,6 @@ PUBLIC_URL=/admin REACT_APP_URL=https://startsy.onrender.com CI=false npm run bu
 cp -r build ../website/dist/admin
 
 cd ../website
-sed 's#<head>#<head><script>if(location.pathname.indexOf("/admin")!==0){location.replace("/")}</script>#' \
+# /app/... links: hand the path to the web app (src/app/main.jsx restores it). Other unknown paths: home page.
+sed 's#<head>#<head><script>var p=location.pathname;if(p.indexOf("/app")===0){location.replace("/app/?p="+encodeURIComponent(p+location.search+location.hash))}else if(p.indexOf("/admin")!==0){location.replace("/")}</script>#' \
   dist/admin/index.html > dist/404.html
