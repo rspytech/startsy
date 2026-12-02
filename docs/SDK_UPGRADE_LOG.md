@@ -588,3 +588,9 @@ be scrolled to. A first attempt that slid the whole screen up was dropped: the s
 Full Android bundle export passes.
 
 Test account `qaselftest03@example.invalid` (created while checking E9) was deleted afterwards.
+
+**Build 6 confirms both fixes (2026-12-02).** Test build `ed5e80e1` (from `development` @ cc2c50c, production
+server address) on the emulator against the live server: tapping "Confirm password" with the keyboard open
+scrolls the box above the keyboard; a full community-member sign-up without a profile photo (username,
+password, email code, details, interests, bio, Submit) creates the account and opens the home feed.
+Test account `qaselftest05@example.invalid` was deleted afterwards.
