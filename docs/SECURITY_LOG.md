@@ -15,6 +15,7 @@ or maintenance endpoints, and the password-reset fix uses exactly the requests t
 | X6 | `POST /test/addField` (database maintenance) without login | Admin only | No login: `401` |
 | X7 | Session signing key written in the public code | `SESSION_KEY` setting, else a random key per start (nothing in the app reads sessions) | Server starts and answers |
 | X8 | `backend/userdetails.csv` (53 real users' names and emails) in the repository | Removed from `development` | `git rm`. **Still in git history and on `develop/backend`**; making the repository private is the real fix |
+| X9 | Profile (`GET /api/getUsersProfiles/:id`), user search and newsletter answers included other users' **password hashes and login refresh tokens** (found 2026-12-02, Phase 2) | `password` and `refreshToken` are hidden from every database read (`select: false`); only login, admin login, password check and `/api/refreshToken` ask for them | Throwaway test server: those answers contain no `password`/`refreshToken`; login, wrong password (401), refresh, password check and follow still work |
 
 Tests used fake ids and a fake email (`selftest@example.invalid`); the one temporary OTP record was
 deleted afterwards. A login token for an existing non-admin account was made locally by the test

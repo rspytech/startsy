@@ -12,7 +12,7 @@ export const refreshAccessToken = async (req, res) => {
     }
     try {
         const { _id } = jwt.verify(refreshToken, process.env.REFRESH_TOKEN_SECRET);
-        const user = await User.findById(_id);
+        const user = await User.findById(_id).select("+refreshToken");
         if (!user || user.refreshToken !== refreshToken) {
             return res.status(401).json({ message: "Session expired. Please log in again." });
         }

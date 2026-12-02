@@ -6,7 +6,7 @@ export const checkCurrentPassword = async (req, res) => {
         const userId = req.user._id;
         const { password } = req.body;
 
-        const user = await User.findById(userId);
+        const user = await User.findById(userId).select("+password");
         const userDbPassword = user.password;
 
         if (!userDbPassword) {
