@@ -19,7 +19,7 @@ export const loginUser = async (req, res) => {
         // Check if user exists
         const user = await User.findOne({
             $or: [{ userName: identifier }, { email: identifier }, { contactInfo: identifier }],
-        });
+        }).select("+password");
 
         if (!user) {
             return res.status(401).json({ message: "Invalid credentials" });

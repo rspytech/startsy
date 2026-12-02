@@ -24,6 +24,7 @@ const userSchema = new mongoose.Schema(
         password: {
             type: String,
             required: true,
+            select: false, // never sent out; login code asks for it with .select("+password")
         },
         role: {
             type: String,
@@ -68,6 +69,7 @@ const userSchema = new mongoose.Schema(
         },
         refreshToken: {
             type: String,
+            select: false, // never sent out; /api/refreshToken asks for it explicitly
         },
         isInvestorVerified: {
             type: Boolean,

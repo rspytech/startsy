@@ -10,6 +10,8 @@ cloudinary.config({
 });
 
 export const uploadOnCloudinary = async (buffer) => {
+    // Throwaway test server only (scripts/test-server.mjs): no real upload.
+    if (process.env.NODE_ENV === "test") return { secure_url: "https://res.cloudinary.com/demo/image/upload/sample.jpg", resource_type: "image", width: 864, height: 576 };
     return new Promise((resolve, reject) => {
         const stream = cloudinary.uploader.upload_stream({ resource_type: "auto" }, (error, result) => {
             if (error) {

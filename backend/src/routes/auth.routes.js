@@ -28,12 +28,14 @@ import { forgotPassword } from "../controllers/authenticateUser/forgotPassword.j
 import { getProfileDetailsForEditProfile } from "../controllers/profileControllers/getProfileDetailsForEditProfile.js";
 import { getCommunityMemberProfile } from "../controllers/profileControllers/getCommunityMemberProfile.js";
 import deleteMemberFromCommunity from "../controllers/postControllers/deleteMemberFromCommunity.js";
+import { requireCommunityAdmin } from "../middleware/ownership.middleware.js";
 import PFP from "../controllers/profileControllers/PFP.js";
 import getjobs from "../controllers/postControllers/getjobs.js";
 import { getProfiledetailForSwitch } from "../controllers/profileControllers/getProfileDetailsForswitch.js";
 import updateToJobSeeker from "../controllers/profileControllers/ChangeToJobSeeker.js";
 import getApklink from "../controllers/adminControllers/GetApklink.js";
 import updateNotificationToken from "../controllers/notificationController/notificationController.js";
+import { refreshAccessToken } from "../controllers/authenticateUser/refreshToken.js";
 const router = express.Router();
 
 router.post("/register", registerUser);
@@ -42,6 +44,7 @@ router.post("/checkemail", checkEmail);
 router.post("/checkCurrentPassword", verifyUser, checkCurrentPassword);
 router.post("/changePassword", verifyUser, changePassword);
 router.post("/authenticate", loginUser);
+router.post("/refreshToken", refreshAccessToken);
 
 router.post(
     "/investorInfo",
@@ -65,7 +68,7 @@ router.get("/getInvestorProfile", verifyUser, getInvestorProfile);
 router.get("/getUserNameSuggestions/:userName", verifyUser, getUserNameSuggestions);
 router.post("/getCommunityMemberProfile", verifyUser, getCommunityMemberProfile);
 router.post("/deleteUnauthenticatedUser", verifyUser, deleteUnAuthenticatedUser);
-router.post("/deleteMemberFromCommunity", verifyUser, deleteMemberFromCommunity);
+router.post("/deleteMemberFromCommunity", verifyUser, requireCommunityAdmin((req) => req.body?.communityId), deleteMemberFromCommunity);
 router.get("/updateToJobSeeker", verifyUser, updateToJobSeeker);
 router.post("/deleteUserAccount/:id", verifyUser, deleteUserAccount); // login required; own account or admin
 router.post("/updateNotificationToken", verifyUser, updateNotificationToken); //

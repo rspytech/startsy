@@ -12,6 +12,8 @@ const transporter = nodemailer.createTransport({
 });
 
 export const sendEmail = async (email, otp) => {
+    // Throwaway test server only (scripts/test-server.mjs): print the code instead of emailing it.
+    if (process.env.NODE_ENV === "test") return console.log(`[test] OTP for ${email}: ${otp}`);
     const mailOptions = {
         from: process.env.EMAIL_USER,
         to: email,

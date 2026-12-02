@@ -4,7 +4,7 @@ const loginAdmin = async (req, res) => {
     try {
         const { email, password } = req.body;
 
-        const admin = await User.findOne({ email, role: "Admin" });
+        const admin = await User.findOne({ email, role: "Admin" }).select("+password");
         if (!admin) {
             return res.status(404).send("Admin not found");
         }

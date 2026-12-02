@@ -11,6 +11,8 @@ import cookieParser from "cookie-parser";
 import bodyParser from "body-parser";
 import cookieSession from "cookie-session";
 import compression from "compression";
+import helmet from "helmet";
+import { corsOrigin, strictLimiter, generalLimiter, sanitizeInput, errorHandler } from "./middleware/security.middleware.js";
 import crypto from "crypto";
 
 import authRoute from "./routes/auth.routes.js";
@@ -33,10 +35,12 @@ const server = http.createServer(app); // Create the HTTP server
 configureSocketIO(server); // Configure Socket.IO with the server
 
 // Middleware
+app.set("trust proxy", 1); // Render sits in front: use the visitor's real IP for rate limits
+app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } })); // security headers
 app.use(compression()); // gzip responses: the feed downloads about 5x smaller on mobile data
 app.use(
     cors({
-        origin: "*", // Adjust origin for production
+        origin: corsOrigin, // only startsy.in and local dev from browsers; the app sends no Origin
     })
 );
 app.use(bodyParser.json());
@@ -44,6 +48,13 @@ app.use(bodyParser.urlencoded({ extended: true }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
+app.use(sanitizeInput); // drop "$..." and dotted keys from user input (NoSQL injection)
+app.use(generalLimiter);
+app.use(
+    ["/api/authenticate", "/api/register", "/api/checkemail", "/api/checkCurrentPassword", "/api/changePassword",
+     "/api/sendOtp", "/api/verifyOtp", "/api/forgotPassword", "/admin/login"],
+    strictLimiter
+);
 app.get("/", (req, res) => {
     res.send("Hello, World!");
 });
@@ -72,5 +83,6 @@ app.use("/groupChat", groupChatRoute);
 app.use("/health", healthRoute);
 app.use("/report", reportRoute);
 app.use("/test", TestRoute);
+app.use(errorHandler); // last: answers unexpected errors without internals
 
 export default server; // Export the server instead of starting it here

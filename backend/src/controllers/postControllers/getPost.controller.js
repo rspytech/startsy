@@ -2,14 +2,25 @@
 import { Post } from "../../models/post.model.js";
 import { Save } from "../../models/save.model.js";
 import { User } from "../../models/user.model.js";
+import mongoose from "mongoose";
 
 export const getPosts = async (req, res) => {
     try {
-        // Retrieve posts with the user_id populated
-        let posts = await Post.find().populate({
-            path: "user_id",
-            select: "userName profilePhoto _id role ",
-        });
+        // Optional paging (web app): ?limit=N (max 50) and ?before=<post id> for the next page, newest first.
+        // Without ?limit (the Android app) the whole feed is returned, exactly as before.
+        const limit = Math.min(Number(req.query.limit) || 0, 50);
+        const paged = limit > 0;
+        const before = paged && mongoose.isValidObjectId(req.query.before) ? req.query.before : null;
+        let query = Post.find(before ? { _id: { $lt: before } } : {});
+        if (paged) query = query.sort({ _id: -1 }).limit(limit);
+
+        // Retrieve posts with the user_id populated. lean(): plain objects, much less memory and CPU, same JSON.
+        let posts = await query
+            .populate({
+                path: "user_id",
+                select: "userName profilePhoto _id role ",
+            })
+            .lean();
         // console.log(posts);
 
         // Fetch the user's followers and following list
@@ -23,6 +34,7 @@ export const getPosts = async (req, res) => {
         }
 
         if (!posts || posts.length === 0) {
+            if (paged) return res.status(200).json({ message: "No more posts", data: [], bookmarks: save });
             return res.status(404).json({ message: "No posts found" });
         }
         const currentUser = await User.findById(user_id).select("followers following");
@@ -56,7 +68,7 @@ export const getPosts = async (req, res) => {
 
         return res.status(200).json({
             message: "Posts retrieved successfully",
-            data: populatedPosts.reverse(),
+            data: paged ? populatedPosts : populatedPosts.reverse(),
             bookmarks: save,
         });
     } catch (error) {
