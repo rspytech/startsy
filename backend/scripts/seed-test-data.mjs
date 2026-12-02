@@ -28,11 +28,14 @@ export async function seed() {
             isProfileComplete: true,
             isInvestorVerified: isInvestorVerified ?? false,
         });
+        general.user_id = users[userName]._id; // profiles point back to their user, as in real data
+        await general.save();
     }
-    await Post.create([
+    const posts = await Post.create([
         { user_id: users.testfounder._id, type: "textBlog", content: "We just onboarded our first 20 kirana shops in Pune. Looking for a part-time Android developer." },
         { user_id: users.testmember._id, type: "Question", content: "How did you find your first co-founder?" },
         { user_id: users.testinvestor._id, type: "textBlog", content: "Looking at pre-seed fintech and agritech this quarter. Send a one-page deck." },
     ]);
+    for (const post of posts) await General.updateOne({ user_id: post.user_id }, { $push: { posts: post._id } });
     await Newsletter.create({ title: "Founder of the week", content: "Riya on getting the first 20 shops.", taggedUserName: "testfounder", taggedUser: users.testfounder._id });
 }
