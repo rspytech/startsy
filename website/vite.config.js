@@ -3,6 +3,11 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { resolve } from 'node:path'
 
+const appFallback = (req, res, next) => {
+  if (/^\/app(\/(?!.*\.\w+$).*)?$/.test(req.url.split('?')[0])) req.url = '/app/index.html'
+  next()
+}
+
 // Two pages: the landing page (index.html) and the web app (app/index.html, served at /app).
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_')
@@ -26,6 +31,12 @@ export default defineConfig(({ mode }) => {
     plugins: [
       react(),
       tailwindcss(),
+      {
+        // Dev/preview: /app/<anything> loads the web app (production does this via 404.html).
+        name: 'app-fallback',
+        configureServer(server) { server.middlewares.use(appFallback) },
+        configurePreviewServer(server) { server.middlewares.use(appFallback) },
+      },
       {
         name: 'app-csp',
         apply: 'build', // dev server needs inline scripts for hot reload
