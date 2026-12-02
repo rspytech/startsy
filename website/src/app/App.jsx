@@ -29,7 +29,8 @@ function RequireAuth() {
   const { user } = useAuth()
   const location = useLocation()
   if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />
-  if (user.status === false && location.pathname !== '/onboarding') return <Navigate to="/onboarding" replace />
+  // Admin accounts may have no member profile; they skip onboarding.
+  if (user.status === false && user.role !== 'Admin' && location.pathname !== '/onboarding') return <Navigate to="/onboarding" replace />
   return <Outlet />
 }
 

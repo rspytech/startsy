@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ArrowBigUp } from 'lucide-react'
-import { api } from '../api'
+import { api, tokens } from '../api'
 import { useAuth } from '../auth'
 import { FEEDBACK_URL } from '../track'
 import { Button, Field, Skeleton } from '../ui'
@@ -79,6 +79,13 @@ function Rating() {
   )
 }
 
+// The admin panel (/admin) reads its login from the "admin" cookie. Shown only to accounts whose role is Admin;
+// the server checks the role again on every admin page.
+function openAdmin() {
+  document.cookie = `admin=${encodeURIComponent(tokens.access)}; path=/; max-age=86400; samesite=lax${location.protocol === 'https:' ? '; secure' : ''}`
+  location.href = '/admin/getUnverifiedInvetsor'
+}
+
 export default function Settings() {
   const { user, logout } = useAuth()
   const [saved, setSaved] = useState(null)
@@ -89,6 +96,12 @@ export default function Settings() {
     <div>
       <h1 className="p-4 pb-0 font-display text-2xl text-ink">Settings</h1>
       <p className="px-4 pb-2 text-sm text-muted">Signed in as @{user.userName}</p>
+      {user.role === 'Admin' && (
+        <Section title="Admin">
+          <p className="mb-3 text-sm text-muted">Investor checks, reported posts, ratings, newsletters and user numbers</p>
+          <Button onClick={openAdmin}>Open admin panel</Button>
+        </Section>
+      )}
       <Section title="Saved posts">
         {!saved && <Skeleton className="h-16" />}
         {saved?.length === 0 && <p className="text-sm text-muted">Posts you save appear here</p>}

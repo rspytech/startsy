@@ -1,9 +1,8 @@
 // "Login" button in the top bar. Clicking it opens a small panel just below it asking for the
 // username and password, instead of going to a separate page.
 //
-// Same login as the app (POST /api/authenticate). Admin accounts: the token goes in the "admin" cookie the
-// admin panel reads and the panel opens. Everyone else: the token is saved the way the web app keeps it
-// (src/app/api.js) and the web app opens at /app, already logged in.
+// Same login as the app (POST /api/authenticate). The token is saved the way the web app keeps it
+// (src/app/api.js) and the web app opens at /app, already logged in. Admins open the admin panel from Settings.
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 
@@ -48,15 +47,10 @@ export default function LoginDrawer() {
       });
       const data = await response.json().catch(() => ({}));
       if (response.status === 200 && data.accessToken) {
-        const role = JSON.parse(atob(data.accessToken.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).role;
-        if (role === "Admin") {
-          document.cookie = `admin=${encodeURIComponent(data.accessToken)}; path=/; max-age=86400; samesite=lax${location.protocol === "https:" ? "; secure" : ""}`;
-          window.location.href = "/admin/getUnverifiedInvetsor";
-        } else {
-          localStorage.setItem("startsy.access", data.accessToken);
-          localStorage.setItem("startsy.refresh", data.refreshToken);
-          window.location.href = "/app/";
-        }
+        // Everyone opens the web app; admins reach the admin panel from Settings there.
+        localStorage.setItem("startsy.access", data.accessToken);
+        localStorage.setItem("startsy.refresh", data.refreshToken);
+        window.location.href = "/app/";
         return;
       }
       setError(data.message || "Login failed");

@@ -75,12 +75,26 @@ for (const screen of Object.keys(screens)) {
     assert.match(await page.getByRole('alert').textContent(), /invalid/i)
   }))
 
-  test(`${screen}: admin login opens the admin panel`, () => withPage(screen, async (page) => {
+  test(`${screen}: admin opens the admin panel from Settings; others see no button`, () => withPage(screen, async (page) => {
     await page.goto('/app/login')
     await page.getByLabel('Username or email').fill('testadmin')
     await page.getByLabel('Password').fill('Test@12345')
     await page.getByRole('button', { name: 'Log in' }).click()
+    await page.waitForURL(/\/app\/?$/)
+    await page.goto('/app/settings')
+    await page.getByRole('button', { name: 'Open admin panel' }).click()
     await page.waitForURL(/\/admin\//)
+
+    await page.goto('/app/login')
+    await page.evaluate(() => localStorage.clear())
+    await page.goto('/app/login')
+    await page.getByLabel('Username or email').fill('testmember')
+    await page.getByLabel('Password').fill('Test@12345')
+    await page.getByRole('button', { name: 'Log in' }).click()
+    await page.waitForURL(/\/app\/?$/)
+    await page.goto('/app/settings')
+    await page.getByText('Rate Startsy').waitFor()
+    assert.equal(await page.getByRole('button', { name: 'Open admin panel' }).count(), 0)
   }))
 }
 

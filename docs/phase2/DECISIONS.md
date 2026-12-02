@@ -29,8 +29,9 @@ could read the token, so: no raw HTML anywhere, a strict CSP meta tag, no third-
 Upgrade path: put the API on `api.startsy.in`, then move to an httpOnly cookie. Listed under "Needs your decision".
 
 ## D6. Admins log in on the same page
-After login the web app calls the same login; if the account's role is Admin it saves the admin panel's cookie and
-opens `/admin` (the panel is kept as is; merging it into the web app is a later step). The server enforces the role.
+Everyone, admins included, logs into the web app. Accounts whose role is Admin in the database see an "Open admin
+panel" button in Settings (founder, 2026-12-02), which saves the admin panel's cookie and opens `/admin`. The server
+checks the Admin role on every admin page, so the button grants nothing by itself. Admins skip onboarding.
 
 ## D7. Browser tests drive Chromium directly (forced)
 Playwright's test runner hangs on this PC while loading files (even with no tests). `website/tests/e2e.mjs` uses

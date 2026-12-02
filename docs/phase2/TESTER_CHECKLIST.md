@@ -18,5 +18,5 @@ Before release: on the local test server (RUN_LOCALLY_WEB.md). After release: on
 | 11 | Notifications (founder: accept/decline an investor request) | List or "all caught up" |
 | 12 | Message a mutual connection; reply from the Android app | Messages appear on both sides |
 | 13 | Settings: change password, rate the app, saved posts, log out | Each works; log out returns to login |
-| 14 | Log in with an admin account | Lands on the admin panel |
+| 14 | Log in with an admin account, open Settings | "Open admin panel" button opens the admin panel; normal accounts have no such button |
 | 15 | Turn Wi-Fi off and use the app | "You are offline" note; actions fail with a clear message, nothing lost |

@@ -14,12 +14,6 @@ export function AuthProvider({ children }) {
   const signIn = (data) => {
     tokens.set(data)
     const u = tokenUser()
-    // Admin accounts go to the admin panel, which reads its own cookie (D6). The server checks the role.
-    if (u?.role === 'Admin') {
-      document.cookie = `admin=${encodeURIComponent(data.accessToken)}; path=/; max-age=86400; samesite=lax${location.protocol === 'https:' ? '; secure' : ''}`
-      location.href = '/admin/getUnverifiedInvetsor'
-      return u
-    }
     setUser(u)
     return u
   }
