@@ -59,6 +59,22 @@ Users get the security fixes and the speed work immediately, still on the old ap
   verified OTP `403`; a normal user on an admin page `403`.
 - Going back if needed: Render → startsy → Events → Rollback to the deploy before `b713431`.
 
+### Done: back-end release 2026-12-02
+
+- Release commit `354997e` (branch `release/backend-2026-12-02`, pushed once at the founder's request):
+  `origin/production-app` with only `backend/` replaced by `development-app`'s (22 files, no `frontend/` change, so no APK build).
+- Before: route list = production + `/health`, `/health/db`, `/api/refreshToken`; clean `npm ci`; release started on a
+  throwaway database: login, wrong password 401, refresh, feed (full and paged), notifications, newsletters, chats,
+  search; admin export 401 without login; no password fields; CORS only for startsy.in.
+- [Pull Request #4](https://github.com/rspytech/startsy/pull/4) merged by Claude at the founder's request (merge `2683530`).
+- Contents: X9 (password hashes / refresh tokens no longer sent), X10 (owner checks), helmet, CORS allow-list,
+  rate limits, injection guard, error handler, health checks, refresh endpoint, faster feed with optional paging,
+  edit-profile-without-photo fix, Mongo pool limits, graceful shutdown.
+- After (live, about 1 minute after the merge): `/health` and `/health/db` ok; feed and admin export `401` without
+  login; wrong login `401`; browser access only from startsy.in; security headers present; APK link `200`.
+  Not checked by Claude (needs a real account): logging in on the Android app and the answers' contents.
+- Going back if needed: Render → startsy → Events → Rollback to the deploy before `2683530`.
+
 ## Phase 2: the new app
 
 1. One check on a real phone (Play Store Expo Go, SDK 58): log in, feed tabs, bottom bar, create-post
