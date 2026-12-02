@@ -134,21 +134,24 @@ export const editFounderAccountProfileDetails = async (req, res) => {
         }
 
         // Handle profile photo upload
-        let uploadedPhoto;
-        try {
-            uploadedPhoto = await uploadOnCloudinary(profilePhoto.buffer);
-        } catch (err) {
-            console.error("Cloudinary Upload Error:", err.message);
-            return res.status(400).json({ message: "Error uploading to Cloudinary.", error: err.message });
-        }
+        // Only when a new photo was sent (editing without one used to crash).
+        if (profilePhoto) {
+            let uploadedPhoto;
+            try {
+                uploadedPhoto = await uploadOnCloudinary(profilePhoto.buffer);
+            } catch (err) {
+                console.error("Cloudinary Upload Error:", err.message);
+                return res.status(400).json({ message: "Error uploading to Cloudinary.", error: err.message });
+            }
 
-        if (!uploadedPhoto || !uploadedPhoto.secure_url) {
-            return res.status(400).json({ message: "Failed to upload photo to Cloudinary." });
-        }
-        const photoUrl = uploadedPhoto.secure_url;
+            if (!uploadedPhoto || !uploadedPhoto.secure_url) {
+                return res.status(400).json({ message: "Failed to upload photo to Cloudinary." });
+            }
+            const photoUrl = uploadedPhoto.secure_url;
 
-        // Save the profile photo URL
-        currentUser.profilePhoto = photoUrl;
+            // Save the profile photo URL
+            currentUser.profilePhoto = photoUrl;
+        }
 
         // Save the user and founder documents
         await currentUser.save();
