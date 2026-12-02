@@ -7,13 +7,14 @@ import { Conversation } from "../models/conversation.model.js";
 import { Message } from "../models/message.model.js";
 import { User } from "../models/user.model.js";
 import sendNotification from "../utils/sendNotification.js";
+import { corsOrigin } from "../middleware/security.middleware.js";
 const userSocketMap = {}; // Mapping of user IDs to their socket IDs
 let io;
 
 export const configureSocketIO = (server) => {
     io = new Server(server, {
         cors: {
-            origin: "*",
+            origin: corsOrigin, // same allow-list as the API; the app sends no Origin
         },
     });
     const chatScreen = io.of("/chatScreen");
