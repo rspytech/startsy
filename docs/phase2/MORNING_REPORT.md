@@ -9,7 +9,7 @@
   error handler, health checks, refresh tokens, faster feed with paging. **Found and fixed (live today):**
   password hashes and login tokens in profile, search and newsletter answers (X9); anyone could delete any post,
   change any community or read any job's applicants (X10); editing a profile without a new photo crashed.
-- Design system (DESIGN.md), tests (4 unit + 6 browser, all pass), load test, security review, release docs.
+- Design system (DESIGN.md), tests (4 unit + 8 browser, all pass), load test, security review, release docs.
 
 ## 2. Not done yet (next session starts here)
 Input validation on every write route; owner checks on chat mark-as-read and community chat history;
