@@ -52,7 +52,7 @@ export default function Forgot() {
       )}
       {step === 'code' && (
         <form onSubmit={verify} noValidate className="space-y-4">
-          <p className="text-sm text-muted">Enter the code we sent to {f.email}.</p>
+          <p className="text-sm text-muted">Enter the code we sent to {f.email}</p>
           <Field id="otp" label="Code" inputMode="numeric" autoComplete="one-time-code" maxLength={4} value={f.otp} onChange={set('otp')} error={errors.otp} />
           {formError}
           <Button type="submit" busy={busy} className="w-full">Verify</Button>

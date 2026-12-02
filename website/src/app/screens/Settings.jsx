@@ -91,7 +91,7 @@ export default function Settings() {
       <p className="px-4 pb-2 text-sm text-muted">Signed in as @{user.userName}</p>
       <Section title="Saved posts">
         {!saved && <Skeleton className="h-16" />}
-        {saved?.length === 0 && <p className="text-sm text-muted">Posts you save appear here.</p>}
+        {saved?.length === 0 && <p className="text-sm text-muted">Posts you save appear here</p>}
         <div className="-mx-4">{saved?.map((p) => <PostCard key={p._id} post={p} saved />)}</div>
       </Section>
       <Section title="Password"><ChangePassword /></Section>

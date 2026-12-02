@@ -61,7 +61,7 @@ export default function Chat() {
         {messages?.length === 0 && <li className="py-10 text-center text-sm text-muted">Say hello</li>}
         {messages?.map((m, i) => (
           <li key={m._id || i} className={`flex ${mine(m) ? 'justify-end' : 'justify-start'}`}>
-            <p className={`max-w-[80%] whitespace-pre-line rounded-2xl px-3.5 py-2 text-[15px] ${mine(m) ? 'bg-go text-on-go' : 'bg-raised text-ink'}`}>{m.message}</p>
+            <p className={`max-w-[80%] whitespace-pre-line rounded-2xl px-4 py-2 text-[15px] ${mine(m) ? 'bg-go text-on-go' : 'bg-raised text-ink'}`}>{m.message}</p>
           </li>
         ))}
         <li ref={end} />

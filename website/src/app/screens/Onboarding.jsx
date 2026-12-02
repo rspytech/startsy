@@ -200,7 +200,7 @@ export default function Onboarding() {
         )}
         {formError}
         <Button type="submit" busy={busy} className="w-full">Finish</Button>
-        {isInvestor && <p className="text-[13px] text-muted">Investor accounts are reviewed by our team within 24 hours.</p>}
+        {isInvestor && <p className="text-[13px] text-muted">Investor accounts are reviewed by our team within 24 hours</p>}
       </form>
     </AuthLayout>
   )

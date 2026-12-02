@@ -60,7 +60,7 @@ function Shell() {
 
       <div className="min-w-0 flex-1">
         {/* Top bar on phones */}
-        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-night/95 px-4 py-3 backdrop-blur lg:hidden">
+        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-night px-4 py-3 lg:hidden">
           <img src="/startsyLogo.svg" alt="Startsy" width={26} height={26} />
           <NavLink to="/notifications" aria-label="Notifications" className={({ isActive }) => (isActive ? 'text-go' : 'text-muted')}>
             <Bell size={20} strokeWidth={1.75} />
@@ -72,7 +72,7 @@ function Shell() {
       </div>
 
       {/* Bottom tabs on phones */}
-      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 flex justify-around border-t border-line bg-night/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
+      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 flex justify-around border-t border-line bg-night pb-[env(safe-area-inset-bottom)] lg:hidden">
         {tabs.map(({ to, label, icon: Icon, end }) => (
           <NavLink key={to} to={to} end={end} aria-label={label}
             className={({ isActive }) => `flex min-w-14 flex-col items-center gap-1 px-2 py-2.5 text-[11px] ${isActive ? 'text-go' : 'text-muted'}`}>

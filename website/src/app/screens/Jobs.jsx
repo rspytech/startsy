@@ -13,7 +13,7 @@ function Applicants({ jobId, applicantIds }) {
   }, [jobId])
   if (error) return <p className="mt-2 text-sm text-alert">{error}</p>
   if (!list) return <Skeleton className="mt-3 h-12" />
-  if (!list.length) return <p className="mt-3 text-sm text-muted">No applications yet.</p>
+  if (!list.length) return <p className="mt-3 text-sm text-muted">No applications yet</p>
   return (
     <ul className="mt-3 space-y-3">
       {list.map((a) => (

@@ -25,7 +25,7 @@ export default function Inbox() {
       <h1 className="p-4 pb-2 font-display text-2xl text-ink">Inbox</h1>
       {!chats && <div className="space-y-3 p-4">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-14" />)}</div>}
       {chats?.length === 0 && groups.length === 0 && (
-        <EmptyState title="No conversations yet">Follow someone and once they follow you back you can message them.</EmptyState>
+        <EmptyState title="No conversations yet">Follow someone and once they follow you back you can message them</EmptyState>
       )}
       <ul>
         {chats?.map(({ user: u, lastMessage }) => (

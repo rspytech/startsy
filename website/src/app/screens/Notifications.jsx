@@ -52,7 +52,7 @@ export default function Notifications() {
         </div>
       )}
       {!items && <div className="space-y-3 p-4">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-12" />)}</div>}
-      {items?.length === 0 && <EmptyState title="You're all caught up">Upvotes, comments and follows show up here.</EmptyState>}
+      {items?.length === 0 && <EmptyState title="You're all caught up">Upvotes, comments and follows show up here</EmptyState>}
       <ul>
         {items?.map((n) => {
           const from = n.sendingUserId || {}
