@@ -1,15 +1,16 @@
-# Expo Workflow: every change that lands on `production/frontend` builds a new Android APK on the
-# rspytechs-team Expo account (the "preview" profile in eas.json makes an installable APK).
-# Expo reads this file from the top of the branch, so it only works on `production/frontend`, where
-# the app sits at the root. On `development` it lives in frontend/ and does nothing.
-# The founder approves each release by merging the Pull Request into `production/frontend`.
-# Set up 2026-11-30; see docs/RELEASE_PLAN.md.
+# Expo Workflow: every change to the app (frontend/) that lands on `production-app` builds a new
+# Android APK on the rspytechs-team Expo account (the "preview" profile in eas.json makes an
+# installable APK). Server-only changes (backend/) do not start a build.
+# Expo's GitHub settings use the base directory "frontend", so Expo reads this file from there.
+# The founder approves each release by merging the Pull Request into `production-app`.
+# Set up 2026-11-30 on `production/frontend`; moved to `production-app` on 2026-12-02.
 
 name: Build Android APK
 
 on:
   push:
-    branches: ["production/frontend"]
+    branches: ["production-app"]
+    paths: ["frontend/**"]
 
 jobs:
   build_android:
