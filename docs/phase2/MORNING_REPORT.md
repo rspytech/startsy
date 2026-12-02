@@ -6,16 +6,17 @@
   investor requests, search and newsletters, live chat, settings. Admins land on /admin. The landing-page Login
   drawer signs anyone in.
 - **Server hardening** (`development-app`): security headers, browser allow-list, rate limits, injection guard,
-  error handler, health checks, refresh tokens, faster feed with paging. **Found and fixed a serious leak:**
-  profile, search and newsletter answers included other users' password hashes and login tokens (live today).
+  error handler, health checks, refresh tokens, faster feed with paging. **Found and fixed (live today):**
+  password hashes and login tokens in profile, search and newsletter answers (X9); anyone could delete any post,
+  change any community or read any job's applicants (X10); editing a profile without a new photo crashed.
 - Design system (DESIGN.md), tests (4 unit + 6 browser, all pass), load test, security review, release docs.
 
 ## 2. Not done yet (next session starts here)
-Edit profile; jobs (apply, posted jobs, applicants); owner-check and validation pass on every endpoint;
-full Impeccable/unslop polish pass; Lighthouse. Checklist: PROGRESS.md.
+Input validation on every write route; owner checks on chat mark-as-read and community chat history;
+Lighthouse. Checklist: PROGRESS.md. (Done since the first report: edit profile, jobs, unslop polish, owner checks.)
 
 ## 3. Needs your decision
-1. **Release the server fixes soon**: the password-hash leak (X9) is live until `development-app` ships.
+1. **Release the server fixes soon**: the leaks and missing owner checks (X9, X10) are live until `development-app` ships.
 2. **APK feed paging**: the app loads the whole feed every time; p95 stays ~2–3 s under load (PERF_REPORT.md).
 3. **Live chat has no login check**: anyone can send as anyone; fixing needs a new APK.
 4. **Packages**: `xlsx` (critical, no fix; admin export), `sharp`, `uuid` need major upgrades.
@@ -27,7 +28,7 @@ full Impeccable/unslop polish pass; Lighthouse. Checklist: PROGRESS.md.
 1. Read `docs/phase2/screenshots/` (every screen, phone and desktop).
 2. Run it locally (RUN_LOCALLY_WEB.md), log in as `testfounder` / `Test@12345`.
 3. Sign up as a new founder; the email code is printed in the test-server window.
-4. `node --test --test-concurrency=1 tests/e2e.mjs` in `website/`: 6 passing.
+4. `node --test --test-concurrency=1 tests/e2e.mjs` in `website/`: 8 passing.
 5. Walk TESTER_CHECKLIST.md on your phone.
 
 ## 5. Risks and known issues

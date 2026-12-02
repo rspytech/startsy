@@ -18,7 +18,7 @@ Nothing here is live until you approve a release. Status: **fixed**, **accepted 
 | Central error handler, no stack traces | fixed | Unexpected errors answer `{ "message": "Server error" }` |
 | Short access token + refresh | partly | `POST /api/refreshToken` added. Shortening `ACCESS_TOKEN_EXPIRY` on Render would log APK users out more often (the app has no refresh), so it is unchanged: **needs a decision** |
 | Live chat has no login check | **needs a decision** | Anyone can send a Socket.IO message claiming any sender id. Fix = check the login token when connecting, but the current APK does not send one, so it needs an app release first |
-| Owner checks on every by-id route (IDOR) | partly | Fixed earlier for delete-account and admin routes. A full pass over all 105 endpoints is still to do |
+| Owner checks on every by-id route (IDOR) | mostly | Fixed: delete-account and admin routes (earlier), delete post, community lock/rename/photo/member removal, job applicants (X10). Still open: chat mark-as-read takes ids from the body; community chat history is readable by any logged-in user |
 | Input validation on every write route | not done | Next session |
 | `npm audit` | partly | Safe fixes applied. Left: `xlsx` (critical, no fix exists; used for the admin export), `sharp` and `uuid` (fixes are major upgrades): **needs a decision** |
 | Uploads | already fine | Cloudinary, not Render's disk |

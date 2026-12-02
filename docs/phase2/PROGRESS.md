@@ -20,7 +20,8 @@ Server work: branch `development-app` (`backend/`, its `docs/ENDPOINTS.md`, `doc
 - [x] Refresh endpoint POST /api/refreshToken
 - [x] **Found and fixed:** password hashes and refresh tokens leaked in profile, search and newsletter answers (X9)
 - [x] Feed: lean query + optional paging
-- [ ] Owner check (IDOR) pass over every by-id endpoint
+- [x] Owner checks on the riskiest by-id endpoints: delete post, community settings, job applicants (X10)
+- [ ] Owner check on the remaining by-id endpoints (chat mark-as-read, group chat history)
 - [ ] Input validation on every write route
 - [ ] Live chat login check (needs an app release first)
 
@@ -34,19 +35,19 @@ Server work: branch `development-app` (`backend/`, its `docs/ENDPOINTS.md`, `doc
 - [x] Feed (read, upvote, comment, save, report), paged
 - [x] Create post (update, photo/video, question, job)
 - [x] Profiles (mine, others, follow)
-- [ ] Edit profile (endpoints differ per role; next session)
+- [x] Edit profile (all roles; fixed a server crash when editing without a new photo)
 - [x] Notifications + investor requests
 - [x] Newsletters + search
-- [ ] Jobs: apply, my posted jobs, applicants (next session)
+- [x] Jobs: apply, your job posts, applicants
 - [x] Chat (live, 1:1 and community)
 - [x] Settings (saved posts, password, rating, feedback link, log out)
 - [x] Admin login → /admin (web app and landing-page drawer)
 - [x] Waking-up banner, offline notice, track() helper, feedback link
-- [x] Tests: 4 unit + 6 browser (phone and desktop), all passing
+- [x] Tests: 4 unit + 8 browser (phone and desktop), all passing
 
 ## Phase 5–8
 - [x] Screenshots 360 / 1280 (`docs/phase2/screenshots/`)
-- [ ] Impeccable audit/critique/polish pass and unslop copy pass (light pass only; full pass next session)
+- [x] Unslop polish pass (polish mode: solid header and tabs, caption punctuation, grid-aligned chat padding)
 - [ ] Lighthouse (not installed; bundle budget checked by hand: first load about 80 KB gzipped)
 - [x] SECURITY_REVIEW.md
 - [x] Load test + PERF_REPORT.md
