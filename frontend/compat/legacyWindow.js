@@ -17,6 +17,8 @@
 //   3. <LegacyWindowFrame> keeps the screens between the two bars and shrinks them for the keyboard.
 //   4. Inside the frame, libraries that ask "how big are the bars?" (the bottom tab bar does) get
 //      the old answer, zero, because the screens no longer sit behind the bars.
+//   5. Keyboard events give the keyboard's position measured from the top of the screens' area,
+//      the same place the screens measure themselves from.
 //
 // index.js imports this file before anything else, because the screens measure the window the
 // moment their file is loaded. index.js also wraps the whole app in <LegacyWindowFrame>.
@@ -101,6 +103,37 @@ if (isAndroid) {
 }
 
 // ---------------------------------------------------------------------------------------------
+// 5. Where the keyboard is
+// ---------------------------------------------------------------------------------------------
+
+// Height of the status bar strip above the screens. The exact value arrives with the first render
+// of <LegacyWindowFrame>, like the navigation bar height above.
+let statusBarHeight = initialWindowMetrics?.insets?.top ?? 0;
+
+// Keyboard events say where the keyboard starts ("screenY") counted from the top of the screen. The
+// screens' keyboard helpers (React Native's KeyboardAvoidingView on 25 screens, and
+// react-native-keyboard-aware-scroll-view) compare it with their own position, which they count
+// from the top of the screens' area, just below the status bar strip. Counted from different
+// places, the two are a status bar apart, so those helpers left the bottom of the form that much
+// behind the keyboard. Android used to make up for it by nudging the window; now it no longer
+// does. Found on the emulator 2026-12-02: on the sign-up password screen the "Confirm password" box
+// and the Next button stayed behind the keyboard. Counting from the same place fixes the helpers,
+// and Android's own scroll views then bring the box being typed in above the keyboard again.
+function keyboardEventFromScreensTop(event) {
+    const end = event?.endCoordinates;
+    if (!end || typeof end.screenY !== "number" || statusBarHeight <= 0) {
+        return event;
+    }
+    return { ...event, endCoordinates: { ...end, screenY: end.screenY - statusBarHeight } };
+}
+
+if (isAndroid) {
+    const realAddListener = Keyboard.addListener.bind(Keyboard);
+    Keyboard.addListener = (eventName, listener, context) =>
+        realAddListener(eventName, (event) => listener.call(context, keyboardEventFromScreensTop(event)));
+}
+
+// ---------------------------------------------------------------------------------------------
 // 3. The frame around every screen
 // ---------------------------------------------------------------------------------------------
 
@@ -145,6 +178,7 @@ export function LegacyWindowFrame({ children }) {
     if (insets.bottom < MAX_NAVIGATION_BAR_HEIGHT) {
         navigationBarHeight = insets.bottom;
     }
+    statusBarHeight = insets.top;
 
     // Android should no longer shrink the app for the keyboard on SDK 54+. If it ever does (the
     // frame itself gets shorter while the keyboard is open), do not shrink the screens a second time.

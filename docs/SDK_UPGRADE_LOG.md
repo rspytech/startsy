@@ -557,3 +557,34 @@ native packages flagged above), so all three were uninstalled (three lines in `p
 Checked: no file outside `node_modules` names them; npm 10.9.4 `npm ci --dry-run` passes; full Android bundle
 export passes. The build also warned that `android.adaptiveIcon.resizeMode` in `app.json` is no longer a valid
 field (harmless; left alone).
+
+### Test build 5: two sign-up bugs found in the real APK (2026-12-02)
+
+Test build `9ba636d2` (from `development` @ bdc136a, production server address) built and installed on the
+emulator. Username, password, email code and the details pages all worked against the live server. Two
+problems showed up that Expo Go (development mode) does not show:
+
+**E9. "Submit" on the last sign-up page did nothing (no account created).** The cloud build does not read
+`frontend/.env`, so it lost `EXPO_PUBLIC_USE_RN_FETCH=1` and the app used Expo's own `fetch`, which rejects
+the photo the sign-up form attaches (`"uri" is not supported for React Native's FormData`, in
+`expo/src/winter/fetch/convertFormData.ts`). The screen swallows the error. This would have broken every
+photo and video upload, not only sign-up. Fixed by putting the same setting in `eas.json` (`env` of the
+`development`, `preview` and `production` profiles), which EAS always applies; `.env` stays for Expo Go.
+Checked: the same sign-up, run in Expo Go in production mode (`expo start --no-dev --minify`) with the
+setting present, completes and lands on the home screen; `eas config` shows the setting in the preview
+profile. The real proof is the next cloud build.
+
+**E10. The keyboard hid the lower boxes and buttons on forms** (seen on the sign-up password screen: the
+"Confirm password" box and Next stayed behind it). The screens' keyboard helpers (React Native's
+`KeyboardAvoidingView` on 25 screens, and `react-native-keyboard-aware-scroll-view`) compare the keyboard's
+position, which Android counts from the top of the screen, with their own, which they count from just below
+the status bar strip. They were a status bar (46 points on a Pixel 8a) apart, so the helpers left that much
+of the form behind the keyboard; the old Android nudged the window to make up for it, the new one does not.
+`compat/legacyWindow.js` now gives the screens the keyboard position counted from the same place (point 5 in
+its header). Checked: new Scenario F in `compat/check-legacy-window.cjs` (fails on the old file, passes now;
+all other scenarios and logic tests still pass); on the emulator in Expo Go, tapping "Confirm password" with
+the full keyboard now scrolls the form so the box sits just above the keyboard, and the rest of the form can
+be scrolled to. A first attempt that slid the whole screen up was dropped: the scrolling area cut the box off.
+Full Android bundle export passes.
+
+Test account `qaselftest03@example.invalid` (created while checking E9) was deleted afterwards.

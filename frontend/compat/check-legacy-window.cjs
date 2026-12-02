@@ -166,16 +166,45 @@ function describeTree(renderer) {
   act(() => { renderer.unmount(); });
 }
 
+// --- Scenario F: keyboard position for the screens' keyboard helpers (KeyboardAvoidingView and
+// react-native-keyboard-aware-scroll-view). Found on a Pixel 8a emulator, 2026-12-02: they count from
+// the top of the screens' area, Android counts the keyboard from the top of the screen.
+{
+  console.log('\nScenario F: keyboard position counted from below the status bar strip');
+  const { compat, reactNative, fire } = loadCompat({ screenHeight: 800, windowHeight: 800, initialBottom: 48, liveInsets: { top: 24, bottom: 48, left: 0, right: 0 } });
+  const seen = [];
+  reactNative.Keyboard.addListener('keyboardDidShow', (e) => seen.push(e.endCoordinates));
+  const hidden = [];
+  reactNative.Keyboard.addListener('keyboardDidHide', (e) => hidden.push(e));
+  let renderer;
+  act(() => { renderer = TestRenderer.create(React.createElement(compat.LegacyWindowFrame, null, React.createElement('App'))); });
+  act(() => { fire('keyboardDidShow', { endCoordinates: { height: 280, screenY: 472, screenX: 0, width: 360 } }); });
+  check('screens get the keyboard top 24 higher (below the strip), same height and width', seen[0], { height: 280, screenY: 448, screenX: 0, width: 360 });
+  check('the frame still makes room for the full keyboard', describeTree(renderer).bottom.height, 328);
+  act(() => { fire('keyboardDidHide', null); });
+  check('events without coordinates pass through untouched', hidden, [null]);
+  const ctx = { name: 'ctx' };
+  let thisSeen;
+  reactNative.Keyboard.addListener('keyboardDidShow', function () { thisSeen = this; }, ctx);
+  act(() => { fire('keyboardDidShow', { endCoordinates: { height: 280, screenY: 472 } }); });
+  check('listener context kept', thisSeen === ctx, true);
+  act(() => { renderer.unmount(); });
+}
+
 // --- Scenario E: iOS is left alone.
 {
   console.log('\nScenario E: iOS');
-  const { compat, reactNative, nativeColorCalls } = loadCompat({ os: 'ios', screenHeight: 800, windowHeight: 800, initialBottom: 34, liveInsets: { top: 47, bottom: 34, left: 0, right: 0 } });
+  const { compat, reactNative, nativeColorCalls, fire } = loadCompat({ os: 'ios', screenHeight: 800, windowHeight: 800, initialBottom: 34, liveInsets: { top: 47, bottom: 34, left: 0, right: 0 } });
   check('window height untouched', reactNative.Dimensions.get('window').height, 800);
   reactNative.StatusBar.setBackgroundColor('#fff');
   check('StatusBar.setBackgroundColor untouched', nativeColorCalls, ['#fff']);
   let renderer;
   act(() => { renderer = TestRenderer.create(React.createElement(compat.LegacyWindowFrame, null, React.createElement('App'))); });
   check('no frame added', renderer.toJSON().type, 'App');
+  const iosSeen = [];
+  reactNative.Keyboard.addListener('keyboardDidShow', (e) => iosSeen.push(e.endCoordinates.screenY));
+  act(() => { fire('keyboardDidShow', { endCoordinates: { height: 300, screenY: 500 } }); });
+  check('keyboard position untouched', iosSeen, [500]);
   act(() => { renderer.unmount(); });
 }
 
