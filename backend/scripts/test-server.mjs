@@ -5,7 +5,7 @@
 //
 // Test accounts (password for all: Test@12345):
 //   testfounder (Founder), testinvestor (Investor), testmember (CommunityMember), testadmin (Admin)
-import { MongoMemoryServer } from "mongodb-memory-server";
+import { MongoMemoryServer } from "mongodb-memory-server-core";
 import crypto from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
