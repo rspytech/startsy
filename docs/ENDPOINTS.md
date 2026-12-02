@@ -4,13 +4,18 @@ Every endpoint the production back end exposes. This list was generated from the
 `develop/backend` (tag `production-snapshot-2026-11-07`), so you can check after each cleanup
 that **nothing here changed**.
 
-- **Total:** 102 endpoints. The server address is `https://startsy.onrender.com`.
+- **Total:** 105 endpoints (102 original + 3 added in Phase 2, marked "new"). The server address is `https://startsy.onrender.com`.
 - **Login required:** "yes" means the app must send `Authorization: Bearer <access token>`.
   The token comes from `POST /api/authenticate`. Without it the server answers `401`.
 - **Inputs** are the fields the code reads: *body* (JSON or form fields), *URL* (the `:parts` of the path),
   *query* (`?key=value`), *file* (uploaded image/video).
 - **Outputs** are the status codes and the top-level JSON fields the code can send back.
   `text` means plain text, `value` means a JSON value built elsewhere in the code.
+
+- **Limits (Phase 2):** browsers may call the server only from startsy.in and local test addresses (the app sends
+  no Origin, so it is unaffected). Login, sign-up, OTP and password endpoints allow 20 tries per 15 minutes per
+  IP and account, everything else 600 requests per minute per IP; over the limit the answer is
+  `429 { message }`. Keys starting with `$` or containing `.` are removed from inputs.
 
 ## Root
 
@@ -76,6 +81,16 @@ Log in with email/username and password; returns login tokens.
 - **Inputs:** body `identifier`, `password`, `notificationToken`, `isAdmin`; URL —; query —
 - **Outputs:** `403 { message }`, `400 { message }`, `401 { message }`, `200 { message, accessToken, refreshToken }`, `500 { message }`
 - **Code:** `backend/src/controllers/authenticateUser/login.controller.js`
+
+### `POST /api/refreshToken` (new, Phase 2, 2026-12-02)
+
+Swap a refresh token (from login) for a fresh access token, without the password. Only the refresh token
+from the user's latest login works. Used by the web app; the Android app does not call it.
+
+- **Login required:** **no**
+- **Inputs:** body `refreshToken`; URL —; query —
+- **Outputs:** `400 { message }`, `401 { message }`, `200 { accessToken }`
+- **Code:** `backend/src/controllers/authenticateUser/refreshToken.js`
 
 ### `POST /api/investorInfo`
 
@@ -834,6 +849,22 @@ Health check; answers "Pong". A timer pings this every 10 minutes to keep Render
 - **Inputs:** body —; URL —; query —
 - **Outputs:** `200 text`
 - **Code:** `backend/src/controllers/health/pingHealth.js`
+
+### `GET /health` (new, Phase 2, 2026-12-02)
+
+Cheap "are you awake?" check that does not touch the database; the website calls it to wake the server.
+
+- **Login required:** **no**
+- **Outputs:** `200 { status }`
+- **Code:** `backend/src/routes/health.routes.js`
+
+### `GET /health/db` (new, Phase 2, 2026-12-02)
+
+Also checks that the database answers.
+
+- **Login required:** **no**
+- **Outputs:** `200 { status, db }`, `503 { status, db }`
+- **Code:** `backend/src/routes/health.routes.js`
 
 ## Reporting (/report)
 

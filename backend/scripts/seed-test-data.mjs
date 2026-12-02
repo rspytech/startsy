@@ -18,7 +18,7 @@ export async function seed() {
     const users = {};
     for (const p of people) {
         const { userName, role, isInvestorVerified, ...profile } = p;
-        const general = await General.create({ ...profile, email: `${userName}@example.invalid` });
+        const general = await General.create({ ...profile, email: `${userName}@example.invalid`, contactInfo: `900000000${people.indexOf(p)}` });
         users[userName] = await User.create({
             userName,
             role,

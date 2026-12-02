@@ -34,6 +34,7 @@ import { getProfiledetailForSwitch } from "../controllers/profileControllers/get
 import updateToJobSeeker from "../controllers/profileControllers/ChangeToJobSeeker.js";
 import getApklink from "../controllers/adminControllers/GetApklink.js";
 import updateNotificationToken from "../controllers/notificationController/notificationController.js";
+import { refreshAccessToken } from "../controllers/authenticateUser/refreshToken.js";
 const router = express.Router();
 
 router.post("/register", registerUser);
@@ -42,6 +43,7 @@ router.post("/checkemail", checkEmail);
 router.post("/checkCurrentPassword", verifyUser, checkCurrentPassword);
 router.post("/changePassword", verifyUser, changePassword);
 router.post("/authenticate", loginUser);
+router.post("/refreshToken", refreshAccessToken);
 
 router.post(
     "/investorInfo",
