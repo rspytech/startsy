@@ -5,9 +5,9 @@ import { AlertCircle, RefreshCw, WifiOff } from 'lucide-react'
 import { wake } from '../lib/api'
 
 export const Logo = ({ to = '/', className = '' }) => (
-  <Link to={to} className={`inline-flex items-center gap-2 font-display text-xl text-ink ${className}`} aria-label="Startsy home">
+  <Link to={to} className={`inline-flex items-center gap-2 font-display text-xl text-ink ${className}`} aria-label="startsy home">
     <img src="/startsyLogo.svg" alt="" width={28} height={28} />
-    Startsy
+    startsy
   </Link>
 )
 
@@ -108,7 +108,7 @@ export function StatusBar() {
   if (slow)
     return (
       <div role="status" className="flex items-center justify-center gap-2.5 bg-surface px-4 py-2 text-sm text-soft">
-        <span className="size-1.5 rounded-full bg-go" aria-hidden="true" /> Waking up Startsy. This takes up to a minute after a quiet spell.
+        <span className="size-1.5 rounded-full bg-go" aria-hidden="true" /> Waking up startsy. This takes up to a minute after a quiet spell.
       </div>
     )
   return null
@@ -128,5 +128,5 @@ export function useLoad(fn, deps) {
 }
 
 export function useTitle(title) {
-  useEffect(() => { document.title = title ? `${title} · Startsy` : "Startsy: the network for India's first-time founders" }, [title])
+  useEffect(() => { document.title = title ? `${title} · startsy` : "startsy: the network for India's first-time founders" }, [title])
 }

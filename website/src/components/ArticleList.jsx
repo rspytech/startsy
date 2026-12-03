@@ -9,7 +9,7 @@ export function ArticleRow({ post, big = false }) {
     <li className="border-t border-line first:border-t-0">
       <Link to={`/blog/${post.slug}`} className="group block py-6">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.8125rem] text-muted">
-          {post.isOfficial && <span className="inline-flex items-center gap-1 text-go"><BadgeCheck size={14} aria-hidden="true" />From Startsy</span>}
+          {post.isOfficial && <span className="inline-flex items-center gap-1 text-go"><BadgeCheck size={14} aria-hidden="true" />From startsy</span>}
           <span>{post.author?.name || post.author?.username}</span>
           <span aria-hidden="true">·</span>
           <time dateTime={post.createdAt}>{fullDate(post.createdAt)}</time>

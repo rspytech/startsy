@@ -127,13 +127,13 @@ export default function Composer({ topics, onPosted, preset }) {
               {type === 'article' && user.isAdmin && (
                 <label className="flex min-h-10 cursor-pointer items-center gap-2 px-1 text-sm text-soft">
                   <input type="checkbox" className="size-4 accent-[#00de62]" checked={f.isOfficial} onChange={(e) => setF({ ...f, isOfficial: e.target.checked })} />
-                  Official Startsy article
+                  Official startsy article
                 </label>
               )}
               <button className="btn btn-go ml-auto" disabled={busy || uploading || !canPost}>{busy ? 'Posting…' : type === 'article' ? 'Publish' : type === 'question' ? 'Ask' : 'Post'}</button>
             </div>
           )}
-          {type === 'question' && f.anonymous && open && <p className="mt-2 text-xs text-muted">Members won't see who asked. Startsy admins can, only to keep the Community safe.</p>}
+          {type === 'question' && f.anonymous && open && <p className="mt-2 text-xs text-muted">Members won't see who asked. startsy admins can, only to keep the Community safe.</p>}
           {uploading && <p className="mt-2 text-xs text-muted" role="status">Uploading image…</p>}
           <div className="mt-2"><FormError>{error}</FormError></div>
         </div>

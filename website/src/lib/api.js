@@ -59,7 +59,7 @@ export async function api(path, opts = {}) {
       if (await refresh()) res = await send(path, opts)
     }
   } catch {
-    throw new ApiError(0, navigator.onLine ? 'We could not reach Startsy. Try again in a moment.' : "You're offline. Check your connection.")
+    throw new ApiError(0, navigator.onLine ? 'We could not reach startsy. Try again in a moment.' : "You're offline. Check your connection.")
   }
   let data = null
   try { data = await res.json() } catch { /* empty body */ }

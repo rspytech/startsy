@@ -26,7 +26,7 @@ function Header() {
             <Container >
                 <Navbar.Brand href="#home" className="brand">
                     <img src={`${process.env.PUBLIC_URL}/startsyLogo.svg`} alt="" />
-                    Startsy
+                    startsy
                 </Navbar.Brand>
                 <Navbar.Toggle aria-controls="basic-navbar-nav" />
                 <Navbar.Collapse id="basic-navbar-nav">

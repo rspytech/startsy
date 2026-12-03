@@ -109,7 +109,7 @@ export default function PostCard({ post, onChange, onRemoved, full = false, topi
       </div>
       {(label || topic || post.isOfficial) && (
         <p className="mt-3 flex flex-wrap items-center gap-x-2 text-[0.8125rem] text-muted">
-          {post.isOfficial && <span className="inline-flex items-center gap-1 text-go"><BadgeCheck size={14} aria-hidden="true" />From Startsy</span>}
+          {post.isOfficial && <span className="inline-flex items-center gap-1 text-go"><BadgeCheck size={14} aria-hidden="true" />From startsy</span>}
           {label && <span className="text-soft">{label}</span>}
           {label && topic && <span aria-hidden="true">·</span>}
           {topic && <span>{topic}</span>}

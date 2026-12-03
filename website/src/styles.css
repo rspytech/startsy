@@ -19,6 +19,8 @@
   /* the old site's names for the same two fonts, used by the entry page */
   --font-alata: "Alata", "Roboto", system-ui, sans-serif;
   --font-roboto: "Roboto", system-ui, sans-serif;
+  /* the big green "startsy." word on the entry page (same lettering as the old image) */
+  --font-wordmark: "Poppins", "Alata", system-ui, sans-serif;
   --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
 }
 

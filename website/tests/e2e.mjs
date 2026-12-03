@@ -97,7 +97,7 @@ async function signup(page, { email, roles }) {
     await page.getByLabel('Skills').fill('React, Figma')
     await page.getByLabel('Hours a week you can give').fill('8')
   }
-  await page.getByRole('button', { name: 'Finish and enter Startsy' }).click()
+  await page.getByRole('button', { name: 'Finish and enter startsy' }).click()
   await page.waitForURL(/\/home/)
   await page.getByRole('heading', { name: /Welcome, E2E/ }).waitFor()
   return username
@@ -211,6 +211,7 @@ for (const screen of Object.keys(screens)) {
     assert.equal(await page.getByRole('link', { name: 'Admin' }).count(), 0)
     await page.goto('/settings')
     await page.getByRole('button', { name: 'Log out' }).click()
+    await page.waitForURL(WEB + '/')
 
     const authorToken = await apiLogin('founder7@example.com')
     const { post } = await apiCall(authorToken, '/posts', { type: 'post', body: `Mod target ${tag}` })

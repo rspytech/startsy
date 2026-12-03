@@ -99,8 +99,10 @@ like the app. From 1024px the tabs move to a 240px left rail and content sits in
 screens add a 320px right column for context (suggestions, newsletter). Checked at 360, 768, 1280, 1440.
 
 ## Entry page (startsy.in/)
-Kept from the old startsy.in (2025): smooth "glide" scrolling (Lenis, lerp 0.05), the Startsy image that opens
-out and zooms as you scroll, three pictures that float past at different speeds, "Starting made easy." with a
+The name is always written in lowercase: **startsy**.
+Kept from the old startsy.in (2025): smooth "glide" scrolling (Lenis, lerp 0.05), the big green "startsy." word (Poppins Bold,
+drawn as text) that opens out and zooms as you scroll, three colour-drawn cards (green marble, white, grey
+plastic) that float past at different speeds, "Starting made easy." with a
 moving focus frame (TrueFocus), and sections that rise 48px into view over 0.75s. Hero background `#16181A`.
 All of it stops for people who turn off motion on their device.
 

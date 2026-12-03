@@ -31,7 +31,7 @@ export default function Article() {
       ) : (
         <>
           <header className="mt-8">
-            {post.isOfficial && <p className="mb-3 inline-flex items-center gap-1.5 text-sm text-go"><BadgeCheck size={16} aria-hidden="true" />From Startsy</p>}
+            {post.isOfficial && <p className="mb-3 inline-flex items-center gap-1.5 text-sm text-go"><BadgeCheck size={16} aria-hidden="true" />From startsy</p>}
             <h1 className="max-w-[22ch] font-display text-[2.1rem] leading-[1.12] text-ink sm:text-5xl">{post.title}</h1>
             <div className="mt-6 flex items-center gap-3">
               <Avatar user={post.author} size={40} />
@@ -49,7 +49,7 @@ export default function Article() {
             ) : (
               <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <p className="max-w-[40ch] text-soft">Building something, or want to join a startup? Talk to the people who write here.</p>
-                <Link to="/signup" className="btn btn-go">Join Startsy</Link>
+                <Link to="/signup" className="btn btn-go">Join startsy</Link>
               </div>
             )}
           </footer>
