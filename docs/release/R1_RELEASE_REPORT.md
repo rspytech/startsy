@@ -52,3 +52,19 @@ as a sender domain in Brevo (a few DNS records at GoDaddy) would fix that.
   TXT `@` brevo-code, CNAME `brevo1._domainkey` and `brevo2._domainkey` (email signatures), TXT `_dmarc`
   (`p=none`, reports to Brevo). Sender `no-reply@startsy.in` ("startsy") is verified; `BREVO_SENDER` on both
   Render servers now points to it. Test codes from both servers sent at 20:49.
+
+## Later the same night: follow, chat and group chats live
+
+- PR #12 (development-web into production-web, merge 6b24ff2, live at about 23:03 on 2026-12-03), approved by the
+  founder ("release it and update the whole website code"). development-web was fast-forwarded to the same commit.
+- What is new: follow / unfollow with counts and lists, a "Following" feed filter, one-to-one chat between people who
+  follow each other, group chats, block, report a message, delete your own message; plus the website-polish
+  session's styled dropdowns, motion and new entry-page paragraph (d2b7bca). Decisions D11 to D14.
+- Checks before release: server tests 17/17, website lint clean, build OK, browser tests 20/20 on the exact code.
+- Live checks (no accounts created, nothing written to the live database): startsy.in pages incl. /messages answer;
+  the page allows the wss:// live connection; startsy-web runs 6b24ff2; the new chat and follow addresses refuse
+  callers without a login; the live connection works through Render and refuses a bad login.
+  Not tested live: a real conversation between two accounts (needs two real sign-ups).
+- Rollback: revert PR #12 on GitHub (local tag `pre-chat-20261203-web` = production-web before the release).
+- Watch: an open startsy.in tab keeps the free `startsy-web` server awake (closed after 5 hidden minutes), so
+  Render's 750 free hours a month, shared with the app server, will be used faster.

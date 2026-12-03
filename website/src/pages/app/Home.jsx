@@ -60,12 +60,12 @@ export default function Home() {
       <div className="sticky top-14 z-10 border-b border-line bg-night/95 px-4 py-3 lg:top-0">
         <div className="flex items-center gap-1.5 overflow-x-auto" role="group" aria-label="Show">
           {FILTERS.map(([v, l]) => <button key={l} className="chip shrink-0" aria-pressed={type === v} onClick={() => setFilter('type', v)}>{l}</button>)}
-          <span className="mx-1 h-5 w-px shrink-0 bg-line-strong" aria-hidden="true" />
-          <button className="chip shrink-0" aria-pressed={!!following} onClick={() => setFilter('following', following ? '' : '1')}>Following</button>
         </div>
         <div className="mt-2.5 flex items-center gap-2">
           <Select small label="Topic" className="min-w-0 flex-1 sm:flex-none" value={topic} onChange={(v) => setFilter('topic', v)}
             options={[{ value: '', label: 'All topics' }, ...topics.map((t) => ({ value: t.slug, label: t.name }))]} />
+          {/* Next to the dropdowns so it always fits on a phone (the chip row above scrolls sideways). */}
+          <button className="chip !min-h-9 shrink-0" aria-pressed={!!following} onClick={() => setFilter('following', following ? '' : '1')}>Following</button>
           <Select small label="Sort" value={sort === 'top' ? 'top' : 'latest'} onChange={(v) => setFilter('sort', v === 'top' ? 'top' : '')}
             options={[{ value: 'latest', label: 'Latest' }, { value: 'top', label: 'Top this week' }]} />
         </div>
