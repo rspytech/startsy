@@ -33,6 +33,8 @@ MongoDB, and the app talks to it over HTTPS at `https://startsy.onrender.com`.
    | `AES_KEY` | 64-character hex key used to encrypt PAN numbers (the server won't start without it) |
    | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Cloudinary account for uploads |
    | `EMAIL_USER`, `EMAIL_PASS` | Gmail account used to send OTP emails |
+   | `BREVO_API_KEY` | Brevo key; when set, OTP emails go through Brevo (Render's free plan blocks Gmail) |
+   | `BREVO_SENDER` | address confirmed in Brevo that OTP emails come from (default `EMAIL_USER`) |
    | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google sign-in (currently not wired up) |
    | `DEFAULT_PROFILE_PHOTO` | Image link used when a user has no profile photo |
 
