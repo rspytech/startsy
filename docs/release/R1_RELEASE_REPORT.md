@@ -43,3 +43,12 @@ only, no expiry date, but Brevo switches it off after 90 days with no emails sen
 Checked live: one code from each server reached the founder's inbox.
 Later: codes come "from" a Gmail address, which Brevo marks "not recommended" (may land in Spam). Adding startsy.in
 as a sender domain in Brevo (a few DNS records at GoDaddy) would fix that.
+
+## Later the same evening: new design live, emails from startsy.in
+
+- PR #11 (development-web into production-web, 97e1274): the old-style animated entry page, code-drawn cards,
+  lowercase "startsy", READMEs. Checks before release: lint clean, build OK, browser tests 16/16. Live at 20:16.
+- startsy.in is authenticated in Brevo. Four DNS records were added at GoDaddy (nothing existing was changed):
+  TXT `@` brevo-code, CNAME `brevo1._domainkey` and `brevo2._domainkey` (email signatures), TXT `_dmarc`
+  (`p=none`, reports to Brevo). Sender `no-reply@startsy.in` ("startsy") is verified; `BREVO_SENDER` on both
+  Render servers now points to it. Test codes from both servers sent at 20:49.
