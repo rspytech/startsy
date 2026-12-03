@@ -1,0 +1,54 @@
+// /privacy and /terms. DRAFTS written in plain English; they need a lawyer's review before being relied on.
+import { useTitle } from '../../components/ui'
+
+const UPDATED = '3 December 2026'
+
+const PAGES = {
+  privacy: {
+    title: 'Privacy policy',
+    sections: [
+      ['Who we are', 'Startsy is run by RSPY Tech in India. Contact: teamstartsy@gmail.com.'],
+      ['What we collect', 'Your email address and a scrambled (hashed) form of your password; what you put in your profile (name, username, college or city, bio, links, startup details or skills); what you post, comment, upvote and report; and basic records of when you sign in and use the site.'],
+      ['Why', 'To run your account and the Community, show your public profile and posts, send you sign-up and password-reset codes, keep the Community safe (moderation and abuse limits), and understand how the site is used.'],
+      ['What is public', 'Your profile (not your email), your posts, comments and articles. If you post a question or comment anonymously, other members do not see who you are; Startsy admins can, for moderation only.'],
+      ['Who we share it with', 'We do not sell your data. We use service providers to run the site: MongoDB Atlas (database), Render (server), GitHub Pages (website), Cloudinary (images) and Google (email delivery). They only process data to provide their service to us.'],
+      ['How long we keep it', 'While your account exists. Removed posts are kept hidden for moderation records. Ask us to delete your account and we will remove your personal data, except where the law requires us to keep it.'],
+      ['Your choices', 'You can edit your profile any time, delete your posts and comments, and ask for a copy or deletion of your data by writing to teamstartsy@gmail.com.'],
+      ['Security', 'Passwords are stored hashed, connections are encrypted (HTTPS), and sign-in codes expire after 10 minutes. No system is perfectly secure; tell us at once if you think your account was misused.'],
+      ['Children', 'Startsy is for people aged 18 and over.'],
+      ['Changes', 'If we change this policy we will update this page and the date below, and tell members about important changes.'],
+    ],
+  },
+  terms: {
+    title: 'Terms of use',
+    sections: [
+      ['Using Startsy', 'Startsy is a community for founders and builders. You must be 18 or older and give a real email address. One account per person.'],
+      ['Your content', 'You own what you post. By posting you allow Startsy to show it on the site and in previews of it. Articles are public on the web.'],
+      ['Community rules', 'Be honest and respectful. No harassment, hate, spam, scams, impersonation, illegal content, or sharing other people\'s private information. Do not use anonymous posting to attack anyone.'],
+      ['Moderation', 'Members can report content. Content reported by several people is hidden until an admin reviews it. We may remove content or suspend accounts that break these rules.'],
+      ['No advice', 'Posts are members\' opinions, not legal, financial or investment advice. Check things yourself before relying on them.'],
+      ['Availability', 'We try to keep Startsy running but cannot promise it will always be available or error-free.'],
+      ['Liability', 'To the extent the law allows, Startsy is not responsible for losses arising from your use of the site or from other members\' content or actions.'],
+      ['Ending', 'You can stop using Startsy at any time and ask us to delete your account. We may close accounts that break these terms.'],
+      ['Law', 'These terms are governed by the laws of India.'],
+      ['Contact', 'teamstartsy@gmail.com'],
+    ],
+  },
+}
+
+export default function Legal({ page }) {
+  const p = PAGES[page]
+  useTitle(p.title)
+  return (
+    <div className="mx-auto max-w-3xl px-4 pb-20 pt-8 sm:px-6 sm:pt-14">
+      <p className="mb-6 rounded-lg border border-line-strong px-4 py-3 text-sm text-soft">Draft, under review. This page is a plain-English draft and has not yet been reviewed by a lawyer.</p>
+      <h1 className="font-display text-4xl text-ink">{p.title}</h1>
+      <p className="mt-2 text-sm text-muted">Last updated {UPDATED}</p>
+      <div className="prose-startsy mt-8">
+        {p.sections.map(([h, t]) => (
+          <section key={h}><h2>{h}</h2><p>{t}</p></section>
+        ))}
+      </div>
+    </div>
+  )
+}

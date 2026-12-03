@@ -1,96 +1,84 @@
-import './App.css'
-import { Links } from 'react-router-dom';
-import Waves from '../Waves/Waves.jsx';
-import StarBorder from '../StarBorder/StarBorder.jsx'
-import Aurora from '../Aurora/Aurora.jsx'
+// Every address on startsy.in. Public pages load first; the signed-in area and admin load when opened.
+import { lazy, Suspense, useEffect } from 'react'
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { AuthProvider } from './lib/auth'
+import { AppLayout, PublicLayout } from './components/Shell'
+import { Spinner, StatusBar } from './components/ui'
+import Landing from './pages/public/Landing'
 
-import SplashCursor from '../SplashCursor/SplashCursor.jsx'
+const Blog = lazy(() => import('./pages/public/Blog'))
+const Article = lazy(() => import('./pages/public/Article'))
+const Login = lazy(() => import('./pages/public/Login'))
+const Signup = lazy(() => import('./pages/public/Signup'))
+const Forgot = lazy(() => import('./pages/public/Forgot'))
+const Legal = lazy(() => import('./pages/public/Legal'))
+const Home = lazy(() => import('./pages/app/Home'))
+const PostPage = lazy(() => import('./pages/app/PostPage'))
+const Profile = lazy(() => import('./pages/app/Profile'))
+const Notifications = lazy(() => import('./pages/app/Notifications'))
+const Settings = lazy(() => import('./pages/app/Settings'))
+const Admin = lazy(() => import('./pages/admin/Admin'))
 
-function App() {
+const Loading = () => <div className="grid min-h-[50dvh] place-items-center"><Spinner /></div>
 
+// The old admin panel (app database) lives at /admin-legacy as its own build.
+function LegacyAdmin() {
+  useEffect(() => { window.location.replace('/admin-legacy/') }, [])
+  return <Loading />
+}
 
+function ScrollToTop() {
+  const { pathname } = useLocation()
+  useEffect(() => { window.scrollTo(0, 0) }, [pathname])
+  return null
+}
+
+export default function App() {
   return (
-    <>
-
-      <div className="flex  flex-row justify-around">
-
-
-        <div className="absolute inset-0 -z-10">
-
-          <Aurora
-            colorStops={["yellow", "#00de62", "#ccc"]}
-            blend={0.5}
-            amplitude={1.0}
-            speed={0.75}
-          />
-        </div>
-
-        <div className='bg-transparent flex h-[100vh] items-center flex-1 justify-center'>
-          <h1>left</h1>
-        </div>
-
-        <div className='flex flex-1 bg-transparent items-center h-[100vh] justify-start'>
-
-          <div className=''>
-            <div className="min-h-screen bg-transparent text-white px-6 py-10 font-alata items-center justify-center flex">
-              <div className="max-w-md mx-auto space-y-6">
-
-
-                {/* Logo */}
-                <div className="flex items-center space-x-2">
-                  
-                  <div className="text-5xl font-semibold text-green-500 font-alata">Startsy</div>
-                </div>
-
-                {/* Main Text */}
-                <div className="space-y-3">
-                  <h1 className="text-4xl font-alata font-semibold">Starting made easy.</h1>
-                  {/* <h2 className="text-4xl font-alata font-bold">.</h2> */}
-                  <p className="text-sm text-gray-300 font-roboto">
-                    Tired of endless startup events where you collect business cards you'll never look at?
-                    Or investor meetings that feel more like awkward first dates?{' '}
-                    <span className="font-semibold text-white">Welcome to Startsy</span>, the platform that
-                    connects founders, investors, job seekers, and professionals—no fluff, no overpriced coffee,
-                    just real opportunities.
-                  </p>
-                </div>
-
-                {/* Button */}
-                <button className="bg-green-500 hover:bg-green-600 text-black font-semibold py-2 px-4 rounded w-fit text-2xl">
-                  Download App
-                </button>
-
-
-                  {/* <div className="text-sm font-roboto text-gray-200 space-y-1">
-                    <p>
-                      <span className="text-green-400">Investors</span> swipe to discover promising startups.
-                    </p>
-                    <p>
-                      <span className="text-green-400">Founders</span> showcase their vision to the right people.
-                    </p>
-                    <p>
-                      <span className="text-green-400">Job seekers & professionals</span> find gigs, teams, and partnerships.
-                    </p>
-                    <p className="pt-2">- Your startup deserves more than just LinkedIn cold DMs.</p>
-                  </div> */}
-
-               
-              </div>
-            </div>
-          </div>
-
-
-        </div>
-
-
-
-      </div>
-
-
-
-
-    </>
+    <BrowserRouter>
+      <AuthProvider>
+        <ScrollToTop />
+        <StatusBar />
+        <Suspense fallback={<Loading />}>
+          <Routes>
+            <Route element={<PublicLayout />}>
+              <Route path="/" element={<Landing />} />
+              <Route path="/blog" element={<Blog />} />
+              <Route path="/blog/:slug" element={<Article />} />
+              <Route path="/privacy" element={<Legal page="privacy" />} />
+              <Route path="/terms" element={<Legal page="terms" />} />
+            </Route>
+            <Route path="/login" element={<Login />} />
+            <Route path="/signup" element={<Signup />} />
+            <Route path="/forgot" element={<Forgot />} />
+            <Route element={<AppLayout />}>
+              <Route path="/home" element={<Home />} />
+              <Route path="/post/:id" element={<PostPage />} />
+              <Route path="/u/:username" element={<Profile />} />
+              <Route path="/notifications" element={<Notifications />} />
+              <Route path="/settings" element={<Settings />} />
+            </Route>
+            <Route element={<AppLayout admin />}>
+              <Route path="/admin/*" element={<Admin />} />
+            </Route>
+            <Route path="/admin-legacy/*" element={<LegacyAdmin />} />
+            <Route path="/app/*" element={<Navigate to="/home" replace />} />
+            <Route path="*" element={<PublicLayout />}>
+              <Route path="*" element={<NotFound />} />
+            </Route>
+          </Routes>
+        </Suspense>
+      </AuthProvider>
+    </BrowserRouter>
   )
 }
 
-export default App
+function NotFound() {
+  return (
+    <div className="mx-auto max-w-xl px-6 py-24 text-center">
+      <h1 className="font-display text-3xl">This page doesn't exist</h1>
+      <p className="mt-3 text-muted">The link may be old, or the post was removed.</p>
+      <a href="/" className="btn btn-quiet mt-6">Go to the home page</a>
+    </div>
+  )
+}

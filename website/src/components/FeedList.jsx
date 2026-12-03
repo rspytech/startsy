@@ -1,0 +1,31 @@
+// A feed of PostCards with loading, empty, error and "show more" states.
+import { useEffect, useRef } from 'react'
+import PostCard from './PostCard'
+import { Empty, ErrorState, PostSkeleton, Spinner } from './ui'
+
+export default function FeedList({ feed, topics = [], empty }) {
+  const names = Object.fromEntries(topics.map((t) => [t.slug, t.name]))
+  const sentinel = useRef(null)
+  useEffect(() => {
+    if (!sentinel.current || !feed.cursor) return
+    const io = new IntersectionObserver((e) => e[0].isIntersecting && feed.loadMore(), { rootMargin: '600px' })
+    io.observe(sentinel.current)
+    return () => io.disconnect()
+  }, [feed])
+  if (feed.loading) return <PostSkeleton />
+  if (feed.error && !feed.posts.length) return <ErrorState error={feed.error} onRetry={feed.reload} />
+  if (!feed.posts.length) return empty
+  return (
+    <>
+      {feed.posts.map((p) => <PostCard key={p.id} post={p} topics={names} onChange={feed.update} onRemoved={feed.remove} />)}
+      {feed.cursor && (
+        <div ref={sentinel} className="flex justify-center py-6">
+          {feed.more ? <Spinner /> : <button className="btn btn-quiet" onClick={feed.loadMore}>Show more</button>}
+        </div>
+      )}
+      {!feed.cursor && feed.posts.length > 5 && <p className="py-8 text-center text-sm text-muted">You're all caught up.</p>}
+    </>
+  )
+}
+
+export const FeedEmpty = Empty
