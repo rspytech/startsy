@@ -15,7 +15,7 @@ export async function seedTopics() {
 await mongoose.connect(env.mongoUri, { dbName: env.dbName, maxPoolSize: 20, serverSelectionTimeoutMS: 10000, socketTimeoutMS: 45000 });
 await mongoose.syncIndexes().catch((e) => console.error("Index sync:", e.message));
 await seedTopics();
-const server = app.listen(env.port, "0.0.0.0", () => console.warn(`Startsy web server on port ${env.port}, database ${env.dbName}`));
+const server = app.listen(env.port, "0.0.0.0", () => console.warn(`startsy web server on port ${env.port}, database ${env.dbName}`));
 
 process.on("SIGTERM", () => {
   server.close(() => mongoose.disconnect().finally(() => process.exit(0)));

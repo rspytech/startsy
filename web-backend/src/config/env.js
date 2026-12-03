@@ -11,6 +11,8 @@ const env = {
   jwtSecret: process.env.WEB_JWT_SECRET, // generated in Render; never shared with the app's server
   emailUser: process.env.EMAIL_USER,
   emailPass: process.env.EMAIL_PASS,
+  brevoApiKey: process.env.BREVO_API_KEY, // sends the code emails on Render (see services/mail.js)
+  brevoSender: process.env.BREVO_SENDER, // address confirmed in Brevo that codes come from (default EMAIL_USER)
   cloudinary: {
     cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
     api_key: process.env.CLOUDINARY_API_KEY,
