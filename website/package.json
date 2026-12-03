@@ -4,6 +4,7 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "test:e2e": "node --test --test-concurrency=1 tests/e2e.mjs",
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",

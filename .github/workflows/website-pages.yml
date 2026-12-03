@@ -32,7 +32,7 @@ jobs:
       - name: Build website and admin panel
         working-directory: website
         env:
-          VITE_FEEDBACK_URL: ${{ vars.VITE_FEEDBACK_URL }}
+          VITE_API_URL: ${{ vars.VITE_API_URL }} # empty = the default in website/vite.config.js
         run: |
           npm ci
           bash build-with-admin.sh
