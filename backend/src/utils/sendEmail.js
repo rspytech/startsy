@@ -1,5 +1,6 @@
 // Sends the OTP verification email (sign-up and forgot password), from the EMAIL_USER mailbox.
-// When BREVO_API_KEY is set (on Render) it goes through Brevo's web API: Render's free plan blocks
+// When BREVO_API_KEY is set (on Render) it goes through Brevo, from BREVO_SENDER (a sender confirmed in Brevo),
+// else EMAIL_USER; it uses Brevo's web API: Render's free plan blocks
 // direct Gmail sending (found 2026-12-03: every code email failed with "Connection timeout" after 2 minutes).
 // Without that key it uses Gmail with EMAIL_USER / EMAIL_PASS, as before (works on a PC).
 
@@ -19,7 +20,7 @@ const sendWithBrevo = async ({ from, to, subject, html }) => {
     const res = await fetch("https://api.brevo.com/v3/smtp/email", {
         method: "POST",
         headers: { "api-key": process.env.BREVO_API_KEY, "content-type": "application/json", accept: "application/json" },
-        body: JSON.stringify({ sender: { name: "startsy", email: from }, to: [{ email: to }], subject, htmlContent: html }),
+        body: JSON.stringify({ sender: { name: "startsy", email: process.env.BREVO_SENDER || from }, to: [{ email: to }], subject, htmlContent: html }),
         signal: AbortSignal.timeout(15000),
     });
     if (!res.ok) throw new Error(`Brevo refused the email (${res.status}): ${(await res.text()).slice(0, 200)}`);
