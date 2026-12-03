@@ -1,0 +1,98 @@
+// /web/v1/auth: sign-up (email -> code -> password), login, refresh, logout, forgot/reset password.
+// Answers never reveal whether an email has an account.
+import { Router } from "express";
+import bcrypt from "bcryptjs";
+import { z } from "zod";
+import { WebUser } from "../models/WebUser.js";
+import { body, h } from "../middleware/validate.js";
+import { authLimit } from "../middleware/limits.js";
+import { createCode, checkCode } from "../services/otp.js";
+import { sendCode } from "../services/mail.js";
+import { issueTokens, consumeRefresh, revokeAll, signEmailProof, verifyEmailProof, sha256 } from "../services/tokens.js";
+import { RefreshToken } from "../models/RefreshToken.js";
+import { Notification } from "../models/Notification.js";
+
+const r = Router();
+const email = z.string().trim().toLowerCase().email("Enter a valid email address.").max(200);
+const code = z.string().trim().regex(/^\d{6}$/, "The code has 6 digits.");
+export const password = z
+  .string()
+  .min(8, "Use at least 8 characters.")
+  .max(100, "That password is too long.")
+  .regex(/[A-Za-z]/, "Use at least one letter.")
+  .regex(/\d/, "Use at least one number.");
+
+const SENT = { ok: true, message: "If this email can be used, a 6-digit code is on its way." };
+
+r.post("/start", authLimit, body(z.object({ email })), h(async (req, res) => {
+  const exists = await WebUser.exists({ email: req.body.email, emailVerified: true });
+  if (!exists) await sendCode(req.body.email, await createCode(req.body.email, "signup"), "signup");
+  res.json(SENT);
+}));
+
+r.post("/verify", authLimit, body(z.object({ email, code })), h(async (req, res) => {
+  if (!(await checkCode(req.body.email, "signup", req.body.code)))
+    return res.status(400).json({ error: "That code is wrong or has expired. Ask for a new one." });
+  res.json({ ok: true, emailProof: signEmailProof(req.body.email) });
+}));
+
+r.post("/set-password", authLimit, body(z.object({ emailProof: z.string(), password })), h(async (req, res) => {
+  let proof;
+  try {
+    proof = verifyEmailProof(req.body.emailProof);
+  } catch {
+    return res.status(400).json({ error: "This sign-up link has expired. Start again." });
+  }
+  if (await WebUser.exists({ email: proof.email }))
+    return res.status(409).json({ error: "This email already has an account. Sign in instead." });
+  const user = await WebUser.create({
+    email: proof.email,
+    passwordHash: await bcrypt.hash(req.body.password, 11),
+    emailVerified: true,
+  });
+  await Notification.create({ userId: user._id, type: "welcome", text: "Welcome to Startsy. Introduce yourself to the community." });
+  res.status(201).json(await issueTokens(user));
+}));
+
+r.post("/login", authLimit, body(z.object({ email, password: z.string().min(1).max(100) })), h(async (req, res) => {
+  const user = await WebUser.findOne({ email: req.body.email }).select("+passwordHash");
+  const ok = user && (await bcrypt.compare(req.body.password, user.passwordHash));
+  if (!ok) return res.status(401).json({ error: "Wrong email or password." });
+  if (user.status !== "active") return res.status(403).json({ error: "This account is suspended. Contact teamstartsy@gmail.com." });
+  res.json(await issueTokens(user));
+}));
+
+r.post("/refresh", body(z.object({ refreshToken: z.string().min(10).max(200) })), h(async (req, res) => {
+  const used = await consumeRefresh(req.body.refreshToken);
+  if (!used) {
+    return res.status(401).json({ error: "Please sign in again." });
+  }
+  const user = await WebUser.findById(used.userId);
+  if (!user || user.status !== "active") {
+    await RefreshToken.deleteMany({ family: used.family });
+    return res.status(401).json({ error: "Please sign in again." });
+  }
+  res.json(await issueTokens(user, used.family));
+}));
+
+r.post("/logout", body(z.object({ refreshToken: z.string().max(200).optional() })), h(async (req, res) => {
+  if (req.body.refreshToken) await RefreshToken.deleteOne({ tokenHash: sha256(req.body.refreshToken) });
+  res.json({ ok: true });
+}));
+
+r.post("/forgot", authLimit, body(z.object({ email })), h(async (req, res) => {
+  if (await WebUser.exists({ email: req.body.email })) await sendCode(req.body.email, await createCode(req.body.email, "reset"), "reset");
+  res.json(SENT);
+}));
+
+r.post("/reset", authLimit, body(z.object({ email, code, password })), h(async (req, res) => {
+  const user = await WebUser.findOne({ email: req.body.email });
+  if (!user || !(await checkCode(req.body.email, "reset", req.body.code)))
+    return res.status(400).json({ error: "That code is wrong or has expired. Ask for a new one." });
+  user.passwordHash = await bcrypt.hash(req.body.password, 11);
+  await user.save();
+  await revokeAll(user._id); // signs out every device
+  res.json({ ok: true });
+}));
+
+export default r;
