@@ -13,7 +13,7 @@ export default defineConfig(({ mode }) => {
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",
     "img-src 'self' data: blob: https://res.cloudinary.com https://placehold.co",
-    `connect-src 'self' ${api}`,
+    `connect-src 'self' ${api} ${api.replace(/^http/, 'ws')}`, // ws(s):// for live chat
     "base-uri 'self'",
     "form-action 'self'",
     "object-src 'none'",

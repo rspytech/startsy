@@ -60,6 +60,25 @@ const code = async (email) => (await (await fetch(`http://localhost:${API_PORT +
 const apiLogin = async (email) => (await (await fetch(`${API}/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password: PW }) })).json()).accessToken
 const apiCall = async (token, p, body) => (await fetch(API + p, { method: body ? 'POST' : 'GET', headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body && JSON.stringify(body) })).json()
 
+const apiDo = async (token, method, p, body) => fetch(API + p, { method, headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body && JSON.stringify(body) })
+const mutualFollow = async (a, b) => {
+  await apiDo(await apiLogin(`${a}@example.com`), 'POST', `/users/${b}/follow`)
+  await apiDo(await apiLogin(`${b}@example.com`), 'POST', `/users/${a}/follow`)
+}
+
+// A second signed-in person in the same test (own browser context), with its own console-error check.
+async function secondPerson(screen, email) {
+  const ctx = await browser.newContext({ ...screens[screen], baseURL: WEB })
+  const page = await ctx.newPage()
+  page.setDefaultTimeout(20_000)
+  const errors = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  page.on('console', (m) => m.type() === 'error' && !/Failed to load resource|status of 4\d\d/.test(m.text()) && errors.push(m.text()))
+  page.on('dialog', (d) => d.accept())
+  await uiLogin(page, email)
+  return { page, errors, close: () => ctx.close() }
+}
+
 async function uiLogin(page, email, password = PW) {
   await page.goto('/login')
   await page.getByLabel('Email').fill(email)
@@ -227,5 +246,112 @@ for (const screen of Object.keys(screens)) {
     await item.waitFor({ state: 'detached' })
     await page.getByRole('link', { name: 'Users' }).click()
     await page.getByText('notadmin@example.com').waitFor()
+  }))
+
+  test(`${screen}: follow from a profile, Following feed, message live, delete and report`, () => withPage(screen, async (page) => {
+    const [a, b] = screen === 'phone' ? ['founder8', 'founder0'] : ['founder9', 'founder1']
+    const bName = `Test Founder ${b.at(-1)}`
+    page.on('dialog', (d) => d.accept(d.type() === 'prompt' ? 'spam' : undefined))
+    await uiLogin(page, `${a}@example.com`)
+    await page.goto(`/u/${b}`)
+    await page.getByRole('heading', { name: bName }).waitFor()
+    await page.getByRole('button', { name: 'Follow', exact: true }).click()
+    await page.getByRole('button', { name: `Unfollow ${bName}` }).waitFor()
+    await page.getByRole('link', { name: /^1 follower$/ }).waitFor()
+    assert.equal(await page.getByRole('button', { name: 'Message' }).count(), 0, 'no messaging until they follow back')
+
+    // Following feed shows b's posts.
+    const bToken = await apiLogin(`${b}@example.com`)
+    await apiCall(bToken, '/posts', { type: 'post', body: `Followed post ${tag}` })
+    await page.goto('/home')
+    await page.getByRole('button', { name: 'Following', exact: true }).click()
+    await page.getByText(`Followed post ${tag}`).waitFor()
+
+    await apiDo(bToken, 'POST', `/users/${a}/follow`)
+    await page.goto(`/u/${b}`)
+    await page.getByText('Follows you').waitFor()
+    await page.getByRole('button', { name: 'Message' }).click()
+    await page.waitForURL(/\/messages\/[a-f0-9]{24}$/)
+    await page.getByLabel('Message', { exact: true }).fill(`Hello from ${a} ${tag}`)
+    await page.getByLabel('Message', { exact: true }).press('Enter')
+    await page.getByText(`Hello from ${a} ${tag}`).waitFor()
+
+    const other = await secondPerson(screen, `${b}@example.com`)
+    try {
+      await other.page.goto('/messages')
+      await other.page.getByRole('list', { name: 'Chats' }).getByRole('link', { name: new RegExp(`Test Founder ${a.at(-1)}`) }).click()
+      await other.page.getByText(`Hello from ${a} ${tag}`).waitFor()
+      // Live: a's next message appears on b's screen without reloading, and b's reply on a's.
+      await page.getByLabel('Message', { exact: true }).fill(`Live ping ${tag}`)
+      await page.getByRole('button', { name: 'Send' }).click()
+      await other.page.getByText(`Live ping ${tag}`).waitFor()
+      await other.page.getByLabel('Message', { exact: true }).fill(`Reply from ${b} ${tag}`)
+      await other.page.getByRole('button', { name: 'Send' }).click()
+      await page.getByText(`Reply from ${b} ${tag}`).waitFor()
+      // b deletes their message; a sees it go, live.
+      await other.page.getByRole('button', { name: new RegExp(`Reply from ${b} ${tag}`) }).click()
+      await other.page.getByRole('button', { name: 'Delete message' }).click()
+      await page.getByText('Message deleted').waitFor()
+      assert.equal(await page.getByText(`Reply from ${b} ${tag}`).count(), 0)
+      assert.deepEqual(other.errors, [], 'no errors in the second browser')
+    } finally {
+      await other.close()
+    }
+    // a reports one of b's messages.
+    await apiCall(bToken, (await apiCall(bToken, '/chats')).chats.map((c) => `/chats/${c.id}/messages`)[0], { body: `Rude ${tag}` })
+    await page.getByText(`Rude ${tag}`).waitFor()
+    await page.getByRole('button', { name: new RegExp(`Rude ${tag}`) }).click()
+    await page.getByRole('button', { name: 'Report message' }).click()
+    const adminToken = await apiLogin(ADMIN)
+    let found = false
+    for (let i = 0; i < 20 && !found; i++) {
+      found = (await apiCall(adminToken, '/admin/queue')).messages.some((m) => m.body === `Rude ${tag}`)
+      if (!found) await new Promise((r) => setTimeout(r, 250))
+    }
+    assert.ok(found, 'reported message reaches the admin queue')
+  }))
+
+  test(`${screen}: create a group, rename, add, remove, leave; block from a profile`, () => withPage(screen, async (page) => {
+    const [a, c, d, blocked] = screen === 'phone' ? ['builder0', 'builder8', 'builder3', 'builder5'] : ['builder1', 'builder4', 'builder6', 'builder7']
+    const nameOf = (u) => `Test Builder ${u.at(-1)}`
+    await mutualFollow(a, c)
+    await mutualFollow(a, d)
+    page.on('dialog', (x) => x.accept())
+    await uiLogin(page, `${a}@example.com`)
+    await page.getByRole('link', { name: 'Messages' }).first().click()
+    await page.getByRole('link', { name: 'New group' }).click()
+    await page.getByLabel('Group name').fill(`Team ${tag}`)
+    await page.getByText(nameOf(c), { exact: true }).click()
+    await page.getByRole('button', { name: 'Create group' }).click()
+    await page.getByText(/created the group/).waitFor()
+    await page.getByLabel('Message', { exact: true }).fill(`First group message ${tag}`)
+    await page.getByRole('button', { name: 'Send' }).click()
+    await page.getByText(`First group message ${tag}`).waitFor()
+
+    await page.getByRole('button', { name: 'Group info' }).click()
+    await page.getByLabel('Group name').fill(`Renamed ${tag}`)
+    await page.getByRole('button', { name: 'Rename' }).click()
+    await page.getByRole('button', { name: 'Add people' }).click()
+    await page.getByText(nameOf(d), { exact: true }).click()
+    await page.getByRole('button', { name: 'Add 1 to the group' }).click()
+    await page.getByRole('list', { name: 'Members' }).getByText(nameOf(d)).waitFor()
+    await page.getByRole('button', { name: `Remove ${nameOf(c)}` }).click()
+    await page.getByRole('button', { name: `Remove ${nameOf(c)}` }).waitFor({ state: 'detached' })
+    await page.getByRole('button', { name: 'Back to chat' }).click()
+    await page.getByRole('heading', { name: `Renamed ${tag}` }).waitFor()
+    await page.getByText(new RegExp(`removed ${nameOf(c)}`)).waitFor()
+
+    // d now owns nothing; a leaves and d becomes the owner.
+    await page.getByRole('button', { name: 'Group info' }).click()
+    await page.getByRole('button', { name: 'Leave group' }).click()
+    await page.waitForURL(/\/messages$/)
+    const dChats = await apiCall(await apiLogin(`${d}@example.com`), '/chats')
+    assert.equal(dChats.chats.find((x) => x.name === `Renamed ${tag}`)?.isOwner, true, 'ownership handed on')
+
+    await page.goto(`/u/${blocked}`)
+    await page.getByRole('button', { name: `More options for ${nameOf(blocked)}` }).click()
+    await page.getByRole('menuitem', { name: 'Block' }).click()
+    await page.getByRole('button', { name: 'Unblock' }).click()
+    await page.getByRole('button', { name: 'Follow', exact: true }).waitFor()
   }))
 }

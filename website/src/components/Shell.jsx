@@ -2,9 +2,10 @@
 // AppLayout: signed-in pages; bottom tabs on phones, a left rail from 1024px.
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router-dom'
-import { Bell, Home, Settings, Shield, User } from 'lucide-react'
+import { Bell, Home, MessageCircle, Settings, Shield, User } from 'lucide-react'
 import { useAuth } from '../lib/auth'
 import { api } from '../lib/api'
+import { useChatUnread } from '../lib/live'
 import { Logo, Spinner } from './ui'
 
 export function PublicHeader() {
@@ -68,6 +69,7 @@ export function AppLayout({ admin = false }) {
   const { user, status } = useAuth()
   const location = useLocation()
   const unread = useUnread(location.pathname)
+  const unreadChats = useChatUnread()
   if (status === 'loading') return <div className="grid min-h-dvh place-items-center"><Spinner /></div>
   if (status === 'out') return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
   if (!user.profileComplete && location.pathname !== '/signup') return <Navigate to="/signup" replace />
@@ -75,6 +77,7 @@ export function AppLayout({ admin = false }) {
 
   const tabs = [
     { to: '/home', label: 'Home', Icon: Home },
+    { to: '/messages', label: 'Messages', Icon: MessageCircle, badge: unreadChats },
     { to: '/notifications', label: 'Notifications', Icon: Bell, badge: unread },
     { to: `/u/${user.username}`, label: 'Profile', Icon: User },
     { to: '/settings', label: 'Settings', Icon: Settings },

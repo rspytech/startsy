@@ -1,6 +1,7 @@
 // Who is signed in, for the whole site. status: 'loading' | 'in' | 'out'.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { api, onAuthLost, refresh, tokens } from './api'
+import { setLiveWanted } from './live'
 
 const AuthContext = createContext(null)
 
@@ -21,6 +22,9 @@ export function AuthProvider({ children }) {
       .then((ok) => (ok ? loadMe() : setStatus('out')))
       .catch(() => setStatus('out'))
   }, [loadMe])
+
+  // Live chat updates run while someone is signed in.
+  useEffect(() => { setLiveWanted(status === 'in') }, [status])
 
   useEffect(() => onAuthLost(() => { tokens.clear(); setUser(null); setStatus('out') }), [])
 

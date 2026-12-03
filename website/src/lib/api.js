@@ -7,6 +7,7 @@ const REFRESH_KEY = 'startsy.web.refresh'
 let accessToken = null
 let refreshing = null
 const listeners = new Set()
+export const getAccessToken = () => accessToken
 export const onAuthLost = (fn) => (listeners.add(fn), () => listeners.delete(fn))
 
 export class ApiError extends Error {
