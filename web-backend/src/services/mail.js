@@ -20,7 +20,7 @@ async function sendWithBrevo(to, subject, html) {
   const res = await fetch("https://api.brevo.com/v3/smtp/email", {
     method: "POST",
     headers: { "api-key": env.brevoApiKey, "content-type": "application/json", accept: "application/json" },
-    body: JSON.stringify({ sender: { name: "startsy", email: env.emailUser }, to: [{ email: to }], subject, htmlContent: html }),
+    body: JSON.stringify({ sender: { name: "startsy", email: env.brevoSender || env.emailUser }, to: [{ email: to }], subject, htmlContent: html }),
     signal: AbortSignal.timeout(15000),
   });
   if (!res.ok) throw new Error(`Brevo refused the email (${res.status}): ${(await res.text()).slice(0, 200)}`);
