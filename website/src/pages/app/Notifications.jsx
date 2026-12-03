@@ -1,12 +1,12 @@
-// /notifications: comments, replies, upvotes and moderation notes. Opening the page marks them read.
+// /notifications: comments, replies, upvotes, new followers and moderation notes. Opening the page marks them read.
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowBigUp, Info, MessageCircle, Reply, Sparkles } from 'lucide-react'
+import { ArrowBigUp, Info, MessageCircle, Reply, Sparkles, UserPlus } from 'lucide-react'
 import { api } from '../../lib/api'
 import { timeAgo } from '../../lib/format'
 import { Avatar, Empty, ErrorState, PostSkeleton, useLoad, useTitle } from '../../components/ui'
 
-const ICON = { comment: MessageCircle, reply: Reply, upvote: ArrowBigUp, moderation: Info, welcome: Sparkles }
+const ICON = { comment: MessageCircle, reply: Reply, upvote: ArrowBigUp, moderation: Info, welcome: Sparkles, follow: UserPlus }
 
 function sentence(n) {
   const who = n.actor ? n.actor.name || n.actor.username : 'Someone'
@@ -15,6 +15,7 @@ function sentence(n) {
     case 'comment': return `${who} commented on your post${on}`
     case 'reply': return `${who} replied to your comment${on}`
     case 'upvote': return `${who} upvoted your post${on}`
+    case 'follow': return `${who} started following you`
     default: return n.text
   }
 }
@@ -29,10 +30,10 @@ export default function Notifications() {
     <>
       <h1 className="border-b border-line px-4 py-4 font-display text-2xl">Notifications</h1>
       {loading ? <PostSkeleton count={4} /> : error ? <ErrorState error={error} onRetry={retry} /> : data.notifications.length === 0 ? (
-        <Empty title="Nothing yet">When people comment on or upvote your posts, you'll see it here.</Empty>
+        <Empty title="Nothing yet">When people follow you, or comment on or upvote your posts, you'll see it here.</Empty>
       ) : (
         <ul>
-          {data.notifications.map((n) => {
+          {data.notifications.map((n, i) => {
             const Icon = ICON[n.type] || Info
             const body = (
               <div className={`flex gap-3 border-b border-line px-4 py-4 ${n.read ? '' : 'bg-surface'}`}>
@@ -44,7 +45,8 @@ export default function Notifications() {
                 {!n.read && <span className="mt-2 size-2 shrink-0 rounded-full bg-go" aria-label="Unread" />}
               </div>
             )
-            return <li key={n.id}>{n.postId ? <Link to={`/post/${n.postId}`} className="block hover:bg-surface">{body}</Link> : body}</li>
+            const to = n.postId ? `/post/${n.postId}` : n.type === 'follow' && n.actor ? `/u/${n.actor.username}` : null
+            return <li key={n.id} className="stagger" style={{ '--i': Math.min(i, 8) }}>{to ? <Link to={to} className="block hover:bg-surface">{body}</Link> : body}</li>
           })}
         </ul>
       )}

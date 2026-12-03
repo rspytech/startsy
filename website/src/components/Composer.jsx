@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ImagePlus, Link2, X } from 'lucide-react'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
-import { Avatar, FormError } from './ui'
+import { Avatar, FormError, Select } from './ui'
 
 const TYPES = [
   ['post', 'Post', 'Share what you are working on, or ask for feedback'],
@@ -114,10 +114,8 @@ export default function Composer({ topics, onPosted, preset }) {
                 <button type="button" onClick={() => setShowLink(!showLink)} className="grid size-10 place-items-center rounded-lg text-muted hover:text-ink" aria-label="Add a link" aria-pressed={showLink}><Link2 size={19} strokeWidth={1.75} aria-hidden="true" /></button>
               )}
               <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden onChange={upload} />
-              <select aria-label="Topic" className="field !min-h-10 w-auto !py-1.5 text-sm" value={f.topic} onChange={(e) => setF({ ...f, topic: e.target.value })}>
-                <option value="">No topic</option>
-                {topics.map((t) => <option key={t.slug} value={t.slug}>{t.name}</option>)}
-              </select>
+              <Select small label="Topic" value={f.topic} onChange={(v) => setF({ ...f, topic: v })}
+                options={[{ value: '', label: 'No topic' }, ...topics.map((t) => ({ value: t.slug, label: t.name }))]} />
               {type === 'question' && (
                 <label className="flex min-h-10 cursor-pointer items-center gap-2 px-1 text-sm text-soft">
                   <input type="checkbox" className="size-4 accent-[#00de62]" checked={f.anonymous} onChange={(e) => setF({ ...f, anonymous: e.target.checked })} />

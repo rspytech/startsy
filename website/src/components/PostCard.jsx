@@ -31,10 +31,12 @@ export function AuthorLine({ author, anonymous, createdAt, extra }) {
 
 export function UpvoteButton({ post, onChange }) {
   const [busy, setBusy] = useState(false)
+  const [bump, setBump] = useState({ n: 0, up: true }) // replays the jump / roll animation on each tap
   const vote = async () => {
     if (busy) return
     setBusy(true)
     const before = { voted: post.viewerVoted, upvoteCount: post.upvoteCount }
+    setBump((b) => ({ n: b.n + 1, up: !before.voted }))
     onChange({ viewerVoted: !before.voted, upvoteCount: before.upvoteCount + (before.voted ? -1 : 1) }) // optimistic
     try {
       const d = await api(`/posts/${post.id}/vote`, { method: 'POST' })
@@ -48,8 +50,8 @@ export function UpvoteButton({ post, onChange }) {
   return (
     <button onClick={vote} aria-pressed={post.viewerVoted} aria-label={post.viewerVoted ? 'Remove upvote' : 'Upvote'}
       className={`flex min-h-10 items-center gap-1.5 rounded-lg px-2 transition-colors ${post.viewerVoted ? 'text-go' : 'text-muted hover:text-ink'}`}>
-      <ArrowBigUp size={21} strokeWidth={1.75} fill={post.viewerVoted ? 'currentColor' : 'none'} aria-hidden="true" />
-      <span className="tnum text-sm">{post.upvoteCount}</span>
+      <ArrowBigUp key={`a${bump.n}`} size={21} strokeWidth={1.75} fill={post.viewerVoted ? 'currentColor' : 'none'} aria-hidden="true" className={bump.n && bump.up ? 'vote-pop' : ''} />
+      <span className="overflow-hidden"><span key={`c${bump.n}`} className={`tnum text-sm ${bump.n ? (bump.up ? 'count-up' : 'count-down') : ''}`}>{post.upvoteCount}</span></span>
     </button>
   )
 }
@@ -64,7 +66,7 @@ export function MoreMenu({ isMine, onDelete, onReport }) {
       {open && (
         <>
           <button className="fixed inset-0 z-10 cursor-default" aria-hidden="true" tabIndex={-1} onClick={() => setOpen(false)} />
-          <div role="menu" className="absolute right-0 top-10 z-20 min-w-44 rounded-xl border border-line-strong bg-raised p-1 shadow-[0_12px_32px_rgba(0,0,0,0.45)]">
+          <div role="menu" className="pop-in origin-top-right absolute right-0 top-10 z-20 min-w-44 rounded-xl border border-line-strong bg-raised p-1 shadow-[0_12px_32px_rgba(0,0,0,0.45)]">
             {isMine ? (
               <button role="menuitem" onClick={() => { setOpen(false); onDelete() }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm text-alert hover:bg-surface"><Trash2 size={16} aria-hidden="true" />Delete</button>
             ) : (
@@ -102,7 +104,7 @@ export default function PostCard({ post, onChange, onRemoved, full = false, topi
   const text = post.type === 'article' && !full ? plain(post.body).slice(0, 260) + (post.body.length > 260 ? '…' : '') : post.body
 
   return (
-    <article className="border-b border-line px-4 py-5">
+    <article className="lift border-b border-line px-4 py-5">
       <div className="flex items-start justify-between gap-2">
         <AuthorLine author={post.author} anonymous={post.anonymous} createdAt={post.createdAt} />
         <MoreMenu isMine={post.isMine} onDelete={remove} onReport={report} />

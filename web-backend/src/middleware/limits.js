@@ -23,3 +23,6 @@ const perUser = (limit, windowMs) =>
 export const postLimit = perUser(10, 60 * 60_000); // 10 posts an hour
 export const commentLimit = perUser(50, 60 * 60_000); // 50 comments an hour
 export const uploadLimit = perUser(30, 60 * 60_000);
+export const followLimit = perUser(200, 60 * 60_000); // 200 follows an hour
+export const messageLimit = perUser(60, 60_000); // 60 chat messages a minute
+export const chatLimit = perUser(60, 60 * 60_000); // 60 new chats / group changes an hour

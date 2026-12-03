@@ -19,7 +19,7 @@ const write = (route, content) => {
   fs.writeFileSync(path.join(dir, 'index.html'), content)
 }
 
-for (const r of ['blog', 'login', 'signup', 'forgot', 'privacy', 'terms', 'home', 'notifications', 'settings', 'admin']) write(r, html)
+for (const r of ['blog', 'login', 'signup', 'forgot', 'privacy', 'terms', 'home', 'messages', 'notifications', 'settings', 'admin']) write(r, html)
 fs.writeFileSync(path.join(dist, '404.html'), html)
 
 async function articles() {

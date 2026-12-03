@@ -82,11 +82,12 @@ function Queue() {
   if (loading) return <PostSkeleton count={2} />
   if (error) return <ErrorState error={error} onRetry={retry} />
   const drop = (k) => (id) => set({ ...data, [k]: data[k].filter((x) => x.id !== id) })
-  if (!data.posts.length && !data.comments.length) return <Empty title="Nothing to review">Reported or auto-hidden content will appear here.</Empty>
+  const messages = data.messages || []
+  if (!data.posts.length && !data.comments.length && !messages.length) return <Empty title="Nothing to review">Reported or auto-hidden content (posts, comments, chat messages) will appear here.</Empty>
   const Item = ({ x, kind }) => (
     <li className="border-b border-line px-4 py-4">
       <p className="text-sm text-muted">
-        {kind === 'posts' ? TYPE_LABEL[x.type] : 'Comment'} by {x.author ? `@${x.author.username}` : 'unknown'}{x.anonymous && ' (posted anonymously)'} · {timeAgo(x.createdAt)} ·{' '}
+        {kind === 'posts' ? TYPE_LABEL[x.type] : kind === 'messages' ? `Chat message in ${x.chat}` : 'Comment'} by {x.author ? `@${x.author.username}` : 'unknown'}{x.anonymous && ' (posted anonymously)'} · {timeAgo(x.createdAt)} ·{' '}
         <span className={x.status === 'hidden' ? 'text-alert' : ''}>{x.status}</span>
       </p>
       {x.title && <p className="mt-1 font-display text-lg">{x.title}</p>}
@@ -96,7 +97,7 @@ function Queue() {
       <Decide kind={kind} item={x} onDone={drop(kind)} />
     </li>
   )
-  return <ul>{data.posts.map((x) => <Item key={x.id} x={x} kind="posts" />)}{data.comments.map((x) => <Item key={x.id} x={x} kind="comments" />)}</ul>
+  return <ul>{data.posts.map((x) => <Item key={x.id} x={x} kind="posts" />)}{data.comments.map((x) => <Item key={x.id} x={x} kind="comments" />)}{messages.map((x) => <Item key={x.id} x={x} kind="messages" />)}</ul>
 }
 
 function Users() {

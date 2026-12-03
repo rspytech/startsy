@@ -6,7 +6,7 @@ import { useAuth } from '../../lib/auth'
 import { useFeed, useTopics } from '../../lib/useFeed'
 import Composer from '../../components/Composer'
 import FeedList from '../../components/FeedList'
-import { Empty, useTitle } from '../../components/ui'
+import { Empty, Select, useTitle } from '../../components/ui'
 
 const FILTERS = [['', 'All'], ['post', 'Posts'], ['question', 'Questions'], ['article', 'Articles']]
 
@@ -33,9 +33,10 @@ export default function Home() {
   const type = params.get('type') || ''
   const topic = params.get('topic') || ''
   const sort = params.get('sort') === 'top' ? 'top' : 'latest'
+  const following = params.get('following') === '1' ? '1' : '' // only people you follow
   const [welcome, setWelcome] = useState(params.get('welcome') === '1' || !localStorage.getItem('startsy.welcomed'))
   const [preset, setPreset] = useState(null)
-  const query = useMemo(() => new URLSearchParams(Object.entries({ type, topic, sort }).filter(([, v]) => v)).toString(), [type, topic, sort])
+  const query = useMemo(() => new URLSearchParams(Object.entries({ type, topic, sort, following }).filter(([, v]) => v)).toString(), [type, topic, sort, following])
   const feed = useFeed(query)
 
   const setFilter = (k, v) => {
@@ -55,24 +56,22 @@ export default function Home() {
     <>
       <h1 className="sr-only">Community</h1>
       {welcome && <Welcome user={user} onIntro={intro} onAsk={() => { setPreset({ type: 'question', title: '' }); closeWelcome() }} onClose={closeWelcome} />}
-      <Composer topics={topics} preset={preset} onPosted={(p) => { if (!type || type === p.type) feed.prepend(p) }} />
+      <Composer topics={topics} preset={preset} onPosted={(p) => { if (!following && (!type || type === p.type)) feed.prepend(p) }} />
       <div className="sticky top-14 z-10 border-b border-line bg-night/95 px-4 py-3 lg:top-0">
         <div className="flex items-center gap-1.5 overflow-x-auto" role="group" aria-label="Show">
           {FILTERS.map(([v, l]) => <button key={l} className="chip shrink-0" aria-pressed={type === v} onClick={() => setFilter('type', v)}>{l}</button>)}
+          <span className="mx-1 h-5 w-px shrink-0 bg-line-strong" aria-hidden="true" />
+          <button className="chip shrink-0" aria-pressed={!!following} onClick={() => setFilter('following', following ? '' : '1')}>Following</button>
         </div>
         <div className="mt-2.5 flex items-center gap-2">
-          <select aria-label="Topic" className="field !min-h-9 w-auto flex-1 !py-1 text-sm sm:flex-none" value={topic} onChange={(e) => setFilter('topic', e.target.value)}>
-            <option value="">All topics</option>
-            {topics.map((t) => <option key={t.slug} value={t.slug}>{t.name}</option>)}
-          </select>
-          <select aria-label="Sort" className="field !min-h-9 w-auto !py-1 text-sm" value={sort} onChange={(e) => setFilter('sort', e.target.value === 'top' ? 'top' : '')}>
-            <option value="latest">Latest</option>
-            <option value="top">Top this week</option>
-          </select>
+          <Select small label="Topic" className="min-w-0 flex-1 sm:flex-none" value={topic} onChange={(v) => setFilter('topic', v)}
+            options={[{ value: '', label: 'All topics' }, ...topics.map((t) => ({ value: t.slug, label: t.name }))]} />
+          <Select small label="Sort" value={sort === 'top' ? 'top' : 'latest'} onChange={(v) => setFilter('sort', v === 'top' ? 'top' : '')}
+            options={[{ value: 'latest', label: 'Latest' }, { value: 'top', label: 'Top this week' }]} />
         </div>
       </div>
       <FeedList feed={feed} topics={topics} empty={
-        <Empty title={type || topic ? 'Nothing here yet' : 'The Community is quiet'}>{sort === 'top' ? 'Nothing upvoted this week yet.' : 'Be the first: post above.'}</Empty>
+        <Empty title={type || topic || following ? 'Nothing here yet' : 'The Community is quiet'}>{following ? 'Posts from people you follow show here. Follow members from their profiles.' : sort === 'top' ? 'Nothing upvoted this week yet.' : 'Be the first: post above.'}</Empty>
       } />
     </>
   )

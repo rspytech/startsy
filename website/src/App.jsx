@@ -18,6 +18,10 @@ const PostPage = lazy(() => import('./pages/app/PostPage'))
 const Profile = lazy(() => import('./pages/app/Profile'))
 const Notifications = lazy(() => import('./pages/app/Notifications'))
 const Settings = lazy(() => import('./pages/app/Settings'))
+const People = lazy(() => import('./pages/app/People'))
+const Messages = lazy(() => import('./pages/app/Messages'))
+const NewGroup = lazy(() => import('./pages/app/NewGroup'))
+const Chat = lazy(() => import('./pages/app/Chat'))
 const Admin = lazy(() => import('./pages/admin/Admin'))
 
 const Loading = () => <div className="grid min-h-[50dvh] place-items-center"><Spinner /></div>
@@ -56,6 +60,11 @@ export default function App() {
               <Route path="/home" element={<Home />} />
               <Route path="/post/:id" element={<PostPage />} />
               <Route path="/u/:username" element={<Profile />} />
+              <Route path="/u/:username/followers" element={<People list="followers" />} />
+              <Route path="/u/:username/following" element={<People list="following" />} />
+              <Route path="/messages" element={<Messages />} />
+              <Route path="/messages/new-group" element={<NewGroup />} />
+              <Route path="/messages/:id" element={<Chat />} />
               <Route path="/notifications" element={<Notifications />} />
               <Route path="/settings" element={<Settings />} />
             </Route>

@@ -1,7 +1,7 @@
 // Small shared pieces: logo, avatar, form field, loading / empty / error states, the wake-up and offline notices.
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { AlertCircle, RefreshCw, WifiOff } from 'lucide-react'
+import { AlertCircle, Check, ChevronDown, RefreshCw, WifiOff } from 'lucide-react'
 import { wake } from '../lib/api'
 
 export const Logo = ({ to = '/', className = '' }) => (
@@ -129,4 +129,82 @@ export function useLoad(fn, deps) {
 
 export function useTitle(title) {
   useEffect(() => { document.title = title ? `${title} · startsy` : "startsy: the network for India's first-time founders" }, [title])
+}
+
+// Dropdown in startsy's own style (the phone's built-in picker looked out of place). Works with mouse, touch and
+// keyboard (arrows, Enter, Escape, typing a letter); opens upwards when there is no room below.
+export function Select({ value, onChange, options, label, id, className = '', small = false }) {
+  const [open, setOpen] = useState(false)
+  const [active, setActive] = useState(0)
+  const [up, setUp] = useState(false)
+  const [right, setRight] = useState(false)
+  const btn = useRef(null)
+  const list = useRef(null)
+  const auto = useId()
+  const listId = `${id || auto}-list`
+  const current = options.find((o) => o.value === value) || options[0]
+
+  const show = () => {
+    const r = btn.current.getBoundingClientRect()
+    const need = Math.min(options.length * 44 + 8, 320)
+    setUp(innerHeight - r.bottom < need + 16 && r.top > innerHeight - r.bottom)
+    setRight(r.left + r.width / 2 > innerWidth / 2) // line the menu up with whichever side keeps it on screen
+    setActive(Math.max(0, options.findIndex((o) => o.value === value)))
+    setOpen(true)
+  }
+  const pick = (o) => { setOpen(false); btn.current?.focus(); if (o.value !== value) onChange(o.value) }
+
+  useEffect(() => {
+    if (!open) return
+    list.current?.focus()
+    const away = (e) => { if (!btn.current?.contains(e.target) && !list.current?.contains(e.target)) setOpen(false) }
+    document.addEventListener('pointerdown', away)
+    return () => document.removeEventListener('pointerdown', away)
+  }, [open])
+  useEffect(() => { if (open) list.current?.children[active]?.scrollIntoView({ block: 'nearest' }) }, [open, active])
+
+  const keys = (e) => {
+    const last = options.length - 1
+    if (e.key === 'ArrowDown') { e.preventDefault(); setActive((i) => Math.min(last, i + 1)) }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); setActive((i) => Math.max(0, i - 1)) }
+    else if (e.key === 'Home') { e.preventDefault(); setActive(0) }
+    else if (e.key === 'End') { e.preventDefault(); setActive(last) }
+    else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(options[active]) }
+    else if (e.key === 'Escape') { e.preventDefault(); setOpen(false); btn.current?.focus() }
+    else if (e.key === 'Tab') setOpen(false)
+    else if (e.key.length === 1) {
+      const i = options.findIndex((o, j) => j > active && o.label.toLowerCase().startsWith(e.key.toLowerCase()))
+      const k = i >= 0 ? i : options.findIndex((o) => o.label.toLowerCase().startsWith(e.key.toLowerCase()))
+      if (k >= 0) setActive(k)
+    }
+  }
+
+  return (
+    <div className={`relative ${className}`}>
+      <button ref={btn} id={id} type="button" aria-haspopup="listbox" aria-expanded={open} aria-controls={open ? listId : undefined}
+        aria-label={label ? `${label}: ${current?.label}` : undefined}
+        onClick={() => (open ? setOpen(false) : show())}
+        onKeyDown={(e) => { if (['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(e.key)) { e.preventDefault(); show() } }}
+        className={`field flex items-center justify-between gap-2 text-left ${small ? '!min-h-9 !py-1 text-sm' : ''} ${open ? '!border-go' : ''}`}>
+        <span className="truncate">{current?.label}</span>
+        <ChevronDown size={16} aria-hidden="true" className={`shrink-0 text-muted transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && (
+        <ul ref={list} id={listId} role="listbox" tabIndex={-1} aria-label={label} aria-activedescendant={`${listId}-${active}`} onKeyDown={keys}
+          className={`pop-in absolute z-40 max-h-80 max-w-[calc(100vw-2rem)] min-w-full overflow-y-auto overscroll-contain rounded-xl border border-line-strong bg-raised p-1 shadow-[0_12px_32px_rgba(0,0,0,0.45)] outline-none ${right ? 'right-0' : 'left-0'} ${up ? 'bottom-full mb-1.5 origin-bottom' : 'top-full mt-1.5 origin-top'}`}>
+          {options.map((o, i) => {
+            const on = o.value === value
+            return (
+              <li key={o.value} id={`${listId}-${i}`} role="option" aria-selected={on}
+                onPointerEnter={() => setActive(i)} onClick={() => pick(o)}
+                className={`flex min-h-11 cursor-pointer items-center justify-between gap-6 whitespace-nowrap rounded-lg px-3 text-sm transition-colors ${i === active ? 'bg-surface text-ink' : 'text-soft'} ${on ? 'font-medium text-ink' : ''}`}>
+                {o.label}
+                {on && <Check size={16} className="text-go" aria-hidden="true" />}
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </div>
+  )
 }

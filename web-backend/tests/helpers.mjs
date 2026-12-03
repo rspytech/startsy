@@ -16,7 +16,7 @@ export async function startServer({ port, env = {} }) {
     child.stdout.on("data", onData);
     child.stderr.on("data", onData);
     child.on("exit", (c) => reject(new Error("test server exited " + c + "\n" + out)));
-    setTimeout(() => reject(new Error("test server did not start\n" + out)), 120000);
+    setTimeout(() => reject(new Error("test server did not start\n" + out)), 120000).unref();
   });
   const base = `http://localhost:${port}/web/v1`;
   const api = async (p, { method = "GET", token, body, headers = {} } = {}) => {

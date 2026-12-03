@@ -58,7 +58,7 @@ function CommentItem({ c, replies, post, onAdded, onRemoved }) {
     </div>
   )
   return (
-    <li className="border-b border-line px-4">
+    <li className="rise border-b border-line px-4">
       <One x={c} />
       <div className="pl-[52px]">
         {replies.length > 0 && <ul className="border-l border-line pl-4">{replies.map((r) => <li key={r.id}><One x={r} /></li>)}</ul>}

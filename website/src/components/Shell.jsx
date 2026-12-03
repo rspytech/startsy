@@ -2,9 +2,10 @@
 // AppLayout: signed-in pages; bottom tabs on phones, a left rail from 1024px.
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router-dom'
-import { Bell, Home, Settings, Shield, User } from 'lucide-react'
+import { Bell, Home, MessageCircle, Settings, Shield, User } from 'lucide-react'
 import { useAuth } from '../lib/auth'
 import { api } from '../lib/api'
+import { useChatUnread } from '../lib/live'
 import { Logo, Spinner } from './ui'
 
 export function PublicHeader() {
@@ -68,6 +69,7 @@ export function AppLayout({ admin = false }) {
   const { user, status } = useAuth()
   const location = useLocation()
   const unread = useUnread(location.pathname)
+  const unreadChats = useChatUnread()
   if (status === 'loading') return <div className="grid min-h-dvh place-items-center"><Spinner /></div>
   if (status === 'out') return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
   if (!user.profileComplete && location.pathname !== '/signup') return <Navigate to="/signup" replace />
@@ -75,6 +77,7 @@ export function AppLayout({ admin = false }) {
 
   const tabs = [
     { to: '/home', label: 'Home', Icon: Home },
+    { to: '/messages', label: 'Messages', Icon: MessageCircle, badge: unreadChats },
     { to: '/notifications', label: 'Notifications', Icon: Bell, badge: unread },
     { to: `/u/${user.username}`, label: 'Profile', Icon: User },
     { to: '/settings', label: 'Settings', Icon: Settings },
@@ -99,15 +102,16 @@ export function AppLayout({ admin = false }) {
         <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-line bg-night/95 px-4 lg:hidden">
           <Logo to="/home" />
         </header>
-        <main id="main" className="w-full max-w-2xl flex-1 lg:border-r lg:border-line"><Outlet /></main>
+        <main id="main" key={location.pathname} className="page-in w-full max-w-2xl flex-1 lg:border-r lg:border-line"><Outlet /></main>
       </div>
       <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 flex justify-around border-t border-line bg-night pb-[env(safe-area-inset-bottom)] lg:hidden">
         {tabs.map(({ to, label, Icon, badge }) => (
           <NavLink key={to} to={to} end={to === '/home'} aria-label={label}
-            className={({ isActive }) => `relative flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[0.6875rem] ${isActive ? 'text-go' : 'text-muted'}`}>
-            <Icon size={21} strokeWidth={1.75} aria-hidden="true" />
+            className={({ isActive }) => `relative flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[0.6875rem] transition-colors duration-200 ${isActive ? 'tab-active text-go' : 'text-muted'}`}>
+            <span aria-hidden="true" className="tab-bar-line absolute inset-x-[30%] top-0 h-0.5 rounded-full bg-go" />
+            <Icon size={21} strokeWidth={1.75} aria-hidden="true" className="tab-icon" />
             {label}
-            {badge > 0 && <span className="absolute right-[calc(50%-18px)] top-2 size-2 rounded-full bg-go" aria-label={`${badge} unread`} />}
+            {badge > 0 && <span className="dot-in absolute right-[calc(50%-18px)] top-2 size-2 rounded-full bg-go" aria-label={`${badge} unread`} />}
           </NavLink>
         ))}
       </nav>

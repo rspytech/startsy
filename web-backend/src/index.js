@@ -1,7 +1,9 @@
-// Starts the website's server: connects to the startsy_web database, makes sure the topics exist, listens.
+// Starts the website's server: connects to the startsy_web database, makes sure the topics exist, listens,
+// and starts live chat updates (Socket.IO) on the same port.
 import mongoose from "mongoose";
 import env from "./config/env.js";
-import app from "./app.js";
+import app, { allowedOrigins } from "./app.js";
+import { startLive } from "./services/live.js";
 import { Topic } from "./models/Topic.js";
 import { DEFAULT_TOPICS } from "./config/topics.js";
 
@@ -16,6 +18,7 @@ await mongoose.connect(env.mongoUri, { dbName: env.dbName, maxPoolSize: 20, serv
 await mongoose.syncIndexes().catch((e) => console.error("Index sync:", e.message));
 await seedTopics();
 const server = app.listen(env.port, "0.0.0.0", () => console.warn(`startsy web server on port ${env.port}, database ${env.dbName}`));
+startLive(server, allowedOrigins); // live chat updates at /web/v1/live
 
 process.on("SIGTERM", () => {
   server.close(() => mongoose.disconnect().finally(() => process.exit(0)));
