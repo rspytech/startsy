@@ -38,3 +38,9 @@ Test accounts (password `Test@12345`): `founder0@example.com` … `founder9@`, `
 `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`. Optional: `WEB_DB_NAME` (default `startsy_web`; must start with
 `startsy_web`), `CORS_ORIGINS`, `RATE_LIMIT_PER_MIN` (default 300).
 Render: root directory `web-backend`, build `npm ci`, start `npm start`, health check `/web/v1/health`.
+
+## Live
+Render service **`startsy-web`** (Singapore, free plan) at https://startsy-web.onrender.com, built from the
+`production-web` branch. The secret values sit in the Render environment group `startsy-web-secrets`.
+The free plan sleeps after 15 idle minutes; the first request then takes up to about 50 seconds (the website
+shows "Waking up Startsy…").

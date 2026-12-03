@@ -1,70 +1,28 @@
-# Getting Started with Create React App
+# Old admin panel (`admin/`)
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+The admin panel for the **Android app**, kept as it was. It lives at **startsy.in/admin-legacy** and talks to the
+app's server (`https://startsy.onrender.com`), using an app admin login. The website's own admin is at
+startsy.in/admin (in [`../website`](../website/README.md)).
 
-## Available Scripts
+What it can do: approve or reject investors, see and delete reported posts, create newsletters, see user
+numbers and beta ratings, download user data as Excel.
 
-In the project directory, you can run:
+Built with Create React App, React 19, Redux and Bootstrap.
 
-### `npm start`
+## Commands
+```
+npm install
+REACT_APP_URL=http://localhost:5180 npm start   # http://localhost:3000, against a PC test copy of the app server
+npm run build                                   # output in build/
+```
+On the live site it is built by `../website/build-with-admin.sh` with `PUBLIC_URL=/admin-legacy` and
+`REACT_APP_URL=https://startsy.onrender.com`. `admin/.env` (not in git) can hold `REACT_APP_URL` for local use.
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
-
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
-
-### `npm test`
-
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
-
-### `npm run build`
-
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
-
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
-
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
-
-### `npm run eject`
-
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
-
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
-
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
-
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
-
-## Learn More
-
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
-
-To learn React, check out the [React documentation](https://reactjs.org/).
-
-### Code Splitting
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
-
-### Analyzing the Bundle Size
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+## Files
+| File | What it is |
+|---|---|
+| `src/Route.js` | the list of admin pages |
+| `src/component/` | one file per page (Login, Home, investors, reports, newsletter, beta ratings, user numbers) |
+| `src/adminFetch.js` | adds the login key (the `admin` cookie) to every request; sends you back to log in when it expires |
+| `src/Redux/` | remembers who is logged in |
+| `src/styles/theme.css` | Startsy colours, so it looks like startsy.in |
