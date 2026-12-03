@@ -10,8 +10,8 @@ colors:
   text: "#FFFFFF"
   text-secondary: "#cccccc"
   text-muted: "#a1a1aa"
-  go-green: "#1FD65C"
-  go-green-pressed: "#19BA4F"
+  go-green: "#00DE62"
+  go-green-pressed: "#00C457"
   ink-on-green: "#0A0A0A"
   alert-red: "#f26d6d"
 typography:
@@ -55,7 +55,7 @@ components:
   button-primary:
     backgroundColor: "{colors.go-green}"
     textColor: "{colors.ink-on-green}"
-    rounded: "{rounded.control}"
+    rounded: "{rounded.pill}"
     padding: "10px 16px"
   button-primary-hover:
     backgroundColor: "{colors.go-green-pressed}"
@@ -98,12 +98,20 @@ Mobile-first: one column at 360px with 16px gutters and a bottom tab bar (Feed, 
 like the app. From 1024px the tabs move to a 240px left rail and content sits in a 640px column; wide
 screens add a 320px right column for context (suggestions, newsletter). Checked at 360, 768, 1280, 1440.
 
+## Entry page (startsy.in/)
+The name is always written in lowercase: **startsy**.
+Kept from the old startsy.in (2025): smooth "glide" scrolling (Lenis, lerp 0.05), the big green "startsy." word (Poppins Bold,
+drawn as text) that opens out and zooms as you scroll, three colour-drawn cards (green marble, white, grey
+plastic) that float past at different speeds, "Starting made easy." with a
+moving focus frame (TrueFocus), and sections that rise 48px into view over 0.75s. Hero background `#16181A`.
+All of it stops for people who turn off motion on their device.
+
 ## Elevation & Depth
 Flat and tonal. Depth = a step up the ramp plus a hairline. Only floating things (menus, sheets, toasts) get a
 soft neutral shadow `0 12px 32px rgba(0,0,0,0.45)`.
 
 ## Shapes
-Controls 8px, cards 12px, sheets 16px, avatars and the small "Login"-style chips are pills. Inner radius =
+Buttons are pills, as on the old startsy.in. Text fields 8px, cards 12px, sheets 16px, avatars and chips are pills. Inner radius =
 outer minus padding.
 
 ## Components

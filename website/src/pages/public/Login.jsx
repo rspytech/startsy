@@ -31,7 +31,7 @@ export default function Login() {
   }
 
   return (
-    <AuthFrame title="Log in" intro="Welcome back." below={<>New to Startsy? <Link to="/signup" className="text-ink underline">Create an account</Link></>}>
+    <AuthFrame title="Log in" intro="Welcome back." below={<>New to startsy? <Link to="/signup" className="text-ink underline">Create an account</Link></>}>
       <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
         <Field label="Email" type="email" autoComplete="email" inputMode="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
         <Field label="Password" type="password" autoComplete="current-password" required value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />

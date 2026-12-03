@@ -140,7 +140,7 @@ function Articles() {
   }
   return (
     <div>
-      <p className="border-b border-line px-4 py-3 text-sm text-muted">Write an official article from the <Link to="/home" className="underline">Community composer</Link> (Article, tick "Official Startsy article"). Mark or unmark members' articles below.</p>
+      <p className="border-b border-line px-4 py-3 text-sm text-muted">Write an official article from the <Link to="/home" className="underline">Community composer</Link> (Article, tick "Official startsy article"). Mark or unmark members' articles below.</p>
       {loading ? <PostSkeleton count={2} /> : error ? <ErrorState error={error} onRetry={retry} /> : data.posts.length === 0 ? <Empty title="No articles yet" /> : (
         <ul>
           {data.posts.map((p) => (

@@ -3,7 +3,7 @@ import React from 'react'
 export default function Home() {
   return (
     <div className="page text-muted">
-      Admin Portal of Startsy
+      Admin Portal of startsy
     </div>
   )
 }

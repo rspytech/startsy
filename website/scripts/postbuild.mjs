@@ -43,7 +43,7 @@ try {
     const post = full.post
     const desc = post.body.replace(/[#>*`_]/g, '').replace(/\s+/g, ' ').trim().slice(0, 155)
     const page = html
-      .replace(/<title>.*?<\/title>/, `<title>${esc(post.title)} · Startsy</title>`)
+      .replace(/<title>.*?<\/title>/, `<title>${esc(post.title)} · startsy</title>`)
       .replace(/(<meta name="description" content=")[^"]*"/, `$1${esc(desc)}"`)
       .replace(/(<meta property="og:title" content=")[^"]*"/, `$1${esc(post.title)}"`)
       .replace(/(<meta property="og:description" content=")[^"]*"/, `$1${esc(desc)}"`)

@@ -15,7 +15,7 @@ export function PublicHeader() {
       <nav aria-label="Site" className="flex items-center gap-1 sm:gap-2">
         <NavLink to="/blog" className="btn px-3 text-soft hover:text-ink">Blog</NavLink>
         {status === 'in' ? (
-          <Link to="/home" className="btn btn-go">Open Startsy</Link>
+          <Link to="/home" className="btn btn-go">Open startsy</Link>
         ) : (
           <>
             <Link to="/login" className="btn px-3 text-soft hover:text-ink">Log in</Link>
@@ -31,7 +31,7 @@ export function Footer() {
   return (
     <footer className="mt-auto border-t border-line">
       <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 text-sm text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6">
-        <p>© {new Date().getFullYear()} Startsy, by RSPY Tech</p>
+        <p>© {new Date().getFullYear()} startsy, by RSPY Tech</p>
         <nav aria-label="Footer" className="flex flex-wrap gap-x-5 gap-y-2">
           <Link to="/blog" className="hover:text-ink">Blog</Link>
           <Link to="/privacy" className="hover:text-ink">Privacy</Link>

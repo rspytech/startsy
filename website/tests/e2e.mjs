@@ -97,7 +97,7 @@ async function signup(page, { email, roles }) {
     await page.getByLabel('Skills').fill('React, Figma')
     await page.getByLabel('Hours a week you can give').fill('8')
   }
-  await page.getByRole('button', { name: 'Finish and enter Startsy' }).click()
+  await page.getByRole('button', { name: 'Finish and enter startsy' }).click()
   await page.waitForURL(/\/home/)
   await page.getByRole('heading', { name: /Welcome, E2E/ }).waitFor()
   return username
@@ -108,7 +108,7 @@ for (const screen of Object.keys(screens)) {
 
   test(`${screen}: public pages load (landing, blog, article, legal)`, () => withPage(screen, async (page) => {
     await page.goto('/')
-    await page.getByRole('heading', { level: 1, name: /first-time founders/ }).waitFor()
+    await page.getByRole('heading', { level: 1, name: 'Starting made easy.' }).waitFor()
     await page.getByRole('link', { name: /Join as a Founder/ }).waitFor()
     await page.getByRole('heading', { name: 'From the Community' }).waitFor()
     await page.locator('a[href^="/blog/"]').first().waitFor()
@@ -211,6 +211,7 @@ for (const screen of Object.keys(screens)) {
     assert.equal(await page.getByRole('link', { name: 'Admin' }).count(), 0)
     await page.goto('/settings')
     await page.getByRole('button', { name: 'Log out' }).click()
+    await page.waitForURL(WEB + '/')
 
     const authorToken = await apiLogin('founder7@example.com')
     const { post } = await apiCall(authorToken, '/posts', { type: 'post', body: `Mod target ${tag}` })

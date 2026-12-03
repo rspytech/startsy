@@ -11,7 +11,7 @@ import { Field, FormError, Spinner, useTitle } from '../../components/ui'
 const USERNAME = /^(?![._])[a-z0-9._]{3,24}(?<![._])$/
 
 export default function Signup() {
-  useTitle('Join Startsy')
+  useTitle('Join startsy')
   const { status, user } = useAuth()
   if (status === 'loading') return <div className="grid min-h-dvh place-items-center"><Spinner /></div>
   if (status === 'in' && user.profileComplete) return <Navigate to="/home" replace />
@@ -174,7 +174,7 @@ function ProfileSteps() {
           </fieldset>
         )}
         <FormError>{error}</FormError>
-        <button className="btn btn-go mt-2 h-12" disabled={busy || !ready}>{busy ? 'Saving…' : 'Finish and enter Startsy'}</button>
+        <button className="btn btn-go mt-2 h-12" disabled={busy || !ready}>{busy ? 'Saving…' : 'Finish and enter startsy'}</button>
         <button type="button" className="self-start text-sm text-muted hover:text-ink" onClick={() => setStep(2)}>Back</button>
       </form>
     </AuthFrame>
