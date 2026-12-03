@@ -10,11 +10,12 @@ import ContactPicker from '../../components/ContactPicker'
 import GroupIcon from '../../components/GroupIcon'
 import { Avatar, Empty, ErrorState, FormError, PostSkeleton, useLoad, useTitle } from '../../components/ui'
 
-function preview(m) {
+// The line under a chat's name. One-to-one chats only say "You:" (the row already names the other person).
+function preview(m, group) {
   if (!m) return 'No messages yet'
-  if (m.kind === 'deleted') return `${m.senderName ? `${m.senderName}: ` : ''}Message deleted`
   if (m.kind === 'system') return m.body
-  return `${m.senderName ? `${m.senderName}: ` : ''}${m.body}`
+  const who = m.senderName && (group || m.isMine) ? `${m.senderName}: ` : ''
+  return `${who}${m.kind === 'deleted' ? 'Message deleted' : m.body}`
 }
 
 export default function Messages() {
@@ -73,7 +74,7 @@ export default function Messages() {
                     <p className={`truncate ${c.unread ? 'font-medium text-ink' : 'text-ink'}`}>{c.name}</p>
                     <span className="shrink-0 text-xs text-muted">{timeAgo(c.lastMessageAt)}</span>
                   </div>
-                  <p className={`truncate text-sm ${c.unread ? 'text-soft' : 'text-muted'}`}>{preview(c.lastMessage)}</p>
+                  <p className={`truncate text-sm ${c.unread ? 'text-soft' : 'text-muted'}`}>{preview(c.lastMessage, c.type === 'group')}</p>
                 </div>
                 {c.unread && <span className="size-2.5 shrink-0 rounded-full bg-go" aria-label="Unread" />}
               </Link>

@@ -266,7 +266,10 @@ for (const screen of Object.keys(screens)) {
     const bToken = await apiLogin(`${b}@example.com`)
     await apiCall(bToken, '/posts', { type: 'post', body: `Followed post ${tag}` })
     await page.goto('/home')
-    await page.getByRole('button', { name: 'Following', exact: true }).click()
+    const chip = page.getByRole('button', { name: 'Following', exact: true })
+    const box = await chip.boundingBox()
+    assert.ok(box.x >= 0 && box.x + box.width <= screens[screen].viewport.width, 'Following filter fully on screen')
+    await chip.click()
     await page.getByText(`Followed post ${tag}`).waitFor()
 
     await apiDo(bToken, 'POST', `/users/${a}/follow`)
