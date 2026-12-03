@@ -1,0 +1,182 @@
+// /signup in 3 steps: 1) email, code, password  2) Founder, Builder or both  3) a short profile.
+// Someone signed in with an unfinished profile lands here at step 2.
+import { useEffect, useState } from 'react'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
+import { Check, Hammer, Rocket } from 'lucide-react'
+import { api } from '../../lib/api'
+import { useAuth } from '../../lib/auth'
+import AuthFrame from '../../components/AuthFrame'
+import { Field, FormError, Spinner, useTitle } from '../../components/ui'
+
+const USERNAME = /^(?![._])[a-z0-9._]{3,24}(?<![._])$/
+
+export default function Signup() {
+  useTitle('Join Startsy')
+  const { status, user } = useAuth()
+  if (status === 'loading') return <div className="grid min-h-dvh place-items-center"><Spinner /></div>
+  if (status === 'in' && user.profileComplete) return <Navigate to="/home" replace />
+  return status === 'in' ? <ProfileSteps /> : <AccountStep />
+}
+
+function AccountStep() {
+  const { signIn } = useAuth()
+  const [stage, setStage] = useState('email')
+  const [form, setForm] = useState({ email: '', code: '', password: '' })
+  const [proof, setProof] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const run = (fn) => async (e) => {
+    e?.preventDefault()
+    setError('')
+    setBusy(true)
+    try { await fn() } catch (err) { setError(err.message) } finally { setBusy(false) }
+  }
+  const send = run(async () => { await api('/auth/start', { method: 'POST', body: { email: form.email }, auth: false }); setStage('code') })
+  const verify = run(async () => {
+    const d = await api('/auth/verify', { method: 'POST', body: { email: form.email, code: form.code }, auth: false })
+    setProof(d.emailProof)
+    setStage('password')
+  })
+  const create = run(async () => signIn(await api('/auth/set-password', { method: 'POST', body: { emailProof: proof, password: form.password }, auth: false })))
+  const pwOk = form.password.length >= 8 && /[A-Za-z]/.test(form.password) && /\d/.test(form.password)
+
+  const intro = { email: 'Start with your email. We send a 6-digit code to check it is yours.', code: `We sent a code to ${form.email}. It works for 10 minutes. Check spam if you don't see it.`, password: 'Email confirmed. Choose a password.' }[stage]
+  return (
+    <AuthFrame title="Create your account" intro={intro} step={[1, 3]} below={<>Already a member? <Link to="/login" className="text-ink underline">Log in</Link>. By joining you accept the <Link to="/terms" className="underline">terms</Link> and <Link to="/privacy" className="underline">privacy policy</Link>.</>}>
+      {stage === 'email' && (
+        <form onSubmit={send} className="flex flex-col gap-4" noValidate>
+          <Field label="Email" type="email" autoComplete="email" inputMode="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+          <FormError>{error}</FormError>
+          <button className="btn btn-go h-12" disabled={busy || !/.+@.+\..+/.test(form.email)}>{busy ? 'Sending…' : 'Send code'}</button>
+        </form>
+      )}
+      {stage === 'code' && (
+        <form onSubmit={verify} className="flex flex-col gap-4" noValidate>
+          <Field label="6-digit code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} autoFocus value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value.replace(/\D/g, '') })} />
+          <FormError>{error}</FormError>
+          <button className="btn btn-go h-12" disabled={busy || form.code.length !== 6}>{busy ? 'Checking…' : 'Confirm email'}</button>
+          <div className="flex gap-4 text-sm">
+            <button type="button" className="text-muted hover:text-ink" onClick={send} disabled={busy}>Send a new code</button>
+            <button type="button" className="text-muted hover:text-ink" onClick={() => setStage('email')}>Change email</button>
+          </div>
+        </form>
+      )}
+      {stage === 'password' && (
+        <form onSubmit={create} className="flex flex-col gap-4" noValidate>
+          <input type="email" autoComplete="username" value={form.email} readOnly hidden />
+          <Field label="Password" type="password" autoComplete="new-password" autoFocus hint="8+ characters with a letter and a number" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
+          <FormError>{error}</FormError>
+          <button className="btn btn-go h-12" disabled={busy || !pwOk}>{busy ? 'Creating…' : 'Create account'}</button>
+        </form>
+      )}
+    </AuthFrame>
+  )
+}
+
+function RoleOption({ on, onClick, Icon, title, text }) {
+  return (
+    <button type="button" aria-pressed={on} onClick={onClick}
+      className={`flex w-full items-start gap-4 rounded-xl border px-4 py-4 text-left transition-colors ${on ? 'border-go bg-surface' : 'border-line-strong hover:border-white/30'}`}>
+      <Icon size={22} strokeWidth={1.75} className={on ? 'mt-0.5 text-go' : 'mt-0.5 text-muted'} aria-hidden="true" />
+      <span className="flex-1">
+        <span className="block font-display text-lg text-ink">{title}</span>
+        <span className="block text-sm text-muted">{text}</span>
+      </span>
+      <span className={`mt-1 grid size-5 place-items-center rounded-full border ${on ? 'border-go bg-go text-on-go' : 'border-line-strong'}`} aria-hidden="true">{on && <Check size={13} strokeWidth={3} />}</span>
+    </button>
+  )
+}
+
+function ProfileSteps() {
+  const { user, setUser } = useAuth()
+  const navigate = useNavigate()
+  const [params] = useSearchParams()
+  const initialRole = params.get('role')
+  const [step, setStep] = useState(user.roles?.length ? 3 : 2)
+  const [roles, setRoles] = useState(user.roles?.length ? user.roles : ['founder', 'builder'].includes(initialRole) ? [initialRole] : [])
+  const [f, setF] = useState({ name: user.name || '', username: user.username || '', place: user.college || user.city || '', startupName: '', oneLiner: '', stage: '', skills: '', hoursPerWeek: '', proofLink: '' })
+  const [nameState, setNameState] = useState(null)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
+  const toggle = (r) => setRoles((rs) => (rs.includes(r) ? rs.filter((x) => x !== r) : [...rs, r]))
+
+  useEffect(() => {
+    const u = f.username
+    if (!u) return setNameState(null)
+    if (!USERNAME.test(u)) return setNameState('bad')
+    setNameState('checking')
+    const t = setTimeout(() => api(`/users/check-username?u=${encodeURIComponent(u)}`).then((d) => setNameState(d.available ? 'ok' : 'taken')).catch(() => setNameState(null)), 350)
+    return () => clearTimeout(t)
+  }, [f.username])
+
+  const founder = roles.includes('founder')
+  const builder = roles.includes('builder')
+  const ready = f.name.trim() && nameState === 'ok' && f.place.trim() && (!founder || (f.startupName.trim() && f.oneLiner.trim() && f.stage)) && (!builder || f.skills.trim())
+
+  const finish = async (e) => {
+    e.preventDefault()
+    setError('')
+    setBusy(true)
+    try {
+      const body = { name: f.name.trim(), username: f.username, roles, college: f.place.trim() }
+      if (founder) body.founder = { startupName: f.startupName.trim(), oneLiner: f.oneLiner.trim(), stage: f.stage }
+      if (builder) body.builder = { skills: f.skills.split(',').map((s) => s.trim()).filter(Boolean).slice(0, 12), hoursPerWeek: Number(f.hoursPerWeek) || 0, proofLink: f.proofLink.trim(), openToJoin: true }
+      const { user: saved } = await api('/me', { method: 'PATCH', body })
+      setUser(saved)
+      navigate('/home?welcome=1', { replace: true })
+    } catch (err) {
+      setError(err.message)
+      setBusy(false)
+    }
+  }
+
+  if (step === 2)
+    return (
+      <AuthFrame title="What brings you here?" intro="Pick one or both. You can change this later." step={[2, 3]}>
+        <div className="flex flex-col gap-3" role="group" aria-label="Your role">
+          <RoleOption on={founder} onClick={() => toggle('founder')} Icon={Rocket} title="Founder" text="I'm building something." />
+          <RoleOption on={builder} onClick={() => toggle('builder')} Icon={Hammer} title="Builder" text="I want to join or help a startup." />
+        </div>
+        <button className="btn btn-go mt-6 h-12 w-full" disabled={!roles.length} onClick={() => setStep(3)}>Continue</button>
+      </AuthFrame>
+    )
+
+  const nameHint = { bad: '3 to 24 lowercase letters, numbers, . or _', taken: 'That username is taken.', checking: 'Checking…', ok: 'Available.' }[nameState]
+  return (
+    <AuthFrame title="Your profile" intro="Just the basics. A photo and bio can wait." step={[3, 3]}>
+      <form onSubmit={finish} className="flex flex-col gap-4" noValidate>
+        <Field label="Full name" autoComplete="name" value={f.name} onChange={set('name')} maxLength={60} />
+        <Field label="Username" autoCapitalize="none" autoComplete="username" value={f.username} onChange={(e) => setF({ ...f, username: e.target.value.toLowerCase().replace(/\s/g, '') })}
+          hint={nameState === 'ok' || nameState === 'checking' ? nameHint : 'startsy.in/u/your-username'} error={nameState === 'bad' || nameState === 'taken' ? nameHint : ''} maxLength={24} />
+        <Field label="College or city" value={f.place} onChange={set('place')} maxLength={100} placeholder="e.g. VJTI Mumbai" />
+        {founder && (
+          <fieldset className="mt-2 flex flex-col gap-4 border-t border-line pt-5">
+            <legend className="mb-1 font-display text-lg text-ink">Your startup</legend>
+            <Field label="Startup name" value={f.startupName} onChange={set('startupName')} maxLength={80} />
+            <Field label="One line on what it does" value={f.oneLiner} onChange={set('oneLiner')} maxLength={140} placeholder="We help students find hostel rooms near campus" />
+            <div role="radiogroup" aria-label="Stage" className="flex flex-col gap-1.5">
+              <span className="text-[0.8125rem] font-medium text-soft">Stage</span>
+              <div className="flex flex-wrap gap-2">
+                {[['idea', 'Idea'], ['prototype', 'Prototype'], ['launched', 'Launched']].map(([v, l]) => (
+                  <button key={v} type="button" role="radio" aria-checked={f.stage === v} aria-pressed={f.stage === v} className="chip" onClick={() => setF({ ...f, stage: v })}>{l}</button>
+                ))}
+              </div>
+            </div>
+          </fieldset>
+        )}
+        {builder && (
+          <fieldset className="mt-2 flex flex-col gap-4 border-t border-line pt-5">
+            <legend className="mb-1 font-display text-lg text-ink">What you bring</legend>
+            <Field label="Skills" value={f.skills} onChange={set('skills')} placeholder="React, Figma, sales" hint="Separate with commas" />
+            <Field label="Hours a week you can give" type="number" inputMode="numeric" min={0} max={80} value={f.hoursPerWeek} onChange={set('hoursPerWeek')} />
+            <Field label="One link that shows your work (optional)" type="url" inputMode="url" value={f.proofLink} onChange={set('proofLink')} placeholder="https://github.com/you" />
+          </fieldset>
+        )}
+        <FormError>{error}</FormError>
+        <button className="btn btn-go mt-2 h-12" disabled={busy || !ready}>{busy ? 'Saving…' : 'Finish and enter Startsy'}</button>
+        <button type="button" className="self-start text-sm text-muted hover:text-ink" onClick={() => setStep(2)}>Back</button>
+      </form>
+    </AuthFrame>
+  )
+}

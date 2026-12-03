@@ -1,0 +1,53 @@
+// The website's server: security headers, CORS for startsy.in only, size limits, rate limits, then the routes
+// under /web/v1. Unknown addresses answer 404; errors answer a plain message without internals.
+import express from "express";
+import helmet from "helmet";
+import cors from "cors";
+import compression from "compression";
+import env from "./config/env.js";
+import { generalLimit } from "./middleware/limits.js";
+import auth from "./routes/auth.js";
+import users from "./routes/users.js";
+import posts from "./routes/posts.js";
+import notifications from "./routes/notifications.js";
+import admin from "./routes/admin.js";
+
+export const allowedOrigins = [
+  "https://startsy.in",
+  "https://www.startsy.in",
+  "http://localhost:5173",
+  "http://localhost:4173",
+  "http://localhost:8888",
+  ...env.extraOrigins,
+];
+
+const app = express();
+app.disable("x-powered-by");
+// Not trusting X-Forwarded-For: the visitor address comes from cf-connecting-ip (see middleware/limits.js).
+app.use(helmet());
+app.use(cors({ origin: (o, cb) => cb(null, !o || allowedOrigins.includes(o)), maxAge: 600 }));
+app.use(compression());
+app.use(express.json({ limit: "100kb" }));
+
+// Health: Render's check and the website's early wake-up call. commit = the deployed git commit.
+app.get(["/", "/web/v1/health"], (req, res) => res.json({ ok: true, commit: env.commit }));
+
+app.use("/web/v1", generalLimit);
+app.use("/web/v1/auth", auth);
+app.use("/web/v1", users);
+app.use("/web/v1", posts);
+app.use("/web/v1", notifications);
+app.use("/web/v1/admin", admin);
+
+app.use((req, res) => res.status(404).json({ error: "Not found." }));
+
+// eslint-disable-next-line no-unused-vars
+app.use((err, req, res, next) => {
+  if (err?.type === "entity.too.large" || err?.code === "LIMIT_FILE_SIZE") return res.status(413).json({ error: "That is too large." });
+  if (err?.type === "entity.parse.failed") return res.status(400).json({ error: "Bad request." });
+  if (err?.name === "MulterError") return res.status(400).json({ error: "Upload one image at a time." });
+  console.error("Request error:", err?.message || err);
+  res.status(500).json({ error: "Something went wrong on our side. Please try again." });
+});
+
+export default app;

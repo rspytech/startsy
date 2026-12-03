@@ -1,3 +1,0 @@
-# Netlify rule: every admin page (/admin/login, /admin/ReportPost, ...) loads the admin panel,
-# which then shows the right page itself. Real files (scripts, images) are served first.
-/admin/*  /admin/index.html  200

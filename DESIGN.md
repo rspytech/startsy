@@ -1,18 +1,18 @@
 ---
 name: Startsy
-description: The execution workspace for first-time and student founders in India
+description: The network for India's first-time founders and the builders who join them (R1, 2026-12-03: brand colours from the restructure plan)
 colors:
-  night: "#16181a"
-  surface: "#1d1f22"
-  surface-raised: "#25282b"
+  night: "#0A0A0A"
+  surface: "#141515"
+  surface-raised: "#1E2020"
   hairline: "rgba(255,255,255,0.08)"
   hairline-strong: "rgba(255,255,255,0.14)"
-  text: "#fafafa"
+  text: "#FFFFFF"
   text-secondary: "#cccccc"
   text-muted: "#a1a1aa"
-  go-green: "#00de62"
-  go-green-pressed: "#00c457"
-  ink-on-green: "#16181a"
+  go-green: "#1FD65C"
+  go-green-pressed: "#19BA4F"
+  ink-on-green: "#0A0A0A"
   alert-red: "#f26d6d"
 typography:
   display:

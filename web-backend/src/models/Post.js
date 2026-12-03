@@ -1,0 +1,28 @@
+// Everything in the Community: a post, a question (can be anonymous) or an article (long form, public page).
+import mongoose from "mongoose";
+
+const postSchema = new mongoose.Schema(
+  {
+    authorId: { type: mongoose.Schema.Types.ObjectId, ref: "WebUser", required: true },
+    type: { type: String, enum: ["post", "question", "article"], required: true },
+    title: { type: String, default: "" },
+    body: { type: String, default: "" }, // markdown, raw HTML removed on save
+    images: { type: [String], default: [] },
+    link: { type: String, default: "" },
+    topic: { type: String, default: "" },
+    anonymous: { type: Boolean, default: false }, // questions only; the author is still stored for moderation
+    upvoteCount: { type: Number, default: 0 },
+    commentCount: { type: Number, default: 0 },
+    reportCount: { type: Number, default: 0 },
+    status: { type: String, enum: ["visible", "hidden", "removed"], default: "visible" },
+    isOfficial: { type: Boolean, default: false },
+    slug: { type: String, unique: true, sparse: true }, // articles only
+  },
+  { timestamps: true }
+);
+postSchema.index({ status: 1, createdAt: -1 });
+postSchema.index({ topic: 1, createdAt: -1 });
+postSchema.index({ type: 1, createdAt: -1 });
+postSchema.index({ authorId: 1, createdAt: -1 });
+
+export const Post = mongoose.model("Post", postSchema);
