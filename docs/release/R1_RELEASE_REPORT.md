@@ -68,3 +68,11 @@ as a sender domain in Brevo (a few DNS records at GoDaddy) would fix that.
 - Rollback: revert PR #12 on GitHub (local tag `pre-chat-20261203-web` = production-web before the release).
 - Watch: an open startsy.in tab keeps the free `startsy-web` server awake (closed after 5 hidden minutes), so
   Render's 750 free hours a month, shared with the app server, will be used faster.
+
+## QA fixes live (2026-12-03, about 23:41)
+
+- Full QA of follow, chat, groups, block, report and the new dropdowns: `QA_FOLLOW_CHAT.md` (56/56 after 2 fixes).
+- PR #13 (merge 851c1b2), approved by the founder ("Yes, release fixes"): the Following filter now fits on phones;
+  one-to-one chat previews no longer repeat the other person's name. Website only; `startsy-web` unchanged (6b24ff2).
+- Checked live: www.startsy.in serves the same Home and Messages files as a local build of 851c1b2.
+- Rollback: revert PR #13 (local tag `pre-qafix-20261203-web`). development-web fast-forwarded to 851c1b2.
