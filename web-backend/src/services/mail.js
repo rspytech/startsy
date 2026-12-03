@@ -1,13 +1,30 @@
-// Sends the 6-digit codes by email (Gmail, same mailbox as the app). On the test server the code is
-// printed and kept in memory instead (see scripts/test-server.mjs).
+// Sends the 6-digit codes by email, from the same mailbox as the app (EMAIL_USER).
+// On Render it goes through Brevo's web API (BREVO_API_KEY): Render's free plan blocks direct Gmail
+// sending (found 2026-12-03: "Connection timeout"). Without that key it falls back to Gmail (works on a PC).
+// On the test server the code is printed and kept in memory instead (see scripts/test-server.mjs).
 import nodemailer from "nodemailer";
 import env from "../config/env.js";
 
 export const sentCodes = new Map(); // test server only: last code per email
 
-const transporter = env.isTest
-  ? null
-  : nodemailer.createTransport({ service: "gmail", auth: { user: env.emailUser, pass: env.emailPass } });
+const transporter =
+  env.isTest || env.brevoApiKey
+    ? null
+    : nodemailer.createTransport({
+        service: "gmail",
+        auth: { user: env.emailUser, pass: env.emailPass },
+        connectionTimeout: 15000, // fail in 15 s instead of hanging for 2 minutes
+      });
+
+async function sendWithBrevo(to, subject, html) {
+  const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: { "api-key": env.brevoApiKey, "content-type": "application/json", accept: "application/json" },
+    body: JSON.stringify({ sender: { name: "startsy", email: env.emailUser }, to: [{ email: to }], subject, htmlContent: html }),
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!res.ok) throw new Error(`Brevo refused the email (${res.status}): ${(await res.text()).slice(0, 200)}`);
+}
 
 const SUBJECT = { signup: "Your startsy sign-up code", reset: "Your startsy password reset code" };
 
@@ -21,5 +38,6 @@ export async function sendCode(email, code, purpose) {
     <p style="margin:0 0 8px">Your code is</p>
     <p style="font-size:32px;letter-spacing:6px;font-weight:bold;color:#1FD65C;margin:0 0 16px">${code}</p>
     <p style="color:#aaa;font-size:13px;margin:0">It works for 10 minutes. If you didn't ask for it, ignore this email.</p></div>`;
+  if (env.brevoApiKey) return sendWithBrevo(email, SUBJECT[purpose], html);
   await transporter.sendMail({ from: `startsy <${env.emailUser}>`, to: email, subject: SUBJECT[purpose], html });
 }
