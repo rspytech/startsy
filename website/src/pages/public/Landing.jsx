@@ -179,9 +179,10 @@ function Intro() {
       </Rise>
       <Rise className="pb-9">
         <p className="max-w-3xl pt-6 font-roboto text-xl text-[#ccc]">
-          Tired of startup events where you collect business cards you'll never look at?{' '}
-          <span className="text-white">startsy is where first-time founders find the builders who'll build with them.</span>{' '}
-          Ask what you're stuck on. Share what you're building. Find your team.
+          A first startup rarely stalls on the idea. It stalls on finding the people to build it with.{' '}
+          <span className="text-white">startsy is where India's first-time founders and builders find each other.</span>{' '}
+          Share what you're building, ask what you're stuck on (anonymously if you like), then follow the people you
+          rate and message them, or start a group and get to work.
         </p>
       </Rise>
       <Rise className="flex flex-wrap gap-3">

@@ -17,7 +17,11 @@ export default function FeedList({ feed, topics = [], empty }) {
   if (!feed.posts.length) return empty
   return (
     <>
-      {feed.posts.map((p) => <PostCard key={p.id} post={p} topics={names} onChange={feed.update} onRemoved={feed.remove} />)}
+      {feed.posts.map((p, i) => (
+        <div key={p.id} className="stagger" style={{ '--i': Math.min(i % 20, 8) }}>
+          <PostCard post={p} topics={names} onChange={feed.update} onRemoved={feed.remove} />
+        </div>
+      ))}
       {feed.cursor && (
         <div ref={sentinel} className="flex justify-center py-6">
           {feed.more ? <Spinner /> : <button className="btn btn-quiet" onClick={feed.loadMore}>Show more</button>}

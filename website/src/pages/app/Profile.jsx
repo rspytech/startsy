@@ -33,7 +33,7 @@ function Actions({ username, name, social, onSocial }) {
         : <button className="btn btn-go" disabled={busy} onClick={() => act('follow', 'POST')}>{social.followsViewer ? 'Follow back' : 'Follow'}</button>}
       <button className="grid size-11 place-items-center rounded-full text-muted hover:text-ink" aria-label={`More options for ${name}`} aria-expanded={menu} onClick={() => setMenu(!menu)}><MoreHorizontal size={20} aria-hidden="true" /></button>
       {menu && (
-        <div role="menu" className="absolute right-0 top-12 z-20 min-w-44 rounded-xl border border-line-strong bg-raised p-1 shadow-[0_12px_32px_rgba(0,0,0,0.45)]">
+        <div role="menu" className="pop-in origin-top-right absolute right-0 top-12 z-20 min-w-44 rounded-xl border border-line-strong bg-raised p-1 shadow-[0_12px_32px_rgba(0,0,0,0.45)]">
           <button role="menuitem" className="flex w-full items-center rounded-lg px-3 py-2.5 text-left text-sm text-alert hover:bg-surface"
             onClick={() => { setMenu(false); if (confirm(`Block ${name}? You will stop following each other, and neither of you can message the other.`)) act('block', 'POST') }}>Block</button>
         </div>

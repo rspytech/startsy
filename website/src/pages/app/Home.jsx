@@ -6,7 +6,7 @@ import { useAuth } from '../../lib/auth'
 import { useFeed, useTopics } from '../../lib/useFeed'
 import Composer from '../../components/Composer'
 import FeedList from '../../components/FeedList'
-import { Empty, useTitle } from '../../components/ui'
+import { Empty, Select, useTitle } from '../../components/ui'
 
 const FILTERS = [['', 'All'], ['post', 'Posts'], ['question', 'Questions'], ['article', 'Articles']]
 
@@ -64,14 +64,10 @@ export default function Home() {
           <button className="chip shrink-0" aria-pressed={!!following} onClick={() => setFilter('following', following ? '' : '1')}>Following</button>
         </div>
         <div className="mt-2.5 flex items-center gap-2">
-          <select aria-label="Topic" className="field !min-h-9 w-auto flex-1 !py-1 text-sm sm:flex-none" value={topic} onChange={(e) => setFilter('topic', e.target.value)}>
-            <option value="">All topics</option>
-            {topics.map((t) => <option key={t.slug} value={t.slug}>{t.name}</option>)}
-          </select>
-          <select aria-label="Sort" className="field !min-h-9 w-auto !py-1 text-sm" value={sort} onChange={(e) => setFilter('sort', e.target.value === 'top' ? 'top' : '')}>
-            <option value="latest">Latest</option>
-            <option value="top">Top this week</option>
-          </select>
+          <Select small label="Topic" className="min-w-0 flex-1 sm:flex-none" value={topic} onChange={(v) => setFilter('topic', v)}
+            options={[{ value: '', label: 'All topics' }, ...topics.map((t) => ({ value: t.slug, label: t.name }))]} />
+          <Select small label="Sort" value={sort === 'top' ? 'top' : 'latest'} onChange={(v) => setFilter('sort', v === 'top' ? 'top' : '')}
+            options={[{ value: 'latest', label: 'Latest' }, { value: 'top', label: 'Top this week' }]} />
         </div>
       </div>
       <FeedList feed={feed} topics={topics} empty={

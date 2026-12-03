@@ -3,7 +3,7 @@ import { useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
-import { Avatar, Field, FormError, useTitle } from '../../components/ui'
+import { Avatar, Field, FormError, Select, useTitle } from '../../components/ui'
 
 export default function Settings() {
   useTitle('Settings')
@@ -85,9 +85,11 @@ export default function Settings() {
             <legend className="mb-2 font-display text-lg">Your startup</legend>
             <Field label="Startup name" value={f.startupName} onChange={set('startupName')} maxLength={80} />
             <Field label="One line on what it does" value={f.oneLiner} onChange={set('oneLiner')} maxLength={140} />
-            <label className="flex flex-col gap-1.5 text-[0.8125rem] font-medium text-soft">Stage
-              <select className="field" value={f.stage} onChange={set('stage')}><option value="">Choose</option><option value="idea">Idea</option><option value="prototype">Prototype</option><option value="launched">Launched</option></select>
-            </label>
+            <div className="flex flex-col gap-1.5">
+              <span aria-hidden="true" className="text-[0.8125rem] font-medium text-soft">Stage</span>
+              <Select label="Stage" value={f.stage || ''} onChange={(v) => setF({ ...f, stage: v })}
+                options={[{ value: '', label: 'Choose' }, { value: 'idea', label: 'Idea' }, { value: 'prototype', label: 'Prototype' }, { value: 'launched', label: 'Launched' }]} />
+            </div>
           </fieldset>
         )}
         {f.builder && (

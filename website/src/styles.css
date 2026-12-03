@@ -73,3 +73,31 @@
 }
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .rise { animation: rise 260ms var(--ease-out-quint) both; }
+
+/* Motion inside the signed-in site (DESIGN.md: 150-300ms, transform and opacity only, off for reduced motion). */
+@keyframes pop-in { from { opacity: 0; transform: scale(0.96) translateY(-4px); } to { opacity: 1; transform: none; } }
+.pop-in { animation: pop-in 180ms var(--ease-out-quint) both; }
+.origin-bottom.pop-in { animation-name: pop-up; }
+@keyframes pop-up { from { opacity: 0; transform: scale(0.96) translateY(4px); } to { opacity: 1; transform: none; } }
+@keyframes page-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.page-in { animation: page-in 320ms var(--ease-out-quint) both; }
+/* feed items arrive one after another */
+.stagger { animation: page-in 420ms var(--ease-out-quint) both; animation-delay: calc(var(--i, 0) * 55ms); }
+/* upvote: the arrow jumps, the number rolls up */
+@keyframes vote-pop { 0% { transform: scale(1); } 35% { transform: scale(1.35) translateY(-3px); } 70% { transform: scale(0.94); } 100% { transform: scale(1); } }
+.vote-pop { animation: vote-pop 420ms var(--ease-out-quint); }
+@keyframes count-up { from { opacity: 0; transform: translateY(60%); } to { opacity: 1; transform: none; } }
+@keyframes count-down { from { opacity: 0; transform: translateY(-60%); } to { opacity: 1; transform: none; } }
+.count-up { display: inline-block; animation: count-up 240ms var(--ease-out-quint); }
+.count-down { display: inline-block; animation: count-down 240ms var(--ease-out-quint); }
+/* bottom tabs: the active icon lifts and a green line grows under it */
+.tab-icon { transition: transform 220ms var(--ease-out-quint); }
+.tab-active .tab-icon { transform: translateY(-2px) scale(1.08); }
+.tab-bar-line { transform: scaleX(0); transition: transform 260ms var(--ease-out-quint); }
+.tab-active .tab-bar-line { transform: scaleX(1); }
+/* posts react to the pointer */
+.lift { transition: background-color 200ms, transform 200ms var(--ease-out-quint); }
+@media (hover: hover) { .lift:hover { background: rgb(255 255 255 / 0.018); } }
+.lift:active { transform: scale(0.995); }
+@keyframes dot-in { from { transform: scale(0); } 60% { transform: scale(1.4); } to { transform: scale(1); } }
+.dot-in { animation: dot-in 360ms var(--ease-out-quint) both; }

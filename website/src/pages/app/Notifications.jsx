@@ -33,7 +33,7 @@ export default function Notifications() {
         <Empty title="Nothing yet">When people follow you, or comment on or upvote your posts, you'll see it here.</Empty>
       ) : (
         <ul>
-          {data.notifications.map((n) => {
+          {data.notifications.map((n, i) => {
             const Icon = ICON[n.type] || Info
             const body = (
               <div className={`flex gap-3 border-b border-line px-4 py-4 ${n.read ? '' : 'bg-surface'}`}>
@@ -46,7 +46,7 @@ export default function Notifications() {
               </div>
             )
             const to = n.postId ? `/post/${n.postId}` : n.type === 'follow' && n.actor ? `/u/${n.actor.username}` : null
-            return <li key={n.id}>{to ? <Link to={to} className="block hover:bg-surface">{body}</Link> : body}</li>
+            return <li key={n.id} className="stagger" style={{ '--i': Math.min(i, 8) }}>{to ? <Link to={to} className="block hover:bg-surface">{body}</Link> : body}</li>
           })}
         </ul>
       )}

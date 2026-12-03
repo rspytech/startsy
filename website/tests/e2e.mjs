@@ -179,7 +179,9 @@ for (const screen of Object.keys(screens)) {
     const composer = page.getByRole('form', { name: 'Create' })
     await composer.getByLabel('Text').click()
     await composer.getByLabel('Text').fill(`Shipping our beta ${tag}`)
-    await composer.getByLabel('Topic').selectOption('building')
+    await composer.getByRole('button', { name: /^Topic:/ }).click() // startsy's own dropdown, not the phone's picker
+    await page.getByRole('option', { name: 'Building' }).click()
+    await composer.getByRole('button', { name: 'Topic: Building' }).waitFor()
     await composer.getByRole('button', { name: 'Post', exact: true }).click()
     await page.getByText(`Shipping our beta ${tag}`).waitFor()
 
