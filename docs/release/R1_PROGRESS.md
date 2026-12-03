@@ -17,4 +17,4 @@
 - [x] Server: follow, block, chats, groups, message reports, live updates (`web-backend/`, 7 new tests, 17 in all)
 - [x] Website: Messages, chat, new group, group info, followers / following lists, Follow / Message / Block on profiles,
       "Following" feed filter, follower notifications, chat messages in the admin queue (8 new browser tests, 20 in all)
-- [ ] Release: a PR from `development-web` to `production-web` (redeploys GitHub Pages and the `startsy-web` Render server). Needs the founder's OK.
+- [x] Released: PR #12 into `production-web` (6b24ff2), GitHub Pages and `startsy-web` redeployed, live checks passed (`R1_RELEASE_REPORT.md`)
