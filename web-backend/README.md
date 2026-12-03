@@ -8,6 +8,17 @@ own login keys. Website accounts and app accounts are different.
 - **Sign-up:** email → 6-digit code → password → profile (Founder, Builder or both).
 - **Community:** posts, questions (can be anonymous), articles (public pages at `/blog/:slug`), topics,
   upvotes, comments with one level of replies, reports (3 people hide a post until an admin decides).
+- **Follow and block:** follow / unfollow, follower and following lists, counts on profiles, a "Following" feed
+  filter. Blocking removes follows both ways and stops follows and messages between the two.
+- **Chat:** one-to-one messages between people who follow each other; group chats (up to 50 people) that any
+  member creates with people they follow each other with. The owner renames, adds and removes; anyone leaves
+  (an owner who leaves hands the group to the longest-standing member). Delete your own messages; report
+  others' (they go to the admin queue). Rules decided by the founder on 2026-12-03 (`docs/release/R1_DECISIONS.md`, D11 to D14).
+- **Live updates:** Socket.IO at `/web/v1/live` on the same port. It only pushes news to the browser (new
+  message, message deleted, chat changed, removed from a group); everything people do goes through the normal
+  `/web/v1` addresses with their checks and rate limits. A connection needs a valid website login; at most 10
+  tabs per person; a ban closes them. The website closes it after a tab is hidden for 5 minutes, so the free
+  server can still sleep. Note: an open tab keeps the free server awake, which uses Render's free hours.
 - **Notifications** inside the site. **Admin** (only the emails in `src/config/admins.js`): moderation queue,
   ban users, hide/restore, official articles, topics, numbers.
 - All addresses start with `/web/v1/`. `GET /web/v1/health` answers `{ ok, commit }`.
@@ -17,9 +28,9 @@ own login keys. Website accounts and app accounts are different.
 |---|---|
 | `src/config/` | settings (`env.js`), admin emails, starting topics |
 | `src/models/` | database collections |
-| `src/routes/` | the addresses: `auth`, `users`, `posts`, `notifications`, `admin` |
+| `src/routes/` | the addresses: `auth`, `users`, `posts`, `notifications`, `social` (follow, block), `chats`, `admin` |
 | `src/middleware/` | login check, rate limits, input checks |
-| `src/services/` | login tokens, email codes, image upload, text cleaning, what each answer contains |
+| `src/services/` | login tokens, email codes, image upload, text cleaning, what each answer contains, follow/block rules (`social`), live updates (`live`) |
 | `scripts/` | throwaway test server and its made-up data |
 | `tests/` | automated tests |
 
@@ -28,7 +39,7 @@ own login keys. Website accounts and app accounts are different.
 cd web-backend
 npm install
 node scripts/test-server.mjs      # http://localhost:5300, codes at http://localhost:5301/code?email=...
-npm test                          # 10 integration tests
+npm test                          # 17 integration tests (tests/api.test.mjs, tests/social.test.mjs)
 ```
 Test accounts (password `Test@12345`): `founder0@example.com` … `founder9@`, `builder0@` … `builder9@`, and
 `rajaschaudhari9@gmail.com` (admin, test copy only).
@@ -44,3 +55,26 @@ Render service **`startsy-web`** (Singapore, free plan) at https://startsy-web.o
 `production-web` branch. The secret values sit in the Render environment group `startsy-web-secrets`.
 The free plan sleeps after 15 idle minutes; the first request then takes up to about 50 seconds (the website
 shows "Waking up Startsy…").
+
+## Chat and follow addresses (all need a login)
+| Address | What it does |
+|---|---|
+| `POST` / `DELETE /users/:username/follow` | follow / unfollow |
+| `GET /users/:username/followers`, `/following` | lists, 30 at a time (`?cursor=`) |
+| `POST` / `DELETE /users/:username/block` | block / unblock |
+| `GET /users/:username` | now also `social`: counts, and for others `viewerFollows`, `followsViewer`, `viewerBlocked`, `canMessage` |
+| `GET /posts?following=1` | feed of people you follow (no anonymous posts) |
+| `GET /me/contacts` | people you follow each other with |
+| `GET /chats`, `GET /chats/unread` | your chats (newest first) / how many have unread messages |
+| `POST /chats/direct` `{username}` | open (or create) the one-to-one chat |
+| `POST /chats/groups` `{name, usernames}` | create a group |
+| `GET /chats/:id`, `GET /chats/:id/messages` | one chat; its messages (`?before=` older, `?after=` catch up) |
+| `POST /chats/:id/messages` `{body}`, `POST /chats/:id/read` | send (60 a minute); mark read |
+| `DELETE /messages/:id` | delete your own message |
+| `PATCH /chats/:id` `{name}`, `POST /chats/:id/members` `{usernames}` | rename / add people (group owner) |
+| `DELETE /chats/:id/members/:username` | remove someone (owner) or leave (your own username) |
+| `POST /reports` `{targetType: "message", targetId}` | report a message (chat members only) |
+| `POST /admin/messages/:id/status` `{status}` | admin keeps or removes a reported message |
+
+Live events (Socket.IO, path `/web/v1/live`, `auth: { token }`): `message`, `message:update`, `chat`,
+`chat:removed`, `read`.

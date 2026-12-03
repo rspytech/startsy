@@ -10,3 +10,11 @@
 - [x] §6 release + smoke tests (PR #7, PR #8, 2026-12-03)
 - [x] §7 report (`R1_RELEASE_REPORT.md`)
 - [ ] Website code clean-up and READMEs
+
+## After R1: follow and chat (development-web, 2026-12-03, not released)
+
+- [x] Founder decisions D11 to D14 (`R1_DECISIONS.md`)
+- [x] Server: follow, block, chats, groups, message reports, live updates (`web-backend/`, 7 new tests, 17 in all)
+- [x] Website: Messages, chat, new group, group info, followers / following lists, Follow / Message / Block on profiles,
+      "Following" feed filter, follower notifications, chat messages in the admin queue (8 new browser tests, 20 in all)
+- [ ] Release: a PR from `development-web` to `production-web` (redeploys GitHub Pages and the `startsy-web` Render server). Needs the founder's OK.

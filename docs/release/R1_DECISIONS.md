@@ -14,3 +14,12 @@ The plan is `docs/RESTRUCTURE_R1.md`. The founder's answers of 2026-12-03 change
 | D8 | `/admin` becomes the new web admin; the old admin panel (APK database) moves to `/admin-legacy`. | Claude |
 | D9 | New web app uses the plan's brand colours (#0A0A0A, #1FD65C, #FFFFFF). | Plan §3 |
 | D10 | `gh` is not signed in on this PC: PRs and merges are done in the browser pane. | Claude |
+
+## Follow and chat (founder's answers, 2026-12-03 evening)
+
+| # | Decision | Who / why |
+|---|---|---|
+| D11 | Website chat is **instant** (Socket.IO on `startsy-web`), not checked every few seconds. Cost: an open tab keeps the free server awake, so Render's free hours (750 a month, shared by both servers) run out sooner; the site closes the connection after a tab is hidden for 5 minutes to soften this. A paid Render plan may be needed as usage grows. | Founder |
+| D12 | Website chat is **separate** from the APK's chat (own database `startsy_web`). App users and website users do not see each other's messages. | Founder |
+| D13 | One-to-one messages only between people who **follow each other**. Groups: any member creates one with people they follow each other with; the owner renames, adds and removes; anyone leaves. | Founder (DMs); Claude (group details) |
+| D14 | First-version safety: **block** a person, **report** a message (goes to the admin queue), **delete** your own message. | Founder |
