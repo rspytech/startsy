@@ -659,15 +659,6 @@ Unfollow a user.
 
 ## Admin panel and APK (/admin)
 
-### `POST /admin/registerAdmin`
-
-Create an admin account.
-
-- **Login required:** yes, **admin** (since 2026-11-29; `403` for non-admins)
-- **Inputs:** body `userName`, `email`, `password`, `role`; URL —; query —
-- **Outputs:** `200 { message, accessToken }`, `500 { message, error }`
-- **Code:** `backend/src/controllers/adminControllers/addAdmin.js`
-
 ### `POST /admin/login`
 
 Admin login; returns an access token.
@@ -681,7 +672,7 @@ Admin login; returns an access token.
 
 Publish a newsletter (with image) and notify users.
 
-- **Login required:** yes
+- **Login required:** yes, **admin** (since R1, 2026-12-03; `403` for non-admins; only the admin panel calls it)
 - **Inputs:** body `title`, `content`, `taggedUserName`, `leaderboardCategory`; URL —; query —; file `single("newsletterImage")`
 - **Outputs:** `400 { message }`, `400 { message, error }`, `201 { message, newsletter }`, `500 { message, error }`
 - **Code:** `backend/src/controllers/adminControllers/createNewsletter.js`
@@ -936,15 +927,6 @@ Mark chat messages as read.
 - **Inputs:** body `senderId`, `receiverId`; URL —; query —
 - **Outputs:** `200 { success, message }`, `500 { success, error }`
 - **Code:** `backend/src/controllers/chatControllers/markAsRead.js`
-
-### `POST /test/addField`
-
-One-off database maintenance: adds isInvestorVerified to users missing it.
-
-- **Login required:** yes, **admin** (since 2026-11-29; `403` for non-admins)
-- **Inputs:** body —; URL —; query —
-- **Outputs:** `200 text`, `500 text`
-- **Code:** `backend/src/controllers/adminControllers/addFieldcontroller.js`
 
 ### `POST /test/getAllUsersWithStatus`
 

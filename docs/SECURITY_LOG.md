@@ -33,3 +33,17 @@ script (no password used).
   have role `Admin` in the database, or the pages answer `403`. Checked locally with a fake token
   (header sent, refused, logged out); not yet checked with a real admin sign-in.
 - CORS `*`, refresh token stored in plain form, app screens printing tokens: lower risk, not changed.
+
+## R1 security fixes (2026-12-03, plan `docs/RESTRUCTURE_R1.md` §1)
+
+Most of §1 was already live (helmet, rate limits, CORS allow-list, delete-account owner check, OTP-checked
+password reset with 5 tries and expiry, session key from `SESSION_KEY`). Added on `development-app`:
+- `POST /admin/registerAdmin` removed (admins come from `config/admins.js`) and its controller deleted.
+- `POST /test/addField` (one-off maintenance) removed and its controller deleted.
+- `POST /admin/createNewsletter` now admin-only (it was any logged-in user; only the admin panel calls it).
+- Debug logging (`console.log/info/debug`, 188 lines, many printing user records and tokens) is off unless
+  `LOG_DEBUG=1`; warnings and errors still go to the log.
+- `backend/userdetails.csv` is not in the current tree; it remains in git history (founder TODO: make the
+  repo private or rewrite history, and rotate keys).
+Checked on the throwaway test server: both removed routes 404, newsletter creation 403 for a member, newsletter
+list and feed still 200 for a member.
