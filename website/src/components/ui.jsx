@@ -5,8 +5,9 @@ import { AlertCircle, RefreshCw, WifiOff } from 'lucide-react'
 import { wake } from '../lib/api'
 
 export const Logo = ({ to = '/', className = '' }) => (
-  <Link to={to} className={`inline-flex items-baseline gap-1.5 font-display text-xl text-ink ${className}`} aria-label="Startsy home">
-    <span className="text-go">S.</span>Startsy
+  <Link to={to} className={`inline-flex items-center gap-2 font-display text-xl text-ink ${className}`} aria-label="Startsy home">
+    <img src="/startsyLogo.svg" alt="" width={28} height={28} />
+    Startsy
   </Link>
 )
 
