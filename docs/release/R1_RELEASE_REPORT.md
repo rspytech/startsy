@@ -30,3 +30,16 @@ answers health checks, only accepts requests from startsy.in, and rejects a wron
 - Old branch `release/backend-2026-12-02` is still on GitHub; can be deleted.
 
 Rollback: revert PR #8 / #7 on GitHub (local tags `pre-r1-20261203-1759-web` / `-app`).
+
+## Follow-up release, 2026-12-03 evening: code emails
+
+Found: Render's free plan blocks Gmail, so **every** code email failed with "Connection timeout" after 2 minutes,
+on both the app server (sign-up and forgot password) and the website server (sign-up).
+Fix (founder-approved): both servers send through **Brevo** (free, about 300 emails a day) when `BREVO_API_KEY` is set,
+from `BREVO_SENDER` (rspymedia@gmail.com, confirmed in Brevo). PR #9 into production-app (e183202, server folder only,
+no APK) and PR #10 into production-web (3d0e5eb, web-backend only, website pages unchanged). Settings are in Render:
+the `startsy` service's Environment and the `startsy-web-secrets` group. Brevo key "startsy servers": email sending
+only, no expiry date, but Brevo switches it off after 90 days with no emails sent.
+Checked live: one code from each server reached the founder's inbox.
+Later: codes come "from" a Gmail address, which Brevo marks "not recommended" (may land in Spam). Adding startsy.in
+as a sender domain in Brevo (a few DNS records at GoDaddy) would fix that.
