@@ -1,0 +1,36 @@
+// A conversation: "direct" (two people) or "group" (a name, an owner, up to 50 members).
+// members holds only the current members; someone who leaves or is removed no longer sees the chat.
+// lastReadAt per member decides what is unread.
+import mongoose from "mongoose";
+
+const memberSchema = new mongoose.Schema(
+  {
+    userId: { type: mongoose.Schema.Types.ObjectId, ref: "WebUser", required: true },
+    joinedAt: { type: Date, default: Date.now },
+    lastReadAt: { type: Date, default: Date.now },
+  },
+  { _id: false }
+);
+
+const chatSchema = new mongoose.Schema(
+  {
+    type: { type: String, enum: ["direct", "group"], required: true },
+    // direct chats only: the two ids, sorted and joined, so a pair has one chat at most.
+    directKey: { type: String, unique: true, sparse: true },
+    name: { type: String, default: "" },
+    ownerId: { type: mongoose.Schema.Types.ObjectId, ref: "WebUser", default: null },
+    members: { type: [memberSchema], default: [] },
+    lastMessageAt: { type: Date, default: Date.now },
+    // A copy of the newest message for the chat list. kind "deleted" when its sender deleted it.
+    lastMessage: {
+      id: { type: mongoose.Schema.Types.ObjectId, default: null },
+      body: { type: String, default: "" },
+      senderId: { type: mongoose.Schema.Types.ObjectId, ref: "WebUser", default: null },
+      kind: { type: String, default: "text" },
+    },
+  },
+  { timestamps: true }
+);
+chatSchema.index({ "members.userId": 1, lastMessageAt: -1 });
+
+export const Chat = mongoose.model("Chat", chatSchema);

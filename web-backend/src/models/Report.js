@@ -1,9 +1,9 @@
-// Someone flagged a post or comment. Three different people flagging the same thing hides it until an admin decides.
+// Someone flagged a post, comment or chat message. For posts and comments, three different people flagging the same thing hides it until an admin decides.
 import mongoose from "mongoose";
 
 const reportSchema = new mongoose.Schema(
   {
-    targetType: { type: String, enum: ["post", "comment"], required: true },
+    targetType: { type: String, enum: ["post", "comment", "message"], required: true },
     targetId: { type: mongoose.Schema.Types.ObjectId, required: true },
     reporterId: { type: mongoose.Schema.Types.ObjectId, ref: "WebUser", required: true },
     reason: { type: String, default: "" },

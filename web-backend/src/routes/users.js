@@ -8,6 +8,7 @@ import { uploadLimit } from "../middleware/limits.js";
 import { imageUpload, sniffImage, storeImage } from "../services/upload.js";
 import { clean } from "../services/text.js";
 import { meUser, publicUser } from "../services/shape.js";
+import { socialFor } from "../services/social.js";
 
 const r = Router();
 export const USERNAME = /^(?![._])[a-z0-9._]{3,24}(?<![._])$/;
@@ -74,7 +75,8 @@ r.get("/users/check-username", requireUser, h(async (req, res) => {
 r.get("/users/:username", optionalUser, h(async (req, res) => {
   const user = await WebUser.findOne({ username: String(req.params.username).toLowerCase(), status: "active" }).lean();
   if (!user) return res.status(404).json({ error: "No one with that username." });
-  res.json({ user: publicUser(user) });
+  // social: follower / following counts and, for someone else's profile, follow, block and message state.
+  res.json({ user: publicUser(user), social: await socialFor(req.user, user) });
 }));
 
 export default r;

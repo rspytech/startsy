@@ -11,6 +11,8 @@ import users from "./routes/users.js";
 import posts from "./routes/posts.js";
 import notifications from "./routes/notifications.js";
 import admin from "./routes/admin.js";
+import social from "./routes/social.js";
+import chats from "./routes/chats.js";
 
 export const allowedOrigins = [
   "https://startsy.in",
@@ -37,6 +39,8 @@ app.use("/web/v1/auth", auth);
 app.use("/web/v1", users);
 app.use("/web/v1", posts);
 app.use("/web/v1", notifications);
+app.use("/web/v1", social);
+app.use("/web/v1", chats);
 app.use("/web/v1/admin", admin);
 
 app.use((req, res) => res.status(404).json({ error: "Not found." }));

@@ -9,6 +9,9 @@ import { Report } from "../models/Report.js";
 import { Topic } from "../models/Topic.js";
 import { WebUser } from "../models/WebUser.js";
 import { Notification } from "../models/Notification.js";
+import { Follow } from "../models/Follow.js";
+import { Message } from "../models/Message.js";
+import { Chat } from "../models/Chat.js";
 import { requireUser, optionalUser } from "../middleware/auth.js";
 import { body, query, h, isId } from "../middleware/validate.js";
 import { postLimit, commentLimit, uploadLimit } from "../middleware/limits.js";
@@ -34,6 +37,7 @@ const listQuery = z.object({
   topic: z.string().max(40).optional(),
   sort: z.enum(["latest", "top"]).default("latest"),
   author: z.string().max(30).optional(),
+  following: z.enum(["1"]).optional(), // only people the viewer follows
   cursor: z.string().max(80).optional(),
   limit: z.coerce.number().int().min(1).max(PAGE).default(PAGE),
 });
@@ -48,6 +52,11 @@ async function listPosts(q, viewer, extra = {}) {
     filter.authorId = a._id;
     // Someone else's profile never lists their anonymous questions.
     if (!viewer || String(viewer._id) !== String(a._id)) filter.anonymous = { $ne: true };
+  }
+  if (q.following && viewer) {
+    const ids = (await Follow.find({ followerId: viewer._id }).select("followingId").limit(5000).lean()).map((f) => f.followingId);
+    filter.authorId = q.author ? (ids.some((id) => String(id) === String(filter.authorId)) ? filter.authorId : null) : { $in: ids };
+    filter.anonymous = { $ne: true };
   }
   let rows;
   let nextCursor = null;
@@ -229,13 +238,14 @@ r.delete("/comments/:id", requireUser, h(async (req, res) => {
 // ---------- reports ----------
 const newReport = z
   .object({
-    targetType: z.enum(["post", "comment"]),
+    targetType: z.enum(["post", "comment", "message"]),
     targetId: z.string().refine(isId, "Bad id."),
     reason: z.string().max(300).transform(clean).default(""),
   })
   .strict();
 
 r.post("/reports", requireUser, body(newReport), h(async (req, res) => {
+  if (req.body.targetType === "message") return reportMessage(req, res);
   const Model = req.body.targetType === "post" ? Post : Comment;
   const target = await Model.findOne({ _id: req.body.targetId, status: { $ne: "removed" } });
   if (!target) return res.status(404).json({ error: "Not found." });
@@ -252,5 +262,22 @@ r.post("/reports", requireUser, body(newReport), h(async (req, res) => {
   await target.save();
   res.status(201).json({ ok: true });
 }));
+
+// A chat message can be reported only by someone in that chat. It is never hidden automatically (only the
+// chat's members see it anyway); it goes to the admin's moderation queue.
+async function reportMessage(req, res) {
+  const m = await Message.findOne({ _id: req.body.targetId, status: "visible", kind: "text" }).lean();
+  const chat = m && (await Chat.findById(m.chatId).select("members").lean());
+  if (!chat || !chat.members.some((x) => String(x.userId) === String(req.user._id))) return res.status(404).json({ error: "Not found." });
+  if (String(m.senderId) === String(req.user._id)) return res.status(400).json({ error: "You can't report your own message." });
+  try {
+    await Report.create({ ...req.body, reporterId: req.user._id });
+  } catch (e) {
+    if (e.code === 11000) return res.json({ ok: true, alreadyReported: true });
+    throw e;
+  }
+  await Message.updateOne({ _id: m._id }, { reportCount: await Report.countDocuments({ targetId: m._id, status: "open" }) });
+  res.status(201).json({ ok: true });
+}
 
 export default r;
