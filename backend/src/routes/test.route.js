@@ -10,8 +10,6 @@ import { verifyUser } from "../middleware/user.auth.middleware.js";
 import { savePost } from "../controllers/postControllers/savePost.js";
 import { getSavedPost } from "../controllers/postControllers/getSavedPost.js";
 import markAsRead from "../controllers/chatControllers/markAsRead.js";
-import addField from "../controllers/adminControllers/addFieldcontroller.js";
-import { isAdmin } from "../middleware/adminAuth.middleware.js";
 import { getAllUsersWithStatus } from "../controllers/networkingConnectionsControllers/getAllUserWithStatus.js";
 import { getPortfolioAndCertifications } from "../controllers/profileControllers/getCerticateAndPortfolio.js";
 import getInvestorStatus from "../controllers/profileControllers/getInvestorController.js";
@@ -27,7 +25,6 @@ TestRoute.get("/getUserFollowers/:id", verifyUser, getUserFollowers)
     .get("/getSavedPost", verifyUser, getSavedPost)
     .get("/getInvestorStatus", verifyUser, getInvestorStatus)
     .post("/markAsRead", verifyUser, markAsRead)
-    .post("/addField", verifyUser, isAdmin, addField) // database maintenance: admins only
     .post("/getAllUsersWithStatus", verifyUser, getAllUsersWithStatus)
     .get("/getPortfolioAndCertifications", verifyUser, getPortfolioAndCertifications)
     .get("/convertInvestorToCommunity", verifyUser, convertInvestorToCommunity)

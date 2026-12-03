@@ -7,6 +7,10 @@ import server from "./app.js"; // Import the server from app.js
 import dotenv from "dotenv";
 dotenv.config();
 
+// Debug lines (console.log / console.info) printed user records and tokens into the server log.
+// They are switched off unless LOG_DEBUG=1; warnings and errors are still logged.
+if (process.env.LOG_DEBUG !== "1") console.log = console.info = console.debug = () => {};
+
 // Safety net: a forgotten error in one request is logged instead of stopping the server for everyone.
 process.on("unhandledRejection", (error) => {
     console.error("Unhandled error (server kept running):", error?.message || error);
@@ -15,7 +19,7 @@ process.on("unhandledRejection", (error) => {
 const startServer = async () => {
     const PORT = process.env.PORT || 5000; // Use PORT from environment or fallback to 5000
     server.listen(PORT, "0.0.0.0", () => {
-        console.log(`Server started on port ${PORT}`);
+        console.warn(`Server started on port ${PORT}`);
     });
 };
 
@@ -28,7 +32,7 @@ mongoose
         socketTimeoutMS: 45000,
     })
     .then(() => {
-        console.log("Database connection successful");
+        console.warn("Database connection successful");
         startServer();
     })
     .catch((error) => {
