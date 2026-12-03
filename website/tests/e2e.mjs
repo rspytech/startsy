@@ -108,7 +108,7 @@ for (const screen of Object.keys(screens)) {
 
   test(`${screen}: public pages load (landing, blog, article, legal)`, () => withPage(screen, async (page) => {
     await page.goto('/')
-    await page.getByRole('heading', { level: 1, name: /first-time founders/ }).waitFor()
+    await page.getByRole('heading', { level: 1, name: 'Starting made easy.' }).waitFor()
     await page.getByRole('link', { name: /Join as a Founder/ }).waitFor()
     await page.getByRole('heading', { name: 'From the Community' }).waitFor()
     await page.locator('a[href^="/blog/"]').first().waitFor()

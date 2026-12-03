@@ -29,7 +29,7 @@ function CommentForm({ postId, parentId, canAnon, onAdded, autoFocus, onCancel }
       <textarea aria-label={parentId ? 'Reply' : 'Comment'} rows={parentId ? 2 : 3} maxLength={2000} autoFocus={autoFocus} className="field resize-y" placeholder={parentId ? 'Write a reply' : 'Add a comment'} value={body} onChange={(e) => setBody(e.target.value)} />
       <div className="flex flex-wrap items-center gap-3">
         {canAnon && (
-          <label className="flex items-center gap-2 text-sm text-soft"><input type="checkbox" className="size-4 accent-[#1FD65C]" checked={anonymous} onChange={(e) => setAnonymous(e.target.checked)} />Reply anonymously</label>
+          <label className="flex items-center gap-2 text-sm text-soft"><input type="checkbox" className="size-4 accent-[#00de62]" checked={anonymous} onChange={(e) => setAnonymous(e.target.checked)} />Reply anonymously</label>
         )}
         {onCancel && <button type="button" className="ml-auto text-sm text-muted hover:text-ink" onClick={onCancel}>Cancel</button>}
         <button className={`btn btn-go ${onCancel ? '' : 'ml-auto'}`} disabled={busy || !body.trim()}>{busy ? 'Sending…' : parentId ? 'Reply' : 'Comment'}</button>

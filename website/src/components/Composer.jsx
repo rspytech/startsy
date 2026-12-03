@@ -120,13 +120,13 @@ export default function Composer({ topics, onPosted, preset }) {
               </select>
               {type === 'question' && (
                 <label className="flex min-h-10 cursor-pointer items-center gap-2 px-1 text-sm text-soft">
-                  <input type="checkbox" className="size-4 accent-[#1FD65C]" checked={f.anonymous} onChange={(e) => setF({ ...f, anonymous: e.target.checked })} />
+                  <input type="checkbox" className="size-4 accent-[#00de62]" checked={f.anonymous} onChange={(e) => setF({ ...f, anonymous: e.target.checked })} />
                   Ask anonymously
                 </label>
               )}
               {type === 'article' && user.isAdmin && (
                 <label className="flex min-h-10 cursor-pointer items-center gap-2 px-1 text-sm text-soft">
-                  <input type="checkbox" className="size-4 accent-[#1FD65C]" checked={f.isOfficial} onChange={(e) => setF({ ...f, isOfficial: e.target.checked })} />
+                  <input type="checkbox" className="size-4 accent-[#00de62]" checked={f.isOfficial} onChange={(e) => setF({ ...f, isOfficial: e.target.checked })} />
                   Official Startsy article
                 </label>
               )}

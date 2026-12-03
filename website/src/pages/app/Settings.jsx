@@ -77,8 +77,8 @@ export default function Settings() {
         <Field label="Links (one per line, up to 5)" as="textarea" rows={2} value={f.links} onChange={set('links')} placeholder="https://linkedin.com/in/you" />
         <fieldset className="flex flex-col gap-3 border-t border-line pt-4">
           <legend className="mb-2 font-display text-lg">Roles</legend>
-          <label className="flex items-center gap-2 text-soft"><input type="checkbox" className="size-4 accent-[#1FD65C]" checked={f.founder} onChange={set('founder')} />Founder: I'm building something</label>
-          <label className="flex items-center gap-2 text-soft"><input type="checkbox" className="size-4 accent-[#1FD65C]" checked={f.builder} onChange={set('builder')} />Builder: I want to join or help a startup</label>
+          <label className="flex items-center gap-2 text-soft"><input type="checkbox" className="size-4 accent-[#00de62]" checked={f.founder} onChange={set('founder')} />Founder: I'm building something</label>
+          <label className="flex items-center gap-2 text-soft"><input type="checkbox" className="size-4 accent-[#00de62]" checked={f.builder} onChange={set('builder')} />Builder: I want to join or help a startup</label>
         </fieldset>
         {f.founder && (
           <fieldset className="flex flex-col gap-4 border-t border-line pt-4">
@@ -96,7 +96,7 @@ export default function Settings() {
             <Field label="Skills" hint="Separate with commas" value={f.skills} onChange={set('skills')} />
             <Field label="Hours a week" type="number" min={0} max={80} value={f.hoursPerWeek} onChange={set('hoursPerWeek')} />
             <Field label="A link that shows your work" type="url" value={f.proofLink} onChange={set('proofLink')} />
-            <label className="flex items-center gap-2 text-soft"><input type="checkbox" className="size-4 accent-[#1FD65C]" checked={f.openToJoin} onChange={set('openToJoin')} />Open to joining a team</label>
+            <label className="flex items-center gap-2 text-soft"><input type="checkbox" className="size-4 accent-[#00de62]" checked={f.openToJoin} onChange={set('openToJoin')} />Open to joining a team</label>
           </fieldset>
         )}
         <FormError>{msg.error}</FormError>
