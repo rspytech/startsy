@@ -5,7 +5,7 @@ const notificationSchema = new mongoose.Schema(
   {
     userId: { type: mongoose.Schema.Types.ObjectId, ref: "WebUser", required: true },
     type: { type: String, enum: ["comment", "reply", "upvote", "moderation", "welcome"], required: true },
-    actorId: { type: mongoose.Schema.Types.ObjectId, ref: "WebUser", default: null }, // null = anonymous or Startsy
+    actorId: { type: mongoose.Schema.Types.ObjectId, ref: "WebUser", default: null }, // null = anonymous or startsy
     postId: { type: mongoose.Schema.Types.ObjectId, ref: "Post", default: null },
     commentId: { type: mongoose.Schema.Types.ObjectId, ref: "Comment", default: null },
     text: { type: String, default: "" },

@@ -199,7 +199,7 @@ test("admin: only the listed email; ban, metrics, topics, official", async () =>
   await s.api(`/admin/users/${target.id}/ban`, { method: "POST", token: admin, body: { banned: false } });
   assert.equal((await s.api("/admin/topics", { method: "POST", token: admin, body: { name: "Product" } })).status, 201);
   assert.ok((await s.api("/topics")).data.topics.some((t) => t.slug === "product"));
-  const art = await s.api("/posts", { method: "POST", token: admin, body: { type: "article", title: "Welcome to Startsy", body: "y".repeat(200), isOfficial: true } });
+  const art = await s.api("/posts", { method: "POST", token: admin, body: { type: "article", title: "Welcome to startsy", body: "y".repeat(200), isOfficial: true } });
   assert.equal(art.data.post.isOfficial, true);
 });
 

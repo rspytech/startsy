@@ -50,7 +50,7 @@ r.post("/set-password", authLimit, body(z.object({ emailProof: z.string(), passw
     passwordHash: await bcrypt.hash(req.body.password, 11),
     emailVerified: true,
   });
-  await Notification.create({ userId: user._id, type: "welcome", text: "Welcome to Startsy. Introduce yourself to the community." });
+  await Notification.create({ userId: user._id, type: "welcome", text: "Welcome to startsy. Introduce yourself to the community." });
   res.status(201).json(await issueTokens(user));
 }));
 
