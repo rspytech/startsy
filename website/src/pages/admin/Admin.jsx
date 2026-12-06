@@ -1,12 +1,12 @@
-// /admin: for the emails on the server's admin list only. Numbers, moderation queue, users, topics, articles.
+// /admin: for the emails on the server's admin list only. Numbers, moderation queue, users, pinned posts, topics, articles.
 import { useState } from 'react'
 import { Link, NavLink, Route, Routes } from 'react-router-dom'
-import { BadgeCheck } from 'lucide-react'
+import { BadgeCheck, Pin } from 'lucide-react'
 import { api } from '../../lib/api'
 import { fullDate, roleLabel, timeAgo, TYPE_LABEL } from '../../lib/format'
 import { Avatar, Empty, ErrorState, Field, FormError, PostSkeleton, Spinner, useLoad, useTitle } from '../../components/ui'
 
-const TABS = [['', 'Overview'], ['queue', 'Moderation'], ['users', 'Users'], ['articles', 'Articles'], ['topics', 'Topics']]
+const TABS = [['', 'Overview'], ['queue', 'Moderation'], ['users', 'Users'], ['pinned', 'Pinned'], ['articles', 'Articles'], ['topics', 'Topics']]
 
 export default function Admin() {
   useTitle('Admin')
@@ -24,10 +24,11 @@ export default function Admin() {
         <Route index element={<Overview />} />
         <Route path="queue" element={<Queue />} />
         <Route path="users" element={<Users />} />
+        <Route path="pinned" element={<PinnedPosts />} />
         <Route path="articles" element={<Articles />} />
         <Route path="topics" element={<Topics />} />
       </Routes>
-      <p className="px-4 py-6 text-sm text-muted">The app's admin panel (Android app users, investors, newsletters) is at <a className="underline" href="/admin-legacy/">/admin-legacy</a>.</p>
+      <p className="px-4 py-6 text-sm text-muted">The Android app's old admin panel is no longer on startsy.in (2026-12-06 audit). Run it on a PC from the admin/ folder if you need it.</p>
     </>
   )
 }
@@ -125,6 +126,41 @@ function Users() {
                 <p className="truncate text-muted">{u.email} · {roleLabel(u.roles) || 'no role'} · joined {fullDate(u.createdAt)}</p>
               </div>
               {u.status === 'banned' ? <button className="btn btn-quiet" onClick={() => ban(u, false)}>Restore</button> : <button className="btn btn-danger" onClick={() => ban(u, true)}>Suspend</button>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+// Pin up to 3 posts above everyone's feed: the weekly prompt threads ("What are you building this week?").
+// Write the post from the Community composer first, then pin it here.
+function PinnedPosts() {
+  const { data, error, loading, retry, set } = useLoad(() => api('/posts?limit=20'), [])
+  const [err, setErr] = useState('')
+  const toggle = async (p) => {
+    setErr('')
+    try {
+      const r = await api(`/admin/posts/${p.id}/pin`, { method: 'POST', body: { pinned: !p.pinned } })
+      set({ ...data, posts: data.posts.map((x) => (x.id === p.id ? { ...x, pinned: r.pinned } : x)) })
+    } catch (e) { setErr(e.message) }
+  }
+  return (
+    <div>
+      <p className="border-b border-line px-4 py-3 text-sm text-muted">Write the weekly prompt in the <Link to="/home" className="underline">Community composer</Link>, then pin it here. Up to 3 posts show above everyone's feed.</p>
+      {err && <div className="px-4 pt-3"><FormError>{err}</FormError></div>}
+      {loading ? <PostSkeleton count={2} /> : error ? <ErrorState error={error} onRetry={retry} /> : data.posts.length === 0 ? <Empty title="No posts yet" /> : (
+        <ul>
+          {data.posts.map((p) => (
+            <li key={p.id} className="flex items-center gap-3 border-b border-line px-4 py-3">
+              <div className="min-w-0 flex-1">
+                <Link to={`/post/${p.id}`} className="line-clamp-2 text-ink hover:text-go">{p.title || p.body || 'Photo'}</Link>
+                <p className="text-sm text-muted">{TYPE_LABEL[p.type]} · {p.author ? `@${p.author.username}` : 'Anonymous'} · {timeAgo(p.createdAt)}</p>
+              </div>
+              <button className={`btn btn-quiet ${p.pinned ? 'text-go' : ''}`} onClick={() => toggle(p)} aria-pressed={p.pinned}>
+                {p.pinned ? <><Pin size={16} aria-hidden="true" />Pinned</> : 'Pin'}
+              </button>
             </li>
           ))}
         </ul>

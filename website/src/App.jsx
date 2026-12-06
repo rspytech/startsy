@@ -13,6 +13,7 @@ const Login = lazy(() => import('./pages/public/Login'))
 const Signup = lazy(() => import('./pages/public/Signup'))
 const Forgot = lazy(() => import('./pages/public/Forgot'))
 const Legal = lazy(() => import('./pages/public/Legal'))
+const Unsubscribe = lazy(() => import('./pages/public/Unsubscribe'))
 const Home = lazy(() => import('./pages/app/Home'))
 const PostPage = lazy(() => import('./pages/app/PostPage'))
 const Profile = lazy(() => import('./pages/app/Profile'))
@@ -25,12 +26,6 @@ const Chat = lazy(() => import('./pages/app/Chat'))
 const Admin = lazy(() => import('./pages/admin/Admin'))
 
 const Loading = () => <div className="grid min-h-[50dvh] place-items-center"><Spinner /></div>
-
-// The old admin panel (app database) lives at /admin-legacy as its own build.
-function LegacyAdmin() {
-  useEffect(() => { window.location.replace('/admin-legacy/') }, [])
-  return <Loading />
-}
 
 function ScrollToTop() {
   const { pathname } = useLocation()
@@ -52,6 +47,7 @@ export default function App() {
               <Route path="/blog/:slug" element={<Article />} />
               <Route path="/privacy" element={<Legal page="privacy" />} />
               <Route path="/terms" element={<Legal page="terms" />} />
+              <Route path="/unsubscribe" element={<Unsubscribe />} />
             </Route>
             <Route path="/login" element={<Login />} />
             <Route path="/signup" element={<Signup />} />
@@ -71,7 +67,6 @@ export default function App() {
             <Route element={<AppLayout admin />}>
               <Route path="/admin/*" element={<Admin />} />
             </Route>
-            <Route path="/admin-legacy/*" element={<LegacyAdmin />} />
             <Route path="/app/*" element={<Navigate to="/home" replace />} />
             <Route path="*" element={<PublicLayout />}>
               <Route path="*" element={<NotFound />} />

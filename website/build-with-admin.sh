@@ -3,16 +3,13 @@
 #
 # 1. Builds the website (website/ -> dist/), talking to the website's server (VITE_API_URL, default in vite.config.js).
 # 2. scripts/postbuild.mjs: a page file for every fixed address and public article, 404.html, sitemap, robots.txt.
-# 3. Builds the OLD admin panel (../admin, the Android app's users and data) for startsy.in/admin-legacy,
-#    talking to the app's server, and copies it into dist/admin-legacy/.
+# The OLD admin panel (../admin, the Android app's users) is no longer published here (2026-12-06 audit: it
+# exposed its source code at /admin-legacy). Run it on a PC from admin/ if needed (see admin/README.md).
 set -euo pipefail
 
 npm run build
 node scripts/postbuild.mjs
 
-cd ../admin
-npm ci
-# CI=false: build services set CI=true, which would stop the admin build on harmless code warnings.
-PUBLIC_URL=/admin-legacy REACT_APP_URL=https://startsy.onrender.com CI=false npm run build
-rm -rf ../website/dist/admin-legacy
-cp -r build ../website/dist/admin-legacy
+# Safety check: nothing user-facing about the APK, and no source maps.
+if grep -rqi "\.apk" dist --include=*.html --include=*.js; then echo "APK link found in the build" >&2; exit 1; fi
+if find dist -name "*.map" | grep -q .; then echo "Source map found in the build" >&2; exit 1; fi

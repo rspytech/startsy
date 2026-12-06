@@ -35,7 +35,9 @@ export default function TrueFocus({ sentence, blurAmount = 5, borderColor = '#cc
   const glow = { borderColor, filter: `drop-shadow(0 0 4px ${borderColor})` }
 
   return (
-    <span ref={box} className={`relative flex flex-wrap items-center gap-x-4 gap-y-2 ${className}`} aria-label={sentence} role="text">
+    // Screen readers and search engines read the plain sentence (with its spaces); the animated words are hidden from them.
+    <span ref={box} className={`relative flex flex-wrap items-center gap-x-4 gap-y-2 ${className}`}>
+      <span className="sr-only">{sentence}</span>
       {words.map((word, i) => (
         <span
           key={i}

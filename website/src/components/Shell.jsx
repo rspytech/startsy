@@ -38,7 +38,6 @@ export function Footer() {
           <Link to="/privacy" className="hover:text-ink">Privacy</Link>
           <Link to="/terms" className="hover:text-ink">Terms</Link>
           <a href="mailto:teamstartsy@gmail.com" className="hover:text-ink">Contact</a>
-          <a href="/Startsy111.apk" className="hover:text-ink">Android app (beta)</a>
         </nav>
       </div>
     </footer>

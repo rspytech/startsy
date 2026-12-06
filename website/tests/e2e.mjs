@@ -127,9 +127,16 @@ for (const screen of Object.keys(screens)) {
 
   test(`${screen}: public pages load (landing, blog, article, legal)`, () => withPage(screen, async (page) => {
     await page.goto('/')
-    await page.getByRole('heading', { level: 1, name: 'Starting made easy.' }).waitFor()
-    await page.getByRole('link', { name: /Join as a Founder/ }).waitFor()
+    await page.getByRole('heading', { level: 1, name: 'Find the people to build your startup with.' }).waitFor()
+    // 2026-12-06 audit: both join buttons are on the first screen, no scrolling needed.
+    for (const name of [/Join as a Founder/, /Join as a Builder/]) {
+      const box = await page.getByRole('link', { name }).first().boundingBox()
+      assert.ok(box && box.y + box.height <= screens[screen].viewport.height, `${name} visible without scrolling`)
+    }
+    await page.getByRole('heading', { level: 2, name: 'Starting made easy.' }).waitFor()
+    await page.getByRole('heading', { name: 'Happening on startsy' }).waitFor()
     await page.getByRole('heading', { name: 'From the Community' }).waitFor()
+    assert.equal(await page.locator('a[href$=".apk"]').count(), 0, 'no APK links')
     await page.locator('a[href^="/blog/"]').first().waitFor()
     await page.goto('/blog')
     await page.locator('a[href^="/blog/"]').first().click()

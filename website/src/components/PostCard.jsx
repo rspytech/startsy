@@ -1,7 +1,7 @@
 // One item in the Community: author (or "Anonymous"), type and topic, the text, and upvote / comment / more.
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowBigUp, BadgeCheck, EyeOff, Flag, MessageCircle, MoreHorizontal, Trash2 } from 'lucide-react'
+import { ArrowBigUp, BadgeCheck, EyeOff, Flag, MessageCircle, MoreHorizontal, Trash2, Pin } from 'lucide-react'
 import { api } from '../lib/api'
 import { Markdown, plain } from '../lib/markdown'
 import { roleLabel, timeAgo, TYPE_LABEL } from '../lib/format'
@@ -109,8 +109,9 @@ export default function PostCard({ post, onChange, onRemoved, full = false, topi
         <AuthorLine author={post.author} anonymous={post.anonymous} createdAt={post.createdAt} />
         <MoreMenu isMine={post.isMine} onDelete={remove} onReport={report} />
       </div>
-      {(label || topic || post.isOfficial) && (
+      {(label || topic || post.isOfficial || post.pinned) && (
         <p className="mt-3 flex flex-wrap items-center gap-x-2 text-[0.8125rem] text-muted">
+          {post.pinned && <span className="inline-flex items-center gap-1 text-go"><Pin size={13} aria-hidden="true" />Pinned</span>}
           {post.isOfficial && <span className="inline-flex items-center gap-1 text-go"><BadgeCheck size={14} aria-hidden="true" />From startsy</span>}
           {label && <span className="text-soft">{label}</span>}
           {label && topic && <span aria-hidden="true">·</span>}

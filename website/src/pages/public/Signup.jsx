@@ -18,9 +18,22 @@ export default function Signup() {
   return status === 'in' ? <ProfileSteps /> : <AccountStep />
 }
 
+const ROLE_NAME = { founder: 'Founder', builder: 'Builder' }
+const RESEND_WAIT = 30 // seconds; the server allows one code per 30 s per email
+
 function AccountStep() {
   const { signIn } = useAuth()
+  const [params] = useSearchParams()
+  const role = ROLE_NAME[params.get('role')] ? params.get('role') : null
+  const other = role === 'founder' ? 'builder' : 'founder'
   const [stage, setStage] = useState('email')
+  const [slow, setSlow] = useState(false) // the free server can take up to a minute to wake
+  const [wait, setWait] = useState(0) // seconds until "Send a new code" works again
+  useEffect(() => {
+    if (!wait) return
+    const t = setTimeout(() => setWait((w) => w - 1), 1000)
+    return () => clearTimeout(t)
+  }, [wait])
   const [form, setForm] = useState({ email: '', code: '', password: '' })
   const [proof, setProof] = useState('')
   const [error, setError] = useState('')
@@ -31,7 +44,17 @@ function AccountStep() {
     setBusy(true)
     try { await fn() } catch (err) { setError(err.message) } finally { setBusy(false) }
   }
-  const send = run(async () => { await api('/auth/start', { method: 'POST', body: { email: form.email }, auth: false }); setStage('code') })
+  const send = run(async () => {
+    const timer = setTimeout(() => setSlow(true), 3000)
+    try {
+      await api('/auth/start', { method: 'POST', body: { email: form.email }, auth: false })
+    } finally {
+      clearTimeout(timer)
+      setSlow(false)
+    }
+    setWait(RESEND_WAIT)
+    setStage('code')
+  })
   const verify = run(async () => {
     const d = await api('/auth/verify', { method: 'POST', body: { email: form.email, code: form.code }, auth: false })
     setProof(d.emailProof)
@@ -40,14 +63,21 @@ function AccountStep() {
   const create = run(async () => signIn(await api('/auth/set-password', { method: 'POST', body: { emailProof: proof, password: form.password }, auth: false })))
   const pwOk = form.password.length >= 8 && /[A-Za-z]/.test(form.password) && /\d/.test(form.password)
 
-  const intro = { email: 'Start with your email. We send a 6-digit code to check it is yours.', code: `We sent a code to ${form.email}. It works for 10 minutes. Check spam if you don't see it.`, password: 'Email confirmed. Choose a password.' }[stage]
+  const intro = { email: 'Start with your email. We send a 6-digit code to check it is yours.', code: `We sent a code to ${form.email}. It works for 10 minutes.`, password: 'Email confirmed. Choose a password.' }[stage]
+  const title = role ? `Joining as a ${ROLE_NAME[role]}` : 'Create your account'
   return (
-    <AuthFrame title="Create your account" intro={intro} step={[1, 3]} below={<>Already a member? <Link to="/login" className="text-ink underline">Log in</Link>. By joining you accept the <Link to="/terms" className="underline">terms</Link> and <Link to="/privacy" className="underline">privacy policy</Link>.</>}>
+    <AuthFrame title={title} intro={<>
+      {role && stage === 'email' && <span className="mb-2 block text-sm">Doing both? You can pick Founder and Builder in step 2. <Link to={`/signup?role=${other}`} replace className="text-ink underline">Change to {ROLE_NAME[other]}</Link></span>}
+      {intro}
+    </>} step={[1, 3]} below={<>Already a member? <Link to="/login" className="text-ink underline">Log in</Link>. By joining you accept the <Link to="/terms" className="underline">terms</Link> and <Link to="/privacy" className="underline">privacy policy</Link>.</>}>
       {stage === 'email' && (
         <form onSubmit={send} className="flex flex-col gap-4" noValidate>
           <Field label="Email" type="email" autoComplete="email" inputMode="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
           <FormError>{error}</FormError>
           <button className="btn btn-go h-12" disabled={busy || !/.+@.+\..+/.test(form.email)}>{busy ? 'Sending…' : 'Send code'}</button>
+          {busy && slow && (
+            <p role="status" className="text-sm text-soft">Waking up startsy after a quiet spell. This can take up to a minute; keep this page open.</p>
+          )}
         </form>
       )}
       {stage === 'code' && (
@@ -55,8 +85,11 @@ function AccountStep() {
           <Field label="6-digit code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} autoFocus value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value.replace(/\D/g, '') })} />
           <FormError>{error}</FormError>
           <button className="btn btn-go h-12" disabled={busy || form.code.length !== 6}>{busy ? 'Checking…' : 'Confirm email'}</button>
+          <p className="text-sm text-muted">Didn't get it? Check your spam or promotions folder.</p>
           <div className="flex gap-4 text-sm">
-            <button type="button" className="text-muted hover:text-ink" onClick={send} disabled={busy}>Send a new code</button>
+            <button type="button" className="tnum text-muted hover:text-ink disabled:opacity-60" onClick={send} disabled={busy || wait > 0}>
+              {wait > 0 ? `Resend in ${wait}s` : 'Send a new code'}
+            </button>
             <button type="button" className="text-muted hover:text-ink" onClick={() => setStage('email')}>Change email</button>
           </div>
         </form>
