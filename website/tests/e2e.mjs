@@ -361,4 +361,61 @@ for (const screen of Object.keys(screens)) {
     await page.getByRole('button', { name: 'Unblock' }).click()
     await page.getByRole('button', { name: 'Follow', exact: true }).waitFor()
   }))
+  test(`${screen}: HQ: set up, invite by link, assign, hand in with links, ship, Ship Log and report`, () => withPage(screen, async (page) => {
+    page.on('dialog', (d) => d.accept())
+    const noSideScroll = async (p) => assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `no sideways scroll on ${p.url()}`)
+    await signup(page, { email: `hq${tag}@example.com`, roles: ['founder'] })
+    await page.goto('/hq')
+    await page.getByRole('link', { name: 'Set up HQ' }).click()
+    await page.getByLabel('Startup name').fill(`HQ ${tag}`)
+    await page.getByRole('button', { name: 'Set up HQ' }).click()
+    await page.waitForURL(/\/hq\/[a-f0-9]{24}\/team\?new=1/)
+    const hqId = page.url().match(/\/hq\/([a-f0-9]{24})/)[1]
+    await page.getByText('Your HQ is ready').waitFor()
+    await page.getByRole('button', { name: 'Make an invite link' }).click()
+    const link = await page.locator('code').filter({ hasText: '/hq/join/' }).textContent()
+    await noSideScroll(page)
+
+    const builder = screen === 'phone' ? 'builder8' : 'builder9'
+    const b = await secondPerson(screen, `${builder}@example.com`)
+    await b.page.goto(new URL(link).pathname)
+    await b.page.getByRole('button', { name: 'Join the team' }).click()
+    await b.page.waitForURL(new RegExp(`/hq/${hqId}$`))
+
+    const title = `Landing page ${tag}`
+    await page.goto(`/hq/${hqId}/items`)
+    await page.getByRole('button', { name: 'New item' }).click()
+    await page.getByLabel('What needs doing?').fill(title)
+    await page.getByRole('button', { name: `Test Builder ${builder.slice(-1)}` }).click()
+    await page.getByRole('button', { name: 'Add item' }).click()
+    await page.getByRole('link', { name: new RegExp(title) }).waitFor()
+
+    await b.page.goto(`/hq/${hqId}/items`)
+    await b.page.getByRole('link', { name: new RegExp(title) }).click()
+    await b.page.getByLabel('What did you do?').fill('Built it. **Mobile** checked.')
+    for (const [url, label] of [['https://github.com/vercel/next.js', 'GitHub'], ['https://www.figma.com/design/abc123/Landing', 'Figma']]) {
+      await b.page.getByLabel('Paste a link').fill(url)
+      await b.page.getByRole('button', { name: 'Add link' }).click()
+      await b.page.getByRole('list', { name: 'Attached' }).getByText(label, { exact: true }).waitFor()
+    }
+    await noSideScroll(b.page)
+    await b.page.getByRole('button', { name: 'Hand in for review' }).click()
+    await b.page.getByText('In review', { exact: true }).waitFor()
+    assert.deepEqual(b.errors, [], 'no errors in the builder console')
+    await b.close()
+
+    await page.goto(`/hq/${hqId}`)
+    await page.getByRole('heading', { name: 'Waiting for your review' }).waitFor()
+    await page.getByRole('link', { name: new RegExp(title) }).click()
+    await page.getByText('Built it.').waitFor()
+    await page.getByRole('button', { name: 'Ship it' }).click()
+    await page.getByText("Shipped. It's in the Ship Log").waitFor()
+    await page.goto(`/hq/${hqId}/shipped`)
+    await page.getByRole('list', { name: 'Ship Log' }).getByText(title).waitFor()
+    await page.goto(`/hq/${hqId}/reports`)
+    await page.getByRole('button', { name: 'Make a report' }).click()
+    await page.getByRole('heading', { name: 'Build Week 1' }).waitFor()
+    await page.locator('article').getByText(title).waitFor()
+    await noSideScroll(page)
+  }))
 }

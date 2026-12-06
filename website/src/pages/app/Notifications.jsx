@@ -1,12 +1,13 @@
-// /notifications: comments, replies, upvotes, new followers and moderation notes. Opening the page marks them read.
+// /notifications: comments, replies, upvotes, new followers, HQ news and moderation notes. Opening the page marks them read.
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowBigUp, Info, MessageCircle, Reply, Sparkles, UserPlus } from 'lucide-react'
+import { ArrowBigUp, Briefcase, Info, MessageCircle, Reply, Rocket, Sparkles, UserPlus } from 'lucide-react'
 import { api } from '../../lib/api'
 import { timeAgo } from '../../lib/format'
 import { Avatar, Empty, ErrorState, PostSkeleton, useLoad, useTitle } from '../../components/ui'
 
-const ICON = { comment: MessageCircle, reply: Reply, upvote: ArrowBigUp, moderation: Info, welcome: Sparkles, follow: UserPlus }
+const ICON = { comment: MessageCircle, reply: Reply, upvote: ArrowBigUp, moderation: Info, welcome: Sparkles, follow: UserPlus, hq_shipped: Rocket }
+const hqLink = (n) => (n.itemId ? `/hq/${n.hqId}/items/${n.itemId}` : n.type === 'hq_invite' ? '/hq' : n.type === 'hq_added' ? `/hq/${n.hqId}/team` : null)
 
 function sentence(n) {
   const who = n.actor ? n.actor.name || n.actor.username : 'Someone'
@@ -34,7 +35,7 @@ export default function Notifications() {
       ) : (
         <ul>
           {data.notifications.map((n, i) => {
-            const Icon = ICON[n.type] || Info
+            const Icon = ICON[n.type] || (n.type.startsWith('hq_') ? Briefcase : Info)
             const body = (
               <div className={`flex gap-3 border-b border-line px-4 py-4 ${n.read ? '' : 'bg-surface'}`}>
                 {n.actor ? <Avatar user={n.actor} size={36} /> : <span className="grid size-9 shrink-0 place-items-center rounded-full bg-raised text-muted"><Icon size={17} aria-hidden="true" /></span>}
@@ -45,7 +46,7 @@ export default function Notifications() {
                 {!n.read && <span className="mt-2 size-2 shrink-0 rounded-full bg-go" aria-label="Unread" />}
               </div>
             )
-            const to = n.postId ? `/post/${n.postId}` : n.type === 'follow' && n.actor ? `/u/${n.actor.username}` : null
+            const to = n.postId ? `/post/${n.postId}` : n.type === 'follow' && n.actor ? `/u/${n.actor.username}` : n.hqId ? hqLink(n) : null
             return <li key={n.id} className="stagger" style={{ '--i': Math.min(i, 8) }}>{to ? <Link to={to} className="block hover:bg-surface">{body}</Link> : body}</li>
           })}
         </ul>

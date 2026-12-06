@@ -24,6 +24,11 @@ const Messages = lazy(() => import('./pages/app/Messages'))
 const NewGroup = lazy(() => import('./pages/app/NewGroup'))
 const Chat = lazy(() => import('./pages/app/Chat'))
 const Admin = lazy(() => import('./pages/admin/Admin'))
+const HqHome = lazy(() => import('./pages/app/hq/HqHome'))
+const HqSetup = lazy(() => import('./pages/app/hq/HqSetup'))
+const HqJoin = lazy(() => import('./pages/app/hq/HqJoin'))
+const Hq = lazy(() => import('./pages/app/hq/Hq'))
+const HqItem = lazy(() => import('./pages/app/hq/HqItem'))
 
 const Loading = () => <div className="grid min-h-[50dvh] place-items-center"><Spinner /></div>
 
@@ -54,6 +59,11 @@ export default function App() {
             <Route path="/forgot" element={<Forgot />} />
             <Route element={<AppLayout />}>
               <Route path="/home" element={<Home />} />
+              <Route path="/hq" element={<HqHome />} />
+              <Route path="/hq/new" element={<HqSetup />} />
+              <Route path="/hq/join/:token" element={<HqJoin />} />
+              <Route path="/hq/:id/items/:itemId" element={<HqItem />} />
+              <Route path="/hq/:id/*" element={<Hq />} />
               <Route path="/post/:id" element={<PostPage />} />
               <Route path="/u/:username" element={<Profile />} />
               <Route path="/u/:username/followers" element={<People list="followers" />} />

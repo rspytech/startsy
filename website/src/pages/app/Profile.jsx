@@ -8,6 +8,7 @@ import { useAuth } from '../../lib/auth'
 import { useFeed, useTopics } from '../../lib/useFeed'
 import { fullDate, roleLabel, STAGES } from '../../lib/format'
 import FeedList from '../../components/FeedList'
+import HqCards from '../../components/HqCard'
 import { Avatar, Empty, ErrorState, useLoad, useTitle } from '../../components/ui'
 
 // Follow / Following, Message (when you follow each other) and a menu with Block.
@@ -88,6 +89,7 @@ export default function Profile() {
             {u.founder.oneLiner && <p className="text-soft">{u.founder.oneLiner}</p>}
           </div>
         )}
+        <HqCards username={u.username} isMe={isMe} isFounder={u.roles.includes('founder')} />
         {u.roles.includes('builder') && u.builder?.skills?.length > 0 && (
           <div className="mt-5 border-t border-line pt-4">
             <p className="text-[0.8125rem] text-muted">Can help with</p>

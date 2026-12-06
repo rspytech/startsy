@@ -260,7 +260,7 @@ function GroupPanel({ chat, me, onClose, onChange }) {
       </div>
       <div className="flex items-center justify-between px-4 pb-2">
         <p className="text-[0.8125rem] font-medium text-soft">{chat.members.length} members</p>
-        {chat.isOwner && <button className="chip" onClick={() => setAdding(true)}>Add people</button>}
+        {chat.isOwner && !chat.startupId && <button className="chip" onClick={() => setAdding(true)}>Add people</button>}
       </div>
       <ul aria-label="Members">
         {chat.members.map((u) => (
@@ -270,12 +270,15 @@ function GroupPanel({ chat, me, onClose, onChange }) {
               <span className="block truncate text-ink">{u.name || u.username}{u.id === me.id && ' (you)'}</span>
               <span className="block truncate text-sm text-muted">{u.id === chat.ownerId ? 'Owner' : `@${u.username}`}{roleLabel(u.roles) && ` · ${roleLabel(u.roles)}`}</span>
             </Link>
-            {chat.isOwner && u.id !== me.id && <button className="chip" disabled={busy} onClick={() => removeMember(u)} aria-label={`Remove ${u.name || u.username}`}>Remove</button>}
+            {chat.isOwner && !chat.startupId && u.id !== me.id && <button className="chip" disabled={busy} onClick={() => removeMember(u)} aria-label={`Remove ${u.name || u.username}`}>Remove</button>}
           </li>
         ))}
       </ul>
       <div className="px-4 py-6">
-        <button className="btn btn-danger w-full" disabled={busy} onClick={leave}>Leave group</button>
+        {/* An HQ's team chat follows the team: people join and leave it through HQ. */}
+        {chat.startupId
+          ? <Link to={`/hq/${chat.startupId}/team`} className="btn btn-quiet w-full">This is your team chat. Manage the team in HQ</Link>
+          : <button className="btn btn-danger w-full" disabled={busy} onClick={leave}>Leave group</button>}
       </div>
     </>
   )

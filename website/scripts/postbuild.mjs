@@ -22,7 +22,7 @@ const write = (route, content) => {
   fs.writeFileSync(path.join(dir, 'index.html'), content)
 }
 
-for (const r of ['blog', 'login', 'signup', 'forgot', 'privacy', 'terms', 'unsubscribe', 'home', 'messages', 'notifications', 'settings', 'admin']) write(r, html)
+for (const r of ['blog', 'login', 'signup', 'forgot', 'privacy', 'terms', 'unsubscribe', 'home', 'hq', 'messages', 'notifications', 'settings', 'admin']) write(r, html)
 fs.writeFileSync(path.join(dist, '404.html'), html)
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
