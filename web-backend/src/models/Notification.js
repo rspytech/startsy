@@ -10,9 +10,13 @@ const notificationSchema = new mongoose.Schema(
     commentId: { type: mongoose.Schema.Types.ObjectId, ref: "Comment", default: null },
     text: { type: String, default: "" },
     read: { type: Boolean, default: false },
+    // Notification emails: "pending" until the email worker sends it ("sent") or decides not to ("skipped").
+    // Notifications made before this field existed have none and are never emailed.
+    email: { type: String, enum: ["pending", "sent", "skipped"], default: "pending" },
   },
   { timestamps: true }
 );
 notificationSchema.index({ userId: 1, createdAt: -1 });
+notificationSchema.index({ email: 1, createdAt: 1 }, { partialFilterExpression: { email: "pending" } });
 
 export const Notification = mongoose.model("Notification", notificationSchema);

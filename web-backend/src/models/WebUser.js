@@ -27,6 +27,16 @@ const webUserSchema = new mongoose.Schema(
       openToJoin: { type: Boolean, default: true },
     },
     status: { type: String, enum: ["active", "banned"], default: "active" },
+    // Notification email settings (choices and defaults: services/email/plan.js). Empty = the defaults.
+    emailPrefs: {
+      follow: { type: String, enum: ["instant", "off"] },
+      activity: { type: String, enum: ["instant", "daily", "off"] },
+      messages: { type: String, enum: ["instant", "off"] },
+      upvotes: { type: String, enum: ["daily", "off"] },
+      weekly: { type: String, enum: ["on", "off"] },
+    },
+    lastDailyDigestAt: { type: Date, default: null },
+    lastWeeklyDigestAt: { type: Date, default: null },
     lastActiveAt: { type: Date, default: Date.now },
   },
   { timestamps: true }

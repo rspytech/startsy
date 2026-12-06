@@ -4,6 +4,7 @@ import mongoose from "mongoose";
 import env from "./config/env.js";
 import app, { allowedOrigins } from "./app.js";
 import { startLive } from "./services/live.js";
+import { startEmailWorker } from "./services/email/worker.js";
 import { Topic } from "./models/Topic.js";
 import { DEFAULT_TOPICS } from "./config/topics.js";
 
@@ -19,6 +20,7 @@ await mongoose.syncIndexes().catch((e) => console.error("Index sync:", e.message
 await seedTopics();
 const server = app.listen(env.port, "0.0.0.0", () => console.warn(`startsy web server on port ${env.port}, database ${env.dbName}`));
 startLive(server, allowedOrigins); // live chat updates at /web/v1/live
+startEmailWorker(); // notification emails, only when EMAIL_NOTIFICATIONS=on
 
 process.on("SIGTERM", () => {
   server.close(() => mongoose.disconnect().finally(() => process.exit(0)));

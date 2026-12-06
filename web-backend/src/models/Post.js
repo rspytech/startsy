@@ -16,6 +16,7 @@ const postSchema = new mongoose.Schema(
     reportCount: { type: Number, default: 0 },
     status: { type: String, enum: ["visible", "hidden", "removed"], default: "visible" },
     isOfficial: { type: Boolean, default: false },
+    pinned: { type: Boolean, default: false }, // admin-pinned, e.g. the weekly prompt threads; shown above the feed
     slug: { type: String, unique: true, sparse: true }, // articles only
   },
   { timestamps: true }
@@ -24,5 +25,6 @@ postSchema.index({ status: 1, createdAt: -1 });
 postSchema.index({ topic: 1, createdAt: -1 });
 postSchema.index({ type: 1, createdAt: -1 });
 postSchema.index({ authorId: 1, createdAt: -1 });
+postSchema.index({ pinned: 1, createdAt: -1 }, { partialFilterExpression: { pinned: true } });
 
 export const Post = mongoose.model("Post", postSchema);

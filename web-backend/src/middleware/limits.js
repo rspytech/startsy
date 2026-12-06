@@ -26,3 +26,26 @@ export const uploadLimit = perUser(30, 60 * 60_000);
 export const followLimit = perUser(200, 60 * 60_000); // 200 follows an hour
 export const messageLimit = perUser(60, 60_000); // 60 chat messages a minute
 export const chatLimit = perUser(60, 60 * 60_000); // 60 new chats / group changes an hour
+
+// Sending a 6-digit code (sign-up, forgot password) costs an email, so it has its own, tighter limits:
+// - per email address: 3 codes an hour, and at most one every 30 seconds (the "Resend in 30 s" button);
+// - per visitor address: 10 codes an hour, so one person can't flood many inboxes.
+// The answers are the same whether or not the email has an account. Off on the test server unless
+// CODE_LIMITS=on (the other tests ask for several codes in a row), so tests/limits.test.mjs turns them on.
+const codeLimitsOn = process.env.NODE_ENV !== "test" || process.env.CODE_LIMITS === "on";
+const emailKey = (req) => `${req.path}|${String(req.body?.email || "").trim().toLowerCase()}`;
+const codeLimit = (opts) => rateLimit({ ...base, skip: () => !codeLimitsOn, ...opts });
+export const codeCooldown = codeLimit({
+  windowMs: 30_000,
+  limit: 1,
+  keyGenerator: emailKey,
+  message: { error: "A code was just sent. Wait 30 seconds before asking for a new one." },
+});
+export const codePerEmail = codeLimit({
+  windowMs: 60 * 60_000,
+  limit: 3,
+  keyGenerator: emailKey,
+  message: { error: "Too many codes for this email. Try again in an hour, and check your spam folder." },
+});
+export const codePerIp = codeLimit({ windowMs: 60 * 60_000, limit: 10, keyGenerator: ipKey });
+export const codeLimits = [codePerIp, codePerEmail, codeCooldown];

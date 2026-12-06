@@ -19,6 +19,14 @@ const env = {
     api_secret: process.env.CLOUDINARY_API_SECRET,
   },
   extraOrigins: (process.env.CORS_ORIGINS || "").split(",").map((s) => s.trim()).filter(Boolean),
+  // Notification emails (services/email/). Off unless EMAIL_NOTIFICATIONS=on.
+  emailNotifications: process.env.EMAIL_NOTIFICATIONS === "on",
+  // "brevo" sends for real; anything else prints instead. Default: brevo only when a key is set (not on tests).
+  emailDriver: process.env.EMAIL_DRIVER || (process.env.BREVO_API_KEY && process.env.NODE_ENV !== "test" ? "brevo" : "console"),
+  notifySender: process.env.NOTIFY_SENDER || process.env.BREVO_SENDER || process.env.EMAIL_USER, // e.g. notifications@startsy.in
+  emailDailyLimit: Number(process.env.EMAIL_DAILY_LIMIT) || 200, // Brevo free = 300 a day, shared with the code emails
+  siteUrl: (process.env.SITE_URL || "https://startsy.in").replace(/\/$/, ""),
+  publicApiUrl: (process.env.PUBLIC_API_URL || process.env.RENDER_EXTERNAL_URL || "https://startsy-web.onrender.com").replace(/\/$/, ""),
   commit: process.env.RENDER_GIT_COMMIT || process.env.BUILD_COMMIT || "dev",
 };
 

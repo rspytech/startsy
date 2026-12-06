@@ -18,12 +18,21 @@ Object.assign(process.env, {
 
 await import("../src/index.js");
 const { sentCodes } = await import("../src/services/mail.js");
+const { sentEmails } = await import("../src/services/email/send.js");
+const { runEmailsOnce } = await import("../src/services/email/worker.js");
 if (process.env.SEED !== "0") await (await import("./seed.mjs")).seed();
 
-// Side door for tests: the last code emailed to an address.
-http.createServer((req, res) => {
-  const email = new URL(req.url, "http://x").searchParams.get("email");
+// Side door for tests: the last code emailed to an address (/code?email=), the notification emails the console
+// driver kept (/emails), and one run of the email worker at a chosen time (/run-emails?now=ISO date).
+http.createServer(async (req, res) => {
+  const url = new URL(req.url, "http://x");
   res.setHeader("Access-Control-Allow-Origin", "*");
+  if (url.pathname === "/emails") return res.end(JSON.stringify({ emails: sentEmails }));
+  if (url.pathname === "/run-emails") {
+    const now = url.searchParams.get("now") ? new Date(url.searchParams.get("now")) : new Date();
+    return res.end(JSON.stringify(await runEmailsOnce(now).catch((e) => ({ error: e.message }))));
+  }
+  const email = url.searchParams.get("email");
   res.end(JSON.stringify({ code: sentCodes.get(String(email).toLowerCase()) || null }));
 }).listen(port + 1);
 console.warn(`Test server ready on http://localhost:${port} (codes on :${port + 1})`);
