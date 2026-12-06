@@ -21,7 +21,7 @@
 
 ## Audit of 2026-12-06 (development-web, not released)
 
-- [x] Landing first screen, solid cards, APK removed, Community preview, role on signup, code waiting/resend
+- [x] Landing keeps the old design (founder's choice), APK removed, Community preview, role on signup, code waiting/resend
 - [x] Security quick wins: /admin-legacy and source maps gone, frame guard, CSP, code-email limits
 - [x] Blog pages: server wake + retry at build, share tags, sitemap
 - [x] After login: checklist, people to follow, pinned posts, empty-state buttons
