@@ -1,9 +1,12 @@
-// A feed of PostCards with loading, empty, error and "show more" states.
+// A feed of PostCards with loading, empty, error and "show more" states. `insert` (optional) is shown after the
+// first few posts, or above the empty state when there are none (used for "People you may want to know").
 import { useEffect, useRef } from 'react'
 import PostCard from './PostCard'
 import { Empty, ErrorState, PostSkeleton, Spinner } from './ui'
 
-export default function FeedList({ feed, topics = [], empty }) {
+const INSERT_AFTER = 3
+
+export default function FeedList({ feed, topics = [], empty, insert = null }) {
   const names = Object.fromEntries(topics.map((t) => [t.slug, t.name]))
   const sentinel = useRef(null)
   useEffect(() => {
@@ -14,12 +17,13 @@ export default function FeedList({ feed, topics = [], empty }) {
   }, [feed])
   if (feed.loading) return <PostSkeleton />
   if (feed.error && !feed.posts.length) return <ErrorState error={feed.error} onRetry={feed.reload} />
-  if (!feed.posts.length) return empty
+  if (!feed.posts.length) return <>{insert}{empty}</>
   return (
     <>
       {feed.posts.map((p, i) => (
         <div key={p.id} className="stagger" style={{ '--i': Math.min(i % 20, 8) }}>
           <PostCard post={p} topics={names} onChange={feed.update} onRemoved={feed.remove} />
+          {i === Math.min(INSERT_AFTER, feed.posts.length) - 1 && insert}
         </div>
       ))}
       {feed.cursor && (

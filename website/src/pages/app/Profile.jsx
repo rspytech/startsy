@@ -85,7 +85,7 @@ export default function Profile() {
         {(u.roles.includes('founder') && u.founder?.startupName) && (
           <div className="mt-5 border-t border-line pt-4">
             <p className="text-[0.8125rem] text-muted">Building</p>
-            <p className="mt-1 font-display text-lg text-ink">{u.founder.startupName}{u.founder.stage && <span className="ml-2 align-middle text-sm font-sans text-go">{STAGES[u.founder.stage]}</span>}</p>
+            <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1"><span className="font-display text-lg leading-tight text-ink">{u.founder.startupName}</span>{u.founder.stage && <span className="inline-flex h-6 items-center rounded-full border border-go/40 px-2.5 text-xs font-medium leading-none text-go">{STAGES[u.founder.stage]}</span>}</p>
             {u.founder.oneLiner && <p className="text-soft">{u.founder.oneLiner}</p>}
           </div>
         )}

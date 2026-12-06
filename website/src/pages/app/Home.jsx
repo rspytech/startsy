@@ -135,7 +135,7 @@ export default function Home() {
         </div>
       </div>
       {!filtered && <Pinned topics={topics} />}
-      <FeedList feed={feed} topics={topics} empty={
+      <FeedList feed={feed} topics={topics} insert={!welcome && !following && <Suggested />} empty={
         <Empty title={type || topic || following ? 'Nothing here yet' : 'The Community is quiet'}
           action={following
             ? <a className="btn btn-go" href="#people" onClick={() => setWelcome(true)}>Find people to follow</a>
