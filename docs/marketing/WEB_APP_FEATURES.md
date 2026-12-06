@@ -1,10 +1,13 @@
 # startsy.in: web app features (for marketing)
 
-Prepared 2026-12-06 for the Marketing Head. It lists everything the startsy website does today, who each
+Prepared 2026-12-06 for the Marketing Head. Updated the same day after the release: **everything below is live on
+startsy.in except notification emails**. It lists everything the startsy website does today, who each
 feature is for, and why it matters, so you can plan how to market it.
 
 **What startsy is, in one line:** the network for India's first-time founders, where student founders find
 builders, ask questions, share what they're building and now run their startup with their team.
+
+**Newest feature:** My Startup (HQ), see the first section below.
 
 **Who it's for:**
 - **Founders:** students and first-time founders with an idea, a prototype or a launched product.
@@ -17,8 +20,71 @@ builders, ask questions, share what they're building and now run their startup w
 | Status | Meaning |
 |---|---|
 | **Live** | On startsy.in today. Safe to promote. |
-| **Ready, not live yet** | Built and tested, waiting for the founder's go-ahead to release. Plan a launch, but don't announce a date until it's released. |
 | **Built, switched off** | The code is there but turned off. Don't promote yet. |
+
+## ⭐ New: My Startup (HQ), the headline feature
+
+**Live since 6 December 2026.** This is the biggest new feature and the strongest launch story. It turns startsy from
+a place to *talk* about building into a place to *build*.
+
+**The pitch:** *My Startup* is your startup's home on startsy. Add your team, give out work, see what got shipped
+and get a weekly report, all in one place, for free, in the browser.
+
+**Name on screen:** the feature is called **HQ** inside the website. The buttons say "Set up HQ" and "Open HQ", and
+the menu address is startsy.in/hq. "My Startup" works well as the marketing name, as long as campaigns show the
+"Set up HQ" button people will actually see.
+
+### How it works (the story to tell)
+
+1. **A founder sets it up in a minute.** On their profile they press **Set up HQ**. The name, one line, stage and
+   logo are filled in from their profile. A team chat is created automatically.
+2. **They bring in the team.** They add people by username with a title ("Designer", "Backend"), or share an
+   **invite link** on WhatsApp (it works 10 times, for 7 days). Up to 15 people per team.
+3. **They give out work.** Each **action item** has a title, a short brief, who it's for, a due date and a priority.
+   Everyone sees their own "My items" list and gets a reminder the day before something is due.
+4. **The builder hands in the work.** In **Submit your work** they write what they did and attach links:
+   **GitHub, Figma, Canva** or any site shows as a neat preview card. They can add images or PDFs too. Drafts save
+   automatically.
+5. **The founder reviews.** **Ship it** (with a small celebration) or **Request changes** with a comment.
+6. **Progress is visible.** Every shipped item goes into the **Ship Log**, the team chat says "Asha shipped
+   Landing page v1", and the week's progress bar fills up towards the **weekly goal**.
+7. **One-click weekly report.** What shipped, what's late, what's waiting for review, and who did what, saved so
+   weeks can be compared.
+
+### Everything in it
+
+| Feature | What it does |
+|---|---|
+| Set up HQ | One per founder. Name, one line, stage (Idea, Prototype, Launched) and logo |
+| Team | Add by username or invite link, give titles, remove people. Members can leave. Up to 15 people |
+| Team chat | Made automatically and always matches the team: someone who leaves or is removed is out of the chat at once |
+| Overview | This week's goal and progress bar, open / in review / shipped counts, what's due soon, what's waiting for review, latest shipped |
+| Action items | Create, assign to one or more people, due date, high priority, status (To do, Doing, In review, Shipped), "My items" and filters |
+| Submit your work | Text with simple formatting, link preview cards (GitHub repos, pull requests and issues, Figma files, Canva designs, any website), images and PDFs up to 10 MB |
+| Review | Ship it or Request changes (with a comment). The builder is notified either way |
+| Ship Log | Everything shipped, newest first, with who did it and in which Build Week |
+| Build Weeks | Week 1 starts the day the HQ is made; each week can have a goal |
+| Weekly report | Shipped, overdue, waiting for review, and a table per person (assigned, shipped, late) |
+| Profile cards | The founder's profile shows a My Startup card: logo, team faces, Build Week, shipped count. Team members' profiles show "Building at [startup]" with their title. Visitors see only the public part (no goals or task numbers) |
+| Notifications | Invited, added, assigned a task, due tomorrow, handed in for review, shipped, changes asked |
+| Builders on several teams | A builder can be on up to 3 startups' teams at once |
+
+### Who it's for and the angles to consider
+
+- **For founders:** no more WhatsApp groups and lost Google Docs. Your team, tasks and progress live where your
+  network is.
+- **For builders:** real experience on real startups, with a public record ("Building at …" on the profile, and the
+  Ship Log) to show recruiters and colleges.
+- **Proof of progress:** a Ship Log and weekly reports are something to show mentors, incubators and investors.
+- **Campus teams and hackathon teams:** set up in a minute, share one link, start shipping.
+- **Free and in the browser:** nothing to install.
+
+### Good-to-know limits
+
+- Only founders can set up an HQ (one each). Builders join by invitation or invite link.
+- Team chat is private to the team. Other visitors see only the profile card.
+- Not built yet (don't promote): automatic weekly reports by email, co-managers besides the founder, editing a
+  task after it's made.
 
 ---
 
@@ -27,10 +93,10 @@ builders, ask questions, share what they're building and now run their startup w
 | Feature | What it does | Status |
 |---|---|---|
 | Landing page | startsy's animated landing page with the line "Starting made easy." and buttons to join as a Founder or a Builder | Live |
-| "Happening on startsy" preview | A live peek at real Community posts on the landing page, so visitors see activity before signing up | Ready, not live yet |
-| Blog | Articles by the community and by startsy, each on its own page that can be shared and found on Google (with a proper preview when shared on WhatsApp, LinkedIn or X) | Live (share previews: ready, not live yet) |
+| "Happening on startsy" preview | A live peek at real Community posts on the landing page, so visitors see activity before signing up. It appears only when there are recent public posts (none on 6 December), so it needs people posting first | Live |
+| Blog | Articles by the community and by startsy, each on its own page that can be shared and found on Google (with a proper preview when shared on WhatsApp, LinkedIn or X) | Live |
 | "From startsy" badge | Official startsy articles carry a green badge | Live |
-| No app download needed | Everything works in the browser on a phone or a laptop. The old Android download link was removed | Ready, not live yet |
+| No app download needed | Everything works in the browser on a phone or a laptop. The old Android download link was removed | Live |
 
 ## 2. Joining
 
@@ -39,8 +105,8 @@ builders, ask questions, share what they're building and now run their startup w
 | Sign up with email | Email, a 6-digit code, then a password. No phone number needed | Live |
 | Choose your side | "Founder", "Builder" or both. Buttons on the landing page take people straight in with the right choice already made | Live |
 | Quick profile setup | Name, username, college or city. Founders add their startup name, one line and stage (Idea, Prototype or Launched). Builders add skills and hours a week | Live |
-| Welcome checklist | After joining: add a photo or bio, introduce yourself, follow 3 people, ask your first question. Shows "0 of 4 done" | Ready, not live yet |
-| People you may want to know | Suggested founders and builders to follow, right on the home page | Ready, not live yet |
+| Welcome checklist | After joining: add a photo or bio, introduce yourself, follow 3 people, ask your first question. Shows "0 of 4 done" | Live |
+| People you may want to know | Suggested founders and builders to follow, right on the home page | Live |
 
 ## 3. The Community (home feed)
 
@@ -52,7 +118,7 @@ builders, ask questions, share what they're building and now run their startup w
 | Filters and sorting | Show only posts, questions or articles, pick a topic, sort by Latest or Top this week | Live |
 | Following feed | See only people you follow | Live |
 | Upvotes and comments | Upvote useful posts; comment and reply | Live |
-| Pinned posts | startsy can pin up to 3 important posts to the top (announcements, events) | Ready, not live yet |
+| Pinned posts | startsy can pin up to 3 important posts to the top (announcements, events) | Live |
 | Community safety | Anyone can report a post. Three reports hide it until a moderator looks. A startsy admin reviews reports | Live |
 
 ## 4. Profiles and people
@@ -63,7 +129,7 @@ builders, ask questions, share what they're building and now run their startup w
 | Builder profile | "Can help with" (skills), hours a week, "Open to joining a team", a link to their work | Live |
 | Follow | Follow people; see followers and following lists | Live |
 | Block | Block someone from their profile | Live |
-| HQ card on the profile | A founder's profile shows their startup HQ: logo, team faces, Build Week, how much was shipped. Team members' profiles show "Building at [startup]" | Ready, not live yet |
+| My Startup card on the profile | A founder's profile shows their startup HQ: logo, team faces, Build Week, how much was shipped. Team members' profiles show "Building at [startup]" | Live |
 
 ## 5. Messages
 
@@ -78,39 +144,10 @@ builders, ask questions, share what they're building and now run their startup w
 
 | Feature | What it does | Status |
 |---|---|---|
-| In-app notifications | New followers, comments, replies, upvotes, and HQ updates (invited, assigned a task, work shipped, changes asked, task due tomorrow) | Live (HQ ones: ready, not live yet) |
+| In-app notifications | New followers, comments, replies, upvotes, and My Startup (HQ) updates (invited, assigned a task, work shipped, changes asked, task due tomorrow) | Live |
 | Email notifications | Choose per type: new followers, comments and replies, unread messages, upvotes (right away, daily summary or off), plus a Monday weekly digest of top posts and new people near you. One-click unsubscribe | Built, switched off |
 
-## 7. HQ: run your startup on startsy (the new headline feature)
-
-**Ready, not live yet.** This is the biggest new feature and the strongest launch story. It turns startsy from a
-place to *talk* about building into a place to *build*.
-
-**The pitch:** your startup's home on startsy. Add your team, give out work, see what got shipped and get a
-weekly report, all in one place.
-
-| Feature | What it does |
-|---|---|
-| Set up HQ in a minute | Name, one line, stage and logo are filled in from the founder's profile. A team chat is made automatically |
-| Build your team | Add people by username with a title ("Designer", "Backend") or share an invite link (works 10 times, for 7 days). Up to 15 people per team |
-| Team chat that stays in step | Everyone on the team is in the chat; someone who leaves or is removed is out of it at once |
-| Action items | The founder writes a task, assigns it to one or more people, sets a due date and priority. Everyone has a "My items" list. Reminder the day before it's due |
-| Submit your work | The builder writes what they did and attaches links (**GitHub, Figma, Canva** or any site), which show as preview cards, plus images or PDFs. Drafts are saved automatically |
-| Ship it / Request changes | The founder reviews: **Ship it** (with a small celebration) or **Request changes** with a comment |
-| Ship Log | A running list of everything the team has shipped, newest first: proof of progress |
-| Build Weeks and weekly goal | Each week gets a goal ("Launch the pilot with 3 offices") and a progress bar |
-| Weekly report | One button: what shipped, what's late, what's waiting, and who did what. Saved so weeks can be compared |
-| Builders on several teams | A builder can be on up to 3 startups' teams, shown on their profile as "Building at …" (a portfolio of real work) |
-
-**Angles to consider:**
-- **For founders:** no more WhatsApp groups and lost Google Docs. Your team, tasks and progress live where your
-  network is.
-- **For builders:** real experience on real startups, with a public record ("Building at …", Ship Log) to show
-  recruiters.
-- **Proof of progress:** a Ship Log and weekly reports are something to show mentors, incubators and investors.
-- **Free and in the browser:** nothing to install.
-
-## 8. Behind the scenes (good to know, not for ads)
+## 7. Behind the scenes (good to know, not for ads)
 
 - Works on any phone or laptop browser. Every screen is checked at phone width.
 - startsy admins moderate reported posts and messages and can pin posts.
@@ -120,5 +157,4 @@ weekly report, all in one place.
 
 ## Before you announce
 
-- Check with the founder which "Ready, not live yet" items have been released before naming them in a campaign.
 - No user numbers or growth figures are in this file on purpose. Ask the founder for current figures.

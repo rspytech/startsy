@@ -76,3 +76,18 @@ as a sender domain in Brevo (a few DNS records at GoDaddy) would fix that.
   one-to-one chat previews no longer repeat the other person's name. Website only; `startsy-web` unchanged (6b24ff2).
 - Checked live: www.startsy.in serves the same Home and Messages files as a local build of 851c1b2.
 - Rollback: revert PR #13 (local tag `pre-qafix-20261203-web`). development-web fast-forwarded to 851c1b2.
+
+## HQ (My Startup), audit fixes and polish live (2026-12-06)
+
+- PR #14 (merge 4fac1f9), approved by the founder ("release the changes of today"). development-web fast-forwarded
+  to the same commit.
+- What is new: HQ / My Startup (`docs/hq/RELEASE_REPORT.md`), the 2026-12-06 audit fixes (`AUDIT_2026-12-06.md`),
+  dark HQ cards and alignment polish. Notification emails stay off (`EMAIL_NOTIFICATIONS` not set).
+- Checks before release: server tests 44/44, browser tests 22/22 (with the full HQ flow), lint, build.
+- Live checks (no accounts created, nothing written to the live database): `startsy-web` runs 4fac1f9; HQ addresses
+  answer 401 without a login; `/public/preview` answers; www.startsy.in serves the new bundle with the HQ pages,
+  `/hq/` answers 200, the APK file is gone (404), no console errors on the landing page. The "Happening on startsy"
+  preview is hidden because the live Community has no recent posts (by design).
+  Not tested live: a real HQ with two accounts, and a PDF upload (Cloudinary free accounts can block PDF delivery;
+  if a PDF link fails, turn on "Allow delivery of PDF and ZIP files" in Cloudinary's security settings).
+- Rollback: revert PR #14 (local tag `pre-hq-20261206-web` = production-web before the release, 851c1b2).
