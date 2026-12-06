@@ -1,9 +1,10 @@
 // The one composer for the Community: Post, Question (can be anonymous) or Article (long form, public page).
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ImagePlus, Link2, X } from 'lucide-react'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { Avatar, FormError, Select } from './ui'
+import ImageCropper from './ImageCropper'
 
 const TYPES = [
   ['post', 'Post', 'Share what you are working on, or ask for feedback'],
@@ -20,6 +21,7 @@ export default function Composer({ topics, onPosted, preset }) {
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [uploading, setUploading] = useState(false)
+  const [queue, setQueue] = useState({ files: [], step: 0 }) // photos waiting to be cropped, one at a time
   const [error, setError] = useState('')
   const fileRef = useRef(null)
   const bodyRef = useRef(null)
@@ -33,13 +35,22 @@ export default function Composer({ topics, onPosted, preset }) {
   }, [preset])
 
   const maxImages = type === 'article' ? 1 : type === 'post' ? 4 : 0
-  const upload = async (e) => {
-    const file = e.target.files?.[0]
+  // Photos from the phone's gallery (several at once, like Instagram): each is cropped, then uploaded.
+  const pick = (e) => {
+    const files = [...(e.target.files || [])].slice(0, maxImages - images.length)
     e.target.value = ''
-    if (!file) return
+    if (!files.length) return
+    setError('')
+    if (files.some((f) => !f.type.startsWith('image/'))) return setError('Choose a photo.')
+    if (files.some((f) => f.size > 25 * 1024 * 1024)) return setError('That photo is too big. Choose one under 25 MB.')
+    const gifs = files.filter((f) => f.type === 'image/gif') // cropping would stop the animation, so GIFs go up as they are
+    gifs.forEach(send)
+    const rest = files.filter((f) => f.type !== 'image/gif')
+    if (rest.length) setQueue({ files: rest, step: 0 })
+  }
+  const send = async (file) => {
     if (file.size > 5 * 1024 * 1024) return setError('Images must be under 5 MB.')
     setUploading(true)
-    setError('')
     try {
       const form = new FormData()
       form.append('image', file)
@@ -51,6 +62,11 @@ export default function Composer({ topics, onPosted, preset }) {
       setUploading(false)
     }
   }
+  const cropped = (file) => {
+    send(file)
+    setQueue((q) => (q.step + 1 < q.files.length ? { ...q, step: q.step + 1 } : { files: [], step: 0 }))
+  }
+  const cancelCrop = useCallback((msg) => { setQueue({ files: [], step: 0 }); if (typeof msg === 'string') setError(msg) }, [])
 
   const canPost =
     type === 'article' ? f.title.trim().length >= 5 && f.body.trim().length >= 100 : type === 'question' ? (f.title.trim() || f.body.trim()).length >= 5 : f.body.trim() || images.length || f.link.trim()
@@ -94,10 +110,10 @@ export default function Composer({ topics, onPosted, preset }) {
           {type === 'article' && open && <p className="text-xs text-muted">Markdown works: ## heading, **bold**, - list, [text](https://link). At least 100 characters.</p>}
           {images.length > 0 && (
             <div className="mt-2 flex flex-wrap gap-2">
-              {images.map((src) => (
-                <div key={src} className="relative">
+              {images.map((src, i) => (
+                <div key={`${i}-${src}`} className="relative">
                   <img src={src} alt="" className="size-20 rounded-lg border border-line object-cover" />
-                  <button type="button" aria-label="Remove image" onClick={() => setImages(images.filter((x) => x !== src))} className="absolute -right-2 -top-2 grid size-6 place-items-center rounded-full bg-raised text-ink"><X size={14} /></button>
+                  <button type="button" aria-label="Remove image" onClick={() => setImages(images.filter((_, j) => j !== i))} className="absolute -right-2 -top-2 grid size-6 place-items-center rounded-full bg-raised text-ink"><X size={14} /></button>
                 </div>
               ))}
             </div>
@@ -106,14 +122,14 @@ export default function Composer({ topics, onPosted, preset }) {
           {open && (
             <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3">
               {maxImages > images.length && (
-                <button type="button" onClick={() => fileRef.current?.click()} disabled={uploading} className="grid size-10 place-items-center rounded-lg text-muted hover:text-ink" aria-label={type === 'article' ? 'Add a cover image' : 'Add an image'}>
+                <button type="button" onClick={() => fileRef.current?.click()} disabled={uploading} className="grid size-10 place-items-center rounded-lg text-muted hover:text-ink" aria-label={type === 'article' ? 'Add a cover image' : 'Add photos'}>
                   <ImagePlus size={19} strokeWidth={1.75} aria-hidden="true" />
                 </button>
               )}
               {type === 'post' && (
                 <button type="button" onClick={() => setShowLink(!showLink)} className="grid size-10 place-items-center rounded-lg text-muted hover:text-ink" aria-label="Add a link" aria-pressed={showLink}><Link2 size={19} strokeWidth={1.75} aria-hidden="true" /></button>
               )}
-              <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden onChange={upload} />
+              <input ref={fileRef} type="file" accept="image/*" multiple={maxImages - images.length > 1} hidden onChange={pick} />
               <Select small label="Topic" value={f.topic} onChange={(v) => setF({ ...f, topic: v })}
                 options={[{ value: '', label: 'No topic' }, ...topics.map((t) => ({ value: t.slug, label: t.name }))]} />
               {type === 'question' && (
@@ -133,6 +149,7 @@ export default function Composer({ topics, onPosted, preset }) {
           )}
           {type === 'question' && f.anonymous && open && <p className="mt-2 text-xs text-muted">Members won't see who asked. startsy admins can, only to keep the Community safe.</p>}
           {uploading && <p className="mt-2 text-xs text-muted" role="status">Uploading image…</p>}
+          {queue.files.length > 0 && <ImageCropper key={queue.step} file={queue.files[queue.step]} step={queue.step + 1} total={queue.files.length} onDone={cropped} onCancel={cancelCrop} />}
           <div className="mt-2"><FormError>{error}</FormError></div>
         </div>
       </div>

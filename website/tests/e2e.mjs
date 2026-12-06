@@ -184,8 +184,20 @@ for (const screen of Object.keys(screens)) {
     await composer.getByRole('button', { name: /^Topic:/ }).click() // startsy's own dropdown, not the phone's picker
     await page.getByRole('option', { name: 'Building' }).click()
     await composer.getByRole('button', { name: 'Topic: Building' }).waitFor()
+    // Two photos from the gallery: each is cropped (Instagram-style) before it uploads.
+    const png = { mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64') }
+    await composer.locator('input[type="file"]').setInputFiles([{ name: 'one.png', ...png }, { name: 'two.png', ...png }])
+    const crop = page.getByRole('dialog', { name: /Crop/ })
+    await crop.getByRole('heading', { name: 'Crop 1 of 2' }).waitFor()
+    await crop.getByRole('radio', { name: 'Square' }).click()
+    await crop.getByRole('button', { name: 'Next' }).click()
+    await crop.getByRole('heading', { name: 'Crop 2 of 2' }).waitFor()
+    await crop.getByRole('button', { name: 'Done' }).click()
+    await crop.waitFor({ state: 'detached' })
+    await composer.getByRole('button', { name: 'Remove image' }).nth(1).waitFor()
     await composer.getByRole('button', { name: 'Post', exact: true }).click()
     await page.getByText(`Shipping our beta ${tag}`).waitFor()
+    assert.equal(await page.locator('article', { hasText: `Shipping our beta ${tag}` }).locator('img[loading="lazy"]').count(), 2, 'both photos posted')
 
     for (const anon of [false, true]) {
       await composer.getByRole('tab', { name: 'Question' }).click()
