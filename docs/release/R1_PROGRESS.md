@@ -28,3 +28,12 @@
 - [x] Notification emails built behind `EMAIL_NOTIFICATIONS` (off), 10 unit tests
 - [ ] Release (PR into `production-web`), with the founder's OK
 - Details and founder TODOs: `AUDIT_2026-12-06.md`
+
+## HQ, "My Startup" (development-web, 2026-12-06, not released)
+
+- [x] Design notes (`docs/hq/DESIGN.md`), data (Startup, Membership, Invite, ActionItem, Submission, WeeklyReport)
+- [x] Server: `/web/v1/hq` addresses, team chat kept in step with the team, link previews, uploads, 12 new tests
+- [x] Website: HQ card on profiles, /hq, set-up, join by link, Overview / Items / Team / Ship Log / Reports, item page
+- [x] Browser test of the whole flow on phone and desktop (`website/tests/e2e.mjs`)
+- [x] Report: `docs/hq/RELEASE_REPORT.md`
+- [ ] Release (PR into `production-web`), with the founder's OK
