@@ -106,13 +106,14 @@ the menu address is startsy.in/hq. "My Startup" works well as the marketing name
 | Choose your side | "Founder", "Builder" or both. Buttons on the landing page take people straight in with the right choice already made | Live |
 | Quick profile setup | Name, username, college or city. Founders add their startup name, one line and stage (Idea, Prototype or Launched). Builders add skills and hours a week | Live |
 | Welcome checklist | After joining: add a photo or bio, introduce yourself, follow 3 people, ask your first question. Shows "0 of 4 done" | Live |
-| People you may want to know | Suggested founders and builders to follow, right on the home page | Live |
+| People you may want to know | Suggested founders and builders to follow, shown inside the Community feed (after the first few posts) for everyone, with a one-tap Follow button | Live |
 
 ## 3. The Community (home feed)
 
 | Feature | What it does | Status |
 |---|---|---|
 | Three kinds of posts | **Post** (an update, with up to 4 photos or a link), **Question**, and **Article** (long form, with headings and lists, gets its own public page) | Live |
+| Photos like Instagram | The photo button opens the phone's gallery. Pick up to 4 photos at once, then crop each one: Original, Square, Portrait (4:5) or Wide, drag to move, pinch to zoom. Photos show whole in the feed, never cut off | Live |
 | Ask anonymously | Questions can be posted without your name, for things people are shy to ask (money, co-founder trouble, failure) | Live |
 | Topics | Building, Tech, Design, Marketing, Fundraising, Hiring, Campus and more | Live |
 | Filters and sorting | Show only posts, questions or articles, pick a topic, sort by Latest or Top this week | Live |

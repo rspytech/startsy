@@ -91,3 +91,11 @@ as a sender domain in Brevo (a few DNS records at GoDaddy) would fix that.
   Not tested live: a real HQ with two accounts, and a PDF upload (Cloudinary free accounts can block PDF delivery;
   if a PDF link fails, turn on "Allow delivery of PDF and ZIP files" in Cloudinary's security settings).
 - Rollback: revert PR #14 (local tag `pre-hq-20261206-web` = production-web before the release, 851c1b2).
+
+## Photo crop, people to follow in the feed, stage pill live (2026-12-06, later)
+
+- PR #15 (merge 5162e4c), approved by the founder ("Yes, release"). Website only; `startsy-web` unchanged (4fac1f9).
+- What is new: the photo button opens the phone's gallery (up to 4 photos), an Instagram-style crop step for each
+  photo, posted photos shown whole; "People you may want to know" inside the feed; the startup stage as a pill.
+- Checks before release: browser tests 22/22 (now with a two-photo crop), lint, build; crop output checked by hand.
+- Rollback: revert PR #15 (local tag `pre-crop-20261206-web` = production-web before the release, 4fac1f9).
