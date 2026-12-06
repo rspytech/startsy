@@ -19,6 +19,8 @@ const chatSchema = new mongoose.Schema(
     directKey: { type: String, unique: true, sparse: true },
     name: { type: String, default: "" },
     ownerId: { type: mongoose.Schema.Types.ObjectId, ref: "WebUser", default: null },
+    // Set for an HQ's team chat: its members follow the HQ team (services/hq.js) and can't be changed here.
+    startupId: { type: mongoose.Schema.Types.ObjectId, ref: "Startup", default: null },
     members: { type: [memberSchema], default: [] },
     lastMessageAt: { type: Date, default: Date.now },
     // A copy of the newest message for the chat list. kind "deleted" when its sender deleted it.

@@ -28,6 +28,8 @@ r.get("/notifications", requireUser, h(async (req, res) => {
         type: n.type,
         actor: n.actorId ? authorCard(actors.get(String(n.actorId))) : null,
         postId: n.postId ? String(n.postId) : null,
+        hqId: n.startupId ? String(n.startupId) : null,
+        itemId: n.itemId ? String(n.itemId) : null,
         postTitle: p ? (p.title || p.body).slice(0, 80) : "",
         text: n.text,
         read: n.read,
