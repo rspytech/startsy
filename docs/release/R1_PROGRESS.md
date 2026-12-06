@@ -26,7 +26,7 @@
 - [x] Blog pages: server wake + retry at build, share tags, sitemap
 - [x] After login: checklist, people to follow, pinned posts, empty-state buttons
 - [x] Notification emails built behind `EMAIL_NOTIFICATIONS` (off), 10 unit tests
-- [ ] Release (PR into `production-web`), with the founder's OK
+- [x] Released: PR #14 into `production-web` (4fac1f9), 2026-12-06
 - Details and founder TODOs: `AUDIT_2026-12-06.md`
 
 ## HQ, "My Startup" (development-web, 2026-12-06, not released)
@@ -36,4 +36,4 @@
 - [x] Website: HQ card on profiles, /hq, set-up, join by link, Overview / Items / Team / Ship Log / Reports, item page
 - [x] Browser test of the whole flow on phone and desktop (`website/tests/e2e.mjs`)
 - [x] Report: `docs/hq/RELEASE_REPORT.md`
-- [ ] Release (PR into `production-web`), with the founder's OK
+- [x] Released: PR #14 into `production-web` (4fac1f9), 2026-12-06

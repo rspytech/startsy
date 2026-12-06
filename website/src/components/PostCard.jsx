@@ -126,7 +126,7 @@ export default function PostCard({ post, onChange, onRemoved, full = false, topi
         {text && (full || post.type !== 'article' ? <Markdown text={text} className={`mt-2 space-y-2 break-words text-soft ${full ? 'prose-startsy' : 'line-clamp-[8]'}`} /> : <p className="mt-2 text-soft">{text}</p>)}
         {post.images?.length > 0 && (
           <div className={`mt-3 grid gap-2 ${post.images.length > 1 ? 'grid-cols-2' : ''}`}>
-            {post.images.map((src) => <img key={src} src={src} alt="" loading="lazy" className="max-h-[28rem] w-full rounded-xl border border-line object-cover" />)}
+            {post.images.map((src, i) => <img key={`${i}-${src}`} src={src} alt="" loading="lazy" className={`w-full rounded-xl border border-line ${post.images.length > 1 ? 'aspect-square object-cover' : 'max-h-[36rem] bg-black object-contain'}`} />)}
           </div>
         )}
         {post.link && (
