@@ -28,7 +28,8 @@ export const optionalUser = async (req, res, next) => {
 
 export const requireUser = async (req, res, next) => {
   req.user = await load(req).catch(() => null);
-  if (!req.user) return res.status(401).json({ error: "Please sign in again." });
+  // No login at all (a visitor) reads "Please sign in."; an expired or revoked one reads "Please sign in again."
+  if (!req.user) return res.status(401).json({ error: req.headers.authorization ? "Please sign in again." : "Please sign in." });
   next();
 };
 

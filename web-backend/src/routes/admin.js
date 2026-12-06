@@ -103,6 +103,16 @@ r.post("/posts/:id/official", body(z.object({ isOfficial: z.boolean() }).strict(
   res.json({ ok: true, isOfficial: p.isOfficial });
 }));
 
+// Pin a post above everyone's feed (the weekly prompt threads). At most 3 are pinned at a time.
+r.post("/posts/:id/pin", body(z.object({ pinned: z.boolean() }).strict()), h(async (req, res) => {
+  if (!isId(req.params.id)) return res.status(404).json({ error: "Not found." });
+  if (req.body.pinned && (await Post.countDocuments({ pinned: true, _id: { $ne: req.params.id } })) >= 3)
+    return res.status(400).json({ error: "Three posts are pinned already. Unpin one first." });
+  const p = await Post.findOneAndUpdate({ _id: req.params.id, status: "visible" }, { pinned: req.body.pinned }, { new: true });
+  if (!p) return res.status(404).json({ error: "Not found." });
+  res.json({ ok: true, pinned: p.pinned });
+}));
+
 r.get("/users", h(async (req, res) => {
   const q = String(req.query.q || "").trim().slice(0, 60);
   const re = q ? new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i") : null;

@@ -17,6 +17,20 @@ export function sniffImage(buf) {
   return null;
 }
 
+// Files handed in with HQ work: an image (above) or a PDF, up to 10 MB.
+export const fileUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024, files: 1 } });
+export const sniffFile = (buf) => sniffImage(buf) || (buf?.slice(0, 5).toString() === "%PDF-" ? "pdf" : null);
+
+export async function storeFile(buffer, folder, kind) {
+  if (kind !== "pdf") return storeImage(buffer, folder);
+  if (env.isTest) return "https://res.cloudinary.com/test/raw/upload/test.pdf";
+  return new Promise((resolve, reject) => {
+    cloudinary.uploader
+      .upload_stream({ folder: `startsy_web/${folder}`, resource_type: "raw", format: "pdf" }, (err, r) => (err ? reject(err) : resolve(r.secure_url)))
+      .end(buffer);
+  });
+}
+
 export async function storeImage(buffer, folder) {
   if (env.isTest) return `https://placehold.co/800x500/0A0A0A/1FD65C/png?text=test+image`;
   return new Promise((resolve, reject) => {

@@ -1,9 +1,9 @@
-// /settings: edit your profile and photo, change password (by email code), log out.
+// /settings: edit your profile and photo, notification emails, change password (by email code), log out.
 import { useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
-import { Avatar, Field, FormError, Select, useTitle } from '../../components/ui'
+import { Avatar, Field, FormError, Select, useLoad, useTitle } from '../../components/ui'
 
 export default function Settings() {
   useTitle('Settings')
@@ -107,6 +107,7 @@ export default function Settings() {
           {msg.ok && <span role="status" className="text-sm text-go">{msg.ok}</span>}
         </div>
       </form>
+      <EmailSettings />
       <section className="mt-10 flex flex-col items-start gap-3 border-t border-line pt-6">
         <h2 className="font-display text-lg">Account</h2>
         <Link to="/forgot" className="text-soft underline">Change password (we email you a code)</Link>
@@ -115,5 +116,52 @@ export default function Settings() {
         <button className="btn btn-danger mt-2" onClick={async () => { await signOut(); navigate('/', { replace: true }) }}>Log out</button>
       </section>
     </div>
+  )
+}
+
+// Which notification emails to get. Each change saves at once.
+const EMAIL_ROWS = [
+  ['follow', 'New followers'],
+  ['activity', 'Comments and replies on your posts'],
+  ['messages', 'Messages unread for 15 minutes'],
+  ['upvotes', 'Upvotes on your posts'],
+  ['weekly', 'Weekly digest (Mondays): top posts and new people near you'],
+]
+const CHOICE_LABEL = { instant: 'Right away', daily: 'Daily summary', off: 'Off', on: 'On' }
+
+function EmailSettings() {
+  const { data, error, set } = useLoad(() => api('/me/email-prefs'), [])
+  const [saveError, setSaveError] = useState('')
+  const change = async (k, v) => {
+    setSaveError('')
+    const before = data.prefs
+    set({ ...data, prefs: { ...before, [k]: v } })
+    try {
+      const r = await api('/me/email-prefs', { method: 'PATCH', body: { [k]: v } })
+      set({ ...data, prefs: r.prefs })
+    } catch (e) {
+      set({ ...data, prefs: before })
+      setSaveError(e.message)
+    }
+  }
+  return (
+    <section id="email" className="mt-10 border-t border-line pt-6">
+      <h2 className="font-display text-lg">Emails</h2>
+      {!data ? (error ? <p className="mt-2 text-sm text-muted">Email settings could not load.</p> : null) : (
+        <>
+          <p className="mt-1 text-sm text-muted">{data.enabled ? 'At most 5 a day. Every email has an unsubscribe link.' : 'Notification emails are not switched on yet. Your choices are saved for when they are.'}</p>
+          <ul className="mt-4 flex flex-col gap-3">
+            {EMAIL_ROWS.map(([k, label]) => (
+              <li key={k} className="flex flex-wrap items-center justify-between gap-2">
+                <span id={`email-${k}`} className="text-soft">{label}</span>
+                <Select small label={label} value={data.prefs[k]} onChange={(v) => change(k, v)}
+                  options={data.choices[k].map((c) => ({ value: c, label: CHOICE_LABEL[c] }))} />
+              </li>
+            ))}
+          </ul>
+          <FormError>{saveError}</FormError>
+        </>
+      )}
+    </section>
   )
 }

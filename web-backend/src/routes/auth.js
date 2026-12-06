@@ -5,7 +5,7 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { WebUser } from "../models/WebUser.js";
 import { body, h } from "../middleware/validate.js";
-import { authLimit } from "../middleware/limits.js";
+import { authLimit, codeLimits } from "../middleware/limits.js";
 import { createCode, checkCode } from "../services/otp.js";
 import { sendCode } from "../services/mail.js";
 import { issueTokens, consumeRefresh, revokeAll, signEmailProof, verifyEmailProof, sha256 } from "../services/tokens.js";
@@ -24,7 +24,7 @@ export const password = z
 
 const SENT = { ok: true, message: "If this email can be used, a 6-digit code is on its way." };
 
-r.post("/start", authLimit, body(z.object({ email })), h(async (req, res) => {
+r.post("/start", authLimit, body(z.object({ email })), codeLimits, h(async (req, res) => {
   const exists = await WebUser.exists({ email: req.body.email, emailVerified: true });
   if (!exists) await sendCode(req.body.email, await createCode(req.body.email, "signup"), "signup");
   res.json(SENT);
@@ -80,7 +80,7 @@ r.post("/logout", body(z.object({ refreshToken: z.string().max(200).optional() }
   res.json({ ok: true });
 }));
 
-r.post("/forgot", authLimit, body(z.object({ email })), h(async (req, res) => {
+r.post("/forgot", authLimit, body(z.object({ email })), codeLimits, h(async (req, res) => {
   if (await WebUser.exists({ email: req.body.email })) await sendCode(req.body.email, await createCode(req.body.email, "reset"), "reset");
   res.json(SENT);
 }));

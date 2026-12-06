@@ -1,22 +1,22 @@
 // startsy.in's entry page, in the old site's design: smooth "glide" scrolling, the big "startsy." word that opens out
 // and zooms as you scroll, three cards that float past at different speeds, then "Starting made easy." with
 // its moving focus frame and sections that rise into view. What changed is only where it leads: join as a
-// Founder or a Builder, log in, read the Community's articles, or get the Android app.
+// Founder or a Builder, log in, see what is happening in the Community, or read its articles (no APK links since 2026-12-06).
 // The animation libraries load with this page only, so the member pages stay light.
 import { useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { ReactLenis } from 'lenis/react'
 import { motion, useMotionTemplate, useReducedMotion, useScroll, useTransform } from 'framer-motion'
-import { ArrowRight, Download } from 'lucide-react'
+import { ArrowRight, ArrowBigUp, MessageCircle } from 'lucide-react'
 import { api } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
+import { timeAgo } from '../../lib/format'
 import { useLoad, useTitle } from '../../components/ui'
 import { Footer } from '../../components/Shell'
 import { ArticleRow, ArticleSkeleton } from '../../components/ArticleList'
 import TrueFocus from '../../components/TrueFocus'
 
 const SECTION_HEIGHT = 1600 // how far you scroll while the big image opens out (same as the old site)
-const APK = '/Startsy111.apk'
 
 // Text that slides up and fades in the first time it scrolls into view (the old site's 0.75 s ease).
 function Rise({ as = 'div', className, children, delay = 0 }) {
@@ -35,7 +35,6 @@ function Nav() {
     <nav aria-label="Site" className="fixed inset-x-0 top-0 z-50 flex items-center justify-between px-5 py-3 text-white sm:px-6">
       <Link to="/" aria-label="startsy home"><img src="/startsyLogo.svg" alt="" width={30} height={30} /></Link>
       <div className="flex items-center gap-4 font-roboto text-sm sm:gap-5">
-        <a href={APK} className="hidden items-center gap-1 text-xs text-zinc-400 hover:text-white sm:flex">Download APK <ArrowRight size={14} aria-hidden="true" /></a>
         <Link to="/blog" className="text-zinc-300 hover:text-white">Blog</Link>
         {status === 'in' ? (
           <Link to="/home" className="rounded-3xl bg-[#00de62] px-4 py-1.5 font-alata text-[#16181a] hover:bg-[#00c457]">Open startsy</Link>
@@ -162,12 +161,12 @@ function StillHero() {
   )
 }
 
-function Pill({ to, href, children, quiet = false }) {
+function Pill({ to, children, quiet = false }) {
   const look = quiet
     ? 'border border-zinc-600 text-white hover:border-[#00de62]'
     : 'bg-[#00de62] text-[#16181a] hover:bg-[#00c457]'
   const cls = `inline-flex items-center gap-2 rounded-3xl px-5 py-3 font-alata transition-colors ${look}`
-  return href ? <a href={href} className={cls}>{children}</a> : <Link to={to} className={cls}>{children}</Link>
+  return <Link to={to} className={cls}>{children}</Link>
 }
 
 function Intro() {
@@ -226,15 +225,49 @@ function Articles() {
   )
 }
 
-function GetTheApp() {
+const KIND = { post: 'Post', question: 'Question' }
+
+// A real peek at the Community (no sign-in): the latest posts and questions, with only a first name and a role.
+function CommunityPreview() {
+  const preview = useLoad(() => api('/public/preview', { auth: false }), [])
+  const posts = preview.data?.posts || []
+  const joined = preview.data?.joinedThisWeek
+  const joinedTotal = joined ? joined.founders + joined.builders : 0
+  if (!preview.loading && !posts.length) return null
   return (
-    <section className="mx-auto mt-28 max-w-5xl px-4 text-white">
-      <Rise className="flex flex-col gap-5 border-t border-zinc-800 pt-12 sm:flex-row sm:items-center sm:justify-between">
+    <section aria-labelledby="happening" className="mx-auto mt-28 max-w-5xl px-4">
+      <Rise className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="font-alata text-2xl text-zinc-50">startsy on your phone</h2>
-          <p className="mt-2 font-roboto text-[#ccc]">Android app (beta). Coming soon on iOS &amp; Play Store.</p>
+          <h2 id="happening" className="font-alata text-3xl text-zinc-50">Happening on startsy</h2>
+          {joinedTotal >= 5 && (
+            <p className="mt-2 font-roboto text-[#ccc]">
+              {joined.founders} {joined.founders === 1 ? 'founder' : 'founders'} and {joined.builders} {joined.builders === 1 ? 'builder' : 'builders'} joined this week.
+            </p>
+          )}
         </div>
-        <Pill href={APK} quiet><Download size={18} aria-hidden="true" /> Download APK</Pill>
+      </Rise>
+      <Rise className="mt-6">
+        {preview.loading ? <ArticleSkeleton count={3} /> : (
+          <ul className="divide-y divide-zinc-800 border-y border-zinc-800">
+            {posts.map((p) => (
+              <li key={p.id} className="py-5">
+                <p className="font-roboto text-xs uppercase text-zinc-500">
+                  <span className="text-[#00de62]">{KIND[p.type]}</span>
+                  {' · '}{p.author ? `${p.author.firstName}, ${p.author.role}` : 'Anonymous'}
+                  {' · '}{timeAgo(p.createdAt)}
+                </p>
+                <p className="mt-1.5 font-roboto text-lg text-zinc-100">{p.text}</p>
+                <p className="mt-2 flex gap-4 font-roboto text-sm text-zinc-500">
+                  <span className="inline-flex items-center gap-1"><ArrowBigUp size={16} aria-hidden="true" /> {p.upvoteCount}<span className="sr-only"> upvotes</span></span>
+                  <span className="inline-flex items-center gap-1"><MessageCircle size={15} aria-hidden="true" /> {p.commentCount}<span className="sr-only"> comments</span></span>
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Rise>
+      <Rise className="mt-6 font-roboto text-[#ccc]">
+        <Link to="/signup" className="inline-flex items-center gap-1.5 text-[#00de62] hover:underline">Join to read and reply <ArrowRight size={16} aria-hidden="true" /></Link>
       </Rise>
     </section>
   )
@@ -249,8 +282,8 @@ export default function Landing() {
       <main id="main">
         {still ? <StillHero /> : <Hero />}
         <Intro />
+        <CommunityPreview />
         <Articles />
-        <GetTheApp />
       </main>
       <div className="mt-20"><Footer /></div>
     </div>

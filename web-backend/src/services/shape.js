@@ -54,6 +54,7 @@ export async function shapePosts(posts, viewer, { full = false } = {}) {
       ...(p.anonymous && viewer?.isAdmin ? { adminAuthorVisible: true } : {}),
       isMine: !!mine,
       isOfficial: p.isOfficial,
+      pinned: !!p.pinned,
       slug: p.slug,
       upvoteCount: p.upvoteCount,
       commentCount: p.commentCount,

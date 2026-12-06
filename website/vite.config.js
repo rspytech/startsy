@@ -12,7 +12,7 @@ export default defineConfig(({ mode }) => {
     "script-src 'self'",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",
-    "img-src 'self' data: blob: https://res.cloudinary.com https://placehold.co",
+    "img-src 'self' data: blob: https://res.cloudinary.com",
     `connect-src 'self' ${api} ${api.replace(/^http/, 'ws')}`, // ws(s):// for live chat
     "base-uri 'self'",
     "form-action 'self'",
@@ -29,6 +29,7 @@ export default defineConfig(({ mode }) => {
         transformIndexHtml: (html) => html.replace('<head>', `<head>\n    <meta http-equiv="Content-Security-Policy" content="${csp}" />`),
       },
     ],
+    build: { sourcemap: false }, // never publish source maps
     define: { __API__: JSON.stringify(api), __BUILD__: JSON.stringify(process.env.GITHUB_SHA?.slice(0, 7) || 'local') },
   }
 })

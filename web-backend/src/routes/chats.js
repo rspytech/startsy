@@ -45,6 +45,7 @@ function shapeChat(chat, viewer, cards) {
     other: other ? authorCard(other) : null,
     members: chat.members.map((m) => cards.get(String(m.userId))).filter(Boolean).map(authorCard),
     ownerId: chat.ownerId ? String(chat.ownerId) : null,
+    startupId: chat.startupId ? String(chat.startupId) : null, // an HQ team chat
     isOwner: !!chat.ownerId && String(chat.ownerId) === String(viewer._id),
     lastMessage: lm.kind
       ? { body: lm.body, kind: lm.kind, senderName: lastSender ? (String(lastSender._id) === String(viewer._id) ? "You" : displayName(lastSender)) : "", isMine: String(lm.senderId) === String(viewer._id) }
@@ -78,7 +79,7 @@ function pushMessage(chat, m, sender, event = "message") {
 
 // Tells members that the chat itself changed (new chat, renamed, members added or removed), then sends the
 // site's own line about it ("Asha added Ravi") as a message. Returns the chat as it is now.
-async function pushChat(chat, systemMessage) {
+export async function pushChat(chat, systemMessage) {
   const fresh = await Chat.findById(chat._id).lean();
   if (!fresh) return null;
   const cards = await cardsById([...memberIds(fresh), fresh.lastMessage?.senderId].filter(Boolean));
@@ -87,7 +88,7 @@ async function pushChat(chat, systemMessage) {
   return fresh;
 }
 
-async function addMessage(chat, { senderId = null, kind = "text", body: text }) {
+export async function addMessage(chat, { senderId = null, kind = "text", body: text }) {
   const m = await Message.create({ chatId: chat._id, senderId, kind, body: text });
   const set = { lastMessageAt: m.createdAt, lastMessage: { id: m._id, body: text.slice(0, 140), senderId, kind } };
   const update = { $set: set };
@@ -249,6 +250,8 @@ async function ownedGroup(req, res) {
   return chat;
 }
 
+const HQ_CHAT = "This is your startup's team chat. People join and leave it through HQ → Team.";
+
 r.patch("/chats/:id", requireUser, chatLimit, body(z.object({ name: groupName }).strict()), h(async (req, res) => {
   const chat = await ownedGroup(req, res);
   if (!chat) return;
@@ -261,6 +264,7 @@ r.patch("/chats/:id", requireUser, chatLimit, body(z.object({ name: groupName })
 r.post("/chats/:id/members", requireUser, chatLimit, body(z.object({ usernames: usernames.min(1, "Pick someone to add.") }).strict()), h(async (req, res) => {
   const chat = await ownedGroup(req, res);
   if (!chat) return;
+  if (chat.startupId) return res.status(403).json({ error: HQ_CHAT });
   const { users, error } = await addable(req.user, req.body.usernames);
   if (error) return res.status(400).json({ error });
   const fresh = users.filter((u) => !isMember(chat, u._id));
@@ -277,6 +281,7 @@ r.delete("/chats/:id/members/:username", requireUser, h(async (req, res) => {
   const chat = await myChat(req, res);
   if (!chat) return;
   if (chat.type !== "group") return res.status(400).json({ error: "Only groups have this." });
+  if (chat.startupId) return res.status(403).json({ error: HQ_CHAT });
   const leaving = String(req.params.username).toLowerCase() === req.user.username;
   if (!leaving && String(chat.ownerId) !== String(req.user._id)) return res.status(403).json({ error: "Only the group's owner can do this." });
   const who = leaving ? req.user : await WebUser.findOne({ username: String(req.params.username).toLowerCase() }).lean();

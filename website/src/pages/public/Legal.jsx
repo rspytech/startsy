@@ -1,7 +1,7 @@
 // /privacy and /terms. DRAFTS written in plain English; they need a lawyer's review before being relied on.
 import { useTitle } from '../../components/ui'
 
-const UPDATED = '3 December 2026'
+const UPDATED = '6 December 2026'
 
 const PAGES = {
   privacy: {
@@ -10,10 +10,10 @@ const PAGES = {
       ['Who we are', 'startsy is run by RSPY Tech in India. Contact: teamstartsy@gmail.com.'],
       ['What we collect', 'Your email address and a scrambled (hashed) form of your password; what you put in your profile (name, username, college or city, bio, links, startup details or skills); what you post, comment, upvote and report; and basic records of when you sign in and use the site.'],
       ['Why', 'To run your account and the Community, show your public profile and posts, send you sign-up and password-reset codes, keep the Community safe (moderation and abuse limits), and understand how the site is used.'],
-      ['What is public', 'Your profile (not your email), your posts, comments and articles. If you post a question or comment anonymously, other members do not see who you are; startsy admins can, for moderation only.'],
-      ['Who we share it with', 'We do not sell your data. We use service providers to run the site: MongoDB Atlas (database), Render (server), GitHub Pages (website), Cloudinary (images) and Google (email delivery). They only process data to provide their service to us.'],
+      ['What is public', 'Your profile (not your email), your posts, comments and articles. A short preview of the latest posts and questions, showing only the author’s first name and role, appears on the startsy.in home page for visitors. If you post a question or comment anonymously, other members do not see who you are; startsy admins can, for moderation only.'],
+      ['Who we share it with', 'We do not sell your data. We use service providers to run the site: MongoDB Atlas (database), Render (server), GitHub Pages (website), Cloudinary (images) and Brevo (email delivery). They only process data to provide their service to us.'],
       ['How long we keep it', 'While your account exists. Removed posts are kept hidden for moderation records. Ask us to delete your account and we will remove your personal data, except where the law requires us to keep it.'],
-      ['Your choices', 'You can edit your profile any time, delete your posts and comments, and ask for a copy or deletion of your data by writing to teamstartsy@gmail.com.'],
+      ['Your choices', 'You can turn each kind of notification email on or off in Settings, or with the unsubscribe link in any of them. You can edit your profile any time, delete your posts and comments, and ask for a copy or deletion of your data by writing to teamstartsy@gmail.com.'],
       ['Security', 'Passwords are stored hashed, connections are encrypted (HTTPS), and sign-in codes expire after 10 minutes. No system is perfectly secure; tell us at once if you think your account was misused.'],
       ['Children', 'startsy is for people aged 18 and over.'],
       ['Changes', 'If we change this policy we will update this page and the date below, and tell members about important changes.'],

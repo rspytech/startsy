@@ -53,7 +53,7 @@ Result after fixes: **56 of 56 checks pass**, plus the regular tests (server 17/
 - Every new screen fits the width on phone and desktop (no sideways scrolling).
 - No errors in any browser console during the whole run.
 
-## Found and fixed (commit 800aa94, on development-web)
+## Found and fixed (commit 800aa94, live since PR #13)
 1. **Phones: the "Following" feed filter was cut off** at the right edge of the sideways-scrolling filter row, so
    most people would never see it. It now sits next to the Topic and Sort dropdowns. A browser test guards it.
 2. **Chat list repeated the other person's name** in one-to-one previews ("Asha: hi" under Asha). It now shows

@@ -12,7 +12,7 @@ import { socialFor } from "../services/social.js";
 
 const r = Router();
 export const USERNAME = /^(?![._])[a-z0-9._]{3,24}(?<![._])$/;
-const RESERVED = new Set(["admin", "startsy", "support", "help", "settings", "home", "blog", "login", "signup", "me", "api"]);
+const RESERVED = new Set(["admin", "startsy", "support", "help", "settings", "home", "blog", "login", "signup", "me", "api", "suggested", "check-username"]);
 
 const text = (max) => z.string().max(max, `Keep it under ${max} characters.`).transform(clean);
 const url = z.string().trim().max(300).url("Use a full link starting with https://").refine((u) => /^https?:\/\//.test(u), "Use a link starting with https://");

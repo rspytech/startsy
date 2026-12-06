@@ -1,0 +1,133 @@
+// Things that help people find their way in:
+// - GET /public/preview: a peek at the Community for visitors on startsy.in (no sign-in).
+// - GET /posts/pinned: the posts an admin pinned above the feed (weekly prompt threads).
+// - GET /users/suggested: people to follow (same college or city, or the other role).
+// - GET /me/checklist: the first-login steps and which are done.
+import { Router } from "express";
+import { WebUser } from "../models/WebUser.js";
+import { Post } from "../models/Post.js";
+import { Follow } from "../models/Follow.js";
+import { Block } from "../models/Block.js";
+import { requireUser } from "../middleware/auth.js";
+import { h } from "../middleware/validate.js";
+import { shapePosts } from "../services/shape.js";
+
+const r = Router();
+
+// ---------- public preview ----------
+// Only a first name and a role, never a username, photo or link: visitors can see that people are here
+// without being able to look anyone up. Anonymous questions stay anonymous. Kept for a minute, so a busy
+// landing page costs the database one query a minute.
+const firstName = (name) => String(name || "").trim().split(/\s+/)[0].slice(0, 20) || "A member";
+const roleOf = (roles = []) => (roles.includes("founder") && roles.includes("builder") ? "Founder and builder" : roles.includes("founder") ? "Founder" : roles.includes("builder") ? "Builder" : "Member");
+const excerpt = (s, n) => {
+  const t = String(s || "").replace(/[#>*`_~[\]()!]/g, "").replace(/\s+/g, " ").trim();
+  return t.length > n ? t.slice(0, n - 1).trimEnd() + "…" : t;
+};
+
+export async function buildPreview() {
+  const weekAgo = new Date(Date.now() - 7 * 864e5);
+  const [rows, founders, builders] = await Promise.all([
+    Post.find({ status: "visible", type: { $in: ["post", "question"] }, reportCount: 0 }).sort({ createdAt: -1 }).limit(5).lean(),
+    WebUser.countDocuments({ status: "active", roles: "founder", createdAt: { $gte: weekAgo } }),
+    WebUser.countDocuments({ status: "active", roles: "builder", createdAt: { $gte: weekAgo } }),
+  ]);
+  const authors = new Map(
+    (await WebUser.find({ _id: { $in: rows.map((p) => p.authorId) } }).select("name roles").lean()).map((u) => [String(u._id), u])
+  );
+  return {
+    posts: rows.map((p) => {
+      const a = p.anonymous ? null : authors.get(String(p.authorId));
+      return {
+        id: String(p._id),
+        type: p.type,
+        topic: p.topic,
+        text: excerpt(p.title || p.body, 160) || "Shared a photo",
+        author: p.anonymous ? null : { firstName: firstName(a?.name), role: roleOf(a?.roles) },
+        upvoteCount: p.upvoteCount,
+        commentCount: p.commentCount,
+        createdAt: p.createdAt,
+      };
+    }),
+    // Real counts only. The website shows the line only when there is something worth showing.
+    joinedThisWeek: { founders, builders },
+  };
+}
+
+let cached = null;
+r.get("/public/preview", h(async (req, res) => {
+  if (!cached || Date.now() - cached.at > 60_000) cached = { at: Date.now(), data: await buildPreview() };
+  res.set("Cache-Control", "public, max-age=60");
+  res.json(cached.data);
+}));
+export const clearPreviewCache = () => (cached = null);
+
+// ---------- pinned posts ----------
+r.get("/posts/pinned", requireUser, h(async (req, res) => {
+  const rows = await Post.find({ pinned: true, status: "visible" }).sort({ createdAt: -1 }).limit(3).lean();
+  res.json({ posts: await shapePosts(rows, req.user) });
+}));
+
+// ---------- people to follow ----------
+// Scores the 300 most recently active members: same college +3, same city +2, the other role +2
+// (founders see builders and builders see founders), has a photo or bio +1. People you already follow,
+// anyone blocked either way, and unfinished profiles are left out.
+export function scoreCandidate(me, u) {
+  const same = (a, b) => a && b && String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
+  let score = 0;
+  if (same(me.college, u.college)) score += 3;
+  if (same(me.city, u.city) || same(me.college, u.city) || same(me.city, u.college)) score += 2;
+  const meF = me.roles?.includes("founder");
+  const meB = me.roles?.includes("builder");
+  if ((meF && u.roles?.includes("builder")) || (meB && u.roles?.includes("founder"))) score += 2;
+  if (u.avatarUrl || u.bio) score += 1;
+  return score;
+}
+
+r.get("/users/suggested", requireUser, h(async (req, res) => {
+  const me = req.user;
+  const [following, blocks] = await Promise.all([
+    Follow.find({ followerId: me._id }).select("followingId").limit(5000).lean(),
+    Block.find({ $or: [{ blockerId: me._id }, { blockedId: me._id }] }).lean(),
+  ]);
+  const skip = new Set([String(me._id), ...following.map((f) => String(f.followingId)), ...blocks.flatMap((b) => [String(b.blockerId), String(b.blockedId)])]);
+  const pool = await WebUser.find({ status: "active", username: { $exists: true, $ne: "" }, "roles.0": { $exists: true } })
+    .sort({ lastActiveAt: -1 })
+    .limit(300)
+    .select("username name avatarUrl roles college city bio founder.oneLiner founder.startupName builder.skills lastActiveAt")
+    .lean();
+  const people = pool
+    .filter((u) => !skip.has(String(u._id)))
+    .map((u) => ({ u, score: scoreCandidate(me, u) }))
+    .sort((a, b) => b.score - a.score || new Date(b.u.lastActiveAt) - new Date(a.u.lastActiveAt))
+    .slice(0, 6)
+    .map(({ u }) => ({
+      id: String(u._id),
+      username: u.username,
+      name: u.name,
+      avatarUrl: u.avatarUrl,
+      roles: u.roles,
+      place: u.college || u.city || "",
+      line: u.founder?.oneLiner || u.founder?.startupName || (u.builder?.skills || []).slice(0, 3).join(", "),
+    }));
+  res.json({ people });
+}));
+
+// ---------- first-login checklist ----------
+r.get("/me/checklist", requireUser, h(async (req, res) => {
+  const me = req.user;
+  const [posted, asked, following] = await Promise.all([
+    Post.exists({ authorId: me._id, type: "post", status: { $ne: "removed" } }),
+    Post.exists({ authorId: me._id, type: "question", status: { $ne: "removed" } }),
+    Follow.countDocuments({ followerId: me._id }),
+  ]);
+  const steps = {
+    profile: !!(me.avatarUrl || me.bio), // the signup basics are done; a photo or a bio completes it
+    introduced: !!posted,
+    followed: following >= 3,
+    asked: !!asked,
+  };
+  res.json({ steps, following, done: Object.values(steps).every(Boolean) });
+}));
+
+export default r;

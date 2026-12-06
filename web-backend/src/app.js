@@ -13,6 +13,9 @@ import notifications from "./routes/notifications.js";
 import admin from "./routes/admin.js";
 import social from "./routes/social.js";
 import chats from "./routes/chats.js";
+import discover from "./routes/discover.js";
+import email from "./routes/email.js";
+import hq from "./routes/hq.js";
 
 export const allowedOrigins = [
   "https://startsy.in",
@@ -36,11 +39,14 @@ app.get(["/", "/web/v1/health"], (req, res) => res.json({ ok: true, commit: env.
 
 app.use("/web/v1", generalLimit);
 app.use("/web/v1/auth", auth);
+app.use("/web/v1", discover); // before users and posts: /users/suggested and /posts/pinned are not a username or post id
 app.use("/web/v1", users);
 app.use("/web/v1", posts);
 app.use("/web/v1", notifications);
 app.use("/web/v1", social);
 app.use("/web/v1", chats);
+app.use("/web/v1", email);
+app.use("/web/v1", hq);
 app.use("/web/v1/admin", admin);
 
 app.use((req, res) => res.status(404).json({ error: "Not found." }));
