@@ -75,7 +75,7 @@ function Overview({ data, reload }) {
       <section className="border-b border-line px-4 py-4">
         <h2 className="text-sm text-muted">Build Week {hq.week} goal</h2>
         {goal === null ? (
-          <div className="mt-1 flex items-start gap-3">
+          <div className="mt-1 flex items-center gap-3">
             <p className="min-w-0 flex-1 font-display text-lg [overflow-wrap:anywhere]">{hq.goal || (me.canManage ? 'No goal yet. What should the team ship this week?' : 'No goal set for this week.')}</p>
             {me.canManage && <button className="btn btn-quiet shrink-0" onClick={() => setGoal(hq.goal)}>{hq.goal ? 'Edit' : 'Set goal'}</button>}
           </div>

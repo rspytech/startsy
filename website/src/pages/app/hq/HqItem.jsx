@@ -36,7 +36,7 @@ export default function HqItem() {
       <article className="border-b border-line px-4 py-4">
         <div className="flex items-start gap-3">
           <h1 className="min-w-0 flex-1 font-display text-2xl leading-tight [overflow-wrap:anywhere]">{item.title}</h1>
-          <StatusPill status={item.status} />
+          <span className="mt-[3px]"><StatusPill status={item.status} /></span>
         </div>
         <p className="mt-2 text-sm text-muted">
           {item.assignees.map((a) => a.name || a.username).join(', ') || 'Unassigned'}

@@ -5,7 +5,7 @@ import { FileText, Link2 } from 'lucide-react'
 export const STATUS = { todo: 'To do', doing: 'Doing', in_review: 'In review', shipped: 'Shipped' }
 const PILL = { todo: 'border border-line-strong text-soft', doing: 'bg-white/10 text-ink', in_review: 'bg-[#F5B83D]/15 text-[#F5B83D]', shipped: 'bg-[#1FD65C]/15 text-[#1FD65C]' }
 
-export const StatusPill = ({ status }) => <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${PILL[status]}`}>{STATUS[status]}</span>
+export const StatusPill = ({ status }) => <span className={`inline-flex h-6 shrink-0 items-center rounded-full px-2.5 text-xs font-medium leading-none ${PILL[status]}`}>{STATUS[status]}</span>
 
 const dayFmt = (d) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
 export function dueLabel(item) {

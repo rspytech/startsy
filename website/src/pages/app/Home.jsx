@@ -59,10 +59,10 @@ function Suggested() {
   return (
     <section id="people" aria-labelledby="people-title" className="border-b border-line px-4 py-5">
       <h2 id="people-title" className="font-display text-lg text-ink">People you may want to know</h2>
-      <ul className="-mx-4 mt-3 flex snap-x gap-3 overflow-x-auto px-4 pb-1">
+      <ul className="-mx-4 mt-3 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-1">
         {people.map((u) => (
           <li key={u.id} className="flex w-44 shrink-0 snap-start flex-col rounded-xl border border-line bg-surface p-3">
-            <Link to={`/u/${u.username}`} className="flex flex-col gap-2">
+            <Link to={`/u/${u.username}`} className="flex flex-1 flex-col gap-2">
               <Avatar user={u} size={44} />
               <span className="truncate font-medium text-ink">{u.name || u.username}</span>
               <span className="truncate text-xs text-muted">{roleLabel(u.roles)}{u.place ? ` · ${u.place}` : ''}</span>
