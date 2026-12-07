@@ -1,4 +1,4 @@
-// One HQ (docs/hq/DESIGN.md): header, then tabs Overview · Items · Team · Ship Log · Reports (founder) · Chat.
+// One HQ (CLAUDE.md, section 9): header, then tabs Overview · Items · Team · Ship Log · Reports (founder) · Chat.
 // Someone removed from the team is sent back to /hq at once (the server sends "hq:removed").
 import { useState } from 'react'
 import { Link, NavLink, Route, Routes, useNavigate, useParams, useSearchParams } from 'react-router-dom'

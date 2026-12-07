@@ -1,4 +1,4 @@
-// The HQ cards on a profile (docs/hq/DESIGN.md): a solid dark card for a founder's startup, a smaller
+// The HQ cards on a profile (CLAUDE.md, section 9): a solid dark card for a founder's startup, a smaller
 // "Building at" card for each team a builder is on, and "Set up HQ" on a founder's own profile with no HQ yet.
 // Visitors see the public part only (no goal, progress or open/review numbers; the server leaves them out).
 import { Link } from 'react-router-dom'
