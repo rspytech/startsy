@@ -8,7 +8,7 @@
 //
 // plus `ref.pauseAsync()` to pause a video that scrolled out of view. This component accepts exactly
 // those props and that method, so each screen only needed its import line changed.
-// See docs/SDK_UPGRADE_LOG.md, stage 2.
+// See CLAUDE.md, section 7
 
 import React, { forwardRef, useEffect, useImperativeHandle } from "react";
 import { VideoView, useVideoPlayer } from "expo-video";

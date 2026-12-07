@@ -1,5 +1,5 @@
 // The app's main component (the live app starts here). Lists every full-screen page in one navigation
-// stack (see docs/SCREENS.md), starts on the Green screen, loads fonts, and sets up push notifications
+// stack (see CLAUDE.md, section 7), starts on the Green screen, loads fonts, and sets up push notifications
 // (asks permission, gets the phone's Expo push token and saves it via POST /api/updateNotificationToken).
 // It is started by frontend/index.js, which wraps it in the navigation container.
 

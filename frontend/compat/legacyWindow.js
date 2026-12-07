@@ -1,5 +1,5 @@
 // Keeps the app laid out the way Android laid it out before "edge-to-edge" became compulsory.
-// Background and how it was checked: docs/SDK_UPGRADE_LOG.md, step 1.4.
+// Background and how it was checked: CLAUDE.md, section 7
 //
 // Up to Expo SDK 53 (the live app is on SDK 52) Android:
 //   - drew the app between the status bar and the navigation bar,

@@ -7,7 +7,7 @@
 // This stand-in keeps what the app relied on: the task runs shortly after the current work, on the
 // next turn of the event loop (React Native 0.81's version did the same when nothing was animating
 // through the old animation-handle system, which nothing in this app uses). index.js loads this file
-// before any screen. See docs/SDK_UPGRADE_LOG.md, stage 2.
+// before any screen. See CLAUDE.md, section 7
 
 const ReactNative = require("react-native");
 

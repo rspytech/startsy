@@ -6,7 +6,7 @@
 //    it as a wrapper (all screens are listed in app/index.tsx and handled by React Navigation), and from
 //    SDK 56 on Expo Router no longer works with the app's screen list, so it was removed. What it did is
 //    recreated here: a safe-area provider, React Navigation's container with its default settings, and
-//    app/index.tsx inside it. See docs/SDK_UPGRADE_LOG.md, stage 2.
+//    app/index.tsx inside it. See CLAUDE.md, section 7
 // 3. compat/interactionManager puts back a React Native function that version 0.88 removed.
 import "./compat/legacyWindow";
 // (see point 3 above)

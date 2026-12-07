@@ -1,6 +1,6 @@
 // Load check: runs the app's development bundle in Node with stand-ins for everything phone-side, and
 // reports JavaScript errors that happen while files load (the red "Uncaught Error" screen on a phone).
-// Added 2026-11-28 after such an error reached the phone (see docs/SDK_UPGRADE_LOG.md, step 2.4).
+// Added 2026-11-28 after such an error reached the phone (see CLAUDE.md, section 7).
 // How to use (inside frontend/, with the Expo server running on port 8081):
 //   curl -s -H "expo-platform: android" http://127.0.0.1:8081/ > dist/manifest.json
 //   then download the manifest's launchAsset.url (with the host replaced by 127.0.0.1) to dist/bundle.js

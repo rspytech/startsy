@@ -1,5 +1,5 @@
 // Sign-up: freelancer / job-seeker profile form. Note: it calls /freelancerInfo, but the server's
-// address is /api/freelancerInfo (see docs/NOTICED_NOT_CHANGED.md).
+// address is /api/freelancerInfo (see CLAUDE.md, section 12).
 
 // 3.5 last of free lancer
 import React, { useState, useRef, useEffect, useContext } from "react";

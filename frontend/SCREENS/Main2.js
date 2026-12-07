@@ -1,6 +1,6 @@
 // Home screen for founders, community members and job seekers: bottom tabs Newsletter,
 // Notifications, the main feed, Messages and Profile, plus the create-post and comments sheets.
-// See docs/SCREENS.md section 4.
+// See CLAUDE.md, section 7.
 
 import SheetBackdrop from "@/components/SheetBackdrop";
 import React, {

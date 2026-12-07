@@ -2,7 +2,7 @@
 // or `x = 5` without `let`/`const`/`var`. Older tooling let these slide (they silently became globals);
 // since SDK 58 every file runs in strict mode, where each one is a crash ("Property 'Back' doesn't
 // exist"). Also lists names that are READ without being declared anywhere, which crash wherever that
-// line runs (in the live app too). Added 2026-11-28, see docs/SDK_UPGRADE_LOG.md, step 2.5.
+// line runs (in the live app too). Added 2026-11-28, see CLAUDE.md, section 7
 // usage (from the frontend folder): node compat/check-undeclared.cjs
 const fs = require('fs');
 const path = require('path');
