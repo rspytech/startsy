@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AlertCircle, Check, ChevronDown, RefreshCw, WifiOff } from 'lucide-react'
 import { wake } from '../lib/api'
+import { trackError } from '../lib/track'
 
 export const Logo = ({ to = '/', className = '' }) => (
   <Link to={to} className={`inline-flex items-center gap-2 font-display text-xl text-ink ${className}`} aria-label="startsy home">
@@ -39,13 +40,15 @@ export function Field({ label, hint, error, as = 'input', className = '', ...pro
   )
 }
 
-export const FormError = ({ children }) =>
-  children ? (
+export function FormError({ children }) {
+  useEffect(() => { if (typeof children === 'string') trackError(children) }, [children]) // for admin Insights
+  return children ? (
     <p role="alert" className="flex items-start gap-2 rounded-lg border border-alert/40 px-3 py-2.5 text-sm text-alert">
       <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
       {children}
     </p>
   ) : null
+}
 
 export function PostSkeleton({ count = 3 }) {
   return (
@@ -71,7 +74,9 @@ export const Empty = ({ title, children, action }) => (
   </div>
 )
 
-export const ErrorState = ({ error, onRetry }) => (
+export function ErrorState({ error, onRetry }) {
+  useEffect(() => { if (error) trackError(error.message || 'Something went wrong.', error.status) }, [error])
+  return (
   <div className="px-6 py-14 text-center" role="alert">
     <p className="font-display text-lg text-ink">{error?.status === 0 ? 'No connection' : 'That did not load'}</p>
     <p className="mx-auto mt-2 max-w-sm text-muted">{error?.message || 'Something went wrong.'}</p>
@@ -81,7 +86,8 @@ export const ErrorState = ({ error, onRetry }) => (
       </button>
     )}
   </div>
-)
+  )
+}
 
 export const Spinner = ({ label = 'Loading' }) => (
   <span role="status" aria-label={label} className="inline-block size-5 animate-spin rounded-full border-2 border-line-strong border-t-go" />

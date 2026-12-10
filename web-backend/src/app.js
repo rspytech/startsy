@@ -16,6 +16,7 @@ import chats from "./routes/chats.js";
 import discover from "./routes/discover.js";
 import email from "./routes/email.js";
 import hq from "./routes/hq.js";
+import events from "./routes/events.js";
 
 export const allowedOrigins = [
   "https://startsy.in",
@@ -39,6 +40,7 @@ app.get(["/", "/web/v1/health"], (req, res) => res.json({ ok: true, commit: env.
 
 app.use("/web/v1", generalLimit);
 app.use("/web/v1/auth", auth);
+app.use("/web/v1", events); // the site's own visit counter (admin Insights)
 app.use("/web/v1", discover); // before users and posts: /users/suggested and /posts/pinned are not a username or post id
 app.use("/web/v1", users);
 app.use("/web/v1", posts);

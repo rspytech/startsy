@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { Check, Hammer, Rocket } from 'lucide-react'
 import { api } from '../../lib/api'
+import { track } from '../../lib/track'
 import { useAuth } from '../../lib/auth'
 import AuthFrame from '../../components/AuthFrame'
 import { Field, FormError, Spinner, useTitle } from '../../components/ui'
@@ -54,13 +55,18 @@ function AccountStep() {
     }
     setWait(RESEND_WAIT)
     setStage('code')
+    track('signup', { step: 'code_sent' })
   })
   const verify = run(async () => {
     const d = await api('/auth/verify', { method: 'POST', body: { email: form.email, code: form.code }, auth: false })
     setProof(d.emailProof)
     setStage('password')
+    track('signup', { step: 'code_ok' })
   })
-  const create = run(async () => signIn(await api('/auth/set-password', { method: 'POST', body: { emailProof: proof, password: form.password }, auth: false })))
+  const create = run(async () => {
+    await signIn(await api('/auth/set-password', { method: 'POST', body: { emailProof: proof, password: form.password }, auth: false }))
+    track('signup', { step: 'account' })
+  })
   const pwOk = form.password.length >= 8 && /[A-Za-z]/.test(form.password) && /\d/.test(form.password)
 
   const intro = { email: 'Start with your email. We send a 6-digit code to check it is yours.', code: `We sent a code to ${form.email}. It works for 10 minutes.`, password: 'Email confirmed. Choose a password.' }[stage]
@@ -157,6 +163,7 @@ function ProfileSteps() {
       if (builder) body.builder = { skills: f.skills.split(',').map((s) => s.trim()).filter(Boolean).slice(0, 12), hoursPerWeek: Number(f.hoursPerWeek) || 0, proofLink: f.proofLink.trim(), openToJoin: true }
       const { user: saved } = await api('/me', { method: 'PATCH', body })
       setUser(saved)
+      track('signup', { step: 'profile' })
       navigate('/home?welcome=1', { replace: true })
     } catch (err) {
       setError(err.message)

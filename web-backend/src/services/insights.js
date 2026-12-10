@@ -1,0 +1,324 @@
+// The admin Insights page: how people find startsy.in, where they drop out of sign-up, what new members do
+// first, which features get used, who comes back, and what goes wrong for them. Visits come from the site's
+// own counter (models/Event.js); sign-ups, posts and the rest come straight from the database, so they are
+// exact even for the time before the counter existed. Admin accounts are left out everywhere.
+import { Event } from "../models/Event.js";
+import { WebUser } from "../models/WebUser.js";
+import { Post } from "../models/Post.js";
+import { Comment } from "../models/Comment.js";
+import { Vote } from "../models/Vote.js";
+import { Follow } from "../models/Follow.js";
+import { Message } from "../models/Message.js";
+import { Chat } from "../models/Chat.js";
+import { Report } from "../models/Report.js";
+import { Startup } from "../models/Startup.js";
+import { Submission } from "../models/Submission.js";
+import { ADMIN_EMAILS } from "../config/admins.js";
+
+const DAY = 864e5;
+const IST = 5.5 * 36e5;
+export const dayKey = (d) => new Date(new Date(d).getTime() + IST).toISOString().slice(0, 10); // India's calendar day
+const pct = (a, b) => (b ? Math.round((a / b) * 1000) / 10 : null); // one decimal, null when there is nothing to divide by
+const median = (xs) => {
+  const s = xs.filter((x) => Number.isFinite(x)).sort((a, b) => a - b);
+  if (!s.length) return null;
+  const m = Math.floor(s.length / 2);
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+};
+
+// "l.instagram.com" → "Instagram". Unknown sites keep their own name; no source at all is "Direct".
+const KNOWN = [
+  [/(^|\.)instagram\.com$|^ig$|^instagram$/, "Instagram"],
+  [/(^|\.)linkedin\.com$|^lnkd\.in$|^linkedin$/, "LinkedIn"],
+  [/^t\.co$|(^|\.)twitter\.com$|(^|\.)x\.com$|^twitter$|^x$/, "X (Twitter)"],
+  [/(^|\.)whatsapp\.com$|^wa\.me$|^whatsapp$/, "WhatsApp"],
+  [/(^|\.)google\.[a-z.]+$|^google$/, "Google"],
+  [/(^|\.)bing\.com$|^bing$/, "Bing"],
+  [/(^|\.)duckduckgo\.com$/, "DuckDuckGo"],
+  [/(^|\.)facebook\.com$|^fb$|^facebook$/, "Facebook"],
+  [/(^|\.)youtube\.com$|^youtu\.be$|^youtube$/, "YouTube"],
+  [/(^|\.)reddit\.com$|^reddit$/, "Reddit"],
+  [/^(mail\.google\.com|outlook\.live\.com)$|^email$|^newsletter$/, "Email"],
+];
+export function sourceName(s) {
+  const v = String(s || "").toLowerCase().replace(/^www\./, "");
+  if (!v) return "Direct";
+  for (const [re, name] of KNOWN) if (re.test(v)) return name;
+  return v.slice(0, 40);
+}
+
+// Buttons marked data-cta on the website. "public" = ways in for visitors, "member" = first steps inside.
+const CTA_LABEL = {
+  nav_join: ["Top menu: Join", "public"],
+  nav_login: ["Top menu: Log in", "public"],
+  intro_founder: ["Join as a Founder", "public"],
+  intro_builder: ["Join as a Builder", "public"],
+  preview_post: ["A post in the preview", "public"],
+  preview_join: ["Preview: Join to read and reply", "public"],
+  sticky_join: ["Phone bar: Join", "public"],
+  sticky_login: ["Phone bar: Log in", "public"],
+  end_founder: ["Page end: Join as a Founder", "public"],
+  end_builder: ["Page end: Join as a Builder", "public"],
+  article_join: ["Article: Join startsy", "public"],
+  blog_join: ["Blog: Join and write the first one", "public"],
+  header_join: ["Blog header: Join", "public"],
+  checklist_intro: ["Checklist: Write intro", "member"],
+  checklist_ask: ["Checklist: Ask", "member"],
+  checklist_follow: ["Checklist: See suggestions", "member"],
+  intro_ending: ["Intro: picked an ending", "member"],
+  waiting_reply: ["Waiting for a reply: opened a post", "member"],
+};
+const SECTION_LABEL = { join_buttons: "Join buttons", preview: "Community preview", articles: "Articles", page_end: "End of page" };
+
+export async function buildInsights({ days = 30, now = new Date() } = {}) {
+  const to = new Date(now);
+  const from = new Date(to - days * DAY);
+  const prevFrom = new Date(from - days * DAY);
+  const inRange = { $gte: from, $lt: to };
+  const inPrev = { $gte: prevFrom, $lt: from };
+
+  const adminIds = (await WebUser.find({ email: { $in: ADMIN_EMAILS } }).select("_id").lean()).map((u) => u._id);
+  const people = { _id: { $nin: adminIds } };
+  const notAdmin = { userId: { $nin: adminIds } };
+  const authorNotAdmin = { authorId: { $nin: adminIds } };
+
+  // ---------- visitors: one summary per visitor ----------
+  const flag = (cond) => ({ $max: { $cond: [cond, 1, 0] } });
+  const isEv = (name, extra = []) => ({ $and: [{ $eq: ["$name", name] }, ...extra] });
+  const step = (s) => isEv("signup", [{ $eq: ["$props.step", s] }]);
+  const visitorRows = await Event.aggregate([
+    { $match: { at: inRange, ...notAdmin } },
+    { $sort: { visitorId: 1, at: 1 } },
+    {
+      $group: {
+        _id: "$visitorId",
+        source: { $first: "$source" },
+        device: { $first: "$device" },
+        days: { $addToSet: { $dateToString: { format: "%Y-%m-%d", date: "$at", timezone: "Asia/Kolkata" } } },
+        users: { $addToSet: "$userId" },
+        landing: flag(isEv("view", [{ $eq: ["$path", "/"] }])),
+        join: flag({ $or: [isEv("click", [{ $regexMatch: { input: { $ifNull: ["$props.cta", ""] }, regex: /join|founder|builder|preview_post/ } }]), isEv("view", [{ $eq: ["$path", "/signup"] }])] }),
+        codeSent: flag(step("code_sent")),
+        codeOk: flag(step("code_ok")),
+        seenJoin: flag(isEv("feature", [{ $eq: ["$props.section", "join_buttons"] }])),
+      },
+    },
+  ]).allowDiskUse(true);
+  const visitors = visitorRows.length;
+  const prevVisitors = (await Event.aggregate([{ $match: { at: inPrev, ...notAdmin } }, { $group: { _id: "$visitorId" } }, { $count: "n" }]))[0]?.n || 0;
+  const liveNow = (await Event.distinct("visitorId", { at: { $gte: new Date(to - 5 * 60_000) }, ...notAdmin })).length;
+
+  // ---------- members who joined in the period ----------
+  const joinedFilter = (range) => ({ ...people, createdAt: range });
+  const newUsers = await WebUser.find(joinedFilter(inRange)).select("username roles avatarUrl bio createdAt lastActiveAt").lean();
+  const prevSignups = await WebUser.countDocuments(joinedFilter(inPrev));
+  const newIds = newUsers.map((u) => u._id);
+  const [firstPosts, firstComments, postKinds, follows] = await Promise.all([
+    Post.aggregate([{ $match: { authorId: { $in: newIds } } }, { $group: { _id: "$authorId", at: { $min: "$createdAt" } } }]),
+    Comment.aggregate([{ $match: { authorId: { $in: newIds } } }, { $group: { _id: "$authorId", at: { $min: "$createdAt" } } }]),
+    Post.aggregate([{ $match: { authorId: { $in: newIds }, status: { $ne: "removed" } } }, { $group: { _id: { a: "$authorId", t: "$type" } } }]),
+    Follow.aggregate([{ $match: { followerId: { $in: newIds } } }, { $group: { _id: "$followerId", n: { $sum: 1 } } }]),
+  ]);
+  const firstAt = new Map();
+  for (const r of [...firstPosts, ...firstComments]) {
+    const k = String(r._id);
+    if (!firstAt.has(k) || r.at < firstAt.get(k)) firstAt.set(k, r.at);
+  }
+  const profiled = newUsers.filter((u) => u.username && u.roles?.length);
+  const contributed = newUsers.filter((u) => firstAt.has(String(u._id)));
+  const activated = newUsers.filter((u) => firstAt.has(String(u._id)) && firstAt.get(String(u._id)) - u.createdAt <= 7 * DAY);
+  const cameBack = newUsers.filter((u) => u.lastActiveAt && u.lastActiveAt - u.createdAt >= DAY);
+  const prevNew = await WebUser.find(joinedFilter(inPrev)).select("createdAt").lean();
+  const prevFirst = await Post.aggregate([{ $match: { authorId: { $in: prevNew.map((u) => u._id) } } }, { $group: { _id: "$authorId", at: { $min: "$createdAt" } } }]);
+  const prevActivated = prevFirst.filter((r) => r.at - prevNew.find((u) => String(u._id) === String(r._id)).createdAt <= 7 * DAY).length;
+
+  // ---------- funnel ----------
+  const count = (k) => visitorRows.filter((v) => v[k]).length;
+  const funnel = [
+    { key: "visited", label: "Visited startsy.in", n: visitors, from: "counter" },
+    { key: "landing", label: "Opened the home page", n: count("landing"), from: "counter" },
+    { key: "join", label: "Pressed Join or opened sign-up", n: count("join"), from: "counter" },
+    { key: "code_sent", label: "Asked for an email code", n: count("codeSent"), from: "counter" },
+    { key: "code_ok", label: "Confirmed their email", n: count("codeOk"), from: "counter" },
+    { key: "account", label: "Created an account", n: newUsers.length, from: "database" },
+    { key: "profile", label: "Finished their profile", n: profiled.length, from: "database" },
+    { key: "contributed", label: "Posted or commented", n: contributed.length, from: "database" },
+    { key: "returned", label: "Came back another day", n: cameBack.length, from: "database" },
+  ].map((s, i, all) => ({ ...s, ofPrevious: i ? pct(s.n, all[i - 1].n) : null, ofVisitors: pct(s.n, visitors) }));
+
+  // ---------- daily ----------
+  const dayList = [];
+  for (let t = from.getTime() + DAY; t <= to.getTime() + 1; t += DAY) dayList.push(dayKey(t - 1));
+  const uniqDays = [...new Set(dayList)];
+  const byDay = (rows) => Object.fromEntries(rows.map((r) => [r._id, r.n]));
+  const dayGroup = (field) => ({ $dateToString: { format: "%Y-%m-%d", date: field, timezone: "Asia/Kolkata" } });
+  const [dVisitors, dMembers, dSignups, dPosts] = await Promise.all([
+    Event.aggregate([{ $match: { at: inRange, ...notAdmin } }, { $group: { _id: dayGroup("$at"), v: { $addToSet: "$visitorId" } } }, { $project: { n: { $size: "$v" } } }]),
+    Event.aggregate([{ $match: { at: inRange, userId: { $ne: null, $nin: adminIds } } }, { $group: { _id: dayGroup("$at"), v: { $addToSet: "$userId" } } }, { $project: { n: { $size: "$v" } } }]),
+    WebUser.aggregate([{ $match: joinedFilter(inRange) }, { $group: { _id: dayGroup("$createdAt"), n: { $sum: 1 } } }]),
+    Post.aggregate([{ $match: { createdAt: inRange, ...authorNotAdmin } }, { $group: { _id: dayGroup("$createdAt"), n: { $sum: 1 } } }]),
+  ]);
+  const [mv, mm, ms, mp] = [byDay(dVisitors), byDay(dMembers), byDay(dSignups), byDay(dPosts)];
+  const daily = uniqDays.map((d) => ({ date: d, visitors: mv[d] || 0, signups: ms[d] || 0, activeMembers: mm[d] || 0, posts: mp[d] || 0 }));
+
+  // ---------- where visitors come from ----------
+  const newIdSet = new Set(newIds.map(String));
+  const sources = new Map();
+  for (const v of visitorRows) {
+    const name = sourceName(v.source);
+    const s = sources.get(name) || { source: name, visitors: 0, signups: 0 };
+    s.visitors++;
+    if (v.users.some((u) => u && newIdSet.has(String(u)))) s.signups++;
+    sources.set(name, s);
+  }
+  const sourceList = [...sources.values()].map((s) => ({ ...s, conversion: pct(s.signups, s.visitors) })).sort((a, b) => b.visitors - a.visitors).slice(0, 12);
+  const devices = { phone: 0, tablet: 0, desktop: 0 };
+  for (const v of visitorRows) if (v.device in devices) devices[v.device]++;
+
+  // ---------- landing page ----------
+  const landingVisitors = count("landing");
+  const [sectionRows, ctaRows, leaveRows, viewRows, errorRows] = await Promise.all([
+    Event.aggregate([{ $match: { at: inRange, name: "feature", "props.name": "seen", ...notAdmin } }, { $group: { _id: { s: "$props.section", d: "$device" }, v: { $addToSet: "$visitorId" } } }, { $project: { n: { $size: "$v" } } }]),
+    Event.aggregate([{ $match: { at: inRange, name: "click", ...notAdmin } }, { $group: { _id: "$props.cta", clicks: { $sum: 1 }, v: { $addToSet: "$visitorId" } } }, { $project: { clicks: 1, n: { $size: "$v" } } }, { $sort: { clicks: -1 } }, { $limit: 30 }]),
+    Event.aggregate([{ $match: { at: inRange, name: "leave", ...notAdmin } }, { $group: { _id: "$path", ms: { $firstN: { n: 2000, input: "$props.ms" } } } }]),
+    Event.aggregate([{ $match: { at: inRange, name: "view", ...notAdmin } }, { $group: { _id: "$path", views: { $sum: 1 }, v: { $addToSet: "$visitorId" } } }, { $project: { views: 1, n: { $size: "$v" } } }, { $sort: { views: -1 } }, { $limit: 20 }]),
+    Event.aggregate([{ $match: { at: inRange, name: "error", ...notAdmin } }, { $group: { _id: "$props.message", n: { $sum: 1 }, v: { $addToSet: "$visitorId" }, paths: { $addToSet: "$path" }, last: { $max: "$at" } } }, { $project: { n: 1, people: { $size: "$v" }, paths: { $slice: ["$paths", 3] }, last: 1 } }, { $sort: { n: -1 } }, { $limit: 10 }]),
+  ]);
+  const landingByDevice = (dev) => visitorRows.filter((v) => v.landing && (!dev || v.device === dev)).length;
+  const sectionSeen = (section, dev) => sectionRows.filter((r) => r._id.s === section && (!dev || r._id.d === dev)).reduce((a, r) => a + r.n, 0);
+  const timeByPath = new Map(leaveRows.map((r) => [r._id, median(r.ms) ]));
+  const landing = {
+    visitors: landingVisitors,
+    medianSeconds: timeByPath.get("/") != null ? Math.round(timeByPath.get("/") / 1000) : null,
+    sections: Object.keys(SECTION_LABEL).map((k) => ({
+      key: k,
+      label: SECTION_LABEL[k],
+      all: pct(sectionSeen(k), landingVisitors),
+      phone: pct(sectionSeen(k, "phone"), landingByDevice("phone")),
+      desktop: pct(sectionSeen(k, "desktop") + sectionSeen(k, "tablet"), landingByDevice("desktop") + landingByDevice("tablet")),
+    })),
+  };
+  const ctas = ctaRows.filter((r) => r._id).map((r) => ({ cta: r._id, label: CTA_LABEL[r._id]?.[0] || r._id, area: CTA_LABEL[r._id]?.[1] || "public", clicks: r.clicks, people: r.n }));
+  const pages = viewRows.map((r) => ({ path: r._id, views: r.views, visitors: r.n, medianSeconds: timeByPath.get(r._id) != null ? Math.round(timeByPath.get(r._id) / 1000) : null }));
+  const problems = errorRows.filter((r) => r._id).map((r) => ({ message: r._id, times: r.n, people: r.people, pages: r.paths, last: r.last }));
+
+  // ---------- first steps of new members ----------
+  const kinds = new Set(postKinds.map((r) => `${r._id.a}|${r._id.t}`));
+  const followN = new Map(follows.map((r) => [String(r._id), r.n]));
+  const firstSteps = profiled.length
+    ? [
+        ["Added a photo or a bio", (u) => !!(u.avatarUrl || u.bio)],
+        ["Wrote a post (their intro)", (u) => kinds.has(`${u._id}|post`)],
+        ["Followed 3 people", (u) => (followN.get(String(u._id)) || 0) >= 3],
+        ["Asked a question", (u) => kinds.has(`${u._id}|question`)],
+      ].map(([label, test]) => ({ label, n: profiled.filter(test).length, share: pct(profiled.filter(test).length, profiled.length) }))
+    : [];
+
+  // ---------- what members do ----------
+  const countBoth = async (Model, filter, field = "createdAt") => {
+    const [a, b] = await Promise.all([Model.countDocuments({ ...filter, [field]: inRange }), Model.countDocuments({ ...filter, [field]: inPrev })]);
+    return { n: a, prev: b };
+  };
+  const feature = async (label, Model, filter, field) => ({ label, ...(await countBoth(Model, filter, field)) });
+  const activeMembers = await WebUser.countDocuments({ ...people, lastActiveAt: { $gte: from } });
+  const features = await Promise.all([
+    feature("Posts", Post, { type: "post", ...authorNotAdmin }),
+    feature("Questions", Post, { type: "question", ...authorNotAdmin }),
+    feature("Articles", Post, { type: "article", ...authorNotAdmin }),
+    feature("Comments and replies", Comment, authorNotAdmin),
+    feature("Upvotes", Vote, notAdmin),
+    feature("Follows", Follow, { followerId: { $nin: adminIds } }),
+    feature("Chat messages", Message, { kind: "text", senderId: { $nin: adminIds } }),
+    feature("Group chats started", Chat, { type: "group" }),
+    feature("HQs set up", Startup, { ownerId: { $nin: adminIds } }),
+    feature("HQ work shipped", Submission, { status: "approved" }, "updatedAt"),
+    feature("Reports", Report, {}),
+  ]);
+  for (const f of features) f.perActiveMember = activeMembers ? Math.round((f.n / activeMembers) * 10) / 10 : null;
+  // People who opened the post box, and how many of them went on to post (low = the box puts people off).
+  const openers = await Event.distinct("userId", { at: inRange, name: "feature", "props.name": "composer_open", userId: { $ne: null, $nin: adminIds } });
+  const postedAmong = openers.length ? (await Post.distinct("authorId", { createdAt: inRange, authorId: { $in: openers } })).length : 0;
+  const composer = { opened: openers.length, posted: postedAmong, share: pct(postedAmong, openers.length) };
+
+  // ---------- retention: of the people who joined in a week, how many were active in the weeks after ----------
+  const cohortStart = new Date(to - 8 * 7 * DAY);
+  const cohortUsers = await WebUser.find({ ...people, createdAt: { $gte: cohortStart, $lt: to } }).select("createdAt").lean();
+  const cIds = cohortUsers.map((u) => u._id);
+  const activity = new Map(cIds.map((id) => [String(id), []]));
+  const addAt = (rows, key) => rows.forEach((r) => activity.get(String(r[key]))?.push(r.at));
+  const [evAct, postAct, comAct, msgAct] = await Promise.all([
+    Event.aggregate([{ $match: { userId: { $in: cIds }, at: { $gte: cohortStart } } }, { $group: { _id: { u: "$userId", d: dayGroup("$at") }, at: { $min: "$at" } } }, { $project: { u: "$_id.u", at: 1 } }]),
+    Post.find({ authorId: { $in: cIds }, createdAt: { $gte: cohortStart } }).select("authorId createdAt").lean(),
+    Comment.find({ authorId: { $in: cIds }, createdAt: { $gte: cohortStart } }).select("authorId createdAt").lean(),
+    Message.find({ senderId: { $in: cIds }, createdAt: { $gte: cohortStart } }).select("senderId createdAt").limit(20000).lean(),
+  ]);
+  addAt(evAct, "u");
+  addAt(postAct.map((p) => ({ authorId: p.authorId, at: p.createdAt })), "authorId");
+  addAt(comAct.map((p) => ({ authorId: p.authorId, at: p.createdAt })), "authorId");
+  addAt(msgAct.map((m) => ({ senderId: m.senderId, at: m.createdAt })), "senderId");
+  const retention = [];
+  for (let k = 7; k >= 0; k--) {
+    const start = new Date(to - (k + 1) * 7 * DAY);
+    const end = new Date(to - k * 7 * DAY);
+    const cohort = cohortUsers.filter((u) => u.createdAt >= start && u.createdAt < end);
+    const weeks = [];
+    for (let w = 1; w <= 4; w++) {
+      if (end.getTime() + w * 7 * DAY > to.getTime()) break; // that week has not fully happened for everyone yet
+      const active = cohort.filter((u) => (activity.get(String(u._id)) || []).some((at) => at - u.createdAt >= w * 7 * DAY && at - u.createdAt < (w + 1) * 7 * DAY)).length;
+      weeks.push(pct(active, cohort.length));
+    }
+    retention.push({ week: dayKey(start), joined: cohort.length, weeks });
+  }
+
+  // ---------- content that worked, and content waiting for a reply ----------
+  const [topRows, unanswered, members, byRole, openReports] = await Promise.all([
+    Post.find({ status: "visible", createdAt: inRange }).sort({ commentCount: -1, upvoteCount: -1 }).limit(5).select("type title body commentCount upvoteCount anonymous authorId createdAt").lean(),
+    Post.find({ status: "visible", type: { $in: ["question", "post"] }, commentCount: 0, createdAt: { $gte: new Date(to - 14 * DAY) }, ...authorNotAdmin }).sort({ createdAt: -1 }).limit(8).select("type title body createdAt authorId").lean(),
+    WebUser.countDocuments(people),
+    WebUser.aggregate([{ $match: people }, { $unwind: "$roles" }, { $group: { _id: "$roles", n: { $sum: 1 } } }]),
+    Report.countDocuments({ status: "open" }),
+  ]);
+  const excerpt = (p) => String(p.title || p.body || "A photo").replace(/[#>*`_~[\]()!]/g, "").replace(/\s+/g, " ").trim().slice(0, 120);
+  const topPosts = topRows.map((p) => ({ id: String(p._id), type: p.type, text: excerpt(p), comments: p.commentCount, upvotes: p.upvoteCount }));
+  const waiting = unanswered.map((p) => ({ id: String(p._id), type: p.type, text: excerpt(p), createdAt: p.createdAt }));
+
+  const headline = {
+    visitors: { n: visitors, prev: prevVisitors },
+    signups: { n: newUsers.length, prev: prevSignups },
+    conversion: { n: pct(newUsers.length, visitors), prev: pct(prevSignups, prevVisitors) },
+    activated: { n: pct(activated.length, newUsers.length), prev: pct(prevActivated, prevNew.length), count: activated.length },
+    activeMembers: { n: activeMembers },
+    members: { n: members, founders: byRole.find((r) => r._id === "founder")?.n || 0, builders: byRole.find((r) => r._id === "builder")?.n || 0 },
+    liveNow,
+    openReports,
+  };
+
+  const data = { range: { days, from, to }, headline, daily, funnel, sources: sourceList, devices, landing, ctas, pages, firstSteps, features, composer, retention, topPosts, waiting, problems };
+  data.notes = notesFrom(data);
+  return data;
+}
+
+// Plain-English notes from the numbers, so the page says what to look at first. Rules only, nothing invented:
+// each note quotes the figures it is based on and stays quiet when there is too little data.
+export function notesFrom(d) {
+  const notes = [];
+  const join = d.landing.sections.find((s) => s.key === "join_buttons");
+  if (d.landing.visitors >= 20 && join?.all != null && join.all < 60)
+    notes.push(`Only ${join.all}% of people who open the home page scroll far enough to see the Join buttons${join.phone != null ? ` (${join.phone}% on phones)` : ""}. The top-menu Join and the phone Join bar are the main way in for everyone else.`);
+  const steps = d.funnel.filter((s, i) => i > 0 && d.funnel[i - 1].n >= 10 && s.ofPrevious != null);
+  const worst = steps.sort((a, b) => a.ofPrevious - b.ofPrevious)[0];
+  if (worst && worst.ofPrevious < 70) {
+    const before = d.funnel[d.funnel.findIndex((s) => s.key === worst.key) - 1];
+    notes.push(`The biggest drop is between "${before.label}" and "${worst.label}": ${Math.round(100 - worst.ofPrevious)}% stop there (${before.n} → ${worst.n}).`);
+  }
+  if (d.headline.signups.n >= 5 && d.headline.activated.n != null && d.headline.activated.n < 50)
+    notes.push(`${d.headline.activated.n}% of new members posted or commented in their first week. Members who never post rarely come back, so the first post matters most.`);
+  if (d.composer.opened >= 10 && d.composer.share < 60) notes.push(`${d.composer.opened} members opened the post box but only ${d.composer.posted} (${d.composer.share}%) went on to post.`);
+  if (d.waiting.length) notes.push(`${d.waiting.length} recent post${d.waiting.length === 1 ? "" : "s"} or question${d.waiting.length === 1 ? " has" : "s have"} no reply yet. A reply from you in the first hours makes a new member far more likely to stay.`);
+  const top = d.sources.filter((s) => s.source !== "Direct")[0];
+  if (top && top.visitors >= 10) notes.push(`${top.source} sends the most visitors from other sites (${top.visitors}); ${top.conversion ?? 0}% of them signed up.`);
+  const all = d.devices.phone + d.devices.tablet + d.devices.desktop;
+  if (all >= 20) notes.push(`${Math.round((d.devices.phone / all) * 100)}% of visitors are on phones. Check every change at phone size first.`);
+  if (d.problems[0]?.times >= 5) notes.push(`The message people saw most often was "${d.problems[0].message}" (${d.problems[0].times} times, ${d.problems[0].people} people).`);
+  return notes;
+}
