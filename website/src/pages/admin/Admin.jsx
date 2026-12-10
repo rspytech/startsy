@@ -1,12 +1,15 @@
-// /admin: for the emails on the server's admin list only. Numbers, moderation queue, users, pinned posts, topics, articles.
-import { useState } from 'react'
+// /admin: for the emails on the server's admin list only. Numbers, Insights (visitor and member behaviour),
+// moderation queue, users, pinned posts, topics, articles.
+import { lazy, Suspense, useState } from 'react'
 import { Link, NavLink, Route, Routes } from 'react-router-dom'
 import { BadgeCheck, Pin } from 'lucide-react'
 import { api } from '../../lib/api'
 import { fullDate, roleLabel, timeAgo, TYPE_LABEL } from '../../lib/format'
 import { Avatar, Empty, ErrorState, Field, FormError, PostSkeleton, Spinner, useLoad, useTitle } from '../../components/ui'
 
-const TABS = [['', 'Overview'], ['queue', 'Moderation'], ['users', 'Users'], ['pinned', 'Pinned'], ['articles', 'Articles'], ['topics', 'Topics']]
+const Insights = lazy(() => import('./Insights'))
+
+const TABS = [['', 'Overview'], ['insights', 'Insights'], ['queue', 'Moderation'], ['users', 'Users'], ['pinned', 'Pinned'], ['articles', 'Articles'], ['topics', 'Topics']]
 
 export default function Admin() {
   useTitle('Admin')
@@ -22,6 +25,7 @@ export default function Admin() {
       </div>
       <Routes>
         <Route index element={<Overview />} />
+        <Route path="insights" element={<Suspense fallback={<div className="flex justify-center py-16"><Spinner /></div>}><Insights /></Suspense>} />
         <Route path="queue" element={<Queue />} />
         <Route path="users" element={<Users />} />
         <Route path="pinned" element={<PinnedPosts />} />
@@ -59,7 +63,10 @@ function Overview() {
         <Stat label="Posts" value={data.posts.post} /><Stat label="Questions" value={data.posts.question} /><Stat label="Articles" value={data.posts.article} />
         <Stat label="Open reports / hidden" value={`${data.reports.open} / ${data.hiddenPosts}`} />
       </dl>
-      {data.reports.open > 0 && <Link to="/admin/queue" className="btn btn-go mt-6">Review {data.reports.open} report{data.reports.open === 1 ? '' : 's'}</Link>}
+      <div className="mt-6 flex flex-wrap gap-3">
+        {data.reports.open > 0 && <Link to="/admin/queue" className="btn btn-go">Review {data.reports.open} report{data.reports.open === 1 ? '' : 's'}</Link>}
+        <Link to="/admin/insights" className="btn btn-quiet">See how people use the site</Link>
+      </div>
     </div>
   )
 }

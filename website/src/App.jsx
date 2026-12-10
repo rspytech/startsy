@@ -4,6 +4,7 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-route
 import { AuthProvider } from './lib/auth'
 import { AppLayout, PublicLayout } from './components/Shell'
 import { Spinner, StatusBar } from './components/ui'
+import { PageTracker } from './lib/track'
 
 // The entry page carries the scroll animations; it loads on its own so the member pages stay light.
 const Landing = lazy(() => import('./pages/public/Landing'))
@@ -43,6 +44,7 @@ export default function App() {
     <BrowserRouter>
       <AuthProvider>
         <ScrollToTop />
+        <PageTracker />
         <StatusBar />
         <Suspense fallback={<Loading />}>
           <Routes>

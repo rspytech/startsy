@@ -16,9 +16,16 @@ import { clean, slugify } from "../services/text.js";
 import { shapePosts, shapeComments, publicUser, authorCard } from "../services/shape.js";
 import { revokeAll } from "../services/tokens.js";
 import { disconnectUser } from "../services/live.js";
+import { buildInsights } from "../services/insights.js";
 
 const r = Router();
 r.use(requireAdmin);
+
+// The Insights page: visitors, the sign-up funnel, sources, first steps, features, retention, problems.
+r.get("/insights", h(async (req, res) => {
+  const days = [7, 30, 90].includes(Number(req.query.days)) ? Number(req.query.days) : 30;
+  res.json(await buildInsights({ days }));
+}));
 
 r.get("/metrics", h(async (req, res) => {
   const weekAgo = new Date(Date.now() - 7 * 864e5);

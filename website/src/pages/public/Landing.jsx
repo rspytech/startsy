@@ -3,20 +3,32 @@
 // its moving focus frame and sections that rise into view. What changed is only where it leads: join as a
 // Founder or a Builder, log in, see what is happening in the Community, or read its articles (no APK links since 2026-12-06).
 // The animation libraries load with this page only, so the member pages stay light.
-import { useRef } from 'react'
+// Conversion (2026-12-10): the top bar turns solid once you scroll, a Join bar follows on phones, preview posts
+// open, and the page ends with a way to join. Each Join button and section is counted for admin Insights.
+import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ReactLenis } from 'lenis/react'
-import { motion, useMotionTemplate, useReducedMotion, useScroll, useTransform } from 'framer-motion'
+import { motion, useInView, useMotionTemplate, useMotionValueEvent, useReducedMotion, useScroll, useTransform } from 'framer-motion'
 import { ArrowRight, ArrowBigUp, MessageCircle } from 'lucide-react'
 import { api } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 import { timeAgo } from '../../lib/format'
+import { seenRef } from '../../lib/track'
 import { useLoad, useTitle } from '../../components/ui'
 import { Footer } from '../../components/Shell'
 import { ArticleRow, ArticleSkeleton } from '../../components/ArticleList'
 import TrueFocus from '../../components/TrueFocus'
 
 const SECTION_HEIGHT = 1600 // how far you scroll while the big image opens out (same as the old site)
+const seen = { join: seenRef('join_buttons'), preview: seenRef('preview'), articles: seenRef('articles'), end: seenRef('page_end') }
+
+// True once the page has scrolled past `y` pixels.
+function useScrolledPast(y) {
+  const { scrollY } = useScroll()
+  const [past, setPast] = useState(false)
+  useMotionValueEvent(scrollY, 'change', (v) => setPast(v > y))
+  return past
+}
 
 // Text that slides up and fades in the first time it scrolls into view (the old site's 0.75 s ease).
 function Rise({ as = 'div', className, children, delay = 0 }) {
@@ -31,8 +43,9 @@ function Rise({ as = 'div', className, children, delay = 0 }) {
 
 function Nav() {
   const { status } = useAuth()
+  const solid = useScrolledPast(40) // over the page text the bar needs its own background, or links sit on top of words
   return (
-    <nav aria-label="Site" className="fixed inset-x-0 top-0 z-50 flex items-center justify-between px-5 py-3 text-white sm:px-6">
+    <nav aria-label="Site" className={`fixed inset-x-0 top-0 z-50 flex items-center justify-between border-b px-5 py-3 text-white transition-colors duration-200 sm:px-6 ${solid ? 'border-zinc-800 bg-[#16181a]' : 'border-transparent'}`}>
       <Link to="/" aria-label="startsy home"><img src="/startsyLogo.svg" alt="" width={30} height={30} /></Link>
       <div className="flex items-center gap-4 font-roboto text-sm sm:gap-5">
         <Link to="/blog" className="text-zinc-300 hover:text-white">Blog</Link>
@@ -40,8 +53,8 @@ function Nav() {
           <Link to="/home" className="rounded-3xl bg-[#00de62] px-4 py-1.5 font-alata text-[#16181a] hover:bg-[#00c457]">Open startsy</Link>
         ) : (
           <>
-            <Link to="/login" className="text-zinc-300 hover:text-white">Log in</Link>
-            <Link to="/signup" className="rounded-3xl bg-[#00de62] px-4 py-1.5 font-alata text-[#16181a] hover:bg-[#00c457]">Join</Link>
+            <Link to="/login" data-cta="nav_login" className="text-zinc-300 hover:text-white">Log in</Link>
+            <Link to="/signup" data-cta="nav_join" className="rounded-3xl bg-[#00de62] px-4 py-1.5 font-alata text-[#16181a] hover:bg-[#00c457]">Join</Link>
           </>
         )}
       </div>
@@ -161,15 +174,15 @@ function StillHero() {
   )
 }
 
-function Pill({ to, children, quiet = false }) {
+function Pill({ to, children, quiet = false, cta }) {
   const look = quiet
     ? 'border border-zinc-600 text-white hover:border-[#00de62]'
     : 'bg-[#00de62] text-[#16181a] hover:bg-[#00c457]'
   const cls = `inline-flex items-center gap-2 rounded-3xl px-5 py-3 font-alata transition-colors ${look}`
-  return <Link to={to} className={cls}>{children}</Link>
+  return <Link to={to} data-cta={cta} className={cls}>{children}</Link>
 }
 
-function Intro() {
+function Intro({ buttonsRef }) {
   const { status } = useAuth()
   return (
     <section id="start" className="mx-auto -mt-40 max-w-5xl px-4 text-white md:mt-0">
@@ -184,16 +197,18 @@ function Intro() {
           rate and message them, or start a group and get to work.
         </p>
       </Rise>
-      <Rise className="flex flex-wrap gap-3">
-        {status === 'in' ? (
-          <Pill to="/home">Open the Community <ArrowRight size={18} aria-hidden="true" /></Pill>
-        ) : (
-          <>
-            <Pill to="/signup?role=founder">Join as a Founder <ArrowRight size={18} aria-hidden="true" /></Pill>
-            <Pill to="/signup?role=builder" quiet>Join as a Builder</Pill>
-          </>
-        )}
-      </Rise>
+      <div ref={(el) => { buttonsRef.current = el; return seen.join(el) }}>
+        <Rise className="flex flex-wrap gap-3">
+          {status === 'in' ? (
+            <Pill to="/home">Open the Community <ArrowRight size={18} aria-hidden="true" /></Pill>
+          ) : (
+            <>
+              <Pill to="/signup?role=founder" cta="intro_founder">Join as a Founder <ArrowRight size={18} aria-hidden="true" /></Pill>
+              <Pill to="/signup?role=builder" cta="intro_builder" quiet>Join as a Builder</Pill>
+            </>
+          )}
+        </Rise>
+      </div>
       {status !== 'in' && (
         <Rise className="pt-4 font-roboto text-sm text-[#ccc]" delay={0.1}>
           <p>Building and helping others build? Pick both. Already a member? <Link to="/login" className="text-white underline underline-offset-4">Log in</Link></p>
@@ -207,7 +222,7 @@ function Articles() {
   const articles = useLoad(() => api('/articles?limit=3', { auth: false }), [])
   const posts = articles.data?.posts || []
   return (
-    <section aria-labelledby="reading" className="mx-auto mt-28 max-w-5xl px-4">
+    <section ref={seen.articles} aria-labelledby="reading" className="mx-auto mt-28 max-w-5xl px-4">
       <Rise className="flex flex-wrap items-end justify-between gap-4">
         <h2 id="reading" className="font-alata text-3xl text-zinc-50">From the Community</h2>
         <Link to="/blog" className="inline-flex items-center gap-1.5 font-roboto text-[#00de62] hover:underline">All articles <ArrowRight size={16} aria-hidden="true" /></Link>
@@ -229,13 +244,15 @@ const KIND = { post: 'Post', question: 'Question' }
 
 // A real peek at the Community (no sign-in): the latest posts and questions, with only a first name and a role.
 function CommunityPreview() {
+  const { status } = useAuth()
+  const member = status === 'in'
   const preview = useLoad(() => api('/public/preview', { auth: false }), [])
   const posts = preview.data?.posts || []
   const joined = preview.data?.joinedThisWeek
   const joinedTotal = joined ? joined.founders + joined.builders : 0
   if (!preview.loading && !posts.length) return null
   return (
-    <section aria-labelledby="happening" className="mx-auto mt-28 max-w-5xl px-4">
+    <section ref={seen.preview} aria-labelledby="happening" className="mx-auto mt-28 max-w-5xl px-4">
       <Rise className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h2 id="happening" className="font-alata text-3xl text-zinc-50">Happening on startsy</h2>
@@ -250,42 +267,92 @@ function CommunityPreview() {
         {preview.loading ? <ArticleSkeleton count={3} /> : (
           <ul className="divide-y divide-zinc-800 border-y border-zinc-800">
             {posts.map((p) => (
-              <li key={p.id} className="py-5">
-                <p className="font-roboto text-xs uppercase text-zinc-500">
-                  <span className="text-[#00de62]">{KIND[p.type]}</span>
-                  {' · '}{p.author ? `${p.author.firstName}, ${p.author.role}` : 'Anonymous'}
-                  {' · '}{timeAgo(p.createdAt)}
-                </p>
-                <p className="mt-1.5 font-roboto text-lg text-zinc-100">{p.text}</p>
-                <p className="mt-2 flex gap-4 font-roboto text-sm text-zinc-500">
-                  <span className="inline-flex items-center gap-1"><ArrowBigUp size={16} aria-hidden="true" /> {p.upvoteCount}<span className="sr-only"> upvotes</span></span>
-                  <span className="inline-flex items-center gap-1"><MessageCircle size={15} aria-hidden="true" /> {p.commentCount}<span className="sr-only"> comments</span></span>
-                </p>
+              <li key={p.id}>
+                <Link to={member ? `/post/${p.id}` : '/signup'} data-cta="preview_post" className="group -mx-3 block rounded-xl px-3 py-5 transition-colors duration-150 hover:bg-zinc-900">
+                  <p className="font-roboto text-sm text-zinc-400">
+                    <span className="text-[#00de62]">{KIND[p.type]}</span>
+                    {' · '}{p.author ? `${p.author.firstName}, ${p.author.role}` : 'Anonymous'}
+                    {' · '}{timeAgo(p.createdAt)}
+                  </p>
+                  <p className="mt-1.5 font-roboto text-lg text-zinc-100">{p.text}</p>
+                  <p className="mt-2 flex items-center gap-4 font-roboto text-sm text-zinc-400">
+                    <span className="inline-flex items-center gap-1"><ArrowBigUp size={16} aria-hidden="true" /> {p.upvoteCount}<span className="sr-only"> upvotes</span></span>
+                    <span className="inline-flex items-center gap-1"><MessageCircle size={15} aria-hidden="true" /> {p.commentCount}<span className="sr-only"> comments</span></span>
+                    <span className="ml-auto text-zinc-300 group-hover:text-white">{member ? 'Open' : p.type === 'question' ? 'Join to answer' : 'Join to reply'}</span>
+                  </p>
+                </Link>
               </li>
             ))}
           </ul>
         )}
       </Rise>
-      <Rise className="mt-6 font-roboto text-[#ccc]">
-        <Link to="/signup" className="inline-flex items-center gap-1.5 text-[#00de62] hover:underline">Join to read and reply <ArrowRight size={16} aria-hidden="true" /></Link>
+      <Rise className="mt-8">
+        {member
+          ? <Pill to="/home">Open the Community <ArrowRight size={18} aria-hidden="true" /></Pill>
+          : <Pill to="/signup" cta="preview_join">Join to read and reply <ArrowRight size={18} aria-hidden="true" /></Pill>}
       </Rise>
     </section>
+  )
+}
+
+// The end of the page: one last, plain way in for people who read everything.
+function End({ endRef }) {
+  const { status } = useAuth()
+  if (status === 'in') return null
+  return (
+    <section ref={(el) => { endRef.current = el; return seen.end(el) }} aria-labelledby="end" className="mx-auto mt-28 max-w-5xl px-4">
+      <Rise className="border-t border-zinc-800 pt-14">
+        <h2 id="end" className="font-alata text-3xl text-zinc-50 sm:text-4xl">Find the people to build it with</h2>
+        <p className="mt-3 max-w-2xl font-roboto text-lg text-[#ccc]">
+          Join with your email: a 6-digit code, a password and a short profile. Then post your intro, follow the people
+          you rate, and message them once you follow each other.
+        </p>
+        <div className="mt-8 flex flex-wrap gap-3">
+          <Pill to="/signup?role=founder" cta="end_founder">Join as a Founder <ArrowRight size={18} aria-hidden="true" /></Pill>
+          <Pill to="/signup?role=builder" cta="end_builder" quiet>Join as a Builder</Pill>
+        </div>
+      </Rise>
+    </section>
+  )
+}
+
+// Phones only: once the big word has opened, a Join bar stays at the bottom, except while the page's own Join
+// buttons are on screen. The first screen is left exactly as it was.
+function PhoneJoinBar({ buttonsRef, endRef }) {
+  const { status } = useAuth()
+  const past = useScrolledPast(500)
+  const buttonsShown = useInView(buttonsRef)
+  const endShown = useInView(endRef)
+  if (status === 'in') return null
+  const show = past && !buttonsShown && !endShown
+  return (
+    <div aria-hidden={!show} inert={!show}
+      className={`fixed inset-x-0 bottom-0 z-40 flex items-center gap-4 border-t border-zinc-800 bg-[#16181a] px-4 pb-[calc(12px+env(safe-area-inset-bottom))] pt-3 transition-transform duration-200 ease-out motion-reduce:transition-none sm:hidden ${show ? 'translate-y-0' : 'translate-y-full'}`}>
+      <Link to="/login" data-cta="sticky_login" className="px-1 py-2 font-roboto text-sm text-zinc-300">Log in</Link>
+      <Link to="/signup" data-cta="sticky_join" className="flex flex-1 items-center justify-center gap-2 rounded-3xl bg-[#00de62] px-5 py-3 font-alata text-[#16181a] active:bg-[#00c457]">
+        Join startsy <ArrowRight size={18} aria-hidden="true" />
+      </Link>
+    </div>
   )
 }
 
 export default function Landing() {
   useTitle(null)
   const still = useReducedMotion()
+  const buttonsRef = useRef(null)
+  const endRef = useRef(null)
   const page = (
     <div className="bg-zinc-950">
       <Nav />
       <main id="main">
         {still ? <StillHero /> : <Hero />}
-        <Intro />
+        <Intro buttonsRef={buttonsRef} />
         <CommunityPreview />
         <Articles />
+        <End endRef={endRef} />
       </main>
-      <div className="mt-20"><Footer /></div>
+      <div className="mt-20 pb-20 sm:pb-0"><Footer /></div>
+      <PhoneJoinBar buttonsRef={buttonsRef} endRef={endRef} />
     </div>
   )
   // lerp 0.05 = the old site's slow, glidey scroll. Skipped for people who turn off motion.

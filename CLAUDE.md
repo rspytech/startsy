@@ -1,53 +1,16 @@
-# CLAUDE.md — rules for working on Startsy
+# CLAUDE.md: the one guide to Startsy
 
 The owner is a non-technical founder. Explain everything in plain English.
 
-## GitHub branches (since 2026-12-02)
+This is the **only** working document for the project (founder's decision, 2026-12-07). It replaced every
+earlier handoff, log, plan and README. The one other document kept is the marketing handover,
+`docs/marketing/WEB_APP_FEATURES.md` (on the web branches only). **Keep this file up to date** instead of
+writing new docs: update the "Current state" and "Open items" sections whenever something changes, and keep
+it the same on `development-app` and `development-web`. Older detail is in git history (`git log -- docs/`).
 
-The founder asked (2026-12-02) for exactly four working branches. Branch names cannot contain spaces.
+---
 
-| Branch | What it is | Folders | What publishes from it |
-|---|---|---|---|
-| `production-app` | Startsy app, production (GitHub's default branch) | `backend/` (Express + MongoDB server), `frontend/` (React Native / Expo app) | **Render** runs the live server (startsy.onrender.com) from `backend/` (Render's root directory is `backend`, so app-only changes do not redeploy it). **Expo** builds a new APK on every push that changes `frontend/` (`frontend/.eas/workflows/build-apk.yml`; Expo's GitHub base directory is `frontend`) |
-| `development-app` | Startsy app, development (testing) | `backend/`, `frontend/`, `docs/` | nothing |
-| `production-web` | Startsy website, production | `website/` (startsy.in, React + Vite), `admin/` (admin panel, Create React App) | **GitHub Pages** publishes startsy.in on every push (`.github/workflows/website-pages.yml` runs `website/build-with-admin.sh`, which also builds `admin/` into `/admin`; only `production-web` may deploy to the `github-pages` environment). GoDaddy DNS points `startsy.in` and `www` at GitHub; free Pages needs this repo to stay public |
-| `development-web` | Startsy website, development (testing) | `website/`, `admin/`, `docs/` | nothing |
-
-The website has no server of its own: the admin panel talks to the app's server (`REACT_APP_URL`, set
-in `admin/.env`, git-ignored). A release is a Pull Request from a development branch into its
-production branch, merged only with the founder's OK.
-
-Old branches (`develop/backend`, `production/frontend`, `production/website`, `development`, `main`,
-`Ansh`, `Ansh-Final` and the intern branches) were deleted from GitHub on 2026-12-02. Every one is in
-the backup file `C:\Users\rajas\OneDrive\Desktop\startsy-github-backup-2026-12-02.bundle`
-(restore one with `git fetch <bundle> refs/remotes/origin/<name>:refs/heads/<name>`). Where the
-history below names them: `develop/backend` became `production-app` (`backend/`), `production/frontend`
-became `production-app` (`frontend/`), `production/website` became `production-web`, and `development`
-was split into `development-app` and `development-web`.
-
-History of the folders: `admin/` was added 2026-11-29 from the founder's zip (originally
-Anshgala333/StartsyAdmin `main` @ fbba1f6); `website/` likewise (originally jashDevkar/startsy-web
-`main` @ 3b7a523 plus unsaved edits to `index.html` and `src/Sroll.jsx`). The Netlify site "startsy"
-was the website's previous host. The production front end was copied 2026-11-10 from
-rspytech/Startsy-Production_Frontend `main`, itself a fork of https://github.com/Anshgala333/Startsy.
-
-Snapshots (local tags, never pushed):
-- `production-snapshot-2026-11-07` → `develop/backend` @ 0b9f871 (back end)
-- `production-snapshot-2026-11-10-frontend` → Anshgala333/Startsy `main` @ b8f244a (real production front end, = `production/frontend`)
-- `production-snapshot-2026-11-07-frontend` → `Ansh-Final` @ ef8d040 (older front end, superseded)
-- `pre-sdk-upgrade-2026-11-10` → `development` @ d223bed (last commit where `frontend/` was proven identical to production)
-
-`frontend/` on `development` = production front end (`production/frontend` @ b8f244a, copied in
-commit fa0eb9a) **plus a behaviour-identical cleanup** (commits 76c3372..dc3c251: 26 unused files
-removed, 129 files formatted, comments, README; the Android bundle was proven program-identical).
-**Since 2026-11-10 it is also being upgraded to the latest Expo SDK** (see FRONT-END UPGRADE below), so
-it is no longer identical to production; the identical version is the tag `pre-sdk-upgrade-2026-11-10`.
-`backend/` on `development` = `develop/backend` plus its cleanup (all 102 endpoints proven identical).
-Full history and proofs: `docs/CLEANUP_LOG.md` and `docs/SDK_UPGRADE_LOG.md`. The earlier front-end
-cleanup of `Ansh-Final` no longer applies.
-New Claude session? Also read `docs/SESSION_HANDOFF.md`.
-
-## HARD RULES (never break these)
+## 1. HARD RULES (never break these)
 
 1. Never commit, merge, rebase, push, force-push, delete or rename anything on the production
    branches (`production-app`, `production-web`, and anything Render, Expo or GitHub Pages publishes
@@ -58,121 +21,463 @@ New Claude session? Also read `docs/SESSION_HANDOFF.md`.
 3. Push only `development-app` and `development-web` to origin. Never push any other branch or tag,
    and never use `--force`. (Founder-approved exceptions: 2026-11-10 created `production/frontend`;
    2026-12-01 created `production/website`; 2026-12-02 created the four current branches and deleted
-   all the others, with `--no-verify` because the local hooks block it.)
+   all the others; release branches pushed once per approved release. These used `--no-verify` because
+   the local hooks block them.)
 4. Never connect to or run anything against the production database. Never print, move
    or commit secrets (keys, passwords, database links). Refer to them by variable name only.
 5. If anything is unclear or risky, stop and ask the founder.
 
+Also:
+- Never open a PR or merge anything unless the founder asks. A release is a Pull Request from a development
+  branch into its production branch, merged only with the founder's OK.
+- Never run `eas build`, `eas update` or publish anything without the founder's OK.
+- Never type passwords, one-time codes or keys for the founder; the founder pastes secrets into Render/Brevo.
+- **Test things yourself** (emulator, browser pane, test servers). Do not ask the founder to test.
+- **Keep the old startsy.in look** (the animated entry page and its cards). Plug new features into it.
+- The founder declined a separate test database (2026-11-29): do not keep suggesting one, and avoid
+  changing real data unasked.
+
 Local git hooks in `.githooks/` enforce rules 2 and 3. Enable them once per clone with:
 `git config core.hooksPath .githooks`
 
-## CLEANUP RULES (for the development branches)
+---
 
-Goal: same behavior and logic as production, but cleaner and easier to understand.
-Do not optimize, fix, upgrade or add features.
+## 2. What Startsy is
 
-These rules apply in full to `backend/`. For `frontend/` they are partly replaced by the FRONT-END
-UPGRADE section below (the founder's decision on 2026-11-10).
+Startsy is a network for India's first-time founders and the people who join them. Two separate products:
 
-Allowed:
-- Consistent formatting (add Prettier/ESLint config only if absent; auto-format only)
-- Clearer names for files, variables and functions, when the rename is safe and every
-  reference is updated
-- Splitting very long files or functions into smaller ones with identical behavior
-- Removing unused imports, variables and files, only when 100% sure they are unused
-- Plain-English comments explaining what and why
-- A logical folder structure (routes, controllers, models, utils) with imports updated
-- README files explaining how to run things
+| Product | Who uses it | Code | Server | Database |
+|---|---|---|---|---|
+| **Android app** (APK) | founders, investors, community members, job seekers | `frontend/` (React Native, Expo) | `backend/` on Render `startsy` (Oregon), https://startsy.onrender.com | MongoDB Atlas, the app database |
+| **Website** startsy.in | founders and builders | `website/` (React 19, Vite, Tailwind v4) on GitHub Pages | `web-backend/` on Render `startsy-web` (Singapore), https://startsy-web.onrender.com | same Atlas cluster, database `startsy_web` |
 
-Forbidden:
-- Changing API routes or request/response shapes
-- Changing database collection or field names
-- Changing business logic or the authentication flow
-- Changing environment variable names
-- Changing dependency versions
-- Changing user-facing error messages
-- Adding or removing features
+Website accounts and app accounts are **separate** (decision D1). App users and website users do not see each
+other's posts or messages.
 
-Front end, additionally (for cleanup work; the upgrade section below says what it replaces):
-- No visible changes to screens, text, styling or navigation
-- Do not upgrade Expo (SDK 52), React Native (0.76) or any package
-- Do not touch `app.json`, `eas.json`, `google-services.json`, `babel.config.js`, signing or build config
-- Prove every front-end change with a before/after Android bundle build (`npx expo export --platform android
-  --no-bytecode`): byte-identical, or program-identical when only quote style differs.
-- Prettier can re-wrap on-screen JSX text: keep formatting only on files that compile to the identical
-  program (24 screens were deliberately left unformatted; see `docs/CLEANUP_LOG.md`).
+```
+phone app ──> startsy.onrender.com (backend/) ──> MongoDB (app database)
+                  ├─ Cloudinary (photos, videos)   ├─ Brevo (code emails)   └─ Expo push service
 
-## FRONT-END UPGRADE (founder-approved 2026-11-10)
+visitor ──> startsy.in (website/, static files on GitHub Pages)
+               └──> startsy-web.onrender.com/web/v1 (web-backend/) ──> MongoDB startsy_web
+                       ├─ Socket.IO /web/v1/live (instant chat)  ├─ Cloudinary  └─ Brevo
+```
 
-On 2026-11-10 the founder asked for two things on `frontend/`:
-1. Upgrade from Expo SDK 52 to the latest SDK (58) "without anything breaking".
-2. Afterwards, a UI/UX polish (spacing, type sizes and similar). Do not change the logo, the colour
-   scheme or the fonts, and the polish must not break anything.
+---
 
-For `frontend/` only, this replaces the cleanup rules that forbid changing dependency versions, making
-visible changes, and touching `app.json` / `babel.config.js` / build config. Everything else still
-applies: the HARD RULES, the back-end cleanup rules, and no changes to server calls, business logic,
-on-screen text or features beyond what the upgrade forces.
+## 3. GitHub branches and hosting (since 2026-12-02)
 
-How the upgrade is done:
-- **Stages:** SDK 52 → 54, then (founder's change of plan on 2026-11-27: "get the app to sdk 58")
-  straight from 54 to 58, with **one phone check at SDK 58** instead of one after each stage. The
-  polish comes last, in separate commits. **`frontend/` is on SDK 58 now; the phone check is open.**
-- **Before the polish starts**, SDK 58 must pass: `npx expo-doctor`, the type-check no worse than
-  before, a full Android bundle build (`npx expo export --platform android`), the logic tests in
-  `frontend/compat/`, and a check of every screen in `docs/SCREENS.md` on a phone.
-- **Going back:** local tag `pre-sdk-upgrade-2026-11-10` (d223bed) is the last commit where `frontend/`
-  was proven identical to production.
-- **Log:** every change, why, and how it was checked goes in `docs/SDK_UPGRADE_LOG.md`. Open questions
-  for the founder are listed at the top of that file.
-- **Release:** an SDK upgrade cannot ship as an over-the-air update. It needs a new APK, which needs the
-  founder's OK (never run `eas build`, `eas update` or publish anything without it).
-- **Automatic APK builds (since 2026-11-30):** an Expo Workflow (`frontend/.eas/workflows/build-apk.yml`)
-  builds an APK on every push to `production-app` that changes `frontend/`, so merging the founder-approved release PR there
-  is the build OK. Never push anything else to that branch (see `docs/RELEASE_PLAN.md`, Phase 2).
+Repo: **rspytech/startsy** (public: free GitHub Pages needs it). The founder asked for exactly four branches:
 
-## Front-end facts (code in `frontend/`)
+| Branch | Folders | What publishes from it |
+|---|---|---|
+| `production-app` (GitHub default) | `backend/`, `frontend/` | **Render `startsy`** runs `backend/` (root directory `backend`, start `node src/index.js`, autodeploy, Oregon, free). **Expo** builds an APK on every push that changes `frontend/` (`frontend/.eas/workflows/build-apk.yml`, `preview` profile, `buildType: apk`; Expo base directory `frontend`). Merging an approved release PR there **is** the build OK |
+| `development-app` | `backend/`, `frontend/` | nothing |
+| `production-web` | `website/`, `web-backend/`, `admin/` | **GitHub Pages** publishes startsy.in on every push (`.github/workflows/website-pages.yml` runs `website/build-with-admin.sh`; only this branch may use the `github-pages` environment). **Render `startsy-web`** redeploys `web-backend/` (root `web-backend`, build `npm ci`, start `npm start`, health check `/web/v1/health`) |
+| `development-web` | `website/`, `web-backend/`, `admin/` | nothing |
 
-- Main app component: `frontend/app/index.tsx` (registers every screen, starts on `Green`, sets up push
-  notifications). `Main1.js` is never opened; everyone uses `Main2`. Screens and their server calls:
-  `docs/SCREENS.md`. (The old leftover `app/(tabs)/index.tsx` was deleted in the upgrade.)
-- Start-up, since the upgrade: `frontend/index.js` is the first file ("main" in `package.json`). It
-  loads `compat/legacyWindow.js` (recreates the old Android layout: status bar strip, window height,
-  shrinking for the keyboard) and `compat/interactionManager.js` (puts back a React Native function
-  0.88 removed), then starts the app: touch root view, safe-area provider, React Navigation's
-  container, the layout frame, `app/index.tsx`. **Do not remove or reorder these**: 68 screens size
-  themselves from the window height the moment their file loads. The app no longer uses Expo Router
-  (removed in the upgrade); the screens take `useFocusEffect` / `useNavigation` from
-  `@react-navigation/native`. `compat/Video.js` replaces expo-av's video player. Why and how each was
-  checked: `docs/SDK_UPGRADE_LOG.md`. Logic tests: `node compat/check-legacy-window.cjs`,
-  `node compat/check-video.cjs`, `node compat/check-interaction-manager.cjs`.
-- `frontend/.env` sets `EXPO_PUBLIC_USE_RN_FETCH=1` (keeps React Native's own `fetch`; do not remove).
-- Imports use the `@/` shortcut (= the `frontend/` folder). Any "is this file used?" check must follow it.
-- Packages: install with `npm install` inside `frontend/`. Since the upgrade started, `package.json` and
-  `package-lock.json` are changed on purpose and committed (the old advice to restore production's lock
-  file no longer applies). Many versions in `package.json` are **pinned on purpose**, including the
-  navigation packages and the `overrides` block: left alone, npm picks 2026 releases that do not fit
-  the SDK in use. Change them only as part of an SDK step, and log it.
-- There is no `babel.config.js` any more (Expo's default is used; see the log, step 1.3).
-- Test on a phone with the **Expo Go version that matches the SDK in `frontend/package.json`** (see the
-  Status table in `docs/SDK_UPGRADE_LOG.md`). On this Windows PC start Expo with
-  `$env:REACT_NATIVE_PACKAGER_HOSTNAME='<PC Wi-Fi IP>'; $env:EXPO_NO_TYPESCRIPT_SETUP='1'; npx expo start --offline --clear`.
+- **Working copies on the founder's PC:** `C:\Users\rajas\OneDrive\Desktop\startsy` is on `development-app`;
+  the worktree `C:\Users\rajas\OneDrive\Desktop\startsy\.wt-web` is on `development-web`. A leftover `.wt-release`
+  folder may exist from older releases.
+- **DNS (GoDaddy):** `startsy.in` A records 185.199.108–111.153, `www` CNAME `rspytech.github.io`. Brevo records
+  (added 2026-12-03, nothing else changed): TXT `@` brevo-code, CNAME `brevo1._domainkey` and `brevo2._domainkey`,
+  TXT `_dmarc` (`p=none`). The old Netlify site "startsy" is the previous host, kept as a backup.
+- **gh CLI is not signed in** on this PC: PRs are opened and merged in the browser pane, where the founder
+  is signed in to GitHub.
+- **Old branches** (`develop/backend`, `production/frontend`, `production/website`, `development`, `main`, `Ansh`,
+  `Ansh-Final`, intern branches) were deleted 2026-12-02. All are in
+  `C:\Users\rajas\OneDrive\Desktop\startsy-github-backup-2026-12-02.bundle`
+  (restore one with `git fetch <bundle> refs/remotes/origin/<name>:refs/heads/<name>`).
+  `develop/backend` + `production/frontend` became `production-app`; `production/website` became
+  `production-web`; `development` was split into `development-app` and `development-web`.
 
-## Local testing setup (founder's PC: `C:\Users\rajas\OneDrive\Desktop\startsy`)
+---
 
-- `frontend/config.js` is changed locally to point at the PC's back end and is hidden from git with
-  `git update-index --skip-worktree`. It must never be committed; undo with `--no-skip-worktree` and
-  `git checkout -- frontend/config.js` when testing ends.
-- `backend/.env` (git-ignored) currently holds the **live production settings**: the founder explicitly
-  chose (2026-11-07) to test locally against the live database. This is the only exception to rule 4;
-  do not widen it, never print its values, and remind the founder that a separate test database is the
-  priority. Start the back end with
-  `$env:NODE_OPTIONS='--require C:\Users\rajas\code\local-dev\use-router-dns.cjs'; npm run dev`
-  (fixes Node's broken DNS on this PC for the Atlas `mongodb+srv` address).
+## 4. Current state (update this section after every release)
 
-Method:
-- One small concern per commit, with clear messages (e.g. `refactor: split user routes into controller`).
-- After each commit, verify nothing broke. With no test database, do not start the server;
-  use static checks (syntax check, lint, imports resolve, front-end bundles).
-- Keep `docs/ENDPOINTS.md` (every API endpoint) and `docs/SCREENS.md` (every screen) up to date.
-- Never open a PR or merge anything unless the founder asks.
+As of **2026-12-10**:
+
+| What | Live | Development |
+|---|---|---|
+| App server `backend/` | `production-app` @ e183202 (PR #9); Render `startsy` | `development-app` has the same `backend/` |
+| App `frontend/` | `production-app` has SDK 58 (PR #2, #3, 2026-11-30). **No new APK has been published to users yet** | `development-app` has 5 more files: cloud-build fixes E9, E10 and removed unused native packages (commits cadd7f9, bdc136a, f944f21) |
+| Website `website/` | `production-web` @ 5162e4c (PR #15, 2026-12-06) | `development-web` adds the 2026-12-10 conversion changes and Admin → Insights (not released) |
+| Web server `web-backend/` | Render `startsy-web` runs 4fac1f9 (PR #14) | `development-web` adds the visit counter (`POST /events`), `GET /admin/insights`, `GET /posts/waiting` (not released) |
+| Notification emails | **off** (`EMAIL_NOTIFICATIONS` not set) | built and tested |
+
+Release history (all merged in the browser at the founder's request):
+
+| PR | Into | What | Merge |
+|---|---|---|---|
+| #2, #3 | production/frontend (now production-app) | app on SDK 58; npm 10 package-list fix | 18a6684 |
+| #4 | production-app | server security and speed fixes (X9, X10, helmet, CORS, rate limits, health, refresh token, faster feed) | 2683530 |
+| #6 | production-app | only `rajaschaudhari` is an app admin (X11) | 294e420 |
+| #7 | production-app | R1 server security fixes | 2e298b6 |
+| #8 | production-web | R1: the new website with its own server and accounts | 791a455 |
+| #9 / #10 | production-app / production-web | code emails through Brevo | e183202 / 3d0e5eb |
+| #11 | production-web | old-style animated entry page, lowercase "startsy" | 97e1274 |
+| #12 | production-web | follow, chat, group chats, block, report | 6b24ff2 |
+| #13 | production-web | QA fixes (Following filter on phones, chat previews) | 851c1b2 |
+| #14 | production-web | HQ / My Startup, 2026-12-06 audit fixes, dark HQ cards | 4fac1f9 |
+| #15 | production-web | photo crop + gallery picker, people to follow in the feed, stage pill (website only) | 5162e4c |
+
+Rollback tags (local only, never pushed): `pre-r1-20261203-1759-web` / `-app`, `pre-chat-20261203-web`,
+`pre-qafix-20261203-web`, `pre-hq-20261206-web` (851c1b2), `pre-crop-20261206-web` (4fac1f9). To undo a release,
+revert its PR on GitHub (with the founder's OK); for the app server, Render → startsy → Events → Rollback.
+
+Older snapshot tags: `production-snapshot-2026-11-07` (old back end 0b9f871), `production-snapshot-2026-11-10-frontend`
+(old app b8f244a, SDK 52), `pre-sdk-upgrade-2026-11-10` (d223bed, last commit where `frontend/` was proven
+identical to the old app).
+
+---
+
+## 5. Releasing
+
+**Website (`development-web` → `production-web`):**
+1. Checks on the exact code: `npm test` in `web-backend/`, `npm run lint` and `npm run test:e2e` in `website/`,
+   and the full build (`bash build-with-admin.sh` in `website/`; in Git Bash run `export MSYS2_ENV_CONV_EXCL='*'` first).
+2. Local rollback tag on the current `origin/production-web` (`pre-<topic>-<date>-web`), never pushed.
+3. Open the PR in the browser pane, merge only on the founder's OK, then fast-forward `development-web` to the merge.
+4. Live checks without creating accounts: `https://startsy-web.onrender.com/web/v1/health` shows the new `commit`
+   (only when `web-backend/` changed), startsy.in pages answer 200, the new bundle file names are served, no console errors.
+5. Add a row to the release table above.
+
+**App server only (`backend/`):** make `release/backend-<date>` from `origin/production-app`, replace only
+`backend/` with `development-app`'s (`git rm -r backend` then `git checkout origin/development-app -- backend`), one
+commit, push that branch once with the founder's OK (`--no-verify`), PR in the browser. Before: route list compared,
+clean `npm ci`, a throwaway test server. After: `/health`, `/health/db`, logins refused without a token.
+
+**App (`frontend/`):** same pattern with `release/frontend-<date>`, replacing only `frontend/`. Merging starts the
+Expo APK build by itself (uses one of the Expo plan's monthly builds). Because of the new Expo account (below), the
+new APK has a **new signing key**: every user must uninstall the old app once and install the new one (accounts are
+safe on the server). Android cannot install an older APK over a newer one, so keep the old APK file. After that,
+small JavaScript-only changes could go out with `eas update` (OTA is enabled; treat it as a release).
+
+**Expo account:** `rspytechs-team` (owner `rspytech`, signed up with Google as rspymedia@gmail.com), project
+`@rspytechs-team/startsy`, ID `74bdac6b-700b-491c-8891-846ba788e502`. The old account `ansh333` belonged to the
+former CTO. The EAS CLI on this PC is logged in as rspytech. Android package `com.rspytech.startsy`.
+
+---
+
+## 6. Running things on the founder's PC
+
+### Website and web server (made-up data, never the live database)
+```
+cd web-backend && npm install && node scripts/test-server.mjs     # http://localhost:5300, in-memory database
+                                                                  # email codes at http://localhost:5301/code?email=...
+cd website && npm install && VITE_API_URL=http://localhost:5300 npm run dev    # http://localhost:5173
+```
+- Test accounts (password `Test@12345`): `founder0@example.com` … `founder9@`, `builder0@` … `builder9@`, and
+  `rajaschaudhari9@gmail.com` (admin, test copy only).
+- `DEMO=1` (set for `r1-web-api` in the main checkout's `.claude/launch.json`) adds 40 made-up demo members and 60 days
+  of made-up visits, so Admin → Insights has something to show on a PC. The automated tests leave it off.
+- Checks: `npm test` in `web-backend/` (49 tests), `npm run test:e2e` (22 browser tests, phone 360 px and desktop
+  1280 px, start their own test server) and `npm run lint` in `website/`. One e2e run can be flaky; rerun once.
+- The test server returns the same placeholder URL for every upload, so lists of images need index-based React keys.
+- `VITE_API_URL` empty means `https://startsy-web.onrender.com`. The page's CSP (added in `vite.config.js`) only allows
+  that server, including its `wss://` address.
+- Old app admin panel (`admin/`, Create React App): no longer built into startsy.in (it leaked source maps).
+  Run it on a PC: `cd admin && npm install && REACT_APP_URL=<app server> npm start`. It approves investors, handles
+  reported posts, newsletters, user numbers, beta ratings and Excel export, using an app admin login.
+
+### App server (`backend/`)
+- `backend/.env` (git-ignored) holds the **live production settings**: the founder chose (2026-11-07) to test locally
+  against the live database. This is the only exception to rule 4; never print its values. Two timers start with the
+  server: a ping to the live server every 10 minutes and a midnight upvote reset, so a local server touches real data.
+- Start (PowerShell, in `backend/`): `$env:NODE_OPTIONS='--require C:\Users\rajas\code\local-dev\use-router-dns.cjs'; npm run dev`
+  (the helper fixes Node's broken DNS on this PC for the Atlas `mongodb+srv` address). `http://localhost:5000/` says `Hello, World!`.
+- Settings (names only): `MONGODB_URI`, `DB_NAME`, `PORT`, `ACCESS_TOKEN_SECRET`, `ACCESS_TOKEN_EXPIRY`,
+  `REFRESH_TOKEN_SECRET`, `REFRESH_TOKEN_EXPIRY`, `AES_KEY` (64-hex, server will not start without it),
+  `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `EMAIL_USER`, `EMAIL_PASS`, `BREVO_API_KEY`,
+  `BREVO_SENDER`, `NODE_ENV`, optional `SESSION_KEY`, `ADMIN_USERNAMES`, `LOG_DEBUG=1` (debug logs), unused
+  `GOOGLE_CLIENT_ID/SECRET`, `DEFAULT_PROFILE_PHOTO`.
+- For safe checks without the database, use a throwaway test server or static checks (syntax, imports resolve,
+  route list). Format with `npx prettier@3.3.3 --write "src/**/*.js" "*.js"`.
+
+### App (`frontend/`)
+- No phone needed: the **Android emulator** `Pixel_8a_API_35` with Expo Go 58 is set up; start it with `-gpu angle_indirect`;
+  if Expo Go sticks on "Downloading 100%", retry.
+- Start (PowerShell, in `frontend/`): `$env:REACT_NATIVE_PACKAGER_HOSTNAME='<PC Wi-Fi IP>'; $env:EXPO_NO_TYPESCRIPT_SETUP='1'; npx expo start --offline --clear`.
+  Check the Wi-Fi IP first (`Get-NetIPAddress -AddressFamily IPv4 -InterfaceAlias 'Wi-Fi'`): it flips between
+  `192.168.29.114` and `.132`; a stale one gives an endless blue loading screen. `--offline` avoids an Expo login prompt.
+- `frontend/config.js` is changed locally to point at the PC's server and hidden with `git update-index --skip-worktree`.
+  Never commit it; before a release undo with `--no-skip-worktree` and `git checkout -- frontend/config.js`
+  (the committed file says `https://startsy.onrender.com/`).
+- Phone checks need the **Expo Go that matches the SDK** (58 = the Play Store version). Push notifications cannot be
+  tested in Expo Go on Android (removed in SDK 53); they need a real APK.
+- Expected harmless messages in Expo Go: notification-channel errors, "Invalid token specified", media-library and
+  SafeAreaView warnings.
+- To find the file behind a red "Uncaught Error" line number: download the same dev bundle from the running server
+  (header `expo-platform: android`, then its `launchAsset.url` with host 127.0.0.1) and look up the line.
+- Claude's sandbox cannot reach the PC's Wi-Fi address: test that address with the sandbox off.
+
+---
+
+## 7. App front end (`frontend/`): facts and the SDK upgrade
+
+**Upgrade (founder-approved 2026-11-10):** Expo SDK 52 → 58 "without anything breaking", then a UI polish that
+keeps the logo, colour scheme and fonts. For `frontend/` this replaces the cleanup rules that forbid new package
+versions, visible changes and build-config edits. Still forbidden: changes to server calls, business logic,
+on-screen text or features beyond what the upgrade forces. Every change is logged here (section 7) and in its commit.
+
+Status: code on **SDK 58** (React Native 0.88, React 19.3). Checked on the emulator 2026-11-29 and in cloud test
+builds 5 and 6 (2026-12-02: sign-up without a photo works end to end against the live server). A check on a real
+phone is still worth doing before the APK goes to users. Steps were 52 → 53 (83c3015) → 54 (e19ab87), Expo Router
+removed (ebc121b), video player replaced (3e5c77e), 58 (1a58977); 28 then 4 unused packages removed.
+
+How it starts (**do not remove or reorder**): `frontend/index.js` runs first ("main" in `package.json`). It loads
+`compat/legacyWindow.js` (recreates the old Android layout: status bar strip, window height, keyboard counted once,
+keyboard position measured like the old Android) and `compat/interactionManager.js` (a function RN 0.88 removed),
+then: touch root view, safe-area provider, React Navigation container, layout frame, `app/index.tsx`. 68 screens size
+themselves from the window height the moment their file loads. `compat/Video.js` rebuilds expo-av's player on
+expo-video. Screens take `useFocusEffect` / `useNavigation` from `@react-navigation/native`.
+
+Facts:
+- `app/index.tsx` registers every screen in one stack, starts on **Green** (`SCREENS/greenscreen.js`: welcome/login
+  when logged out, else Main2; investors are checked for verification first), and sets up push notifications
+  (`POST /api/updateNotificationToken`). **Main2** (`SCREENS/Main2.js`) is the home with the bottom tabs for everyone;
+  `Main1.js` (old investor home) is never opened.
+- Screen groups in `SCREENS/`: start/login/password (`logintrial.js`, `LoginPage.js`, `FP1/FP2`, `changePassword1/2`),
+  sign-up (`signup-1`, `signup2`, `email`, `signup5`…`Signup13`, `SelectInvestorType`, `trial-1` role cards), home
+  tabs and feed (`main-2/`, feed in `main-2/Scroll.js`), profiles/posts/settings (`edit profile pages/`, `Settings.js`),
+  chat (`main-1/`, `main-2/` chat screens, Socket.IO in `Global/`), jobs and groups (`JASH/`).
+- `frontend/.env` and `eas.json` (all profiles) set `EXPO_PUBLIC_USE_RN_FETCH=1`: keeps React Native's own `fetch`.
+  Without it every photo/video upload fails (E9). Do not remove.
+- Imports use the `@/` shortcut (= `frontend/`). Any "is this file used?" check must follow it.
+- Packages: `npm install` in `frontend/`. Many versions are **pinned on purpose** (navigation packages, the `overrides`
+  block); change them only as part of an SDK step. Cloud builds use npm 10: check with `npm ci --dry-run` there.
+- No `babel.config.js` (Expo's default). Release builds strip `console.log`.
+- Logic tests: `node compat/check-legacy-window.cjs`, `node compat/check-video.cjs`,
+  `node compat/check-interaction-manager.cjs`; also `compat/check-bundle-loads.cjs` and `compat/check-undeclared.cjs`.
+  Full bundle: `npx expo export --platform android`. Health: `npx expo-doctor`. `expo prebuild` hangs on this PC.
+- Recipe for a future SDK step: `npm install expo@~NN.0.0`, then `npx expo install --fix` (expect an npm ERESOLVE
+  error), then set by hand the test tools and the React Navigation versions current when that SDK came out (with
+  `core`, `routers`, `elements` in `overrides`), then the checks above.
+
+Fixes found on the emulator and in cloud builds: E1 invisible sheet backdrop ate every tap (`components/SheetBackdrop.js`);
+E2 feed tab names cut off; E3/E8 expo-blur needs a blur target (`BlurTargetView`); E4 `cachePolicy="memory-disk"`;
+E5 undefined `setloading` removed; E6 keyboard counted twice on Android 15+; E7 Settings media permission removed;
+E9 uploads (see `EXPO_PUBLIC_USE_RN_FETCH`); E10 keyboard hid lower form fields. Cloud builds also needed
+`react-native-date-picker`, `react-native-document-picker`, `react-native-fs` and `react-native-linear-gradient`
+removed (unused; broke Gradle).
+
+UI polish done (stage 3): merged near-duplicate colours; frosted bottom bar; post, job, forum, Q&A card sizes;
+icons that showed "?" after @expo/vector-icons renamed AntDesign icons; create-post sheet and screens
+(`components/ScreenHeader.js`); everyday icons moved to Feather; notification rows.
+
+**Cleanup history (Nov 2026):** `backend/` and the old `frontend/` were cleaned with proofs that nothing changed
+(102 endpoints identical; 173 live read-only requests identical; Android bundle byte- or program-identical). Rules
+that still apply to `backend/`: same behaviour, no route/field/env-name/error-message changes unless the founder asks
+for a fix. 24 front-end screens were deliberately left unformatted because Prettier re-wraps on-screen JSX text.
+
+---
+
+## 8. App server (`backend/`)
+
+Express + Mongoose (ES modules), Socket.IO chat, Cloudinary uploads, Brevo code emails (Gmail is blocked on Render's
+free plan), Expo push. Start file `src/index.js`; `src/app.js` maps prefixes to route files; controllers are grouped
+by topic in `src/controllers/`.
+
+| Prefix | Route file area |
+|---|---|
+| `/api` | sign-up, login (`/api/authenticate`), OTP, passwords, profiles, onboarding forms, push token, `/api/refreshToken` |
+| `/investor`, `/founder`, `/communityMember` | role-specific features |
+| `/posts` | posts, jobs, communities, upvotes, comments, saves, feed (optional paging) |
+| `/chats`, `/groupChat` | one-to-one and community chat |
+| `/connections` | follow / unfollow, followers |
+| `/notification` | notifications |
+| `/admin` | admin panel, newsletters (create is admin-only), APK links |
+| `/report`, `/test`, `/auth`, `/health` | reports; leftovers (`/test/getInvestorStatus` is used); Google sign-in (not wired); `/health`, `/health/db` |
+
+To follow a request, read its route file, then the named controller. The app calls 68 addresses; 67 exist (see bugs).
+
+Admins: only `rajaschaudhari` (`backend/src/config/admins.js`, setting `ADMIN_USERNAMES`).
+
+Speed work done (Nov 2026): one database trip per post type in the feed, chat lists without message ids, indexes on
+the live database (non-unique, each can be dropped), gzip, parallel group-message pushes, password/token logging
+removed, feed list render limits in the app. Biggest remaining speed-up: run Render in the same region as Atlas
+(the server is in Oregon, the database near India), or a paid instance.
+
+---
+
+## 9. Website (`website/`) and its server (`web-backend/`)
+
+### What the website has
+- Public: `/` landing (old animated design), `/blog` + `/blog/<article>` (pages built at publish time), `/privacy`,
+  `/terms` (drafts), `/signup` (email → 6-digit code → password → role Founder/Builder/both → profile), `/login`, `/forgot`.
+- Members: `/home` Community feed (posts, questions incl. anonymous, articles, topics, upvotes, comments with one level
+  of replies, "Following" filter, pinned posts, first-login checklist, "People you may want to know" after the 3rd post),
+  `/post/<id>`, `/u/<username>` (+ followers/following), `/messages` (instant chat, groups), `/notifications`,
+  `/settings` (profile, photo, email preferences), `/hq` (My Startup).
+- Admin `/admin` (only emails in `web-backend/src/config/admins.js`: rajaschaudhari9@gmail.com): numbers, **Insights**,
+  moderation queue (3 reports hide a post), users and bans, official articles, topics, up to 3 pinned posts.
+- Conversion (2026-12-10, not released): landing top bar turns solid on scroll; phones get a Join bar after the first
+  screen (hidden while the page's own Join buttons show); preview posts open; a closing "Find the people to build it
+  with" section. Community: "Write intro" scrolls to the composer and offers one-tap endings ("I'm here to …"); a
+  "Posted" line with a link; "Waiting for a reply" in the feed (newcomers' intros and unanswered questions, 14 days).
+- Posting photos: the button opens the phone's gallery (up to 4), each photo goes through a crop step
+  (`components/ImageCropper.jsx`: Original, Square, Portrait 4:5, Wide 1.91; drag, pinch, zoom; JPEG ≤ 1600 px; GIFs skip
+  cropping). One photo shows whole; several show as square tiles.
+
+### Visit counter and Admin → Insights (2026-12-10, not released)
+- `website/src/lib/track.js` sends small batches to `POST /web/v1/events` (our own server, so the CSP is unchanged):
+  page opened/left (time on screen, scroll depth), presses on any element with `data-cta="name"` (labels in
+  `CTA_LABEL`, `web-backend/src/services/insights.js`), landing sections seen (`seenRef`), sign-up steps
+  (`code_sent`, `code_ok`, `account`, `profile`), post box opened, and error messages shown by `FormError` / `ErrorState`.
+- Privacy: random visitor id in localStorage (`startsy.vid`), visit ends after 30 quiet minutes, no IP stored, page
+  addresses stored as patterns (`/u/:username`), emails/links/@names removed from error text, records deleted after
+  90 days (TTL index on `Event`). Off with Do Not Track / Global Privacy Control, and in any browser where the admin
+  signed in (`startsy.notrack`); the server also ignores batches sent with an admin token. Described in the Privacy draft.
+- `GET /admin/insights?days=7|30|90` builds everything from the `Event` records plus the real member, post, comment,
+  follow and message records: headline numbers vs the previous period, day-by-day, the visit-to-member funnel,
+  sources (utm_source or the sending site), devices, home-page scroll reach, button presses, first steps, post box
+  opened vs posted, weekly retention, feature counts, pages, errors, posts waiting for a reply, and plain-English
+  notes. Page: `website/src/pages/admin/Insights.jsx` (plain SVG, one main chart, no chart library).
+- Counting starts on the day it goes live; numbers from before are only the member records.
+
+### Folders
+`website/src/pages/{public,app,admin}/`, shared parts in `src/components/` (`Shell`, `PostCard`, `Composer`,
+`FeedList`, `HqCard`, `ImageCropper`, `ui`), `src/lib/` (`api`, `auth`, `live`, `format`, `markdown`), `src/styles.css`
+(design tokens), `scripts/postbuild.mjs` (one page per address for GitHub Pages, blog pages, sitemap, robots),
+`tests/e2e.mjs`. `web-backend/src/` has `config/` (`env.js`, admins, topics), `models/`, `routes/` (`auth`, `users`,
+`posts`, `notifications`, `social`, `chats`, `discover`, `email`, `hq`, `admin`, `events`), `middleware/`, `services/`
+(tokens, codes, uploads, text cleaning, `social`, `live`, `hq`, `linkPreview`, `insights`, `email/`), `scripts/`, `tests/`.
+
+### Server facts
+- Every address starts with `/web/v1/`; `GET /web/v1/health` answers `{ ok, commit }`.
+- Login: short-lived Bearer token in memory + rotating refresh token in localStorage (`startsy.web.refresh`), strict
+  CSP, sanitised markdown, no third-party scripts (D7).
+- Code emails: 1 per 30 s and 3 per hour per email, 10 per hour per visitor; same answer whether or not the email has
+  an account.
+- Chat: one-to-one only between mutual follows; groups up to 50, made by any member with mutual follows; owner renames,
+  adds, removes; an owner who leaves hands over to the longest member. Delete own messages; report others' (admin
+  queue); block removes follows both ways. Live events on Socket.IO path `/web/v1/live` (`message`, `message:update`,
+  `chat`, `chat:removed`, `read`), at most 10 tabs per person, closed after a tab is hidden 5 minutes.
+- Notification emails (`services/email/`, rules in `plan.js`): followers, comments/replies, messages unread 15 min,
+  daily upvote digest, weekly digest Mondays 9:00 IST; at most 5 a day per person, 200 a day in total.
+  Off unless `EMAIL_NOTIFICATIONS=on`; `EMAIL_DRIVER=console` prints instead of sending.
+- Render settings (names only; values in Render group `startsy-web-secrets`): `MONGODB_URI`, `WEB_JWT_SECRET`,
+  `EMAIL_USER`, `EMAIL_PASS`, `BREVO_API_KEY`, `BREVO_SENDER` (`no-reply@startsy.in`), `CLOUDINARY_*`; optional
+  `WEB_DB_NAME` (must start with `startsy_web`), `CORS_ORIGINS`, `RATE_LIMIT_PER_MIN` (300), `EMAIL_NOTIFICATIONS`,
+  `NOTIFY_SENDER`, `EMAIL_DAILY_LIMIT`, `EMAIL_DRIVER`, `SITE_URL`, `PUBLIC_API_URL`.
+- Free plan: sleeps after 15 idle minutes; the first request then takes up to ~50 s (the site shows "Waking up startsy…").
+- Capacity (load test 2026-12-03): about 300 people active at once. The real ceilings: Render's 750 free hours a month
+  shared by both servers (an open tab keeps `startsy-web` awake), and Brevo's 300 emails a day.
+
+### HQ / "My Startup" (released 2026-12-06)
+A founder sets up one HQ for their startup: team (by username or invite link; up to 15 people; a builder can be on 3
+teams), a team chat that always matches the team (`syncChatMembership` in `services/hq.js`; someone removed loses it
+at once), action items (task, people, due date, status To do / Doing / In review / Shipped), submissions with text,
+link preview cards (SSRF-safe `services/linkPreview.js`: https on 443 only, no private addresses, 3 s timeout) and
+image/PDF uploads, **Ship it** / **Request changes** (a submission waiting for review has status `submitted`), a Ship
+Log, and 7-day reports on demand. Profiles show the HQ card under "Building"; members show "Building at …".
+Models: Startup, Membership, Invite, ActionItem, Submission, WeeklyReport. Pages: `website/src/pages/app/hq/`
+(`HqHome`, `HqSetup`, `HqJoin`, `Hq` with tabs Overview · Items · Team · Ship Log · Reports (founder) · Chat,
+`HqItem`, `parts`). Not built yet: usage tracking, automatic weekly report emails, editing items, extra admins.
+
+### Design (website)
+North star "The Night Shift Ledger": a dark, calm workspace; one green means "go". No gradients, glows, glass, emoji
+labels, purple, uppercase tracked labels or exclamation marks.
+- Colours: night `#0A0A0A`, surface `#141515`, surface-raised `#1E2020`, hairlines `rgba(255,255,255,0.08/0.14)`,
+  text `#FFFFFF` / `#cccccc` / muted `#a1a1aa`, go-green `#00DE62` (pressed `#00C457`, text on green `#0A0A0A`),
+  alert-red `#f26d6d`. Cards are dark (`bg-surface`, `border-line-strong`), never white.
+- Type: Roboto for reading and tapping; Alata for page titles, the wordmark and primary buttons; weights 400/500.
+- Shapes: buttons and chips are pills; fields 8 px, cards 12 px, sheets 16 px.
+- Layout: one column at 360 px with a bottom tab bar; from 1024 px a 240 px left rail and a 640 px column; wide
+  screens add a 320 px right column. Check at 360, 768, 1280, 1440.
+- Motion 150–250 ms, transform and opacity only, off with reduced motion. Focus: 2 px green outline.
+- Entry page (kept from the 2025 site): Lenis glide scrolling, the big green "startsy." word that opens and zooms,
+  three code-drawn cards (green marble, white, grey plastic) floating at different speeds, "Starting made easy." with
+  a moving focus frame, hero `#16181A`. The name is always lowercase: **startsy**.
+
+---
+
+## 10. Decisions (founder)
+
+| # | Decision |
+|---|---|
+| D1 | Website users get separate accounts in `startsy_web`; app accounts do not log in on the web |
+| D2 | Website admin: rajaschaudhari9@gmail.com only |
+| D3 | (R1 release only) Claude could merge the R1 PRs once every check was green |
+| D4 | Two Render servers: app `startsy` (Oregon) and website `startsy-web` (Singapore) |
+| D6 | The web server has its own secrets; the founder pastes private values, Claude never handles them |
+| D7 | Bearer token + refresh token in localStorage (GitHub Pages cannot proxy `/api`) |
+| D8 | `/admin` is the website admin; the old app admin panel is no longer served (run `admin/` on a PC) |
+| D11 | Website chat is instant (Socket.IO) |
+| D12 | Website chat is separate from the app's chat |
+| D13 | Direct messages only between people who follow each other; groups as described in section 9 |
+| D14 | Block a person, report a message, delete your own message |
+| 2026-11-29 | New Expo account `rspytechs-team` (users reinstall once); no separate test database |
+| 2026-12-02 | Only `rajaschaudhari` is an app admin; four branches |
+| 2026-12-06 | Keep the old landing design; dark (not white) HQ cards; Instagram-style photo crop |
+| 2026-12-07 | This file is the single doc; only the marketing handover is kept besides it |
+
+---
+
+## 11. Security status
+
+Fixed and live on the app server: anyone could create an admin, reset a password without the OTP, delete any
+account, open admin pages and export users without login (X1–X8); profile/search/newsletter answers leaked password
+hashes and refresh tokens (X9, now `select: false`); anyone could delete others' posts, change any community or read
+any job's applicants (X10, owner checks in `middleware/ownership.middleware.js`); admin list cut to one (X11);
+`/admin/registerAdmin` and `/test/addField` removed, newsletter creation admin-only, debug logs off unless
+`LOG_DEBUG=1` (R1). Also live: helmet, CORS allow-list for startsy.in, rate limits, injection guard, error handler,
+OTP-checked password reset (5 tries, expiry), session key from `SESSION_KEY`.
+
+Website: CSP, refuses to be framed (script stopgap), no source maps, code-email limits, sanitised markdown.
+
+Still open:
+- **The repo is public.** `backend/userdetails.csv` (53 real users' names and emails) and an old session key remain in
+  git history. Make the repo private (needs Render connected to GitHub first, and a GitHub Pages plan) or rewrite
+  history, and rotate every key that was ever committed.
+- App screens print tokens to the log; app server CORS `*` for non-browser calls; refresh tokens stored in plain form.
+- The app server's 401 answer can show internal error text (`replaceAll` message from the login check).
+- The app server's flood limit may count all phones as one visitor.
+- Website security headers (`frame-ancestors`, HSTS, nosniff, Referrer-Policy) need Cloudflare in front of GitHub Pages.
+
+## 12. Known bugs (not fixed; also in the live app)
+
+- `signup5.js` / `signup6.js` upload the picture to a developer's home address `192.168.1.7`.
+- `signup8.js` calls `/freelancerInfo` instead of `/api/freelancerInfo` (freelancer sign-up fails).
+- Google sign-in is not configured; duplicate `groupPhoto` route; the Logout screen is misleading.
+- A missing or bad `AES_KEY` crashes the server; the midnight upvote reset and keep-awake ping run in every copy.
+- Video posts inside shared posts read an undeclared `isVideoPlaying`; 37 undeclared names (`compat/check-undeclared.cjs`).
+- An 87 MB APK file is in git (`backend/src/APK/Startsy.apk`); `GET /admin/apkForWebsite` answers "artifact not found".
+- Possible conflict between expo-notifications and firebase messaging in a real build; R8 keep rules unchecked.
+- `app.json` `android.adaptiveIcon.resizeMode` is an old field (harmless warning).
+
+## 13. Open items and founder to-dos
+
+1. **Publish the new APK** (SDK 58): release `frontend/` from `development-app` (E9/E10 fixes are not on
+   `production-app` yet), let Expo build it, install it on the emulator, then publish the download link with
+   "uninstall the old app first". Decide where users get it (link or Play Store).
+2. Make the repo private and rotate keys (section 11).
+3. Render hours: stop the old server's keep-awake ping, or pay for an always-on `startsy-web`. Consider moving the app
+   server to Singapore.
+4. To switch on notification emails: in Brevo add the sender `notifications@startsy.in`; on Render `startsy-web` set
+   `NOTIFY_SENDER=notifications@startsy.in` and `EMAIL_NOTIFICATIONS=on`.
+5. Cloudinary: if a PDF link fails in HQ, turn on "Allow delivery of PDF and ZIP files" in its security settings.
+6. Cloudflare in front of startsy.in for security headers; optional Turnstile CAPTCHA and "Continue with Google"
+   (need accounts and keys only the founder can create).
+7. Have the Privacy and Terms drafts reviewed.
+8. New blog articles get their own page only at the next publish: re-run the "Publish startsy.in" workflow
+   (GitHub → Actions) after posting one.
+9. Community: pin a weekly "What are you building this week?" thread (Admin → Pinned).
+10. Old branch `release/backend-2026-12-02` (and other `release/*` branches) can be deleted from GitHub with the founder's OK.
+11. Not measured yet: a Lighthouse score for startsy.in.
+12. **Release the 2026-12-10 work** (conversion changes + Admin → Insights) from `development-web` with the founder's OK.
+    Counting starts on release day. Then share every marketing link with `?utm_source=<channel>` so Insights can
+    say which channel brings members, and check Insights weekly (the notes at the top say what to look at first).
+13. Marketing ideas from the 2026-12-10 review, not built: a short line under the first screen of the landing page is
+    off the table (the founder keeps the old first screen); worth trying next are a "Continue with Google" sign-up
+    (item 6), an invite-a-friend link, and emailing members whose intro got its first reply (needs item 4).
+
+---
+
+## 14. Working method
+
+- One small concern per commit, with a clear message (e.g. `fix(web): ...`, `docs: ...`).
+- After each change, check it: tests, lint, build, and for anything visible a look in the browser pane or emulator.
+- Explain results to the founder in plain English; say what was not checked.
+- Before any change to live data or anything outward-facing, ask.
+- Update sections 4, 12 and 13 of this file as things change, on both development branches.

@@ -49,7 +49,7 @@ export default function Article() {
             ) : (
               <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <p className="max-w-[40ch] text-soft">Building something, or want to join a startup? Talk to the people who write here.</p>
-                <Link to="/signup" className="btn btn-go">Join startsy</Link>
+                <Link to="/signup" data-cta="article_join" className="btn btn-go">Join startsy</Link>
               </div>
             )}
           </footer>

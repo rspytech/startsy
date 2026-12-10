@@ -5,7 +5,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { Check, X } from 'lucide-react'
 import { api } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
-import { roleLabel } from '../../lib/format'
+import { roleLabel, timeAgo } from '../../lib/format'
 import { useFeed, useTopics } from '../../lib/useFeed'
 import Composer from '../../components/Composer'
 import FeedList from '../../components/FeedList'
@@ -21,9 +21,9 @@ function Checklist({ user, onIntro, onAsk, onClose }) {
   if (!steps || list.data.done) return null
   const items = [
     ['profile', 'Add a photo or a short bio', <Link key="p" className="btn btn-quiet !min-h-9 text-sm" to={`/u/${user.username}`}>Complete profile</Link>],
-    ['introduced', 'Introduce yourself', <button key="i" className="btn btn-go !min-h-9 text-sm" onClick={onIntro}>Write intro</button>],
-    ['followed', `Follow 3 people (${Math.min(list.data.following, 3)} of 3)`, <a key="f" className="btn btn-quiet !min-h-9 text-sm" href="#people">See suggestions</a>],
-    ['asked', 'Ask your first question', <button key="a" className="btn btn-quiet !min-h-9 text-sm" onClick={onAsk}>Ask</button>],
+    ['introduced', 'Introduce yourself', <button key="i" data-cta="checklist_intro" className="btn btn-go !min-h-9 text-sm" onClick={onIntro}>Write intro</button>],
+    ['followed', `Follow 3 people (${Math.min(list.data.following, 3)} of 3)`, <a key="f" data-cta="checklist_follow" className="btn btn-quiet !min-h-9 text-sm" href="#people">See suggestions</a>],
+    ['asked', 'Ask your first question', <button key="a" data-cta="checklist_ask" className="btn btn-quiet !min-h-9 text-sm" onClick={onAsk}>Ask</button>],
   ]
   const done = items.filter(([k]) => steps[k]).length
   return (
@@ -78,6 +78,34 @@ function Suggested() {
   )
 }
 
+// New members' first posts and questions nobody has answered yet. A first reply is what makes a newcomer stay.
+function Waiting() {
+  const list = useLoad(() => api('/posts/waiting'), [])
+  const posts = list.data?.posts || []
+  if (!posts.length) return null
+  return (
+    <section aria-labelledby="waiting-title" className="border-b border-line px-4 py-5">
+      <h2 id="waiting-title" className="font-display text-lg text-ink">Waiting for a reply</h2>
+      <p className="mt-1 text-sm text-muted">New members and open questions. A quick reply goes a long way.</p>
+      <ul className="mt-3 flex flex-col">
+        {posts.map((p) => (
+          <li key={p.id}>
+            <Link to={`/post/${p.id}`} data-cta="waiting_reply" className="-mx-2 flex items-start gap-3 rounded-lg px-2 py-2.5 hover:bg-surface">
+              {p.author ? <Avatar user={p.author} size={32} /> : <span className="grid size-8 shrink-0 place-items-center rounded-full border border-line-strong text-xs text-muted" aria-hidden="true">?</span>}
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm text-muted">
+                  {p.author ? p.author.name || p.author.username : 'Anonymous'} · {p.type === 'question' ? 'asked' : 'new here'} · {timeAgo(p.createdAt)}
+                </span>
+                <span className="line-clamp-2 text-soft">{p.text}</span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
 // Posts an admin pinned (at most 3), above the feed when no filter is on.
 function Pinned({ topics }) {
   const list = useLoad(() => api('/posts/pinned'), [])
@@ -111,8 +139,20 @@ export default function Home() {
   }
   const closeWelcome = () => { localStorage.setItem('startsy.welcomed', '1'); setWelcome(false) }
   const intro = () => {
-    const bits = [user.founder?.startupName && `I'm building ${user.founder.startupName}: ${user.founder.oneLiner}`, user.builder?.skills?.length && `I can help with ${user.builder.skills.join(', ')}`].filter(Boolean)
-    setPreset({ type: 'post', body: `Hi, I'm ${user.name} from ${user.college || user.city}. ${bits.join('. ')}.\n\nI'm here to ` })
+    const place = user.college || user.city
+    const bits = [
+      `Hi, I'm ${user.name}${place ? ` from ${place}` : ''}`,
+      user.founder?.startupName && `I'm building ${user.founder.startupName}${user.founder.oneLiner ? `: ${user.founder.oneLiner.replace(/\.$/, '')}` : ''}`,
+      user.builder?.skills?.length && `I can help with ${user.builder.skills.join(', ')}`,
+    ].filter(Boolean)
+    const founder = user.roles?.includes('founder')
+    const builder = user.roles?.includes('builder')
+    const endings = [
+      ...(founder ? ['find a co-founder', 'find people to build with', 'get feedback on my idea'] : []),
+      ...(builder ? ['join a startup', 'work on real products', 'meet founders'] : []),
+      'learn from people doing the same',
+    ]
+    setPreset({ type: 'post', body: `${bits.join('. ')}.\n\nI'm here to `, endings })
   }
 
   return (
@@ -135,7 +175,7 @@ export default function Home() {
         </div>
       </div>
       {!filtered && <Pinned topics={topics} />}
-      <FeedList feed={feed} topics={topics} insert={!welcome && !following && <Suggested />} empty={
+      <FeedList feed={feed} topics={topics} insert={!following && <><Waiting />{!welcome && <Suggested />}</>} empty={
         <Empty title={type || topic || following ? 'Nothing here yet' : 'The Community is quiet'}
           action={following
             ? <a className="btn btn-go" href="#people" onClick={() => setWelcome(true)}>Find people to follow</a>

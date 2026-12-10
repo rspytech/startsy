@@ -28,7 +28,7 @@ export default function Blog() {
       <p className="mt-3 max-w-[56ch] text-lg text-muted">Lessons from India's first-time founders and builders, written by the people who lived them.</p>
       <div className="mt-8 border-t border-line">
         {first.loading ? <ArticleSkeleton count={4} /> : first.error ? <ErrorState error={first.error} onRetry={first.retry} /> : posts.length === 0 ? (
-          <Empty title="No articles yet" action={<Link to="/signup" className="btn btn-go">Join and write the first one</Link>}>Members write articles from the Community composer.</Empty>
+          <Empty title="No articles yet" action={<Link to="/signup" data-cta="blog_join" className="btn btn-go">Join and write the first one</Link>}>Members write articles from the Community composer.</Empty>
         ) : (
           <ul>{posts.map((p) => <ArticleRow key={p.id} post={p} big />)}</ul>
         )}

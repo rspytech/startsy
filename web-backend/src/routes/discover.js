@@ -68,6 +68,26 @@ r.get("/posts/pinned", requireUser, h(async (req, res) => {
   res.json({ posts: await shapePosts(rows, req.user) });
 }));
 
+// ---------- waiting for a reply ----------
+// New members' first posts and questions nobody has answered yet (last 14 days), so the people already here
+// can welcome newcomers and help, which is what makes a newcomer stay. Not your own, nobody you blocked.
+r.get("/posts/waiting", requireUser, h(async (req, res) => {
+  const me = req.user;
+  const since = new Date(Date.now() - 14 * 864e5);
+  const blocks = await Block.find({ $or: [{ blockerId: me._id }, { blockedId: me._id }] }).lean();
+  const skip = [me._id, ...blocks.flatMap((b) => [b.blockerId, b.blockedId])];
+  const newcomers = await WebUser.find({ createdAt: { $gte: since }, status: "active", _id: { $nin: skip } }).select("_id").limit(500).lean();
+  const base = { status: "visible", commentCount: 0, createdAt: { $gte: since }, authorId: { $nin: skip } };
+  const [intros, questions] = await Promise.all([
+    Post.find({ ...base, type: "post", authorId: { $in: newcomers.map((u) => u._id) } }).sort({ createdAt: -1 }).limit(3).lean(),
+    Post.find({ ...base, type: "question" }).sort({ createdAt: -1 }).limit(3).lean(),
+  ]);
+  const shaped = await shapePosts([...intros, ...questions], me);
+  res.json({
+    posts: shaped.map((p) => ({ id: p.id, type: p.type, text: excerpt(p.title || p.body, 140) || "Shared a photo", author: p.author, newcomer: p.type === "post", createdAt: p.createdAt })),
+  });
+}));
+
 // ---------- people to follow ----------
 // Scores the 300 most recently active members: same college +3, same city +2, the other role +2
 // (founders see builders and builders see founders), has a photo or bio +1. People you already follow,

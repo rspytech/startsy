@@ -1,6 +1,7 @@
 // Throwaway test server for the website: a private in-memory MongoDB with made-up data. Never touches the
 // live database. Emails are not sent; codes are printed and can be read at http://localhost:<PORT+1>/code?email=
-//   node scripts/test-server.mjs            (PORT default 5300; SEED=0 for an empty database)
+//   node scripts/test-server.mjs            (PORT default 5300; SEED=0 for an empty database;
+//                                           DEMO=1 adds 40 demo members and 60 days of made-up visits)
 import { MongoMemoryServer } from "mongodb-memory-server-core";
 import http from "node:http";
 import crypto from "node:crypto";
@@ -21,6 +22,7 @@ const { sentCodes } = await import("../src/services/mail.js");
 const { sentEmails } = await import("../src/services/email/send.js");
 const { runEmailsOnce } = await import("../src/services/email/worker.js");
 if (process.env.SEED !== "0") await (await import("./seed.mjs")).seed();
+if (process.env.DEMO === "1") await (await import("./demo.mjs")).seedDemo(); // made-up visits for the Insights page
 
 // Side door for tests: the last code emailed to an address (/code?email=), the notification emails the console
 // driver kept (/emails), and one run of the email worker at a chosen time (/run-emails?now=ISO date).

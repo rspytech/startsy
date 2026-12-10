@@ -1,4 +1,4 @@
-/* Startsy design tokens (DESIGN.md, "The Night Shift Ledger"), Tailwind v4. */
+/* Startsy design tokens (CLAUDE.md, section 9, "The Night Shift Ledger"), Tailwind v4. */
 @import "tailwindcss";
 
 @theme {
@@ -74,7 +74,7 @@
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .rise { animation: rise 260ms var(--ease-out-quint) both; }
 
-/* Motion inside the signed-in site (DESIGN.md: 150-300ms, transform and opacity only, off for reduced motion). */
+/* Motion inside the signed-in site (CLAUDE.md, section 9: 150-300ms, transform and opacity only, off for reduced motion). */
 @keyframes pop-in { from { opacity: 0; transform: scale(0.96) translateY(-4px); } to { opacity: 1; transform: none; } }
 .pop-in { animation: pop-in 180ms var(--ease-out-quint) both; }
 .origin-bottom.pop-in { animation-name: pop-up; }

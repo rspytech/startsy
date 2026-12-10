@@ -1,7 +1,9 @@
 // The one composer for the Community: Post, Question (can be anonymous) or Article (long form, public page).
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { ImagePlus, Link2, X } from 'lucide-react'
 import { api } from '../lib/api'
+import { track } from '../lib/track'
 import { useAuth } from '../lib/auth'
 import { Avatar, FormError, Select } from './ui'
 import ImageCropper from './ImageCropper'
@@ -23,6 +25,7 @@ export default function Composer({ topics, onPosted, preset }) {
   const [uploading, setUploading] = useState(false)
   const [queue, setQueue] = useState({ files: [], step: 0 }) // photos waiting to be cropped, one at a time
   const [error, setError] = useState('')
+  const [done, setDone] = useState(null) // the post just published, for the "Posted" line
   const fileRef = useRef(null)
   const bodyRef = useRef(null)
 
@@ -31,8 +34,20 @@ export default function Composer({ topics, onPosted, preset }) {
     setType(preset.type)
     setF((x) => ({ ...x, body: preset.body || '', title: preset.title || '' }))
     setOpen(true)
-    setTimeout(() => bodyRef.current?.focus(), 50)
+    setDone(null)
+    // On a phone the composer can be a screen away from the button that filled it: bring it into view.
+    setTimeout(() => {
+      bodyRef.current?.closest('form')?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+      bodyRef.current?.focus({ preventScroll: true })
+    }, 50)
   }, [preset])
+  useEffect(() => { if (open) { track('feature', { name: 'composer_open' }); setDone(null) } }, [open])
+  // Quick endings for the intro draft ("I'm here to …"), shown until one is picked or the line is edited.
+  const endings = type === 'post' && /I'm here to\s*$/.test(f.body) ? preset?.endings || [] : []
+  const finish = (e) => {
+    setF((x) => ({ ...x, body: x.body.replace(/I'm here to\s*$/, `I'm here to ${e}.`) }))
+    bodyRef.current?.focus()
+  }
 
   const maxImages = type === 'article' ? 1 : type === 'post' ? 4 : 0
   // Photos from the phone's gallery (several at once, like Instagram): each is cropped, then uploaded.
@@ -83,6 +98,7 @@ export default function Composer({ topics, onPosted, preset }) {
       setImages([])
       setShowLink(false)
       setOpen(false)
+      setDone(post)
       onPosted?.(post)
     } catch (err) {
       setError(err.message)
@@ -92,7 +108,7 @@ export default function Composer({ topics, onPosted, preset }) {
   }
 
   return (
-    <form onSubmit={submit} className="border-b border-line px-4 py-4" aria-label="Create">
+    <form onSubmit={submit} className="scroll-mt-14 border-b border-line px-4 py-4 lg:scroll-mt-0" aria-label="Create">
       <div className="flex gap-3">
         <Avatar user={user} size={40} />
         <div className="min-w-0 flex-1">
@@ -107,6 +123,11 @@ export default function Composer({ topics, onPosted, preset }) {
           <textarea ref={bodyRef} aria-label="Text" onFocus={() => setOpen(true)} rows={open ? (type === 'article' ? 10 : 4) : 2} maxLength={20000}
             placeholder={type === 'question' ? 'Add details (optional)' : TYPES.find((t) => t[0] === type)[2]}
             className="mt-2 w-full resize-y bg-transparent text-ink placeholder:text-muted focus:outline-none" value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} />
+          {endings.length > 0 && (
+            <div className="mt-1 flex flex-wrap gap-1.5" role="group" aria-label="Finish the sentence">
+              {endings.map((e) => <button key={e} type="button" data-cta="intro_ending" className="chip !min-h-9 text-sm" onClick={() => finish(e)}>{e}</button>)}
+            </div>
+          )}
           {type === 'article' && open && <p className="text-xs text-muted">Markdown works: ## heading, **bold**, - list, [text](https://link). At least 100 characters.</p>}
           {images.length > 0 && (
             <div className="mt-2 flex flex-wrap gap-2">
@@ -149,6 +170,12 @@ export default function Composer({ topics, onPosted, preset }) {
           )}
           {type === 'question' && f.anonymous && open && <p className="mt-2 text-xs text-muted">Members won't see who asked. startsy admins can, only to keep the Community safe.</p>}
           {uploading && <p className="mt-2 text-xs text-muted" role="status">Uploading image…</p>}
+          {done && (
+            <p className="mt-2 text-sm text-soft" role="status">
+              {done.type === 'question' ? 'Asked.' : done.type === 'article' ? 'Published.' : 'Posted.'} Replies show in your notifications.{' '}
+              <Link to={`/post/${done.id}`} className="text-ink underline">View</Link>
+            </p>
+          )}
           {queue.files.length > 0 && <ImageCropper key={queue.step} file={queue.files[queue.step]} step={queue.step + 1} total={queue.files.length} onDone={cropped} onCancel={cancelCrop} />}
           <div className="mt-2"><FormError>{error}</FormError></div>
         </div>

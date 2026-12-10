@@ -20,7 +20,7 @@ export function PublicHeader() {
         ) : (
           <>
             <Link to="/login" className="btn px-3 text-soft hover:text-ink">Log in</Link>
-            <Link to="/signup" className="btn btn-quiet hidden sm:inline-flex">Join</Link>
+            <Link to="/signup" data-cta="header_join" className="btn btn-quiet hidden sm:inline-flex">Join</Link>
           </>
         )}
       </nav>
@@ -101,7 +101,7 @@ export function AppLayout({ admin = false }) {
         <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-line bg-night/95 px-4 lg:hidden">
           <Logo to="/home" />
         </header>
-        <main id="main" key={location.pathname} className="page-in w-full max-w-2xl flex-1 lg:border-r lg:border-line"><Outlet /></main>
+        <main id="main" key={location.pathname} className={`page-in w-full flex-1 lg:border-r lg:border-line ${admin ? '' : 'max-w-2xl'}`}><Outlet /></main>
       </div>
       <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 flex justify-around border-t border-line bg-night pb-[env(safe-area-inset-bottom)] lg:hidden">
         {tabs.map(({ to, label, Icon, badge }) => (

@@ -1,7 +1,7 @@
 // /privacy and /terms. DRAFTS written in plain English; they need a lawyer's review before being relied on.
 import { useTitle } from '../../components/ui'
 
-const UPDATED = '6 December 2026'
+const UPDATED = '10 December 2026'
 
 const PAGES = {
   privacy: {
@@ -11,6 +11,7 @@ const PAGES = {
       ['What we collect', 'Your email address and a scrambled (hashed) form of your password; what you put in your profile (name, username, college or city, bio, links, startup details or skills); what you post, comment, upvote and report; and basic records of when you sign in and use the site.'],
       ['Why', 'To run your account and the Community, show your public profile and posts, send you sign-up and password-reset codes, keep the Community safe (moderation and abuse limits), and understand how the site is used.'],
       ['What is public', 'Your profile (not your email), your posts, comments and articles. A short preview of the latest posts and questions, showing only the author’s first name and role, appears on the startsy.in home page for visitors. If you post a question or comment anonymously, other members do not see who you are; startsy admins can, for moderation only.'],
+      ['How we count visits', 'startsy counts visits itself, without any outside analytics company: which pages are opened, how long they stay on screen and how far people scroll, which buttons are pressed, the steps of sign-up, and error messages shown. A random number kept in your browser tells one visitor from another, and the site that sent you (for example Instagram) is noted. We do not store your IP address or use other companies’ cookies, and visit records are deleted after 90 days. If your browser sends Do Not Track or Global Privacy Control, none of this is recorded.'],
       ['Who we share it with', 'We do not sell your data. We use service providers to run the site: MongoDB Atlas (database), Render (server), GitHub Pages (website), Cloudinary (images) and Brevo (email delivery). They only process data to provide their service to us.'],
       ['How long we keep it', 'While your account exists. Removed posts are kept hidden for moderation records. Ask us to delete your account and we will remove your personal data, except where the law requires us to keep it.'],
       ['Your choices', 'You can turn each kind of notification email on or off in Settings, or with the unsubscribe link in any of them. You can edit your profile any time, delete your posts and comments, and ask for a copy or deletion of your data by writing to teamstartsy@gmail.com.'],

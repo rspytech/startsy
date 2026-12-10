@@ -2,6 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { api, onAuthLost, refresh, tokens } from './api'
 import { setLiveWanted } from './live'
+import { stopTrackingThisBrowser } from './track'
 
 const AuthContext = createContext(null)
 
@@ -11,6 +12,7 @@ export function AuthProvider({ children }) {
 
   const loadMe = useCallback(async () => {
     const { user } = await api('/me')
+    if (user.isAdmin) stopTrackingThisBrowser() // the founder's own visits would skew Insights
     setUser(user)
     setStatus('in')
     return user
