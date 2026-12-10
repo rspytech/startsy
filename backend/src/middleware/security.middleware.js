@@ -1,6 +1,11 @@
 // Security guards added in Phase 2 (2026-12-02). All of them leave the Android app unaffected:
 // the app sends no Origin header (so CORS does not apply) and its normal use stays far below the limits.
 import rateLimit from "express-rate-limit";
+import { isAdminUser } from "../config/admins.js";
+
+// The visitor's real address. Render sits behind Cloudflare, which sets CF-Connecting-IP (and replaces any
+// value a visitor sends); without it every phone could look like the same few proxy addresses.
+export const clientIp = (req) => req.headers["cf-connecting-ip"] || req.ip;
 
 // Websites allowed to call this server from a browser. Extra ones (e.g. a staging site) via the
 // CORS_ORIGINS setting, comma separated.
@@ -27,7 +32,7 @@ export const strictLimiter = rateLimit({
     limit: 20,
     standardHeaders: "draft-7",
     legacyHeaders: false,
-    keyGenerator: (req) => `${req.ip}|${String(req.body?.identifier || req.body?.email || "").toLowerCase()}`,
+    keyGenerator: (req) => `${clientIp(req)}|${String(req.body?.identifier || req.body?.email || "").toLowerCase()}`,
     message,
 });
 
@@ -38,6 +43,7 @@ export const generalLimiter = rateLimit({
     standardHeaders: "draft-7",
     legacyHeaders: false,
     message,
+    keyGenerator: clientIp,
 });
 
 // Blocks NoSQL injection: drops object keys that start with "$" or contain "." from user input,
@@ -66,4 +72,51 @@ export const errorHandler = (err, req, res, next) => {
     const status = err.status || err.statusCode || 500;
     if (status >= 500) console.error("Unhandled request error:", err?.message || err);
     res.status(status).json({ message: status >= 500 ? "Server error" : err.expose ? err.message : "Bad request" });
+};
+
+// Per account, whatever the address: stops guessing one person's password or code from many devices.
+// 50 tries an hour is far above normal use (a person who forgets a password tries a handful of times).
+export const accountLimiter = rateLimit({
+    windowMs: 60 * 60 * 1000,
+    limit: 50,
+    standardHeaders: "draft-7",
+    legacyHeaders: false,
+    skip: (req) => !String(req.body?.identifier || req.body?.email || ""),
+    keyGenerator: (req) => `account|${String(req.body?.identifier || req.body?.email || "").toLowerCase()}`,
+    message,
+});
+
+// Fields that never leave the server in an answer (except the login answer's own tokens, at the top level, and
+// the admin pages, which need the PAN card photo to verify investors).
+const ALWAYS_HIDDEN = new Set(["password", "refreshToken", "accessToken", "notificationToken", "panCard", "panCardPhoto", "hashedPan"]);
+const TOP_LEVEL_ALLOWED = new Set(["accessToken", "refreshToken"]);
+// Contact details: shown only to their owner (and app admins).
+const CONTACT = new Set(["email", "contactInfo"]);
+const looksLikePerson = (o) => !!o && typeof o === "object" && ("userName" in o || "user_id" in o || "fullName" in o || "role" in o);
+const ownerOf = (o) => String(o.user_id?._id ?? o.user_id ?? o._id);
+
+// Before 2026-12-10 opening any profile returned that person's email, phone, PAN card photo link and push token,
+// and the same for everyone in their chat list. This removes those fields from every answer, in one place.
+export const hidePrivateFields = (req, res, next) => {
+    if (req.path.startsWith("/admin")) return next();
+    const json = res.json.bind(res);
+    res.json = (body) => {
+        if (!body || typeof body !== "object") return json(body);
+        const me = req.user ? String(req.user._id) : null;
+        const admin = isAdminUser(req.user);
+        let root;
+        const text = JSON.stringify(body, function (key, value) {
+            if (key === "") return (root = value);
+            const top = this === root;
+            // Internal error details (database messages, error objects) never go out; the "message" still does.
+            if (top && key === "error" && (typeof value !== "string" || res.statusCode >= 500))
+                return typeof value === "string" ? "Server error" : undefined;
+            if (ALWAYS_HIDDEN.has(key) && !(top && TOP_LEVEL_ALLOWED.has(key))) return undefined;
+            if (CONTACT.has(key) && !admin && looksLikePerson(this) && ownerOf(this) !== me) return undefined;
+            return value;
+        });
+        if (!res.get("Content-Type")) res.type("json");
+        return res.send(text);
+    };
+    next();
 };

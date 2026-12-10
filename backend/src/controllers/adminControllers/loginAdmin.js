@@ -1,11 +1,12 @@
 import { isAdminUser } from "../../config/admins.js";
 import { User } from "../../models/user.model.js";
+import { fingerprint } from "../../utils/tokens.js";
 
 const loginAdmin = async (req, res) => {
     try {
         const { email, password } = req.body;
 
-        const admin = await User.findOne({ email, role: "Admin" }).select("+password");
+        const admin = typeof email === "string" ? await User.findOne({ email, role: "Admin" }).select("+password") : null;
         if (!admin || !isAdminUser(admin)) {
             return res.status(404).send("Admin not found");
         }
@@ -18,8 +19,7 @@ const loginAdmin = async (req, res) => {
         const accessToken = admin.generateAccessToken();
         const refreshToken = admin.generateRefreshToken();
 
-        admin.accessToken = accessToken;
-        admin.refreshToken = refreshToken;
+        admin.refreshToken = fingerprint(refreshToken); // only a fingerprint is stored
 
         await admin.save();
 

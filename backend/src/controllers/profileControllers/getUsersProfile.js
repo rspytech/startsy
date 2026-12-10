@@ -2,7 +2,7 @@ import { User } from "../../models/user.model.js";
 import { Founder } from "../../models/founder.model.js";
 import { Freelancer } from "../../models/freelancer.model.js";
 import { CommunityMember } from "../../models/communityMember.model.js";
-import { Post } from "../../models/post.model.js";
+import { withPostDetails } from "../../utils/batchLoad.js";
 import { Investor } from "../../models/investor.model.js";
 import { General } from "../../models/general.model.js";
 import { calculateProfileCompletion } from "./ProfileCompletion.js";
@@ -19,13 +19,11 @@ export const getUsersProfiles = async (req, res) => {
         const loggedInUserId = req.user._id;
         const userId = req.params.id;
 
-        var temp = await User.find({ _id: userId });
-
-        var temp2 = await General.find({ _id: temp.roleId });
-
-        const user = await User.findById(userId).populate("roleId");
-
-        const loggedInUser = await User.findById(loggedInUserId).populate("roleId");
+        // (Two leftover lines here loaded every member's profile on each view; removed 2026-12-10.)
+        const [user, loggedInUser] = await Promise.all([
+            User.findById(userId).populate("roleId"),
+            User.findById(loggedInUserId).populate("roleId"),
+        ]);
         if (!user) {
             return res.status(404).json({ message: "User not found." });
         }
@@ -75,16 +73,7 @@ export const getUsersProfiles = async (req, res) => {
             }
 
             // Conditionally populate `jobPosts` or `communityPost` in each post
-            const populatedPosts = await Promise.all(
-                userProfile.posts.map(async (post) => {
-                    if (post.type === "jobPost") {
-                        return await Post.findById(post._id).populate("jobPosts").lean();
-                    } else if (post.type === "communityPost") {
-                        return await Post.findById(post._id).populate("communityPost").lean();
-                    }
-                    return post; // Return the post as-is if type doesn't match
-                })
-            );
+            const populatedPosts = await withPostDetails(userProfile.posts); // one trip per post type, not per post
 
             // Update `userProfile.posts` with the conditionally populated posts
             userProfile.posts = populatedPosts;

@@ -2,6 +2,7 @@
 
 import { Conversation } from "../../models/conversation.model.js";
 import { User } from "../../models/user.model.js";
+import { canSeeCommunity } from "../../utils/communityAccess.js";
 export const getMessage = async (req, res) => {
     try {
         const receiverId = req.params.id;
@@ -31,6 +32,9 @@ export const getMessage = async (req, res) => {
                 },
             });
         } else {
+            if (!(await canSeeCommunity(req.user, receiverId))) {
+                return res.status(404).json({ message: "Conversation not found" });
+            }
             conversation = await Conversation.findOne({
                 isGroup: true,
                 communityId: receiverId,

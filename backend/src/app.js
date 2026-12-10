@@ -12,7 +12,7 @@ import bodyParser from "body-parser";
 import cookieSession from "cookie-session";
 import compression from "compression";
 import helmet from "helmet";
-import { corsOrigin, strictLimiter, generalLimiter, sanitizeInput, errorHandler } from "./middleware/security.middleware.js";
+import { corsOrigin, strictLimiter, generalLimiter, accountLimiter, sanitizeInput, hidePrivateFields, errorHandler } from "./middleware/security.middleware.js";
 import crypto from "crypto";
 
 import authRoute from "./routes/auth.routes.js";
@@ -49,12 +49,14 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 app.use(sanitizeInput); // drop "$..." and dotted keys from user input (NoSQL injection)
+app.use(hidePrivateFields); // no passwords, tokens, PAN details, push tokens or other people's contact details in answers
 app.use(generalLimiter);
 app.use(
     ["/api/authenticate", "/api/register", "/api/checkemail", "/api/checkCurrentPassword", "/api/changePassword",
      "/api/sendOtp", "/api/verifyOtp", "/api/forgotPassword", "/admin/login"],
     strictLimiter
 );
+app.use(["/api/authenticate", "/api/sendOtp", "/api/verifyOtp", "/api/forgotPassword", "/admin/login"], accountLimiter);
 app.get("/", (req, res) => {
     res.send("Hello, World!");
 });

@@ -1,7 +1,8 @@
 import { Message } from "../../models/message.model.js";
 
 const markAsRead = async (req, res) => {
-    const { senderId, receiverId } = req.body;
+    const { receiverId } = req.body;
+    const senderId = req.user._id; // "senderId" is the person reading: always the logged-in person
     console.log(senderId);
     console.log(receiverId);
 
