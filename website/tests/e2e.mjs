@@ -128,9 +128,10 @@ for (const screen of Object.keys(screens)) {
   test(`${screen}: public pages load (landing, blog, article, legal)`, () => withPage(screen, async (page) => {
     await page.goto('/')
     await page.getByRole('heading', { level: 1, name: 'Starting made easy.' }).waitFor()
-    await page.getByRole('link', { name: /Join as a Founder/ }).waitFor()
+    await page.locator('#start').getByRole('link', { name: /Join as a Founder/ }).waitFor()
     await page.getByRole('heading', { name: 'Happening on startsy' }).waitFor()
     await page.getByRole('heading', { name: 'From the Community' }).waitFor()
+    await page.getByRole('heading', { name: 'Find the people to build it with' }).waitFor() // the closing Join section
     assert.equal(await page.locator('a[href$=".apk"]').count(), 0, 'no APK links')
     await page.locator('a[href^="/blog/"]').first().waitFor()
     await page.goto('/blog')
@@ -284,7 +285,8 @@ for (const screen of Object.keys(screens)) {
     const box = await chip.boundingBox()
     assert.ok(box.x >= 0 && box.x + box.width <= screens[screen].viewport.width, 'Following filter fully on screen')
     await chip.click()
-    await page.getByText(`Followed post ${tag}`).waitFor()
+    // the post's own text (a paragraph), not its line in "Waiting for a reply"
+    await page.locator('p', { hasText: `Followed post ${tag}` }).waitFor()
 
     await apiDo(bToken, 'POST', `/users/${a}/follow`)
     await page.goto(`/u/${b}`)
