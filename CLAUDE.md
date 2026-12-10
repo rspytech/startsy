@@ -101,8 +101,8 @@ As of **2026-12-10**:
 |---|---|---|
 | App server `backend/` | `production-app` @ e183202 (PR #9); Render `startsy` | `development-app` has the same `backend/` |
 | App `frontend/` | `production-app` has SDK 58 (PR #2, #3, 2026-11-30). **No new APK has been published to users yet** | `development-app` has 5 more files: cloud-build fixes E9, E10 and removed unused native packages (commits cadd7f9, bdc136a, f944f21) |
-| Website `website/` | `production-web` @ 5162e4c (PR #15, 2026-12-06) | `development-web` adds the 2026-12-10 conversion changes and Admin → Insights (not released) |
-| Web server `web-backend/` | Render `startsy-web` runs 4fac1f9 (PR #14) | `development-web` adds the visit counter (`POST /events`), `GET /admin/insights`, `GET /posts/waiting` (not released) |
+| Website `website/` | `production-web` @ 069b99d (PR #16, 2026-12-10) | `development-web` @ same code |
+| Web server `web-backend/` | Render `startsy-web` runs 069b99d (PR #16) | same |
 | Notification emails | **off** (`EMAIL_NOTIFICATIONS` not set) | built and tested |
 
 Release history (all merged in the browser at the founder's request):
@@ -120,9 +120,11 @@ Release history (all merged in the browser at the founder's request):
 | #13 | production-web | QA fixes (Following filter on phones, chat previews) | 851c1b2 |
 | #14 | production-web | HQ / My Startup, 2026-12-06 audit fixes, dark HQ cards | 4fac1f9 |
 | #15 | production-web | photo crop + gallery picker, people to follow in the feed, stage pill (website only) | 5162e4c |
+| #16 | production-web | joining and first-post changes (phone Join bar, open preview posts, closing section, intro endings, Waiting for a reply), visit counter and Admin → Insights | 069b99d |
 
 Rollback tags (local only, never pushed): `pre-r1-20261203-1759-web` / `-app`, `pre-chat-20261203-web`,
-`pre-qafix-20261203-web`, `pre-hq-20261206-web` (851c1b2), `pre-crop-20261206-web` (4fac1f9). To undo a release,
+`pre-qafix-20261203-web`, `pre-hq-20261206-web` (851c1b2), `pre-crop-20261206-web` (4fac1f9),
+`pre-insights-20261210-web` (5162e4c). To undo a release,
 revert its PR on GitHub (with the founder's OK); for the app server, Render → startsy → Events → Rollback.
 
 Older snapshot tags: `production-snapshot-2026-11-07` (old back end 0b9f871), `production-snapshot-2026-11-10-frontend`
@@ -311,7 +313,7 @@ removed, feed list render limits in the app. Biggest remaining speed-up: run Ren
   `/settings` (profile, photo, email preferences), `/hq` (My Startup).
 - Admin `/admin` (only emails in `web-backend/src/config/admins.js`: rajaschaudhari9@gmail.com): numbers, **Insights**,
   moderation queue (3 reports hide a post), users and bans, official articles, topics, up to 3 pinned posts.
-- Conversion (2026-12-10, not released): landing top bar turns solid on scroll; phones get a Join bar after the first
+- Conversion (released 2026-12-10): landing top bar turns solid on scroll; phones get a Join bar after the first
   screen (hidden while the page's own Join buttons show); preview posts open; a closing "Find the people to build it
   with" section. Community: "Write intro" scrolls to the composer and offers one-tap endings ("I'm here to …"); a
   "Posted" line with a link; "Waiting for a reply" in the feed (newcomers' intros and unanswered questions, 14 days).
@@ -319,7 +321,7 @@ removed, feed list render limits in the app. Biggest remaining speed-up: run Ren
   (`components/ImageCropper.jsx`: Original, Square, Portrait 4:5, Wide 1.91; drag, pinch, zoom; JPEG ≤ 1600 px; GIFs skip
   cropping). One photo shows whole; several show as square tiles.
 
-### Visit counter and Admin → Insights (2026-12-10, not released)
+### Visit counter and Admin → Insights (released 2026-12-10)
 - `website/src/lib/track.js` sends small batches to `POST /web/v1/events` (our own server, so the CSP is unchanged):
   page opened/left (time on screen, scroll depth), presses on any element with `data-cta="name"` (labels in
   `CTA_LABEL`, `web-backend/src/services/insights.js`), landing sections seen (`seenRef`), sign-up steps
@@ -333,7 +335,7 @@ removed, feed list render limits in the app. Biggest remaining speed-up: run Ren
   sources (utm_source or the sending site), devices, home-page scroll reach, button presses, first steps, post box
   opened vs posted, weekly retention, feature counts, pages, errors, posts waiting for a reply, and plain-English
   notes. Page: `website/src/pages/admin/Insights.jsx` (plain SVG, one main chart, no chart library).
-- Counting starts on the day it goes live; numbers from before are only the member records.
+- Counting started on 2026-12-10 (release day); numbers from before are only the member records.
 
 ### Folders
 `website/src/pages/{public,app,admin}/`, shared parts in `src/components/` (`Shell`, `PostCard`, `Composer`,
@@ -465,9 +467,8 @@ Still open:
 9. Community: pin a weekly "What are you building this week?" thread (Admin → Pinned).
 10. Old branch `release/backend-2026-12-02` (and other `release/*` branches) can be deleted from GitHub with the founder's OK.
 11. Not measured yet: a Lighthouse score for startsy.in.
-12. **Release the 2026-12-10 work** (conversion changes + Admin → Insights) from `development-web` with the founder's OK.
-    Counting starts on release day. Then share every marketing link with `?utm_source=<channel>` so Insights can
-    say which channel brings members, and check Insights weekly (the notes at the top say what to look at first).
+12. Admin → Insights is live since 2026-12-10. Share every marketing link with `?utm_source=<channel>` so Insights
+    can say which channel brings members, and check Insights weekly (the notes at the top say what to look at first).
 13. Marketing ideas from the 2026-12-10 review, not built: a short line under the first screen of the landing page is
     off the table (the founder keeps the old first screen); worth trying next are a "Continue with Google" sign-up
     (item 6), an invite-a-friend link, and emailing members whose intro got its first reply (needs item 4).
