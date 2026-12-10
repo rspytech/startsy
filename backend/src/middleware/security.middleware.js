@@ -103,6 +103,7 @@ export const hidePrivateFields = (req, res, next) => {
     res.json = (body) => {
         if (!body || typeof body !== "object") return json(body);
         const me = req.user ? String(req.user._id) : null;
+        const myProfile = req.user?.roleId ? String(req.user.roleId._id ?? req.user.roleId) : null; // in case a profile lacks user_id
         const admin = isAdminUser(req.user);
         let root;
         const text = JSON.stringify(body, function (key, value) {
@@ -112,7 +113,8 @@ export const hidePrivateFields = (req, res, next) => {
             if (top && key === "error" && (typeof value !== "string" || res.statusCode >= 500))
                 return typeof value === "string" ? "Server error" : undefined;
             if (ALWAYS_HIDDEN.has(key) && !(top && TOP_LEVEL_ALLOWED.has(key))) return undefined;
-            if (CONTACT.has(key) && !admin && looksLikePerson(this) && ownerOf(this) !== me) return undefined;
+            if (CONTACT.has(key) && !admin && looksLikePerson(this) && ownerOf(this) !== me && String(this._id) !== myProfile)
+                return undefined;
             return value;
         });
         if (!res.get("Content-Type")) res.type("json");

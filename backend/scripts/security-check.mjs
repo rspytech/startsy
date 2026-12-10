@@ -103,6 +103,8 @@ const leaks = ["notificationToken", "panCardPhoto", "panCard", "contactInfo", "r
 check("someone else's profile has no email, phone, PAN or push token", r.status === 200 && leaks.length === 0, `status ${r.status}, found ${leaks}`);
 r = await call("GET", `/api/getUsersProfiles/${founder._id}`, { token: F.accessToken });
 check("your own profile still shows your email", r.status === 200 && r.text.includes("testfounder@example.invalid"), `status ${r.status}`);
+r = await call("GET", "/api/getProfileDetailsForEditProfile", { token: F.accessToken });
+check("the edit-profile page still gets your own phone number", r.status === 200 && r.text.includes("9000000000"), `status ${r.status}`);
 
 // 5. Community chats only for members.
 const community = await Community.create({ communityName: "Builders", communityAdmin: founder._id, communityMembers: [founder._id], communityRules: "No rules" });
