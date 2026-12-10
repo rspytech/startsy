@@ -95,14 +95,14 @@ Repo: **rspytech/startsy** (public: free GitHub Pages needs it). The founder ask
 
 ## 4. Current state (update this section after every release)
 
-As of **2026-12-07**:
+As of **2026-12-10**:
 
 | What | Live | Development |
 |---|---|---|
 | App server `backend/` | `production-app` @ e183202 (PR #9); Render `startsy` | `development-app` has the same `backend/` |
 | App `frontend/` | `production-app` has SDK 58 (PR #2, #3, 2026-11-30). **No new APK has been published to users yet** | `development-app` has 5 more files: cloud-build fixes E9, E10 and removed unused native packages (commits cadd7f9, bdc136a, f944f21) |
-| Website `website/` | `production-web` @ 5162e4c (PR #15, 2026-12-06) | `development-web` @ same code |
-| Web server `web-backend/` | Render `startsy-web` runs 4fac1f9 (PR #14) | same |
+| Website `website/` | `production-web` @ 5162e4c (PR #15, 2026-12-06) | `development-web` adds the 2026-12-10 conversion changes and Admin → Insights (not released) |
+| Web server `web-backend/` | Render `startsy-web` runs 4fac1f9 (PR #14) | `development-web` adds the visit counter (`POST /events`), `GET /admin/insights`, `GET /posts/waiting` (not released) |
 | Notification emails | **off** (`EMAIL_NOTIFICATIONS` not set) | built and tested |
 
 Release history (all merged in the browser at the founder's request):
@@ -169,7 +169,9 @@ cd website && npm install && VITE_API_URL=http://localhost:5300 npm run dev    #
 ```
 - Test accounts (password `Test@12345`): `founder0@example.com` … `founder9@`, `builder0@` … `builder9@`, and
   `rajaschaudhari9@gmail.com` (admin, test copy only).
-- Checks: `npm test` in `web-backend/` (44 tests), `npm run test:e2e` (22 browser tests, phone 360 px and desktop
+- `DEMO=1` (set for `r1-web-api` in the main checkout's `.claude/launch.json`) adds 40 made-up demo members and 60 days
+  of made-up visits, so Admin → Insights has something to show on a PC. The automated tests leave it off.
+- Checks: `npm test` in `web-backend/` (49 tests), `npm run test:e2e` (22 browser tests, phone 360 px and desktop
   1280 px, start their own test server) and `npm run lint` in `website/`. One e2e run can be flaky; rerun once.
 - The test server returns the same placeholder URL for every upload, so lists of images need index-based React keys.
 - `VITE_API_URL` empty means `https://startsy-web.onrender.com`. The page's CSP (added in `vite.config.js`) only allows
@@ -307,19 +309,39 @@ removed, feed list render limits in the app. Biggest remaining speed-up: run Ren
   of replies, "Following" filter, pinned posts, first-login checklist, "People you may want to know" after the 3rd post),
   `/post/<id>`, `/u/<username>` (+ followers/following), `/messages` (instant chat, groups), `/notifications`,
   `/settings` (profile, photo, email preferences), `/hq` (My Startup).
-- Admin `/admin` (only emails in `web-backend/src/config/admins.js`: rajaschaudhari9@gmail.com): numbers, moderation
-  queue (3 reports hide a post), users and bans, official articles, topics, up to 3 pinned posts.
+- Admin `/admin` (only emails in `web-backend/src/config/admins.js`: rajaschaudhari9@gmail.com): numbers, **Insights**,
+  moderation queue (3 reports hide a post), users and bans, official articles, topics, up to 3 pinned posts.
+- Conversion (2026-12-10, not released): landing top bar turns solid on scroll; phones get a Join bar after the first
+  screen (hidden while the page's own Join buttons show); preview posts open; a closing "Find the people to build it
+  with" section. Community: "Write intro" scrolls to the composer and offers one-tap endings ("I'm here to …"); a
+  "Posted" line with a link; "Waiting for a reply" in the feed (newcomers' intros and unanswered questions, 14 days).
 - Posting photos: the button opens the phone's gallery (up to 4), each photo goes through a crop step
   (`components/ImageCropper.jsx`: Original, Square, Portrait 4:5, Wide 1.91; drag, pinch, zoom; JPEG ≤ 1600 px; GIFs skip
   cropping). One photo shows whole; several show as square tiles.
+
+### Visit counter and Admin → Insights (2026-12-10, not released)
+- `website/src/lib/track.js` sends small batches to `POST /web/v1/events` (our own server, so the CSP is unchanged):
+  page opened/left (time on screen, scroll depth), presses on any element with `data-cta="name"` (labels in
+  `CTA_LABEL`, `web-backend/src/services/insights.js`), landing sections seen (`seenRef`), sign-up steps
+  (`code_sent`, `code_ok`, `account`, `profile`), post box opened, and error messages shown by `FormError` / `ErrorState`.
+- Privacy: random visitor id in localStorage (`startsy.vid`), visit ends after 30 quiet minutes, no IP stored, page
+  addresses stored as patterns (`/u/:username`), emails/links/@names removed from error text, records deleted after
+  90 days (TTL index on `Event`). Off with Do Not Track / Global Privacy Control, and in any browser where the admin
+  signed in (`startsy.notrack`); the server also ignores batches sent with an admin token. Described in the Privacy draft.
+- `GET /admin/insights?days=7|30|90` builds everything from the `Event` records plus the real member, post, comment,
+  follow and message records: headline numbers vs the previous period, day-by-day, the visit-to-member funnel,
+  sources (utm_source or the sending site), devices, home-page scroll reach, button presses, first steps, post box
+  opened vs posted, weekly retention, feature counts, pages, errors, posts waiting for a reply, and plain-English
+  notes. Page: `website/src/pages/admin/Insights.jsx` (plain SVG, one main chart, no chart library).
+- Counting starts on the day it goes live; numbers from before are only the member records.
 
 ### Folders
 `website/src/pages/{public,app,admin}/`, shared parts in `src/components/` (`Shell`, `PostCard`, `Composer`,
 `FeedList`, `HqCard`, `ImageCropper`, `ui`), `src/lib/` (`api`, `auth`, `live`, `format`, `markdown`), `src/styles.css`
 (design tokens), `scripts/postbuild.mjs` (one page per address for GitHub Pages, blog pages, sitemap, robots),
 `tests/e2e.mjs`. `web-backend/src/` has `config/` (`env.js`, admins, topics), `models/`, `routes/` (`auth`, `users`,
-`posts`, `notifications`, `social`, `chats`, `discover`, `email`, `hq`, `admin`), `middleware/`, `services/`
-(tokens, codes, uploads, text cleaning, `social`, `live`, `hq`, `linkPreview`, `email/`), `scripts/`, `tests/`.
+`posts`, `notifications`, `social`, `chats`, `discover`, `email`, `hq`, `admin`, `events`), `middleware/`, `services/`
+(tokens, codes, uploads, text cleaning, `social`, `live`, `hq`, `linkPreview`, `insights`, `email/`), `scripts/`, `tests/`.
 
 ### Server facts
 - Every address starts with `/web/v1/`; `GET /web/v1/health` answers `{ ok, commit }`.
@@ -443,6 +465,12 @@ Still open:
 9. Community: pin a weekly "What are you building this week?" thread (Admin → Pinned).
 10. Old branch `release/backend-2026-12-02` (and other `release/*` branches) can be deleted from GitHub with the founder's OK.
 11. Not measured yet: a Lighthouse score for startsy.in.
+12. **Release the 2026-12-10 work** (conversion changes + Admin → Insights) from `development-web` with the founder's OK.
+    Counting starts on release day. Then share every marketing link with `?utm_source=<channel>` so Insights can
+    say which channel brings members, and check Insights weekly (the notes at the top say what to look at first).
+13. Marketing ideas from the 2026-12-10 review, not built: a short line under the first screen of the landing page is
+    off the table (the founder keeps the old first screen); worth trying next are a "Continue with Google" sign-up
+    (item 6), an invite-a-friend link, and emailing members whose intro got its first reply (needs item 4).
 
 ---
 

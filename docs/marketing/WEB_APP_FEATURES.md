@@ -21,6 +21,7 @@ builders, ask questions, share what they're building and now run their startup w
 |---|---|
 | **Live** | On startsy.in today. Safe to promote. |
 | **Built, switched off** | The code is there but turned off. Don't promote yet. |
+| **Built, not released** | Finished and tested on development-web (2026-12-10), waiting for the founder's OK to go live. |
 
 ## ⭐ New: My Startup (HQ), the headline feature
 
@@ -96,6 +97,7 @@ the menu address is startsy.in/hq. "My Startup" works well as the marketing name
 | "Happening on startsy" preview | A live peek at real Community posts on the landing page, so visitors see activity before signing up. It appears only when there are recent public posts (none on 6 December), so it needs people posting first | Live |
 | Blog | Articles by the community and by startsy, each on its own page that can be shared and found on Google (with a proper preview when shared on WhatsApp, LinkedIn or X) | Live |
 | "From startsy" badge | Official startsy articles carry a green badge | Live |
+| Easier to join (landing) | The top menu gets its own background once you scroll, phones get a Join bar at the bottom, preview posts open on tap, and the page ends with "Find the people to build it with" and the two Join buttons. The animated first screen is unchanged | Built, not released |
 | No app download needed | Everything works in the browser on a phone or a laptop. The old Android download link was removed | Live |
 
 ## 2. Joining
@@ -106,6 +108,7 @@ the menu address is startsy.in/hq. "My Startup" works well as the marketing name
 | Choose your side | "Founder", "Builder" or both. Buttons on the landing page take people straight in with the right choice already made | Live |
 | Quick profile setup | Name, username, college or city. Founders add their startup name, one line and stage (Idea, Prototype or Launched). Builders add skills and hours a week | Live |
 | Welcome checklist | After joining: add a photo or bio, introduce yourself, follow 3 people, ask your first question. Shows "0 of 4 done" | Live |
+| Intro in one tap | "Write intro" fills a short introduction from the profile, scrolls to it, and offers endings such as "find a co-founder" or "join a startup" | Built, not released |
 | People you may want to know | Suggested founders and builders to follow, shown inside the Community feed (after the first few posts) for everyone, with a one-tap Follow button | Live |
 
 ## 3. The Community (home feed)
@@ -119,6 +122,7 @@ the menu address is startsy.in/hq. "My Startup" works well as the marketing name
 | Filters and sorting | Show only posts, questions or articles, pick a topic, sort by Latest or Top this week | Live |
 | Following feed | See only people you follow | Live |
 | Upvotes and comments | Upvote useful posts; comment and reply | Live |
+| Waiting for a reply | A box in the feed listing newcomers' first posts and questions nobody has answered yet, so members welcome and help new people | Built, not released |
 | Pinned posts | startsy can pin up to 3 important posts to the top (announcements, events) | Live |
 | Community safety | Anyone can report a post. Three reports hide it until a moderator looks. A startsy admin reviews reports | Live |
 
@@ -155,6 +159,16 @@ the menu address is startsy.in/hq. "My Startup" works well as the marketing name
 - Privacy and terms pages exist (the privacy text is still marked as a draft under review).
 - The website and the Android app have **separate accounts and separate chats**. App users need a new account on
   the website. Keep this in mind for messaging to existing app users.
+
+## 8. Tracking your campaigns (for the marketing team)
+
+startsy.in counts its own visits (no outside analytics), and the founder sees them in **Admin → Insights**: visitors
+per day, the steps from visit to member, where visitors come from, how far they scroll, which Join buttons they
+press, what new members do first, who comes back, and error messages people hit. Status: Built, not released.
+
+To see which post or channel brought people in, add `utm_source` (and optionally `utm_campaign`) to every link you
+share, for example `https://startsy.in/?utm_source=instagram&utm_campaign=launch-week`. Links shared without it are
+still counted by the site that sent the visitor when the browser says so; links opened from some apps show as Direct.
 
 ## Before you announce
 
