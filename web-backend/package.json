@@ -12,7 +12,7 @@
     "start": "node src/index.js",
     "dev": "node --watch -r dotenv/config src/index.js",
     "test-server": "node scripts/test-server.mjs",
-    "test": "node --test --test-concurrency=1 tests/email-plan.test.mjs tests/api.test.mjs tests/social.test.mjs tests/growth.test.mjs tests/link-preview.test.mjs tests/hq.test.mjs tests/insights.test.mjs"
+    "test": "node --test --test-concurrency=1 tests/email-plan.test.mjs tests/api.test.mjs tests/social.test.mjs tests/growth.test.mjs tests/link-preview.test.mjs tests/hq.test.mjs tests/insights.test.mjs tests/security.test.mjs"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

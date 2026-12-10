@@ -17,6 +17,18 @@ export const authLimit = rateLimit({
   keyGenerator: (req) => `${ipKey(req)}|${String(req.body?.email || "").toLowerCase()}`,
 });
 
+// Per email, whatever the address: wrong passwords or codes for one account from many devices.
+// Only failed tries count (a right password or code does not use it up). Off in tests unless CODE_LIMITS=on.
+export const accountLimit = rateLimit({
+  ...base,
+  windowMs: 60 * 60_000,
+  limit: 30,
+  skipSuccessfulRequests: true,
+  skip: (req) => !codeLimitsOn || !req.body?.email, // codeLimitsOn is defined below (read at request time)
+  keyGenerator: (req) => `account|${String(req.body?.email || "").trim().toLowerCase()}`,
+  message: { error: "Too many wrong tries for this email. Please wait an hour and try again." },
+});
+
 // Per signed-in person (run after requireUser).
 const perUser = (limit, windowMs) =>
   rateLimit({ ...base, windowMs, limit, keyGenerator: (req) => String(req.user?._id || ipKey(req)) });

@@ -5,7 +5,7 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { WebUser } from "../models/WebUser.js";
 import { body, h } from "../middleware/validate.js";
-import { authLimit, codeLimits } from "../middleware/limits.js";
+import { authLimit, accountLimit, codeLimits } from "../middleware/limits.js";
 import { createCode, checkCode } from "../services/otp.js";
 import { sendCode } from "../services/mail.js";
 import { issueTokens, consumeRefresh, revokeAll, signEmailProof, verifyEmailProof, sha256 } from "../services/tokens.js";
@@ -30,7 +30,7 @@ r.post("/start", authLimit, body(z.object({ email })), codeLimits, h(async (req,
   res.json(SENT);
 }));
 
-r.post("/verify", authLimit, body(z.object({ email, code })), h(async (req, res) => {
+r.post("/verify", authLimit, accountLimit, body(z.object({ email, code })), h(async (req, res) => {
   if (!(await checkCode(req.body.email, "signup", req.body.code)))
     return res.status(400).json({ error: "That code is wrong or has expired. Ask for a new one." });
   res.json({ ok: true, emailProof: signEmailProof(req.body.email) });
@@ -54,9 +54,13 @@ r.post("/set-password", authLimit, body(z.object({ emailProof: z.string(), passw
   res.status(201).json(await issueTokens(user));
 }));
 
-r.post("/login", authLimit, body(z.object({ email, password: z.string().min(1).max(100) })), h(async (req, res) => {
+// Compared against when the email has no account, so a wrong email takes as long as a wrong password
+// (otherwise the answer time tells which emails have accounts).
+const NO_ACCOUNT_HASH = bcrypt.hashSync("no-account-placeholder", 11);
+
+r.post("/login", authLimit, accountLimit, body(z.object({ email, password: z.string().min(1).max(100) })), h(async (req, res) => {
   const user = await WebUser.findOne({ email: req.body.email }).select("+passwordHash");
-  const ok = user && (await bcrypt.compare(req.body.password, user.passwordHash));
+  const ok = (await bcrypt.compare(req.body.password, user?.passwordHash || NO_ACCOUNT_HASH)) && !!user;
   if (!ok) return res.status(401).json({ error: "Wrong email or password." });
   if (user.status !== "active") return res.status(403).json({ error: "This account is suspended. Contact teamstartsy@gmail.com." });
   res.json(await issueTokens(user));
@@ -85,7 +89,7 @@ r.post("/forgot", authLimit, body(z.object({ email })), codeLimits, h(async (req
   res.json(SENT);
 }));
 
-r.post("/reset", authLimit, body(z.object({ email, code, password })), h(async (req, res) => {
+r.post("/reset", authLimit, accountLimit, body(z.object({ email, code, password })), h(async (req, res) => {
   const user = await WebUser.findOne({ email: req.body.email });
   if (!user || !(await checkCode(req.body.email, "reset", req.body.code)))
     return res.status(400).json({ error: "That code is wrong or has expired. Ask for a new one." });
