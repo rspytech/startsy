@@ -1,4 +1,5 @@
 import { User } from "../../models/user.model.js";
+import { IGNORE_CASE } from "./registration.controller.js";
 
 export const checkUserName = async (req, res) => {
     try {
@@ -6,7 +7,7 @@ export const checkUserName = async (req, res) => {
         if (!username) {
             return res.status(400).json({ message: "Username not recieved" });
         }
-        const user = await User.findOne({ userName: username });
+        const user = typeof username === "string" ? await User.findOne({ userName: username }).collation(IGNORE_CASE) : null;
         if (user) {
             return res.status(400).json({ message: "Username already taken" });
         }

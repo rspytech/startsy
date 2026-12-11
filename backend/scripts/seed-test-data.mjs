@@ -8,7 +8,7 @@ export const TEST_PASSWORD = "Test@12345";
 
 const people = [
     { userName: "testfounder", role: "Founder", fullName: "Riya Mehta", nameOfStartup: "Kirana Ledger", goal: "Bookkeeping for small shops", isInvestorVerified: false },
-    { userName: "testinvestor", role: "Investor", fullName: "Arjun Verma", investorType: "Angel investor", isInvestorVerified: true },
+    { userName: "testinvestor", role: "Investor", fullName: "Arjun Verma", investorType: "Angel investor", investmentRange: 2500000, isInvestorVerified: true },
     { userName: "testmember", role: "CommunityMember", fullName: "Sana Shaikh", skills: "Design, research" },
     { userName: "testadmin", role: "Admin", fullName: "Test Admin" },
 ];
@@ -18,7 +18,9 @@ export async function seed() {
     const users = {};
     for (const p of people) {
         const { userName, role, isInvestorVerified, ...profile } = p;
-        const general = await General.create({ ...profile, email: `${userName}@example.invalid`, contactInfo: `900000000${people.indexOf(p)}` });
+        // Sign-up always saves these three links (maybe empty); the profile screens read them by position.
+        const socialProof = ["instagram", "linkedin", "youtube"].map((name) => ({ name, url: "" }));
+        const general = await General.create({ ...profile, hiddenInfo: { socialProof }, email: `${userName}@example.invalid`, contactInfo: `900000000${people.indexOf(p)}` });
         users[userName] = await User.create({
             userName,
             role,

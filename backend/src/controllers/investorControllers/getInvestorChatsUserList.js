@@ -1,5 +1,5 @@
 // Investor Feed (Chat Page) Recent Chatting User List
-import { Conversation } from "../../models/conversation.model.js";
+import { latestChatsWith } from "../../utils/batchLoad.js";
 import { General } from "../../models/general.model.js";
 
 export const getInvestorChatUserList = async (req, res) => {
@@ -17,26 +17,17 @@ export const getInvestorChatUserList = async (req, res) => {
         }
 
         // Fetch the last message for each user in chatUsers
-        const chatList = await Promise.all(
-            investorProfile.chatUsers.map(async (chatUser) => {
-                const conversation = await Conversation.findOne({
-                    members: { $all: [investorId, chatUser._id] },
-                })
-                    .sort({ updatedAt: -1 })
-                    .select("-messages") // the full message-id list is never used here and grows with every message
-                    .populate("lastMessage");
-
-                return {
-                    user: {
-                        _id: chatUser._id,
-                        userName: chatUser.userName,
-                        profilePhoto: chatUser.profilePhoto,
-                        role: chatUser.role,
-                    },
-                    lastMessage: conversation?.lastMessage || null,
-                };
-            })
-        );
+        // One database trip for every chat's last message (was one trip per person).
+        const conversations = await latestChatsWith(investorId, investorProfile.chatUsers);
+        const chatList = investorProfile.chatUsers.map((chatUser, i) => ({
+            user: {
+                _id: chatUser._id,
+                userName: chatUser.userName,
+                profilePhoto: chatUser.profilePhoto,
+                role: chatUser.role,
+            },
+            lastMessage: conversations[i]?.lastMessage || null,
+        }));
 
         return res.status(200).json(chatList);
     } catch (error) {

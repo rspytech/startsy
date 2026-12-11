@@ -1,5 +1,6 @@
 import { ADMIN_USERNAMES } from "../../config/admins.js";
 import { User } from "../../models/user.model.js";
+import { fingerprint } from "../../utils/tokens.js";
 
 export const loginUser = async (req, res) => {
     try {
@@ -40,7 +41,7 @@ export const loginUser = async (req, res) => {
         if (notificationToken) {
             user.notificationToken = notificationToken;
         }
-        user.refreshToken = refreshToken;
+        user.refreshToken = fingerprint(refreshToken); // only a fingerprint is stored
         await user.save();
 
         // Send tokens in the response body

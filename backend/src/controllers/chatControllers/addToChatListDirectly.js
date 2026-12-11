@@ -1,9 +1,25 @@
 import { User } from "../../models/user.model.js";
+import mongoose from "mongoose";
+import { JobPost } from "../../models/jobPost.model.js";
+import { Post } from "../../models/post.model.js";
 
 export const addToChatDirectly = async (req, res) => {
     try {
         const jobApplicantUserId = req.params.id;
         const loggedInUserId = req.user._id;
+
+        // Only for someone who applied to one of your job posts (the "Message" button on a job application).
+        // Before 2026-12-10 anyone could add themselves to anyone's chat list.
+        if (!mongoose.isValidObjectId(jobApplicantUserId)) {
+            return res.status(404).json({ message: "User(s) not found." });
+        }
+        const appliedJobs = await JobPost.find({ jobApplicants: jobApplicantUserId }).select("_id").lean();
+        const appliedToMine =
+            appliedJobs.length > 0 &&
+            (await Post.exists({ user_id: loggedInUserId, jobPosts: { $in: appliedJobs.map((j) => j._id) } }));
+        if (!appliedToMine) {
+            return res.status(403).json({ message: "You can message people who applied to your jobs." });
+        }
 
         // Fetch both users concurrently using Promise.all
         const [jobApplicantUser, loggedInUser] = await Promise.all([

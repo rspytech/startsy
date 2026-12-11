@@ -1,0 +1,18 @@
+#!/bin/sh
+# Safety net: commits are only allowed on the two development branches,
+# "development-app" (app + server) and "development-web" (website + admin panel).
+# The production branches (production-app, production-web) must never receive
+# commits from this computer without the founder's say-so.
+
+branch=$(git branch --show-current)
+
+case "$branch" in
+  development-app|development-web) exit 0 ;;
+esac
+
+echo ""
+echo "BLOCKED: you are on branch '$branch'."
+echo "Commits are only allowed on 'development-app' or 'development-web'."
+echo "Run: git checkout development-app   (or development-web)"
+echo ""
+exit 1

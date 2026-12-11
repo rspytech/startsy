@@ -1,8 +1,12 @@
 import { Message } from "../../models/message.model.js";
+import { canSeeCommunity } from "../../utils/communityAccess.js";
 
 export const getGroupChatMessage = async (req, res) => {
     try {
         const groupId = req.params.id;
+        if (!(await canSeeCommunity(req.user, groupId))) {
+            return res.status(404).json({ message: "No messages found in this group." });
+        }
         const groupChats = await Message.find({ groupId }).populate({
             path: "senderId",
             select: "userName profilePhoto",

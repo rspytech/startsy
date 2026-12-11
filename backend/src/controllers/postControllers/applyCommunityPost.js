@@ -59,7 +59,7 @@ export const applyCommunity = async (req, res) => {
                     return false;
                 case "Founder or Mentor":
                     if (
-                        (user.role === "CommunityMember" && user.roleId.communityRole === "Mentor") ||
+                        (user.role === "CommunityMember" && user.roleId.communityMemberRole === "Mentor") ||
                         user.role === "Founder"
                     ) {
                         return true;
@@ -68,7 +68,7 @@ export const applyCommunity = async (req, res) => {
                 case "Founder or Startup Enthusiast":
                     if (
                         (user.role === "CommunityMember" &&
-                            user.roleId.communityRole === "Startup Enthusiast") ||
+                            user.roleId.communityMemberRole === "Startup Enthusiast") ||
                         user.role === "Founder"
                     ) {
                         return true;
@@ -77,13 +77,18 @@ export const applyCommunity = async (req, res) => {
                 case "No rules":
                     return true;
                 default:
-                    return false;
+                    return true; // no rule or one this list does not know: open, as before
             }
         };
 
         // if (!checkCommunityAccess()) {
         //     return res.status(403).json({ message: "You don't have permission to apply to this community" });
         // }
+
+        // The community's rules (e.g. "Only for Founders") were checked above but never applied before 2026-12-10.
+        if (!checkCommunityAccess() && String(post.communityPost.communityAdmin) !== String(userId)) {
+            return res.status(403).json({ message: `This community is ${String(communityRules || "closed").toLowerCase()}.` });
+        }
 
         if (post.communityPost.communityMembers.includes(userId)) {
             return res.status(403).json({ message: "You are already a member of this community" });
