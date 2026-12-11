@@ -100,7 +100,7 @@ As of **2026-12-11**:
 
 | What | Live | Development |
 |---|---|---|
-| App server `backend/` | `production-app` @ e183202 (PR #9); Render `startsy` | `development-app` has the 2026-12-10 security and speed fixes (section 11), **committed locally, not pushed** (the repo is public; push only together with the release). Release branch `release/backend-2026-12-11` is built and checked; on hold (founder, 2026-12-11) |
+| App server `backend/` | `production-app` @ e6ba615 (PR #18, 2026-12-11); Render `startsy` | `development-app` @ same server code |
 | App `frontend/` | `production-app` has SDK 58 (PR #2, #3, 2026-11-30). **No new APK has been published to users yet** | `development-app` has 5 more files: cloud-build fixes E9, E10 and removed unused native packages (commits cadd7f9, bdc136a, f944f21) |
 | Website `website/` | `production-web` @ b30bb2f (PR #17, 2026-12-11; pages unchanged since PR #16) | `development-web` @ same |
 | Web server `web-backend/` | Render `startsy-web` runs b30bb2f (PR #17, 2026-12-11) | same |
@@ -123,10 +123,11 @@ Release history (all merged in the browser at the founder's request):
 | #15 | production-web | photo crop + gallery picker, people to follow in the feed, stage pill (website only) | 5162e4c |
 | #16 | production-web | joining and first-post changes (phone Join bar, open preview posts, closing section, intro endings, Waiting for a reply), visit counter and Admin → Insights | 069b99d |
 | #17 | production-web | website server login hardening (copied-token sign-out, 30 wrong tries an hour per email, same answer time for unknown emails, HS256) and faster group adds and HQ cards; short README | b30bb2f |
+| #18 | production-app | app server security and speed fixes (section 11), new top-level README.md and CLAUDE.md, leftover root files removed; `frontend/` unchanged (no APK build) | e6ba615 |
 
 Rollback tags (local only, never pushed): `pre-r1-20261203-1759-web` / `-app`, `pre-chat-20261203-web`,
 `pre-qafix-20261203-web`, `pre-hq-20261206-web` (851c1b2), `pre-crop-20261206-web` (4fac1f9),
-`pre-insights-20261210-web` (5162e4c), `pre-security-20261211-web` (069b99d); for the pending app-server release,
+`pre-insights-20261210-web` (5162e4c), `pre-security-20261211-web` (069b99d),
 `pre-security-20261211-app` (e183202). To undo a release,
 revert its PR on GitHub (with the founder's OK); for the app server, Render → startsy → Events → Rollback.
 
@@ -434,10 +435,13 @@ any job's applicants (X10, owner checks in `middleware/ownership.middleware.js`)
 `LOG_DEBUG=1` (R1). Also live: helmet, CORS allow-list for startsy.in, rate limits, injection guard, error handler,
 OTP-checked password reset (5 tries, expiry), session key from `SESSION_KEY`.
 
-Fixed 2026-12-10 on `development-app` (8c9d323, 6a643f6), **not live yet**: a set of access and privacy holes in the
-app server. The details are in those commits' messages and in `backend/scripts/security-check.mjs` (fails 16 of 22
-checks on the live code, passes all on the new code). They stay out of this file until the fix is live, because the
-repo is public. The release branch `release/backend-2026-12-11` (912b2f5) is built and checked, local only.
+Fixed and live since 2026-12-11 (PR #18; proof: `backend/scripts/security-check.mjs`, 22 checks, 16 of which failed on
+the old code): exact admin check and no Admin sign-up or look-alike names; live chat sender taken from the login token
+and community chats only for members; chat-list adds only after a job application; only real requests can be
+accepted; community join rules applied; reset codes limited (30 s apart, 5 an hour, 24 h lock after 10 wrong guesses);
+answers never carry passwords, tokens, PAN details, push tokens or other people's email/phone (own details and admin
+pages unchanged); no internal error text on 401/500; JWTs pinned to HS256; refresh tokens stored as fingerprints (old
+ones still accepted); rate limits by the visitor's real address plus per-account limits on login and codes.
 
 Website server, live since 2026-12-11 (PR #17): a copied refresh token signs out that whole
 sign-in; 30 wrong tries an hour per email for login, code check and reset; an unknown email takes as long to answer
@@ -474,10 +478,8 @@ Still open:
 
 ## 13. Open items and founder to-dos
 
-0. **Urgent, founder:** replace three app-server keys in Render (section 11), then release the app server's
-   2026-12-10 security fixes (`release/backend-2026-12-11`, local only: push it only together with its PR). The
-   founder put the app on hold on 2026-12-11 to focus on the website; the website server's
-   fixes went live on their own (PR #17).
+0. **Urgent, founder:** replace three app-server keys in Render (section 11). Both servers' 2026-12-10 security
+   fixes are live (PR #17 website, PR #18 app server).
 1. **Publish the new APK** (SDK 58): release `frontend/` from `development-app` (E9/E10 fixes are not on
    `production-app` yet), let Expo build it, install it on the emulator, then publish the download link with
    "uninstall the old app first". Decide where users get it (link or Play Store).
