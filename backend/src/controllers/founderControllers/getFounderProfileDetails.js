@@ -3,7 +3,7 @@ import { Founder } from "../../models/founder.model.js";
 import { Freelancer } from "../../models/freelancer.model.js";
 import { CommunityMember } from "../../models/communityMember.model.js";
 
-import { Post } from "../../models/post.model.js";
+import { withPostDetails } from "../../utils/batchLoad.js";
 
 export const getFounderProfileDetails = async (req, res) => {
     try {
@@ -49,16 +49,7 @@ export const getFounderProfileDetails = async (req, res) => {
         }
 
         // Conditionally populate `jobPosts` or `communityPost` in each post
-        const populatedPosts = await Promise.all(
-            userProfile.posts.map(async (post) => {
-                if (post.type === "jobPost") {
-                    return await Post.findById(post._id).populate("jobPosts").lean();
-                } else if (post.type === "communityPost") {
-                    return await Post.findById(post._id).populate("communityPost").lean();
-                }
-                return post; // Return the post as-is if type doesn't match
-            })
-        );
+        const populatedPosts = await withPostDetails(userProfile.posts); // one trip per post type, not per post
 
         // Update `userProfile.posts` with the conditionally populated posts
         userProfile.posts = populatedPosts;

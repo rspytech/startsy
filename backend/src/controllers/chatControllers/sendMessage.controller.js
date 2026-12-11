@@ -88,6 +88,7 @@ export const sendMessage = async (req, res, io) => {
             isNewsLetter = true;
         }
 
+        const sender = User.findById(senderId).select("userName");
         const sharedPost = await Promise.all(
             sharedToUsers.map(async (userId) => {
                 const newMessage = await Message.create({
@@ -110,7 +111,7 @@ export const sendMessage = async (req, res, io) => {
                 let conversation = await Conversation.findOne({
                     members: { $all: [senderId, userId] },
                     isGroup: false,
-                });
+                }).select("-messages");
 
                 if (!conversation) {
                     conversation = await Conversation.create({
@@ -119,13 +120,15 @@ export const sendMessage = async (req, res, io) => {
                     });
                 }
                 // Update conversation
-                conversation.messages.push(newMessage._id);
-                conversation.lastMessage = newMessage._id;
-                await conversation.save();
+                // add the message without loading the whole message list (it grows with every message)
+                await Conversation.updateOne(
+                    { _id: conversation._id },
+                    { $push: { messages: newMessage._id }, $set: { lastMessage: newMessage._id } }
+                );
                 console.log("oo");
 
                 var receiverIdToken = await User.findById(userId).select("notificationToken userName");
-                var rec2 = await User.findById(senderId).select("userName");
+                var rec2 = await sender; // looked up once for all recipients
 
                 var response = await sendNotification(
                     receiverIdToken.notificationToken,

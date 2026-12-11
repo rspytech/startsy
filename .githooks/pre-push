@@ -1,0 +1,41 @@
+#!/bin/sh
+# Safety net: only "development-app" and "development-web" may be pushed, and never
+# with force. Blocks pushes to the production branches (production-app, production-web),
+# tags, branch deletions, and history rewrites (force pushes).
+
+zero=0000000000000000000000000000000000000000
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  case "$remote_ref" in
+    refs/heads/development-app|refs/heads/development-web) ;;
+    *)
+      echo ""
+      echo "BLOCKED: only 'development-app' and 'development-web' may be pushed (tried: $local_ref -> $remote_ref)."
+      echo ""
+      exit 1
+      ;;
+  esac
+
+  if [ "$local_ref" != "$remote_ref" ]; then
+    echo ""
+    echo "BLOCKED: push a branch to the branch of the same name (tried: $local_ref -> $remote_ref)."
+    echo ""
+    exit 1
+  fi
+
+  if [ "$local_sha" = "$zero" ]; then
+    echo ""
+    echo "BLOCKED: deleting a development branch on GitHub is not allowed."
+    echo ""
+    exit 1
+  fi
+
+  if [ "$remote_sha" != "$zero" ] && ! git merge-base --is-ancestor "$remote_sha" "$local_sha" 2>/dev/null; then
+    echo ""
+    echo "BLOCKED: this push would rewrite history on '${remote_ref#refs/heads/}' (a force push)."
+    echo ""
+    exit 1
+  fi
+done
+
+exit 0

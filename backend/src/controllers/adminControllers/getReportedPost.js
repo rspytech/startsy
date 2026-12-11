@@ -9,10 +9,8 @@ const fetchPendingReports = async (req, res) => {
         .populate({
             path: "postId",
             select: "user_id type mediaUrl mediaType content communityPost jobPosts",
-            populate: {
-                path: "user_id",
-                select: "_id role userName profilePhoto",
-            },
+            // job and community details in the same trip (was one extra trip per report)
+            populate: [{ path: "user_id", select: "_id role userName profilePhoto" }, { path: "jobPosts" }, { path: "communityPost" }],
         })
         .populate({
             path: "reports.reportedBy",
@@ -27,17 +25,6 @@ const fetchPendingReports = async (req, res) => {
         return res.json({ message: [] });
     }
 
-    // Continue with populating communityPost / jobPost as needed
-    const populatedPosts = await Promise.all(
-        filteredReports.map(async (post) => {
-            if (post.postId?.type === "jobPost") {
-                return await post.postId.populate("jobPosts");
-            } else if (post.postId?.type === "communityPost") {
-                return await post.postId.populate("communityPost");
-            }
-            return post;
-        })
-    );
 
     res.send(filteredReports);
 };

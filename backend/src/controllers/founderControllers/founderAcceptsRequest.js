@@ -124,6 +124,13 @@ export const acceptRequest = async (req, res) => {
                 $pull: { requestNotifications: { investor: investorId } },
             });
         } else {
+            // Only a real follow request can be accepted (before 2026-12-10 anyone could "accept" anyone).
+            const requested = (founderProfile.requestNotifications || []).some(
+                (notification) => String(notification.investor) === String(investorId)
+            );
+            if (!requested) {
+                return res.status(404).json({ message: "No request from this person" });
+            }
             investorProfile.chatUsers.push(founderId);
             await investorProfile.save();
 

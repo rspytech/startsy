@@ -25,7 +25,7 @@
 // }
 
 import { User } from "../../models/user.model.js";
-import { Conversation } from "../../models/conversation.model.js";
+import { groupChatsOf } from "../../utils/batchLoad.js";
 
 export const getCommunityGroupChatList = async (req, res) => {
     try {
@@ -46,30 +46,23 @@ export const getCommunityGroupChatList = async (req, res) => {
         }
 
         // Fetch conversations with last messages for each community
-        const communityGroupChatList = await Promise.all(
-            user.communityList.map(async (community) => {
-                const conversation = await Conversation.findOne({
-                    communityId: community._id,
-                    isGroup: true,
-                })
-                    .sort({ updatedAt: -1 })
-                    .select("-messages") // the full message-id list is never used here and grows with every message
-                    .populate("lastMessage");
-
-                return {
-                    community: {
-                        _id: community._id,
-                        community,
-                    },
-                    conversation: {
-                        _id: conversation?._id,
-                        lastMessage: conversation?.lastMessage || null,
-                        memberCount: conversation?.members?.length || 0,
-                        updatedAt: conversation?.updatedAt,
-                    },
-                };
-            })
-        );
+        // One database trip for every community's chat (was one trip per community).
+        const conversations = await groupChatsOf(user.communityList.map((c) => c._id));
+        const communityGroupChatList = user.communityList.map((community, i) => {
+            const conversation = conversations[i];
+            return {
+                community: {
+                    _id: community._id,
+                    community,
+                },
+                conversation: {
+                    _id: conversation?._id,
+                    lastMessage: conversation?.lastMessage || null,
+                    memberCount: conversation?.members?.length || 0,
+                    updatedAt: conversation?.updatedAt,
+                },
+            };
+        });
 
         // Sort by last message timestamp if exists, otherwise by community creation date
         const sortedChatList = communityGroupChatList.sort((a, b) => {

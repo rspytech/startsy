@@ -1,4 +1,10 @@
 import { User } from "../../models/user.model.js";
+import { fingerprint } from "../../utils/tokens.js";
+
+// Roles a person may pick at sign-up. "Admin" is not one of them: admins come from config/admins.js.
+const SIGNUP_ROLES = ["Investor", "Founder", "Freelancer", "CommunityMember", "General", "Job seeker"];
+// Usernames are compared ignoring capitals, so nobody can take "RajasChaudhari" next to "rajaschaudhari".
+export const IGNORE_CASE = { locale: "en", strength: 2 };
 
 export const registerUser = async (req, res) => {
     try {
@@ -7,9 +13,12 @@ export const registerUser = async (req, res) => {
         if (!userName || !password || !role) {
             return res.status(400).json({ message: "Please fill in all fields." });
         }
+        if (typeof userName !== "string" || typeof password !== "string" || !SIGNUP_ROLES.includes(role)) {
+            return res.status(400).json({ message: "Please fill in all fields." });
+        }
 
         // Check if user already exists
-        const existingUser = await User.findOne({ userName });
+        const existingUser = await User.findOne({ userName }).collation(IGNORE_CASE);
         if (existingUser) {
             return res.status(400).json({ message: "User already exists" });
         }
@@ -32,7 +41,7 @@ export const registerUser = async (req, res) => {
         // Update refreshToken in the database
         await User.updateOne(
             { userName: userName },
-            { $set: { refreshToken: refreshToken } },
+            { $set: { refreshToken: fingerprint(refreshToken) } }, // only a fingerprint is stored
             { upsert: false }
         );
 

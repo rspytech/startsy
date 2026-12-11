@@ -1,4 +1,4 @@
-import { Conversation } from "../../models/conversation.model.js";
+import { latestChatsWith } from "../../utils/batchLoad.js";
 import { User } from "../../models/user.model.js";
 
 export const getFounderChatUserList = async (req, res) => {
@@ -20,28 +20,17 @@ export const getFounderChatUserList = async (req, res) => {
         }
 
         // Fetch the last message for each user in chatUsers
-        const chatList = await Promise.all(
-            founderProfile.chatUsers.map(async (chatUser) => {
-                const conversation = await Conversation.findOne({
-                    members: { $all: [founderId, chatUser._id] },
-                    $expr: { $eq: [{ $size: "$members" }, 2] },
-                    isGroup: false,
-                })
-                    .sort({ updatedAt: -1 })
-                    .select("-messages") // the full message-id list is never used here and grows with every message
-                    .populate("lastMessage");
-
-                return {
-                    user: {
-                        _id: chatUser._id,
-                        userName: chatUser.userName,
-                        profilePhoto: chatUser.profilePhoto,
-                        role: chatUser.role,
-                    },
-                    lastMessage: conversation?.lastMessage || null,
-                };
-            })
-        );
+        // One database trip for every chat's last message (was one trip per person).
+        const conversations = await latestChatsWith(founderId, founderProfile.chatUsers, { isGroup: false, $expr: { $eq: [{ $size: "$members" }, 2] } });
+        const chatList = founderProfile.chatUsers.map((chatUser, i) => ({
+            user: {
+                _id: chatUser._id,
+                userName: chatUser.userName,
+                profilePhoto: chatUser.profilePhoto,
+                role: chatUser.role,
+            },
+            lastMessage: conversations[i]?.lastMessage || null,
+        }));
 
 
         return res.status(200).json(chatList);
