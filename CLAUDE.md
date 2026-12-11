@@ -4,7 +4,8 @@ The owner is a non-technical founder. Explain everything in plain English.
 
 This is the **only** working document for the project (founder's decision, 2026-12-07). It replaced every
 earlier handoff, log, plan and README. The one other document kept is the marketing handover,
-`docs/marketing/WEB_APP_FEATURES.md` (on the web branches only). **Keep this file up to date** instead of
+`docs/marketing/WEB_APP_FEATURES.md` (on the web branches only); `README.md` is only a short public front page for
+GitHub that points here. **Keep this file up to date** instead of
 writing new docs: update the "Current state" and "Open items" sections whenever something changes, and keep
 it the same on `development-app` and `development-web`. Older detail is in git history (`git log -- docs/`).
 
@@ -95,14 +96,14 @@ Repo: **rspytech/startsy** (public: free GitHub Pages needs it). The founder ask
 
 ## 4. Current state (update this section after every release)
 
-As of **2026-12-10**:
+As of **2026-12-11**:
 
 | What | Live | Development |
 |---|---|---|
-| App server `backend/` | `production-app` @ e183202 (PR #9); Render `startsy` | `development-app` has the same `backend/` |
+| App server `backend/` | `production-app` @ e183202 (PR #9); Render `startsy` | `development-app` has the 2026-12-10 security and speed fixes (section 11), **committed locally, not pushed** (the repo is public; push only together with the release). Release branch `release/backend-2026-12-11` is built and checked; on hold (founder, 2026-12-11) |
 | App `frontend/` | `production-app` has SDK 58 (PR #2, #3, 2026-11-30). **No new APK has been published to users yet** | `development-app` has 5 more files: cloud-build fixes E9, E10 and removed unused native packages (commits cadd7f9, bdc136a, f944f21) |
-| Website `website/` | `production-web` @ 069b99d (PR #16, 2026-12-10) | `development-web` @ same code |
-| Web server `web-backend/` | Render `startsy-web` runs 069b99d (PR #16) | same |
+| Website `website/` | `production-web` @ 069b99d (PR #16, 2026-12-10) | `development-web` @ same code (plus README) |
+| Web server `web-backend/` | Render `startsy-web` runs 069b99d (PR #16) | 2026-12-10 login hardening and speed fixes (section 11), release PR opened 2026-12-11 |
 | Notification emails | **off** (`EMAIL_NOTIFICATIONS` not set) | built and tested |
 
 Release history (all merged in the browser at the founder's request):
@@ -173,7 +174,7 @@ cd website && npm install && VITE_API_URL=http://localhost:5300 npm run dev    #
   `rajaschaudhari9@gmail.com` (admin, test copy only).
 - `DEMO=1` (set for `r1-web-api` in the main checkout's `.claude/launch.json`) adds 40 made-up demo members and 60 days
   of made-up visits, so Admin → Insights has something to show on a PC. The automated tests leave it off.
-- Checks: `npm test` in `web-backend/` (49 tests), `npm run test:e2e` (22 browser tests, phone 360 px and desktop
+- Checks: `npm test` in `web-backend/` (52 tests, incl. `tests/security.test.mjs`), `npm run test:e2e` (22 browser tests, phone 360 px and desktop
   1280 px, start their own test server) and `npm run lint` in `website/`. One e2e run can be flaky; rerun once.
 - The test server returns the same placeholder URL for every upload, so lists of images need index-based React keys.
 - `VITE_API_URL` empty means `https://startsy-web.onrender.com`. The page's CSP (added in `vite.config.js`) only allows
@@ -194,7 +195,9 @@ cd website && npm install && VITE_API_URL=http://localhost:5300 npm run dev    #
   `BREVO_SENDER`, `NODE_ENV`, optional `SESSION_KEY`, `ADMIN_USERNAMES`, `LOG_DEBUG=1` (debug logs), unused
   `GOOGLE_CLIENT_ID/SECRET`, `DEFAULT_PROFILE_PHOTO`.
 - For safe checks without the database, use a throwaway test server or static checks (syntax, imports resolve,
-  route list). Format with `npx prettier@3.3.3 --write "src/**/*.js" "*.js"`.
+  route list). `node scripts/security-check.mjs` (22 attack checks, in-memory database) must pass before any
+  `backend/` release; `node scripts/compare-answers.mjs` prints the answers of the rewritten pages for an old/new
+  comparison (run it on both versions and diff). Format with `npx prettier@3.3.3 --write "src/**/*.js" "*.js"`.
 
 ### App (`frontend/`)
 - No phone needed: the **Android emulator** `Pixel_8a_API_35` with Expo Go 58 is set up; start it with `-gpu angle_indirect`;
@@ -297,7 +300,10 @@ Admins: only `rajaschaudhari` (`backend/src/config/admins.js`, setting `ADMIN_US
 
 Speed work done (Nov 2026): one database trip per post type in the feed, chat lists without message ids, indexes on
 the live database (non-unique, each can be dropped), gzip, parallel group-message pushes, password/token logging
-removed, feed list render limits in the app. Biggest remaining speed-up: run Render in the same region as Atlas
+removed, feed list render limits in the app. 2026-12-10 (`src/utils/batchLoad.js`): founder/investor chat lists and
+the community chat list in one query instead of one per chat; profile posts per type, not per post; two leftover
+queries removed that loaded every profile on each profile view; reported posts in one query; sending a message no
+longer loads the whole message history (answers proven identical with `scripts/compare-answers.mjs`). Biggest remaining speed-up: run Render in the same region as Atlas
 (the server is in Oregon, the database near India), or a paid instance.
 
 ---
@@ -426,16 +432,29 @@ any job's applicants (X10, owner checks in `middleware/ownership.middleware.js`)
 `LOG_DEBUG=1` (R1). Also live: helmet, CORS allow-list for startsy.in, rate limits, injection guard, error handler,
 OTP-checked password reset (5 tries, expiry), session key from `SESSION_KEY`.
 
-Website: CSP, refuses to be framed (script stopgap), no source maps, code-email limits, sanitised markdown.
+Fixed 2026-12-10 on `development-app` (8c9d323, 6a643f6), **not live yet**: a set of access and privacy holes in the
+app server. The details are in those commits' messages and in `backend/scripts/security-check.mjs` (fails 16 of 22
+checks on the live code, passes all on the new code). They stay out of this file until the fix is live, because the
+repo is public. The release branch `release/backend-2026-12-11` (912b2f5) is built and checked, local only.
+
+Website server, 2026-12-10, **not live yet** (`development-web` 61f5ff3): a copied refresh token signs out that whole
+sign-in; 30 wrong tries an hour per email for login, code check and reset; an unknown email takes as long to answer
+as a wrong password; JWTs pinned to HS256. Earlier: CSP, refuses to be framed (script stopgap), no source maps,
+code-email limits, sanitised markdown, strict input checks, owner checks on posts and comments.
 
 Still open:
+- **Replace three app-server keys.** `ACCESS_TOKEN_SECRET`, `REFRESH_TOKEN_SECRET` and `AES_KEY` on Render `startsy`
+  need new values (they were exposed; details stay out of this public file). Render → startsy → Environment → Edit;
+  make each value with `$b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); ($b | ForEach-Object { $_.ToString('x2') }) -join '' | Set-Clipboard`
+  (64 characters 0–9/a–f; Render's Generate button is wrong for `AES_KEY`), paste, Save and deploy. Every app user
+  signs in again once; nothing else breaks (no code reads old PAN copies; the PAN duplicate check uses no key).
 - **The repo is public.** `backend/userdetails.csv` (53 real users' names and emails) and an old session key remain in
   git history. Make the repo private (needs Render connected to GitHub first, and a GitHub Pages plan) or rewrite
-  history, and rotate every key that was ever committed.
-- App screens print tokens to the log; app server CORS `*` for non-browser calls; refresh tokens stored in plain form.
-- The app server's 401 answer can show internal error text (`replaceAll` message from the login check).
-- The app server's flood limit may count all phones as one visitor.
+  history.
+- App screens print tokens to the log in development builds (release builds strip `console.log`); the app server
+  allows any origin for non-browser calls (the app sends none).
 - Website security headers (`frame-ancestors`, HSTS, nosniff, Referrer-Policy) need Cloudflare in front of GitHub Pages.
+- Uploads are checked by the type the phone reports, not by reading the file (Cloudinary stores them).
 
 ## 12. Known bugs (not fixed; also in the live app)
 
@@ -444,12 +463,19 @@ Still open:
 - Google sign-in is not configured; duplicate `groupPhoto` route; the Logout screen is misleading.
 - A missing or bad `AES_KEY` crashes the server; the midnight upvote reset and keep-awake ping run in every copy.
 - Video posts inside shared posts read an undeclared `isVideoPlaying`; 37 undeclared names (`compat/check-undeclared.cjs`).
-- An 87 MB APK file is in git (`backend/src/APK/Startsy.apk`); `GET /admin/apkForWebsite` answers "artifact not found".
+- An 87 MB APK file is in git (`backend/src/APK/Startsy.apk`, served by `GET /admin/ApkFromAssets`; the old app with
+  the old signing key); `GET /admin/apkForWebsite` answers "artifact not found".
+- The app's chat screens open their live connection on the server's main address, not `/chatScreen`, and without a
+  login, so live chat in the app never worked; messages go through the normal requests. Left as it is.
 - Possible conflict between expo-notifications and firebase messaging in a real build; R8 keep rules unchecked.
 - `app.json` `android.adaptiveIcon.resizeMode` is an old field (harmless warning).
 
 ## 13. Open items and founder to-dos
 
+0. **Urgent, founder:** replace three app-server keys in Render (section 11), then release the app server's
+   2026-12-10 security fixes (`release/backend-2026-12-11`, local only: push it only together with its PR). The
+   founder put the app on hold on 2026-12-11 to focus on the website; the website server's
+   fixes are released on their own.
 1. **Publish the new APK** (SDK 58): release `frontend/` from `development-app` (E9/E10 fixes are not on
    `production-app` yet), let Expo build it, install it on the emulator, then publish the download link with
    "uninstall the old app first". Decide where users get it (link or Play Store).
