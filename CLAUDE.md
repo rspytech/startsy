@@ -102,8 +102,8 @@ As of **2026-12-11**:
 |---|---|---|
 | App server `backend/` | `production-app` @ e183202 (PR #9); Render `startsy` | `development-app` has the 2026-12-10 security and speed fixes (section 11), **committed locally, not pushed** (the repo is public; push only together with the release). Release branch `release/backend-2026-12-11` is built and checked; on hold (founder, 2026-12-11) |
 | App `frontend/` | `production-app` has SDK 58 (PR #2, #3, 2026-11-30). **No new APK has been published to users yet** | `development-app` has 5 more files: cloud-build fixes E9, E10 and removed unused native packages (commits cadd7f9, bdc136a, f944f21) |
-| Website `website/` | `production-web` @ 069b99d (PR #16, 2026-12-10) | `development-web` @ same code (plus README) |
-| Web server `web-backend/` | Render `startsy-web` runs 069b99d (PR #16) | 2026-12-10 login hardening and speed fixes (section 11), release PR opened 2026-12-11 |
+| Website `website/` | `production-web` @ b30bb2f (PR #17, 2026-12-11; pages unchanged since PR #16) | `development-web` @ same |
+| Web server `web-backend/` | Render `startsy-web` runs b30bb2f (PR #17, 2026-12-11) | same |
 | Notification emails | **off** (`EMAIL_NOTIFICATIONS` not set) | built and tested |
 
 Release history (all merged in the browser at the founder's request):
@@ -122,10 +122,12 @@ Release history (all merged in the browser at the founder's request):
 | #14 | production-web | HQ / My Startup, 2026-12-06 audit fixes, dark HQ cards | 4fac1f9 |
 | #15 | production-web | photo crop + gallery picker, people to follow in the feed, stage pill (website only) | 5162e4c |
 | #16 | production-web | joining and first-post changes (phone Join bar, open preview posts, closing section, intro endings, Waiting for a reply), visit counter and Admin → Insights | 069b99d |
+| #17 | production-web | website server login hardening (copied-token sign-out, 30 wrong tries an hour per email, same answer time for unknown emails, HS256) and faster group adds and HQ cards; short README | b30bb2f |
 
 Rollback tags (local only, never pushed): `pre-r1-20261203-1759-web` / `-app`, `pre-chat-20261203-web`,
 `pre-qafix-20261203-web`, `pre-hq-20261206-web` (851c1b2), `pre-crop-20261206-web` (4fac1f9),
-`pre-insights-20261210-web` (5162e4c). To undo a release,
+`pre-insights-20261210-web` (5162e4c), `pre-security-20261211-web` (069b99d); for the pending app-server release,
+`pre-security-20261211-app` (e183202). To undo a release,
 revert its PR on GitHub (with the founder's OK); for the app server, Render → startsy → Events → Rollback.
 
 Older snapshot tags: `production-snapshot-2026-11-07` (old back end 0b9f871), `production-snapshot-2026-11-10-frontend`
@@ -437,7 +439,7 @@ app server. The details are in those commits' messages and in `backend/scripts/s
 checks on the live code, passes all on the new code). They stay out of this file until the fix is live, because the
 repo is public. The release branch `release/backend-2026-12-11` (912b2f5) is built and checked, local only.
 
-Website server, 2026-12-10, **not live yet** (`development-web` 61f5ff3): a copied refresh token signs out that whole
+Website server, live since 2026-12-11 (PR #17): a copied refresh token signs out that whole
 sign-in; 30 wrong tries an hour per email for login, code check and reset; an unknown email takes as long to answer
 as a wrong password; JWTs pinned to HS256. Earlier: CSP, refuses to be framed (script stopgap), no source maps,
 code-email limits, sanitised markdown, strict input checks, owner checks on posts and comments.
@@ -475,7 +477,7 @@ Still open:
 0. **Urgent, founder:** replace three app-server keys in Render (section 11), then release the app server's
    2026-12-10 security fixes (`release/backend-2026-12-11`, local only: push it only together with its PR). The
    founder put the app on hold on 2026-12-11 to focus on the website; the website server's
-   fixes are released on their own.
+   fixes went live on their own (PR #17).
 1. **Publish the new APK** (SDK 58): release `frontend/` from `development-app` (E9/E10 fixes are not on
    `production-app` yet), let Expo build it, install it on the emulator, then publish the download link with
    "uninstall the old app first". Decide where users get it (link or Play Store).
