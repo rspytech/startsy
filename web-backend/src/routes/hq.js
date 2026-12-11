@@ -111,22 +111,30 @@ r.get("/users/:username/hq", optionalUser, h(async (req, res) => {
   const user = await WebUser.findOne({ username: String(req.params.username).toLowerCase(), status: "active" }).select("_id").lean();
   if (!user) return res.status(404).json({ error: "No one with that username." });
   const rows = await Membership.find({ userId: user._id, status: "active" }).lean();
-  const cards = [];
-  for (const m of rows) {
-    const s = await Startup.findById(m.startupId).lean();
-    if (!s) continue;
-    const viewerOn = req.user && (await Membership.exists({ startupId: s._id, userId: req.user._id, status: "active" }));
-    const stats = await hqStats(s);
-    cards.push({
-      hq: { ...shapeStartup(s), chatId: undefined },
-      title: m.title,
-      isOwner: m.permission === "owner",
-      team: (await teamOf(s._id)).map(({ id, username, name, avatarUrl, title }) => ({ id, username, name, avatarUrl, title })),
-      shippedCount: stats.shipped,
-      viewer: viewerOn ? "member" : "visitor",
-      ...(viewerOn ? { stats } : {}),
-    });
-  }
+  // All cards at once (was one after another): startups and the viewer's memberships in one query each.
+  const ids = rows.map((m) => m.startupId);
+  const [startups, mine] = await Promise.all([
+    Startup.find({ _id: { $in: ids } }).lean(),
+    req.user ? Membership.find({ startupId: { $in: ids }, userId: req.user._id, status: "active" }).select("startupId").lean() : [],
+  ]);
+  const byId = new Map(startups.map((s) => [String(s._id), s]));
+  const viewerOnIds = new Set(mine.map((m) => String(m.startupId)));
+  const cards = await Promise.all(
+    rows.filter((m) => byId.has(String(m.startupId))).map(async (m) => {
+      const s = byId.get(String(m.startupId));
+      const viewerOn = viewerOnIds.has(String(s._id));
+      const [stats, team] = await Promise.all([hqStats(s), teamOf(s._id)]);
+      return {
+        hq: { ...shapeStartup(s), chatId: undefined },
+        title: m.title,
+        isOwner: m.permission === "owner",
+        team: team.map(({ id, username, name, avatarUrl, title }) => ({ id, username, name, avatarUrl, title })),
+        shippedCount: stats.shipped,
+        viewer: viewerOn ? "member" : "visitor",
+        ...(viewerOn ? { stats } : {}),
+      };
+    })
+  );
   cards.sort((a, b) => Number(b.isOwner) - Number(a.isOwner));
   res.json({ cards });
 }));

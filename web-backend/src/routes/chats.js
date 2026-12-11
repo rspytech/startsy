@@ -14,7 +14,7 @@ import { body, h, isId } from "../middleware/validate.js";
 import { messageLimit, chatLimit } from "../middleware/limits.js";
 import { clean } from "../services/text.js";
 import { authorCard } from "../services/shape.js";
-import { canMessage } from "../services/social.js";
+import { canMessage, mutualIds } from "../services/social.js";
 import { emitTo } from "../services/live.js";
 
 const r = Router();
@@ -112,9 +112,11 @@ async function myChat(req, res) {
 async function addable(adder, usernames) {
   const users = await WebUser.find({ username: { $in: usernames.map((u) => u.toLowerCase()) }, status: "active" }).lean();
   if (users.length !== new Set(usernames.map((u) => u.toLowerCase())).size) return { error: "One of those people could not be found." };
+  // mutualIds = the people canMessage allows (mutual follows, nobody blocked), in one query set instead of one per person
+  const allowed = new Set((await mutualIds(adder._id)).map(String));
   for (const u of users) {
     if (String(u._id) === String(adder._id)) continue;
-    if (!(await canMessage(adder._id, u._id))) return { error: `You can add ${displayName(u)} once you both follow each other.` };
+    if (!allowed.has(String(u._id))) return { error: `You can add ${displayName(u)} once you both follow each other.` };
   }
   return { users: users.filter((u) => String(u._id) !== String(adder._id)) };
 }
