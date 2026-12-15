@@ -103,8 +103,8 @@ As of **2026-12-15** (app rebuild on `development-app` started the same day):
 |---|---|---|
 | App server `backend/` | `production-app` @ e6ba615 (PR #18, 2026-12-11); Render `startsy` | `development-app` @ same server code |
 | App `frontend/` | `production-app` has the old app on SDK 58 (PR #2, #3, 2026-11-30). **No new APK has been published to users yet** | `development-app` has the **new app**, a copy of the startsy.in web app on the website's server (section 7; commits 371a5e9, 13bd416, fc4aa33, e5f5011, 2026-12-15) |
-| Website `website/` | `production-web` @ 717f60b (PR #19, 2026-12-15: new landing cards) | `development-web` @ same |
-| Web server `web-backend/` | Render `startsy-web` runs b30bb2f (PR #17, 2026-12-11) | `development-web` also fixes HQ items without a due date showing "Overdue · 1 Jan" (2026-12-15, not released) |
+| Website `website/` | `production-web` @ 12c9c21 (PR #20, 2026-12-15: landing cards fixed on phones, Insights dashboard) | `development-web` @ same |
+| Web server `web-backend/` | Render `startsy-web` runs 12c9c21 (PR #20, 2026-12-15: Insights dashboard numbers, HQ due-date fix) | `development-web` @ same |
 | Notification emails | **off** (`EMAIL_NOTIFICATIONS` not set) | built and tested |
 
 Release history (all merged in the browser at the founder's request):
@@ -126,11 +126,12 @@ Release history (all merged in the browser at the founder's request):
 | #17 | production-web | website server login hardening (copied-token sign-out, 30 wrong tries an hour per email, same answer time for unknown emails, HS256) and faster group adds and HQ cards; short README | b30bb2f |
 | #18 | production-app | app server security and speed fixes (section 11), new top-level README.md and CLAUDE.md, leftover root files removed; `frontend/` unchanged (no APK build) | e6ba615 |
 | #19 | production-web | landing cards show Connect, Post and HQ with real app slices inside (`website/src/pages/public/FeatureCards.jsx`); server unchanged | 717f60b |
+| #20 | production-web | landing cards no longer overlap on phones; Admin → Insights is a dashboard of numbers and charts (`dash` in `services/insights.js`); HQ items without a due date no longer show "Overdue · 1 Jan" | 12c9c21 |
 
 Rollback tags (local only, never pushed): `pre-r1-20261203-1759-web` / `-app`, `pre-chat-20261203-web`,
 `pre-qafix-20261203-web`, `pre-hq-20261206-web` (851c1b2), `pre-crop-20261206-web` (4fac1f9),
 `pre-insights-20261210-web` (5162e4c), `pre-security-20261211-web` (069b99d),
-`pre-security-20261211-app` (e183202), `pre-cards-20261215-web` (b30bb2f). To undo a release,
+`pre-security-20261211-app` (e183202), `pre-cards-20261215-web` (b30bb2f), `pre-dashboard-20261215-web` (717f60b). To undo a release,
 revert its PR on GitHub (with the founder's OK); for the app server, Render → startsy → Events → Rollback.
 
 Older snapshot tags: `production-snapshot-2026-11-07` (old back end 0b9f871), `production-snapshot-2026-11-10-frontend`
@@ -179,7 +180,7 @@ cd website && npm install && VITE_API_URL=http://localhost:5300 npm run dev    #
   `rajaschaudhari9@gmail.com` (admin, test copy only).
 - `DEMO=1` (set for `r1-web-api` in the main checkout's `.claude/launch.json`) adds 40 made-up demo members and 60 days
   of made-up visits, so Admin → Insights has something to show on a PC. The automated tests leave it off.
-- Checks: `npm test` in `web-backend/` (53 tests, incl. `tests/security.test.mjs`), `npm run test:e2e` (22 browser tests, phone 360 px and desktop
+- Checks: `npm test` in `web-backend/` (54 tests, incl. `tests/security.test.mjs`), `npm run test:e2e` (22 browser tests, phone 360 px and desktop
   1280 px, start their own test server) and `npm run lint` in `website/`. One e2e run can be flaky; rerun once.
 - The test server returns the same placeholder URL for every upload, so lists of images need index-based React keys.
 - `VITE_API_URL` empty means `https://startsy-web.onrender.com`. The page's CSP (added in `vite.config.js`) only allows
@@ -342,7 +343,11 @@ longer loads the whole message history (answers proven identical with `scripts/c
   follow and message records: headline numbers vs the previous period, day-by-day, the visit-to-member funnel,
   sources (utm_source or the sending site), devices, home-page scroll reach, button presses, first steps, post box
   opened vs posted, weekly retention, feature counts, pages, errors, posts waiting for a reply, and plain-English
-  notes. Page: `website/src/pages/admin/Insights.jsx` (plain SVG, one main chart, no chart library).
+  notes. Its `dash` block feeds the page. Page: `website/src/pages/admin/Insights.jsx`, since 2026-12-15 a dashboard of
+  numbers and charts only, as the founder asked (no notes): home page opened, scrolled to the end (`page_end` seen),
+  Join / Log in pressed (groups in `WAY_IN`: founder, builder, other Join, Log in), members by role, active members
+  (people who posted, commented, upvoted, followed, messaged or handed in HQ work), a day-by-day chart, visit-to-member
+  bars, sources and devices. Plain SVG, no chart library.
 - Counting started on 2026-12-10 (release day); numbers from before are only the member records.
 
 ### Folders
@@ -479,10 +484,6 @@ Still open:
 
 ## 13. Open items and founder to-dos
 
-- **Website server fix waiting for release** (`development-web`, 2026-12-15): an HQ action item made without a due
-  date was stored as 1 January 1970 and showed "Overdue · 1 Jan" (`z.coerce.date()` turned `null` into 1970). Now
-  `null` and `""` mean no date, and dates already stored as 1970 are shown, listed and reported as no date
-  (`realDue` in `web-backend/src/routes/hq.js`); the live data is not changed. Test in `tests/hq.test.mjs`.
 - **New app (development-app):** a cloud test build (needs the founder's OK); check photo upload and the keyboard
   in a real APK; links like startsy.in/hq/join/... could open the app (not set up); push notifications (the website has
   none); remove the old app's unused packages from `package.json` (carefully, with an `npm ci --dry-run` and a cloud
@@ -508,7 +509,7 @@ Still open:
 10. Old branch `release/backend-2026-12-02` (and other `release/*` branches) can be deleted from GitHub with the founder's OK.
 11. Not measured yet: a Lighthouse score for startsy.in.
 12. Admin → Insights is live since 2026-12-10. Share every marketing link with `?utm_source=<channel>` so Insights
-    can say which channel brings members, and check Insights weekly (the notes at the top say what to look at first).
+    can say which channel brings members, and check Insights weekly.
 13. Marketing ideas from the 2026-12-10 review, not built: a short line under the first screen of the landing page is
     off the table (the founder keeps the old first screen); worth trying next are a "Continue with Google" sign-up
     (item 6), an invite-a-friend link, and emailing members whose intro got its first reply (needs item 4).
