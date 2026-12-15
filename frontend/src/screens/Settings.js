@@ -1,0 +1,217 @@
+// Edit your profile and photo, notification emails, change password (by email code), log out.
+// Same as website/src/pages/app/Settings.jsx.
+import React, { useState } from "react";
+import { Linking, Pressable, Switch, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { api } from "../lib/api";
+import * as haptics from "../lib/haptics";
+import { useAuth } from "../lib/auth";
+import { SITE } from "../lib/config";
+import { pickImages, uploadImage } from "../lib/upload";
+import { colors, type } from "../lib/theme";
+import TopBar from "../components/TopBar";
+import { Select } from "../components/sheets";
+import { Avatar, Button, Field, FormError, Screen, T, useLoad } from "../components/ui";
+
+function Check({ label, value, onChange }) {
+    return (
+        <Pressable onPress={() => onChange(!value)} accessibilityRole="switch" accessibilityState={{ checked: value }} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 40 }}>
+            <Switch value={value} onValueChange={onChange} trackColor={{ false: colors.raised, true: colors.goPressed }} thumbColor={value ? colors.go : colors.muted} />
+            <T soft style={{ flexShrink: 1 }}>{label}</T>
+        </Pressable>
+    );
+}
+
+const section = { marginTop: 8, gap: 16, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 16 };
+
+// Which notification emails to get. Each change saves at once.
+const EMAIL_ROWS = [
+    ["follow", "New followers"],
+    ["activity", "Comments and replies on your posts"],
+    ["messages", "Messages unread for 15 minutes"],
+    ["upvotes", "Upvotes on your posts"],
+    ["weekly", "Weekly digest (Mondays): top posts and new people near you"],
+];
+const CHOICE_LABEL = { instant: "Right away", daily: "Daily summary", off: "Off", on: "On" };
+
+function EmailSettings() {
+    const { data, error, set } = useLoad(() => api("/me/email-prefs"), []);
+    const [saveError, setSaveError] = useState("");
+    const change = async (k, v) => {
+        setSaveError("");
+        const before = data.prefs;
+        set({ ...data, prefs: { ...before, [k]: v } });
+        try {
+            const r = await api("/me/email-prefs", { method: "PATCH", body: { [k]: v } });
+            set({ ...data, prefs: r.prefs });
+        } catch (e) {
+            set({ ...data, prefs: before });
+            setSaveError(e.message);
+        }
+    };
+    return (
+        <View style={{ marginTop: 40, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 24 }}>
+            <T display style={{ fontSize: 18 }} accessibilityRole="header">Emails</T>
+            {!data ? (
+                error ? <T muted style={[type.small, { marginTop: 8 }]}>Email settings could not load.</T> : null
+            ) : (
+                <>
+                    <T muted style={[type.small, { marginTop: 4 }]}>
+                        {data.enabled ? "At most 5 a day. Every email has an unsubscribe link." : "Notification emails are not switched on yet. Your choices are saved for when they are."}
+                    </T>
+                    <View style={{ marginTop: 16, gap: 12 }}>
+                        {EMAIL_ROWS.map(([k, label]) => (
+                            <View key={k} style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                                <T soft style={{ flexShrink: 1, flexBasis: "55%" }}>{label}</T>
+                                <Select small label={label} value={data.prefs[k]} onChange={(v) => change(k, v)} options={data.choices[k].map((c) => ({ value: c, label: CHOICE_LABEL[c] }))} />
+                            </View>
+                        ))}
+                    </View>
+                    <FormError>{saveError}</FormError>
+                </>
+            )}
+        </View>
+    );
+}
+
+export default function Settings({ navigation }) {
+    const { user, setUser, signOut } = useAuth();
+    const insets = useSafeAreaInsets();
+    const [f, setF] = useState({
+        name: user.name,
+        college: user.college || "",
+        city: user.city || "",
+        bio: user.bio || "",
+        links: (user.links || []).join("\n"),
+        founder: user.roles.includes("founder"),
+        builder: user.roles.includes("builder"),
+        startupName: user.founder?.startupName || "",
+        oneLiner: user.founder?.oneLiner || "",
+        stage: user.founder?.stage || "",
+        skills: (user.builder?.skills || []).join(", "),
+        hoursPerWeek: String(user.builder?.hoursPerWeek || ""),
+        proofLink: user.builder?.proofLink || "",
+        openToJoin: user.builder?.openToJoin ?? true,
+    });
+    const [msg, setMsg] = useState({ error: "", ok: "" });
+    const [busy, setBusy] = useState(false);
+    const [photoBusy, setPhotoBusy] = useState(false);
+    const set = (k) => (v) => setF({ ...f, [k]: v });
+
+    const save = async () => {
+        setBusy(true);
+        setMsg({ error: "", ok: "" });
+        try {
+            const roles = [f.founder && "founder", f.builder && "builder"].filter(Boolean);
+            const { user: saved } = await api("/me", {
+                method: "PATCH",
+                body: {
+                    name: f.name.trim(),
+                    college: f.college.trim(),
+                    city: f.city.trim(),
+                    bio: f.bio.trim(),
+                    roles,
+                    links: f.links
+                        .split(/\s+/)
+                        .map((s) => s.trim())
+                        .filter(Boolean)
+                        .slice(0, 5),
+                    founder: { startupName: f.startupName.trim(), oneLiner: f.oneLiner.trim(), stage: f.stage },
+                    builder: {
+                        skills: f.skills
+                            .split(",")
+                            .map((s) => s.trim())
+                            .filter(Boolean)
+                            .slice(0, 12),
+                        hoursPerWeek: Number(f.hoursPerWeek) || 0,
+                        proofLink: f.proofLink.trim(),
+                        openToJoin: f.openToJoin,
+                    },
+                },
+            });
+            setUser(saved);
+            haptics.success();
+            setMsg({ error: "", ok: "Saved." });
+        } catch (err) {
+            setMsg({ error: err.message, ok: "" });
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    const changePhoto = async () => {
+        try {
+            const [asset] = await pickImages({ max: 1, aspect: [1, 1] });
+            if (!asset) return;
+            setPhotoBusy(true);
+            const { avatarUrl } = await uploadImage(asset, "/me/avatar");
+            setUser({ ...user, avatarUrl });
+        } catch (err) {
+            setMsg({ error: err.message, ok: "" });
+        } finally {
+            setPhotoBusy(false);
+        }
+    };
+
+    const link = [{ color: colors.soft, textDecorationLine: "underline" }];
+    return (
+        <Screen scroll header={<TopBar title="Settings" />} keyboardBottom={56 + insets.bottom /* the tab bar */} contentStyle={{ paddingHorizontal: 16 }}>
+            <View style={{ gap: 16, paddingTop: 20 }}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 16 }}>
+                    <Avatar user={user} size={64} />
+                    <Button variant="quiet" title={photoBusy ? "Uploading…" : "Change photo"} busy={photoBusy} onPress={changePhoto} />
+                </View>
+                <Field label="Full name" value={f.name} onChangeText={set("name")} maxLength={60} />
+                <T muted style={type.small}>Username: @{user.username} · Email: {user.email}</T>
+                <Field label="College" value={f.college} onChangeText={set("college")} maxLength={100} />
+                <Field label="City" value={f.city} onChangeText={set("city")} maxLength={60} />
+                <Field label="Bio" multiline value={f.bio} onChangeText={set("bio")} maxLength={500} />
+                <Field label="Links (one per line, up to 5)" multiline inputStyle={{ minHeight: 72 }} autoCapitalize="none" keyboardType="url" value={f.links} onChangeText={set("links")} placeholder="https://linkedin.com/in/you" />
+                <View style={section}>
+                    <T display style={{ fontSize: 18 }}>Roles</T>
+                    <Check label="Founder: I'm building something" value={f.founder} onChange={set("founder")} />
+                    <Check label="Builder: I want to join or help a startup" value={f.builder} onChange={set("builder")} />
+                </View>
+                {f.founder && (
+                    <View style={section}>
+                        <T display style={{ fontSize: 18 }}>Your startup</T>
+                        <Field label="Startup name" value={f.startupName} onChangeText={set("startupName")} maxLength={80} />
+                        <Field label="One line on what it does" value={f.oneLiner} onChangeText={set("oneLiner")} maxLength={140} />
+                        <View style={{ gap: 6 }}>
+                            <T style={type.label}>Stage</T>
+                            <Select
+                                label="Stage"
+                                value={f.stage || ""}
+                                onChange={set("stage")}
+                                options={[{ value: "", label: "Choose" }, { value: "idea", label: "Idea" }, { value: "prototype", label: "Prototype" }, { value: "launched", label: "Launched" }]}
+                            />
+                        </View>
+                    </View>
+                )}
+                {f.builder && (
+                    <View style={section}>
+                        <T display style={{ fontSize: 18 }}>What you bring</T>
+                        <Field label="Skills" hint="Separate with commas" value={f.skills} onChangeText={set("skills")} />
+                        <Field label="Hours a week" keyboardType="number-pad" maxLength={2} value={f.hoursPerWeek} onChangeText={(v) => set("hoursPerWeek")(v.replace(/\D/g, ""))} />
+                        <Field label="A link that shows your work" keyboardType="url" autoCapitalize="none" value={f.proofLink} onChangeText={set("proofLink")} />
+                        <Check label="Open to joining a team" value={f.openToJoin} onChange={set("openToJoin")} />
+                    </View>
+                )}
+                <FormError>{msg.error}</FormError>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+                    <Button title={busy ? "Saving…" : "Save changes"} busy={busy} disabled={!f.name.trim() || (!f.founder && !f.builder)} onPress={save} />
+                    {!!msg.ok && <T style={[type.small, { color: colors.go }]}>{msg.ok}</T>}
+                </View>
+            </View>
+            <EmailSettings />
+            <View style={{ marginTop: 40, gap: 12, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 24, alignItems: "flex-start" }}>
+                <T display style={{ fontSize: 18 }} accessibilityRole="header">Account</T>
+                <T style={link} onPress={() => navigation.push("ChangePassword")} accessibilityRole="link">Change password (we email you a code)</T>
+                <T style={link} onPress={() => Linking.openURL(`${SITE}/privacy`).catch(() => {})} accessibilityRole="link">Privacy policy</T>
+                <T style={link} onPress={() => Linking.openURL(`${SITE}/terms`).catch(() => {})} accessibilityRole="link">Terms</T>
+                <T muted style={type.small}>To delete your account, email teamstartsy@gmail.com from {user.email}.</T>
+                <Button variant="danger" title="Log out" style={{ marginTop: 8 }} onPress={signOut} />
+            </View>
+        </Screen>
+    );
+}
