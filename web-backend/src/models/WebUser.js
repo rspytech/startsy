@@ -38,6 +38,8 @@ const webUserSchema = new mongoose.Schema(
     lastDailyDigestAt: { type: Date, default: null },
     lastWeeklyDigestAt: { type: Date, default: null },
     lastActiveAt: { type: Date, default: Date.now },
+    // The phones that get notifications from the startsy app (services/push.js, routes/push.js). Never sent out.
+    pushTokens: { type: [{ _id: false, token: String, addedAt: Date }], default: [], select: false },
   },
   { timestamps: true }
 );

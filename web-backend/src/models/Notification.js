@@ -19,6 +19,15 @@ const notificationSchema = new mongoose.Schema(
   { timestamps: true }
 );
 notificationSchema.index({ userId: 1, createdAt: -1 });
+// Each new notification also goes to the person's phones (services/push.js). Loaded late to avoid an import loop.
+// Only when it is first saved, not when it is saved again later (for example when its email is sent).
+notificationSchema.pre("save", function () {
+  this.$locals.isNew = this.isNew;
+});
+notificationSchema.post("save", function (doc) {
+  if (!this.$locals.isNew) return;
+  import("../services/push.js").then((m) => m.pushForNotification(doc)).catch(() => {});
+});
 notificationSchema.index({ email: 1, createdAt: 1 }, { partialFilterExpression: { email: "pending" } });
 
 export const Notification = mongoose.model("Notification", notificationSchema);

@@ -21,6 +21,7 @@ await import("../src/index.js");
 const { sentCodes } = await import("../src/services/mail.js");
 const { sentEmails } = await import("../src/services/email/send.js");
 const { runEmailsOnce } = await import("../src/services/email/worker.js");
+const { sentPushes } = await import("../src/services/push.js");
 if (process.env.SEED !== "0") await (await import("./seed.mjs")).seed();
 if (process.env.DEMO === "1") await (await import("./demo.mjs")).seedDemo(); // made-up visits for the Insights page
 
@@ -30,6 +31,7 @@ http.createServer(async (req, res) => {
   const url = new URL(req.url, "http://x");
   res.setHeader("Access-Control-Allow-Origin", "*");
   if (url.pathname === "/emails") return res.end(JSON.stringify({ emails: sentEmails }));
+  if (url.pathname === "/pushes") return res.end(JSON.stringify({ pushes: sentPushes }));
   if (url.pathname === "/run-emails") {
     const now = url.searchParams.get("now") ? new Date(url.searchParams.get("now")) : new Date();
     return res.end(JSON.stringify(await runEmailsOnce(now).catch((e) => ({ error: e.message }))));

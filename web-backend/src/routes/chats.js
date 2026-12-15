@@ -16,6 +16,7 @@ import { clean } from "../services/text.js";
 import { authorCard } from "../services/shape.js";
 import { canMessage, mutualIds } from "../services/social.js";
 import { emitTo } from "../services/live.js";
+import { pushForMessage } from "../services/push.js";
 
 const r = Router();
 const MAX_MEMBERS = 50;
@@ -212,6 +213,7 @@ r.post("/chats/:id/messages", requireUser, messageLimit, body(z.object({ body: z
   }
   const m = await addMessage(chat, { senderId: req.user._id, body: req.body.body });
   pushMessage(chat, m, req.user);
+  pushForMessage(chat, m, req.user); // phone notifications; never waits
   res.status(201).json({ message: shapeMessage(m, req.user._id, req.user) });
 }));
 
