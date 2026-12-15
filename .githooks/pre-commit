@@ -1,6 +1,6 @@
 #!/bin/sh
 # Safety net: commits are only allowed on the two development branches,
-# "development-app" (app + server) and "development-web" (website + admin panel).
+# "development-app" (app) and "development-web" (website + server).
 # The production branches (production-app, production-web) must never receive
 # commits from this computer without the founder's say-so.
 
