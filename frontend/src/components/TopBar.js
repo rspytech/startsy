@@ -7,15 +7,16 @@ import { colors } from "../lib/theme";
 import { ArrowLeft } from "./icons";
 import { Logo, T } from "./ui";
 
-export default function TopBar({ title, back, right, sub }) {
+export default function TopBar({ title, back, right, sub, onBack, left }) {
     const navigation = useNavigation();
     return (
         <View style={{ height: 56, flexDirection: "row", alignItems: "center", borderBottomWidth: 1, borderBottomColor: colors.line, paddingHorizontal: back ? 4 : 16, gap: 4 }}>
             {back ? (
                 <>
-                    <Pressable onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="Back" style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
+                    <Pressable onPress={onBack || (() => navigation.goBack())} accessibilityRole="button" accessibilityLabel="Back" style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
                         <ArrowLeft size={20} color={colors.muted} />
                     </Pressable>
+                    {left}
                     <View style={{ flex: 1, minWidth: 0 }}>
                         {!!title && (
                             <T display style={{ fontSize: 18, lineHeight: 24 }} numberOfLines={1} accessibilityRole="header">

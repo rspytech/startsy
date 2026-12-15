@@ -5,7 +5,7 @@ import React, { useEffect, useState } from "react";
 import {
     ActivityIndicator,
     Image,
-    KeyboardAvoidingView,
+    Keyboard,
     Pressable,
     ScrollView,
     StyleSheet,
@@ -197,10 +197,40 @@ export function WakeNotice() {
     );
 }
 
+// How much of the app the on-screen keyboard covers right now (0 when closed). Screens add this much space at
+// the bottom so text boxes and buttons stay above the keyboard. Android sometimes shrinks the whole app for the
+// keyboard itself (Expo Go does: then the app already ends at the keyboard and this is 0) and sometimes draws
+// the keyboard over the app (then this is the covered part). The app's outer view (index.js) reports its
+// height through onRootLayout, which is what tells the two apart.
+// bottom: space the screen already keeps at its own bottom (the tab bar, or the navigation bar strip).
+let rootHeight = 0;
+const rootListeners = new Set();
+export function onRootLayout(e) {
+    rootHeight = e.nativeEvent.layout.height;
+    rootListeners.forEach((fn) => fn(rootHeight));
+}
+export function useKeyboardSpace(bottom = 0) {
+    const [keyboardTop, setKeyboardTop] = useState(null);
+    const [root, setRoot] = useState(rootHeight);
+    useEffect(() => {
+        const show = Keyboard.addListener("keyboardDidShow", (e) => setKeyboardTop(e?.endCoordinates?.screenY ?? null));
+        const hide = Keyboard.addListener("keyboardDidHide", () => setKeyboardTop(null));
+        rootListeners.add(setRoot);
+        return () => {
+            show.remove();
+            hide.remove();
+            rootListeners.delete(setRoot);
+        };
+    }, []);
+    if (keyboardTop == null || !root) return 0;
+    return Math.max(0, Math.round(root - keyboardTop - bottom));
+}
+
 // A full screen: dark background, room for the status bar, and (scroll) a scrolling body that stays
 // above the keyboard.
-export function Screen({ children, scroll, header, contentStyle, refreshControl, bottomInset = true, background }) {
+export function Screen({ children, scroll, header, contentStyle, refreshControl, bottomInset = true, background, keyboardBottom = 0 }) {
     const insets = useSafeAreaInsets();
+    const keyboard = useKeyboardSpace(keyboardBottom);
     const pad = { paddingTop: insets.top, ...(background && { backgroundColor: background }) };
     if (!scroll)
         return (
@@ -210,7 +240,7 @@ export function Screen({ children, scroll, header, contentStyle, refreshControl,
             </View>
         );
     return (
-        <KeyboardAvoidingView behavior="padding" style={[styles.screen, pad]}>
+        <View style={[styles.screen, pad, { paddingBottom: keyboard }]}>
             {header}
             <ScrollView
                 keyboardShouldPersistTaps="handled"
@@ -219,7 +249,7 @@ export function Screen({ children, scroll, header, contentStyle, refreshControl,
             >
                 {children}
             </ScrollView>
-        </KeyboardAvoidingView>
+        </View>
     );
 }
 

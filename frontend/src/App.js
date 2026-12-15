@@ -29,6 +29,10 @@ import Home from "./screens/Home";
 import PostPage from "./screens/PostPage";
 import Profile from "./screens/Profile";
 import People from "./screens/People";
+import Messages from "./screens/Messages";
+import Chat from "./screens/Chat";
+import NewGroup from "./screens/NewGroup";
+import Notifications from "./screens/Notifications";
 import { AskProvider } from "./components/sheets";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -65,8 +69,8 @@ function MainTabs() {
             screenListeners={{ state: loadUnread }}
         >
             <Tabs.Screen name="Home" component={Home} options={{ title: "Home", icon: HomeIcon }} />
-            <Tabs.Screen name="Messages" component={Soon} options={{ title: "Messages", icon: MessageCircle, badge: unreadChats }} />
-            <Tabs.Screen name="Notifications" component={Soon} options={{ title: "Notifications", icon: Bell, badge: unread }} />
+            <Tabs.Screen name="Messages" component={Messages} options={{ title: "Messages", icon: MessageCircle, badge: unreadChats }} />
+            <Tabs.Screen name="Notifications" component={Notifications} options={{ title: "Notifications", icon: Bell, badge: unread }} />
             <Tabs.Screen name="Me" component={Profile} initialParams={{ username: user.username }} options={{ title: "Profile", icon: User }} />
             <Tabs.Screen name="Settings" component={Soon} options={{ title: "Settings", icon: Settings }} />
         </Tabs.Navigator>
@@ -120,7 +124,8 @@ function Root() {
             <Stack.Screen name="Post" component={PostPage} />
             <Stack.Screen name="Profile" component={Profile} />
             <Stack.Screen name="People" component={People} />
-            <Stack.Screen name="Chat" component={Soon} />
+            <Stack.Screen name="Chat" component={Chat} />
+            <Stack.Screen name="NewGroup" component={NewGroup} />
             <Stack.Screen name="Hq" component={Soon} />
             <Stack.Screen name="HqSetup" component={Soon} />
         </Stack.Navigator>

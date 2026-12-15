@@ -5,10 +5,11 @@ import { registerRootComponent } from "expo";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import App from "./src/App";
+import { onRootLayout } from "./src/components/ui";
 
 function Root() {
     return (
-        <GestureHandlerRootView style={{ flex: 1, backgroundColor: "#0a0a0a" }}>
+        <GestureHandlerRootView style={{ flex: 1, backgroundColor: "#0a0a0a" }} onLayout={onRootLayout}>
             <SafeAreaProvider>
                 <App />
             </SafeAreaProvider>
