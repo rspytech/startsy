@@ -96,13 +96,13 @@ Repo: **rspytech/startsy** (public: free GitHub Pages needs it). The founder ask
 
 ## 4. Current state (update this section after every release)
 
-As of **2026-12-11**:
+As of **2026-12-15**:
 
 | What | Live | Development |
 |---|---|---|
 | App server `backend/` | `production-app` @ e6ba615 (PR #18, 2026-12-11); Render `startsy` | `development-app` @ same server code |
 | App `frontend/` | `production-app` has SDK 58 (PR #2, #3, 2026-11-30). **No new APK has been published to users yet** | `development-app` has 5 more files: cloud-build fixes E9, E10 and removed unused native packages (commits cadd7f9, bdc136a, f944f21) |
-| Website `website/` | `production-web` @ b30bb2f (PR #17, 2026-12-11; pages unchanged since PR #16) | `development-web` @ same |
+| Website `website/` | `production-web` @ 717f60b (PR #19, 2026-12-15: new landing cards) | `development-web` @ same |
 | Web server `web-backend/` | Render `startsy-web` runs b30bb2f (PR #17, 2026-12-11) | same |
 | Notification emails | **off** (`EMAIL_NOTIFICATIONS` not set) | built and tested |
 
@@ -124,11 +124,12 @@ Release history (all merged in the browser at the founder's request):
 | #16 | production-web | joining and first-post changes (phone Join bar, open preview posts, closing section, intro endings, Waiting for a reply), visit counter and Admin → Insights | 069b99d |
 | #17 | production-web | website server login hardening (copied-token sign-out, 30 wrong tries an hour per email, same answer time for unknown emails, HS256) and faster group adds and HQ cards; short README | b30bb2f |
 | #18 | production-app | app server security and speed fixes (section 11), new top-level README.md and CLAUDE.md, leftover root files removed; `frontend/` unchanged (no APK build) | e6ba615 |
+| #19 | production-web | landing cards show Connect, Post and HQ with real app slices inside (`website/src/pages/public/FeatureCards.jsx`); server unchanged | 717f60b |
 
 Rollback tags (local only, never pushed): `pre-r1-20261203-1759-web` / `-app`, `pre-chat-20261203-web`,
 `pre-qafix-20261203-web`, `pre-hq-20261206-web` (851c1b2), `pre-crop-20261206-web` (4fac1f9),
 `pre-insights-20261210-web` (5162e4c), `pre-security-20261211-web` (069b99d),
-`pre-security-20261211-app` (e183202). To undo a release,
+`pre-security-20261211-app` (e183202), `pre-cards-20261215-web` (b30bb2f). To undo a release,
 revert its PR on GitHub (with the founder's OK); for the app server, Render → startsy → Events → Rollback.
 
 Older snapshot tags: `production-snapshot-2026-11-07` (old back end 0b9f871), `production-snapshot-2026-11-10-frontend`
@@ -398,7 +399,8 @@ labels, purple, uppercase tracked labels or exclamation marks.
   screens add a 320 px right column. Check at 360, 768, 1280, 1440.
 - Motion 150–250 ms, transform and opacity only, off with reduced motion. Focus: 2 px green outline.
 - Entry page (kept from the 2025 site): Lenis glide scrolling, the big green "startsy." word that opens and zooms,
-  three code-drawn cards (green marble, white, grey plastic) floating at different speeds, "Starting made easy." with
+  three code-drawn cards (green marble, white, grey plastic) floating at different speeds, each showing one feature
+  with a real slice of the web app inside (Connect, Post, HQ; `pages/public/FeatureCards.jsx`, released 2026-12-15), "Starting made easy." with
   a moving focus frame, hero `#16181A`. The name is always lowercase: **startsy**.
 
 ---
