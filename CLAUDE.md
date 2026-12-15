@@ -50,7 +50,7 @@ Startsy is a network for India's first-time founders and the people who join the
 | Product | Who uses it | Code | Server | Database |
 |---|---|---|---|---|
 | **Android app** (APK) | founders, builders, the same people as the website | `frontend/` (React Native, Expo): a copy of the startsy.in web app | `web-backend/` | `startsy_web` |
-| **Website** startsy.in | founders and builders | `website/` (React 19, Vite, Tailwind v4) on GitHub Pages | `web-backend/` on Render `startsy-web` (Singapore), https://startsy-web.onrender.com | MongoDB Atlas, database `startsy_web` on the founder's **Startsy** cluster (since 2026-12-16) |
+| **Website** startsy.in | founders and builders | `website/` (React 19, Vite, Tailwind v4) on GitHub Pages | `web-backend/` on Render `startsy-web` (Singapore), https://startsy-web.onrender.com | MongoDB Atlas, database `startsy_web` on **RspyCluster** in the founder's rspymedia's Org (since 2026-12-16) |
 
 **One server, one set of accounts** (founder, 2026-12-16): the app and the website both use `web-backend/` and the
 `startsy_web` database, so one login works in both. The old app, its server (`backend/`, Render `startsy`), its admin
@@ -417,16 +417,18 @@ Still open:
   → Android → FCM V1), or Android phones get no notifications.
 
 - **Database moved to the founder's own Atlas (2026-12-16).** From 01:20 to about 03:00 IST startsy.in and the app were
-  down: the old cluster (`cluster0.8htul`, in the former CTO's Atlas account, not the founder's) stopped accepting the
-  server's password. After its owner reset it, `startsy_web` was copied (21 collections with indexes, every count
-  matching) into the founder's **Startsy** cluster (`startsy.0v0kb`, Startsy's Org - 2025-02-18, Mumbai, free tier),
-  and Render `startsy-web-secrets` → `MONGODB_URI` now points there (database user `startsy-web`). New visits were seen
-  landing in the new cluster. **Founder to-dos:** (1) the `startsy-web` password and the old cluster's new password were
-  both typed in chat: change `startsy-web`'s password in Atlas (Database Access → Edit → Edit Password) and paste the new
-  line into Render; (2) in the Startsy cluster delete the unused database user `Startsy` and the two old IP entries,
-  keeping `0.0.0.0/0` (Render free has no fixed address); (3) the old cluster still holds a copy of everything plus the
-  old app database `startsy`: ask its owner to delete it once you're happy. Free-tier clusters pause after 60 days with
-  no connections (the live server keeps it active).
+  down: the old cluster (`cluster0.8htul`, in the former CTO's Atlas account) stopped accepting the server's password.
+  After its owner reset it, `startsy_web` was copied (21 collections with indexes, counts matching) first into the
+  Startsy cluster (`startsy.0v0kb`, Startsy's Org), then, at the founder's request, into **RspyCluster**
+  (`rspycluster.l0uba`, project `rspy`, **rspymedia's Org - 2024-03-27**, Mumbai, free tier). Render
+  `startsy-web-secrets` → `MONGODB_URI` points to RspyCluster (only database user: `startsy-web`; network access
+  `0.0.0.0/0`, Render free has no fixed address). New visits were seen landing there. The password in that line must be
+  URL-coded (`@` → `%40`, `#` → `%23`), or the server cannot find the database. A copy of the line is in the
+  git-ignored `web-backend/.env` (as `LIVE_MONGODB_URI`, on the founder's PC, `.wt-web`) at the founder's request,
+  to be removed later. **Founder to-dos:** (1) the `startsy-web` password was typed in chat: change it in Atlas
+  (rspy → Database Access → Edit → Edit Password) and update Render and the local `.env`; (2) the Startsy cluster
+  (Startsy's Org) and the old cluster both still hold a copy: delete them once you're happy (ask the old cluster's
+  owner for that one). Free-tier clusters pause after 60 days with no connections (the live server keeps it active).
 
 1. **Share the new APK**: every user of the old app must uninstall it first (new signing key) and sign up again on
    the new app (old accounts are gone). Decide where users get it (link or Play Store).
