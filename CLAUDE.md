@@ -101,8 +101,8 @@ As of **2026-12-16** (one server for the app and the website):
 |---|---|---|
 | App `frontend/` | `production-app` @ 7d3560e (PR #22, 2026-12-16): the new app; Expo builds its APK on merge | `development-app` @ same app code |
 | Old app server `backend/` | removed from `production-app` (PR #22); Render `startsy` **suspended** 2026-12-16 (Render → startsy → Resume brings it back) | removed |
-| Website `website/` | `production-web` @ 3b501c9 (PR #21, 2026-12-16; pages unchanged) | `development-web` @ same |
-| Server `web-backend/` (website and app) | Render `startsy-web` runs 3b501c9 (PR #21: phone notifications for the app) | `development-web` @ same |
+| Website `website/` | `production-web` @ 3cb5037 (PR #23, 2026-12-16: landing cards landscape on phones) | `development-web` @ same |
+| Server `web-backend/` (website and app) | Render `startsy-web` runs 3cb5037 (code as PR #21: phone notifications for the app; PR #23 only changed its test list) | `development-web` @ same |
 | Notification emails | **off** (`EMAIL_NOTIFICATIONS` not set) | built and tested |
 
 Release history (all merged in the browser at the founder's request):
@@ -127,12 +127,13 @@ Release history (all merged in the browser at the founder's request):
 | #20 | production-web | landing cards no longer overlap on phones; Admin → Insights is a dashboard of numbers and charts (`dash` in `services/insights.js`); HQ items without a due date no longer show "Overdue · 1 Jan" | 12c9c21 |
 | #21 | production-web | phone notifications for the app on the server; old app admin panel `admin/` removed; README/CLAUDE.md for one server | 3b501c9 |
 | #22 | production-app | the new app (copy of the startsy.in web app on its server); old app server `backend/` removed; APK built by Expo | 7d3560e |
+| #23 | production-web | landing cards are landscape on phones too, like the laptop (app slice drawn at about half size); unused `startsyBg.svg` removed; push tests in `npm test` | 3cb5037 |
 
 Rollback tags (local only, never pushed): `pre-r1-20261203-1759-web` / `-app`, `pre-chat-20261203-web`,
 `pre-qafix-20261203-web`, `pre-hq-20261206-web` (851c1b2), `pre-crop-20261206-web` (4fac1f9),
 `pre-insights-20261210-web` (5162e4c), `pre-security-20261211-web` (069b99d),
 `pre-security-20261211-app` (e183202), `pre-cards-20261215-web` (b30bb2f), `pre-dashboard-20261215-web` (717f60b), `pre-oneserver-20261216-web` (12c9c21),
-`pre-oneserver-20261216-app` (e6ba615). To undo a release,
+`pre-oneserver-20261216-app` (e6ba615), `pre-phonecards-20261216-web` (3b501c9). To undo a release,
 revert its PR on GitHub (with the founder's OK); for the app server, Render → startsy → Events → Rollback.
 
 Older snapshot tags: `production-snapshot-2026-11-07` (old back end 0b9f871), `production-snapshot-2026-11-10-frontend`
@@ -359,7 +360,7 @@ labels, purple, uppercase tracked labels or exclamation marks.
 - Motion 150–250 ms, transform and opacity only, off with reduced motion. Focus: 2 px green outline.
 - Entry page (kept from the 2025 site): Lenis glide scrolling, the big green "startsy." word that opens and zooms,
   three code-drawn cards (green marble, white, grey plastic) floating at different speeds, each showing one feature
-  with a real slice of the web app inside (Connect, Post, HQ; `pages/public/FeatureCards.jsx`, released 2026-12-15), "Starting made easy." with
+  with a real slice of the web app inside (Connect, Post, HQ; `pages/public/FeatureCards.jsx`, released 2026-12-15; landscape on phones too since 2026-12-16), "Starting made easy." with
   a moving focus frame, hero `#16181A`. The name is always lowercase: **startsy**.
 
 ---
