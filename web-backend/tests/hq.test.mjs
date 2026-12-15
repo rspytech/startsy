@@ -118,6 +118,23 @@ test("whole flow: assign -> submit with GitHub + Figma -> changes -> ship -> Shi
   assert.deepEqual([stats.shipped, stats.weekShipped, stats.weekTotal], [1, 1, 1]);
 });
 
+test("no due date stays no due date (null, empty or left out), and a date can be added and cleared", async () => {
+  // Found 2026-12-15: null was turned into 1 January 1970, so undated items showed "Overdue · 1 Jan".
+  for (const dueAt of [null, "", undefined]) {
+    const r = await post("founder0", `/hq/${hq.id}/items`, { title: `No date ${JSON.stringify(dueAt)}`, ...(dueAt === undefined ? {} : { dueAt }) });
+    assert.equal(r.status, 201, `create with dueAt ${JSON.stringify(dueAt)}`);
+    assert.equal(r.data.item.dueAt, null, `dueAt ${JSON.stringify(dueAt)} is stored as no date`);
+  }
+  const when = new Date(Date.now() + 3 * 864e5).toISOString();
+  const made = await post("founder0", `/hq/${hq.id}/items`, { title: "With a date", dueAt: when });
+  assert.equal(new Date(made.data.item.dueAt).toISOString(), when);
+  const id = made.data.item.id;
+  const cleared = await api("founder0", `/hq/${hq.id}/items/${id}`, { method: "PATCH", body: { dueAt: null } });
+  assert.equal(cleared.status, 200);
+  assert.equal(cleared.data.item.dueAt, null, "a date can be cleared");
+  assert.equal((await post("founder0", `/hq/${hq.id}/items`, { title: "Bad date", dueAt: "not a date" })).status, 400);
+});
+
 test("profile cards: visitors see the public part, team members also see the numbers", async () => {
   const visitor = await s.api("/users/founder0/hq");
   assert.equal(visitor.data.cards[0].hq.name, "Hostel Hub");
