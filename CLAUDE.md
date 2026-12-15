@@ -100,7 +100,7 @@ As of **2026-12-16** (one server for the app and the website):
 | What | Live | Development |
 |---|---|---|
 | App `frontend/` | `production-app` @ 7d3560e (PR #22, 2026-12-16): the new app; Expo builds its APK on merge | `development-app` @ same app code |
-| Old app server `backend/` | removed from `production-app` (PR #22); Render `startsy` still runs its last deploy until the founder suspends it (section 13) | removed |
+| Old app server `backend/` | removed from `production-app` (PR #22); Render `startsy` **suspended** 2026-12-16 (Render → startsy → Resume brings it back) | removed |
 | Website `website/` | `production-web` @ 3b501c9 (PR #21, 2026-12-16; pages unchanged) | `development-web` @ same |
 | Server `web-backend/` (website and app) | Render `startsy-web` runs 3b501c9 (PR #21: phone notifications for the app) | `development-web` @ same |
 | Notification emails | **off** (`EMAIL_NOTIFICATIONS` not set) | built and tested |
@@ -257,7 +257,7 @@ The app users had until 2026-12-16 (SDK 58, its own server `backend/` and databa
 ## 8. Old app server (`backend/`, retired)
 
 Removed on 2026-12-16 at the founder's request (one server for the app and the website). Render service `startsy`
-(Oregon) is to be suspended and the old app database deleted (section 13). The code stays in git history (e6ba615).
+(Oregon) was suspended on 2026-12-16. The old app database (`startsy`) is kept for now (founder, 2026-12-16; section 13). The code stays in git history (e6ba615).
 
 ---
 
@@ -384,7 +384,7 @@ labels, purple, uppercase tracked labels or exclamation marks.
 | 2026-12-06 | Keep the old landing design; dark (not white) HQ cards; Instagram-style photo crop |
 | 2026-12-07 | This file is the single doc; only the marketing handover is kept besides it |
 | 2026-12-15 | New app = a real Android app copying the startsy.in web app, on the website's server and database (`startsy_web`, shared accounts). Once it is good to go, the old app database is deleted and the app starts fresh |
-| 2026-12-16 | One server for the app and the website (`web-backend/`); the old app server, its admin panel and code removed; old app server switched off and old app database deleted the same day |
+| 2026-12-16 | One server for the app and the website (`web-backend/`); the old app server, its admin panel and code removed; old app server suspended the same day; old app database `startsy` kept for now |
 
 ---
 
@@ -415,6 +415,11 @@ Still open:
   startsy.in/hq/join/... could open the app (not set up); **founder:** in the Firebase console (project of
   `frontend/google-services.json`) create a service account key and upload it in Expo (expo.dev → startsy → Credentials
   → Android → FCM V1), or Android phones get no notifications.
+
+- **Atlas account (founder):** the live databases (`startsy_web` for the website and app, and the old `startsy`) are on a
+  cluster that is **not** in the rspymedia Atlas account (that account only has a paused Cluster0 and an empty
+  RspyCluster). It is probably the former CTO's account. Find out who owns it and get access, or move `startsy_web` to a
+  cluster the founder owns. The old `startsy` database can be deleted there later (nothing uses it now).
 
 1. **Share the new APK**: every user of the old app must uninstall it first (new signing key) and sign up again on
    the new app (old accounts are gone). Decide where users get it (link or Play Store).
