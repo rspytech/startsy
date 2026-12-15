@@ -13,7 +13,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { DarkTheme, NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
-import { Bell, Home, MessageCircle, Settings, User } from "./components/icons";
+import { Bell, Home as HomeIcon, MessageCircle, Settings, User } from "./components/icons";
 import { AuthProvider, useAuth } from "./lib/auth";
 import { api } from "./lib/api";
 import { useChatUnread } from "./lib/live";
@@ -25,6 +25,11 @@ import Login from "./screens/Login";
 import Forgot from "./screens/Forgot";
 import { AccountStep, ProfileSteps } from "./screens/Signup";
 import Soon from "./screens/Soon";
+import Home from "./screens/Home";
+import PostPage from "./screens/PostPage";
+import Profile from "./screens/Profile";
+import People from "./screens/People";
+import { AskProvider } from "./components/sheets";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -59,10 +64,10 @@ function MainTabs() {
             screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.night } }}
             screenListeners={{ state: loadUnread }}
         >
-            <Tabs.Screen name="Home" component={Soon} options={{ title: "Home", icon: Home }} />
+            <Tabs.Screen name="Home" component={Home} options={{ title: "Home", icon: HomeIcon }} />
             <Tabs.Screen name="Messages" component={Soon} options={{ title: "Messages", icon: MessageCircle, badge: unreadChats }} />
             <Tabs.Screen name="Notifications" component={Soon} options={{ title: "Notifications", icon: Bell, badge: unread }} />
-            <Tabs.Screen name="Me" component={Soon} initialParams={{ username: user.username }} options={{ title: "Profile", icon: User }} />
+            <Tabs.Screen name="Me" component={Profile} initialParams={{ username: user.username }} options={{ title: "Profile", icon: User }} />
             <Tabs.Screen name="Settings" component={Soon} options={{ title: "Settings", icon: Settings }} />
         </Tabs.Navigator>
     );
@@ -112,6 +117,12 @@ function Root() {
     return (
         <Stack.Navigator screenOptions={stackOptions}>
             <Stack.Screen name="Tabs" component={MainTabs} />
+            <Stack.Screen name="Post" component={PostPage} />
+            <Stack.Screen name="Profile" component={Profile} />
+            <Stack.Screen name="People" component={People} />
+            <Stack.Screen name="Chat" component={Soon} />
+            <Stack.Screen name="Hq" component={Soon} />
+            <Stack.Screen name="HqSetup" component={Soon} />
         </Stack.Navigator>
     );
 }
@@ -124,10 +135,12 @@ export default function App() {
     if (!fontsLoaded) return null;
     return (
         <AuthProvider>
-            <NavigationContainer theme={theme}>
-                <StatusBar style="light" />
-                <Root />
-            </NavigationContainer>
+            <AskProvider>
+                <NavigationContainer theme={theme}>
+                    <StatusBar style="light" />
+                    <Root />
+                </NavigationContainer>
+            </AskProvider>
         </AuthProvider>
     );
 }

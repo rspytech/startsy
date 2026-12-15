@@ -1,0 +1,49 @@
+// A scrolling feed of PostCards with loading, empty, error and "show more" states, as
+// website/src/components/FeedList.jsx. `header` items scroll above the posts; the item at `stickyIndex`
+// (the filter bar) stays at the top while scrolling. `insert` shows after the first 3 posts.
+import React from "react";
+import { FlatList, RefreshControl, View } from "react-native";
+import { colors, type } from "../lib/theme";
+import PostCard from "./PostCard";
+import { ErrorState, Loading, Spinner, T } from "./ui";
+
+const INSERT_AFTER = 3;
+
+export default function FeedList({ feed, topics = [], empty, insert = null, header = [], stickyIndex, onRefresh }) {
+    const names = Object.fromEntries(topics.map((t) => [t.slug, t.name]));
+    const rows = [...header.map((node, i) => ({ key: `h${i}`, node }))];
+    if (feed.loading) rows.push({ key: "loading", node: <Loading /> });
+    else if (feed.error && !feed.posts.length) rows.push({ key: "error", node: <ErrorState error={feed.error} onRetry={feed.reload} /> });
+    else if (!feed.posts.length) rows.push({ key: "empty", node: <View>{insert}{empty}</View> });
+    else
+        feed.posts.forEach((p, i) => {
+            rows.push({ key: p.id, post: p });
+            if (i === Math.min(INSERT_AFTER, feed.posts.length) - 1 && insert) rows.push({ key: "insert", node: insert });
+        });
+
+    const footer = feed.cursor ? (
+        <View style={{ paddingVertical: 24, alignItems: "center" }}>{feed.more ? <Spinner /> : null}</View>
+    ) : !feed.loading && feed.posts.length > 5 ? (
+        <T muted style={[type.small, { textAlign: "center", paddingVertical: 32 }]}>You're all caught up.</T>
+    ) : null;
+
+    return (
+        <FlatList
+            data={rows}
+            keyExtractor={(r) => r.key}
+            renderItem={({ item }) =>
+                item.post ? <PostCard post={item.post} topics={names} onChange={feed.update} onRemoved={feed.remove} /> : item.node
+            }
+            stickyHeaderIndices={stickyIndex != null ? [stickyIndex] : undefined}
+            onEndReached={() => feed.cursor && feed.loadMore()}
+            onEndReachedThreshold={1.5}
+            ListFooterComponent={footer}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
+            refreshControl={<RefreshControl refreshing={!!feed.refreshing} onRefresh={onRefresh || feed.refresh} tintColor={colors.go} colors={[colors.go]} progressBackgroundColor={colors.raised} />}
+            removeClippedSubviews={false}
+            initialNumToRender={6}
+            windowSize={9}
+        />
+    );
+}
