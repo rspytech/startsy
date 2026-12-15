@@ -11,6 +11,7 @@ import { colors, type } from "../lib/theme";
 import { ArrowBigUp, BadgeCheck, EyeOff, Flag, MessageCircle, MoreHorizontal, Pin, Trash2 } from "./icons";
 import { confirm, notice, Sheet, SheetItem, useAsk } from "./sheets";
 import { Avatar, T } from "./ui";
+import PhotoViewer from "./PhotoViewer";
 
 export function AuthorLine({ author, anonymous, createdAt, extra }) {
     const navigation = useNavigation();
@@ -106,6 +107,7 @@ export default function PostCard({ post, onChange, onRemoved, full = false, topi
     const navigation = useNavigation();
     const ask = useAsk();
     const [flash, setFlash] = useState("");
+    const [photo, setPhoto] = useState(null); // index of the photo open full screen
     const open = () => navigation.push("Post", { id: post.id });
     const remove = async () => {
         if (!(await confirm("Delete this for good?", "", "Delete"))) return;
@@ -130,6 +132,7 @@ export default function PostCard({ post, onChange, onRemoved, full = false, topi
 
     return (
         <View style={{ borderBottomWidth: 1, borderBottomColor: colors.line, paddingHorizontal: 16, paddingVertical: 20 }}>
+            {photo !== null && <PhotoViewer photos={post.images} start={photo} onClose={() => setPhoto(null)} />}
             <View style={{ flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 8 }}>
                 <AuthorLine author={post.author} anonymous={post.anonymous} createdAt={post.createdAt} />
                 <MoreMenu isMine={post.isMine} onDelete={remove} onReport={report} />
@@ -168,12 +171,12 @@ export default function PostCard({ post, onChange, onRemoved, full = false, topi
                 {post.images?.length > 0 && (
                     <View style={{ marginTop: 12, flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
                         {post.images.map((src, i) => (
+                            <Pressable key={`${i}-${src}`} onPress={() => setPhoto(i)} accessibilityRole="imagebutton" accessibilityLabel="Open photo" style={{ width: many ? "48.5%" : "100%" }}>
                             <Image
-                                key={`${i}-${src}`}
                                 source={{ uri: src }}
                                 resizeMode={many ? "cover" : "contain"}
                                 style={{
-                                    width: many ? "48.5%" : "100%",
+                                    width: "100%",
                                     aspectRatio: many ? 1 : 4 / 3,
                                     borderRadius: 12,
                                     borderWidth: 1,
@@ -182,6 +185,7 @@ export default function PostCard({ post, onChange, onRemoved, full = false, topi
                                 }}
                                 accessibilityLabel="Photo"
                             />
+                            </Pressable>
                         ))}
                     </View>
                 )}
