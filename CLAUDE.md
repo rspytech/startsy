@@ -416,10 +416,15 @@ Still open:
   `frontend/google-services.json`) create a service account key and upload it in Expo (expo.dev → startsy → Credentials
   → Android → FCM V1), or Android phones get no notifications.
 
-- **Atlas account (founder):** the live databases (`startsy_web` for the website and app, and the old `startsy`) are on a
-  cluster that is **not** in the rspymedia Atlas account (that account only has a paused Cluster0 and an empty
-  RspyCluster). It is probably the former CTO's account. Find out who owns it and get access, or move `startsy_web` to a
-  cluster the founder owns. The old `startsy` database can be deleted there later (nothing uses it now).
+- **OUTAGE since 2026-12-16 01:20 IST:** startsy.in and the app are down. `startsy-web` crashes on start with
+  "bad auth: authentication failed": the live cluster (`cluster0.8htul`, databases `startsy_web` and old `startsy`) stopped
+  accepting the password in Render's `MONGODB_URI` (and the old one in `backend/.env`). That cluster is not in either of the
+  founder's Atlas logins (rspymedia's Org: paused Cluster0 `cluster0.8gdc231`, empty RspyCluster; Startsy's Org: Startsy
+  `startsy.0v0kb`). **Founder:** get a working password from whoever owns `cluster0.8htul` (likely the former CTO).
+  Then: copy `startsy_web` into the founder's **Startsy** cluster (resumed 2026-12-16, Mumbai, free tier; network access
+  `0.0.0.0/0`; database user `startsy-web`, its connection line in the founder's `Documents\teju coding\startsy-newdb.txt`;
+  its password was pasted in chat once and should be replaced), put the new line into Render `startsy-web-secrets` →
+  `MONGODB_URI`, restart. Copy script: count-checked per collection, read-only on the old cluster.
 
 1. **Share the new APK**: every user of the old app must uninstall it first (new signing key) and sign up again on
    the new app (old accounts are gone). Decide where users get it (link or Play Store).
