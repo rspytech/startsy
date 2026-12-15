@@ -47,7 +47,6 @@
     "plugins": [
       "expo-asset",
       "expo-font",
-      "expo-video",
       "expo-secure-store",
       [
         "expo-notifications",
