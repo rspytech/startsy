@@ -2,13 +2,19 @@
 import React, { useState } from "react";
 import { View } from "react-native";
 import { api } from "../lib/api";
+import { useAuth } from "../lib/auth";
+import { notice } from "../components/sheets";
 import { colors, type } from "../lib/theme";
 import AuthFrame from "../components/AuthFrame";
 import { Button, Field, FormError, T } from "../components/ui";
 
+// Also used from Settings ("Change password") while signed in: then it starts with your email and goes back
+// to Settings when done.
 export default function Forgot({ navigation }) {
+    const { status, user } = useAuth();
+    const signedIn = status === "in";
     const [stage, setStage] = useState("email");
-    const [form, setForm] = useState({ email: "", code: "", password: "" });
+    const [form, setForm] = useState({ email: signedIn ? user.email : "", code: "", password: "" });
     const [error, setError] = useState("");
     const [busy, setBusy] = useState(false);
 
@@ -29,17 +35,22 @@ export default function Forgot({ navigation }) {
     });
     const reset = run(async () => {
         await api("/auth/reset", { method: "POST", body: { ...form, email: form.email.trim() }, auth: false });
-        navigation.replace("Login", { reset: true });
+        if (signedIn) {
+            notice("Password changed", "Use the new one next time you log in.");
+            navigation.goBack();
+        } else navigation.replace("Login", { reset: true });
     });
 
     return (
         <AuthFrame
-            title="Reset your password"
+            title={signedIn ? "Change your password" : "Reset your password"}
             intro={stage === "email" ? "Enter your account's email and we'll send a 6-digit code." : `If ${form.email.trim()} has an account, a code is on its way. It works for 10 minutes.`}
             below={
-                <T style={[type.small, { color: colors.ink, textDecorationLine: "underline" }]} onPress={() => navigation.navigate("Login")} accessibilityRole="link">
-                    Back to log in
-                </T>
+                signedIn ? null : (
+                    <T style={[type.small, { color: colors.ink, textDecorationLine: "underline" }]} onPress={() => navigation.navigate("Login")} accessibilityRole="link">
+                        Back to log in
+                    </T>
+                )
             }
         >
             {stage === "email" ? (

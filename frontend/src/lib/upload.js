@@ -20,12 +20,11 @@ export async function pickImages({ max = 1, aspect, crop = true } = {}) {
     return result.assets.slice(0, max);
 }
 
-// Uploads one picked photo and returns its web address.
+// Uploads one picked photo and returns the server's answer ({ url } for posts, { avatarUrl } for a profile photo).
 export async function uploadImage(asset, path = "/uploads/image") {
     if (asset.fileSize && asset.fileSize > MAX_BYTES) throw new Error("Images must be under 5 MB.");
     const name = asset.fileName || `photo-${Date.now()}.jpg`;
     const form = new FormData();
     form.append("image", { uri: asset.uri, name, type: asset.mimeType || "image/jpeg" });
-    const { url } = await api(path, { method: "POST", form });
-    return url;
+    return api(path, { method: "POST", form });
 }

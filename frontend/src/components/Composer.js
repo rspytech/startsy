@@ -65,7 +65,7 @@ export default function Composer({ topics, onPosted, preset }) {
             if (!picked.length) return;
             setUploading(true);
             for (const a of picked) {
-                const url = await uploadImage(a);
+                const { url } = await uploadImage(a);
                 setImages((im) => [...im, url].slice(0, maxImages));
             }
         } catch (err) {
