@@ -41,7 +41,7 @@ function Faces({ team }) {
   )
 }
 
-function FounderCard({ card }) {
+export function FounderCard({ card }) {
   const { hq, team, stats, viewer, shippedCount } = card
   const people = `${team.length} ${team.length === 1 ? 'person' : 'people'}`
   return (

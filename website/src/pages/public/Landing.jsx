@@ -18,6 +18,7 @@ import { useLoad, useTitle } from '../../components/ui'
 import { Footer } from '../../components/Shell'
 import { ArticleRow, ArticleSkeleton } from '../../components/ArticleList'
 import TrueFocus from '../../components/TrueFocus'
+import { FloatingCards, StillCards } from './FeatureCards'
 
 const SECTION_HEIGHT = 1600 // how far you scroll while the big image opens out (same as the old site)
 const seen = { join: seenRef('join_buttons'), preview: seenRef('preview'), articles: seenRef('articles'), end: seenRef('page_end') }
@@ -86,90 +87,25 @@ function Wordmark({ style }) {
   )
 }
 
-// The three cards that float past while the startsy image opens out. They used to be pictures; now they are drawn
-// with colour alone (no files to download), in the same three looks: green marble, white, grey plastic wrap.
-const CARDS = [
-  {
-    look: 'marble',
-    ratio: 'aspect-[16/9]',
-    start: -200, end: 200, place: '',
-    text: <>Founders <em className="text-white">share</em> what they're building.</>,
-  },
-  {
-    look: 'paper',
-    ratio: 'aspect-[4/3]',
-    start: 200, end: -250, place: 'mx-auto',
-    text: <>Builders find a team <em className="text-[#00de62]">worth joining</em>.</>,
-  },
-  {
-    look: 'plastic',
-    ratio: 'aspect-[16/9]',
-    start: 0, end: -100, place: 'ml-auto',
-    text: <>Ask what you're stuck on. <em className="text-white">Anonymously</em>, if you like.</>,
-  },
-]
-
-const LOOKS = {
-  // light streaks and soft highlights over the old green, like the marble picture
-  marble: {
-    backgroundColor: '#00de62',
-    backgroundImage: [
-      'radial-gradient(60% 45% at 18% 22%, rgb(255 255 255 / 0.45), transparent 70%)',
-      'radial-gradient(45% 40% at 85% 78%, rgb(255 255 255 / 0.35), transparent 70%)',
-      'repeating-radial-gradient(140% 90% at 0% 100%, transparent 0 26px, rgb(255 255 255 / 0.22) 28px 31px, transparent 33px 52px)',
-      'repeating-radial-gradient(120% 80% at 100% 0%, transparent 0 34px, rgb(0 90 40 / 0.16) 36px 38px, transparent 40px 70px)',
-    ].join(','),
-  },
-  paper: { backgroundColor: '#ffffff' },
-  // diagonal shine bands over grey, like the plastic-wrap picture
-  plastic: {
-    backgroundColor: '#8d8f91',
-    backgroundImage: [
-      'linear-gradient(118deg, transparent 8%, rgb(255 255 255 / 0.55) 12%, transparent 17%)',
-      'linear-gradient(118deg, transparent 38%, rgb(255 255 255 / 0.35) 41%, transparent 46%)',
-      'linear-gradient(150deg, transparent 58%, rgb(255 255 255 / 0.45) 62%, transparent 67%)',
-      'linear-gradient(105deg, transparent 75%, rgb(0 0 0 / 0.18) 80%, transparent 88%)',
-      'radial-gradient(80% 60% at 70% 30%, rgb(255 255 255 / 0.25), transparent 70%)',
-    ].join(','),
-  },
-}
-
-// A card that drifts from `start` to `end` pixels as it passes, then shrinks and fades as it leaves (old timings).
-function ParallaxCard({ look, ratio, start, end, place, text }) {
-  const ref = useRef(null)
-  const { scrollYProgress } = useScroll({ target: ref, offset: [`${start}px end`, `end ${end * -1}px`] })
-  const opacity = useTransform(scrollYProgress, [0.75, 1], [1, 0])
-  const scale = useTransform(scrollYProgress, [0.75, 1], [1, 0.85])
-  const y = useTransform(scrollYProgress, [0, 1], [start, end])
-  const transform = useMotionTemplate`translateY(${y}px) scale(${scale})`
-  return (
-    <motion.div ref={ref} style={{ transform, opacity, ...LOOKS[look] }}
-      className={`@container flex w-2/3 items-center ${ratio} ${place}`}>
-      <p className="max-w-[80%] pl-[13cqw] font-alata text-[6.6cqw] font-bold not-italic leading-[1.18] text-[#111] [&_em]:not-italic">
-        {text}
-      </p>
-    </motion.div>
-  )
-}
-
 function Hero() {
   const mobile = typeof window !== 'undefined' && window.innerWidth < 768
   return (
-    <div style={{ height: `calc(${SECTION_HEIGHT}px + 95vh)` }} className="relative w-full bg-[#16181a]">
+    <div style={{ height: `calc(${SECTION_HEIGHT}px + 95vh + ${mobile ? 420 : 240}px)` }} className="relative w-full bg-[#16181a]">
       <CenterWord mobile={mobile} />
       <div className="mx-auto max-w-5xl px-4 pt-[200px]">
-        {CARDS.map((c) => <ParallaxCard key={c.look} {...c} />)}
+        <FloatingCards />
       </div>
       <div className="absolute inset-x-0 bottom-0 h-96 bg-gradient-to-b from-zinc-950/0 to-zinc-950" />
     </div>
   )
 }
 
-// For people who turn off motion: the same message without the scroll story.
+// For people who turn off motion: the same message and cards without the scroll story.
 function StillHero() {
   return (
-    <div className="flex min-h-[70vh] items-center justify-center bg-[#16181a] px-6 pt-20">
-      <Wordmark />
+    <div className="bg-[#16181a] px-4 pb-24 pt-20">
+      <div className="flex min-h-[50vh] items-center justify-center"><Wordmark /></div>
+      <StillCards />
     </div>
   )
 }
