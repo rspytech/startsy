@@ -102,9 +102,9 @@ As of **2026-12-15** (app rebuild on `development-app` started the same day):
 | What | Live | Development |
 |---|---|---|
 | App server `backend/` | `production-app` @ e6ba615 (PR #18, 2026-12-11); Render `startsy` | `development-app` @ same server code |
-| App `frontend/` | `production-app` has the old app on SDK 58 (PR #2, #3, 2026-11-30). **No new APK has been published to users yet** | `development-app` has the **new app**, a copy of the startsy.in web app on the website's server (section 7; commits 371a5e9, 13bd416, fc4aa33, e5f5011, 2026-12-15) |
+| App `frontend/` | `production-app` has the old app on SDK 58 (PR #2, #3, 2026-11-30). **No new APK has been published to users yet** | `development-app` has the **new app**, a copy of the startsy.in web app on the website's server (section 7; commits 371a5e9 … 13dd591, 2026-12-15: screens, then haptics, phone notifications and UI fixes) |
 | Website `website/` | `production-web` @ 12c9c21 (PR #20, 2026-12-15: landing cards fixed on phones, Insights dashboard) | `development-web` @ same |
-| Web server `web-backend/` | Render `startsy-web` runs 12c9c21 (PR #20, 2026-12-15: Insights dashboard numbers, HQ due-date fix) | `development-web` @ same |
+| Web server `web-backend/` | Render `startsy-web` runs 12c9c21 (PR #20, 2026-12-15: Insights dashboard numbers, HQ due-date fix) | `development-web` adds phone notifications for the new app (7c3b42f, not released) |
 | Notification emails | **off** (`EMAIL_NOTIFICATIONS` not set) | built and tested |
 
 Release history (all merged in the browser at the founder's request):
@@ -247,7 +247,19 @@ and started fresh once the new app is good to go. The founder chose a real app (
   on its own; importing from the package root pulls in all 1,600). Screens in `src/screens/` and `src/screens/hq/`.
 - Checked on the emulator against the website's test server (2026-12-15): sign-up with code and profile, intro post,
   upvote, comment, profile, follow back, message and live reply, notifications, HQ setup, invite, items, hand-in, Ship it,
-  settings save. Not checked yet: a cloud APK build, push notifications (the website has none), photo upload on a phone.
+  settings save. Not checked yet: a cloud APK build, photo upload on a phone, phone notifications on a real phone.
+- Haptics (`src/lib/haptics.js`, expo-haptics): a light tick on tabs, chips, upvote, follow, send and pull to refresh;
+  success on posted, commented, saved, signed up, handed in, shipped; warning before delete/block/leave (`confirm`);
+  error whenever a `FormError` shows.
+- Phone notifications (`src/lib/push.js`, expo-notifications): after sign-in the app asks once and sends this phone's
+  Expo push token to the website server (`POST /me/push-token`); log out removes it. Tapping one opens the post,
+  profile, chat or HQ item; a chat's own messages do not pop up while that chat is open. White "S." status-bar icon
+  `assets/images/notification-icon.png`. They cannot arrive in Expo Go on Android: they need a real APK, and Android
+  delivery needs a Firebase (FCM V1) service account key uploaded to Expo (founder, see section 13). The old app's
+  `@react-native-firebase` packages were removed from the new app (they clash with expo-notifications).
+- UI (2026-12-15): page names in the top bar on the tabs (logo on Home), Messages' New group / New message as top-bar
+  icons, solid sticky filter bar, grey placeholder rows while lists load (`Skeleton`), tapping the current tab scrolls
+  to the top, pull to refresh on Messages, post photos open full screen (`PhotoViewer`).
 - `frontend/.env` and `eas.json` (all profiles) set `EXPO_PUBLIC_USE_RN_FETCH=1`: keeps React Native's own `fetch`.
   Without it every photo upload fails (E9). Do not remove.
 - Packages: `npm install` in `frontend/`. Many versions are **pinned on purpose** (navigation packages, the `overrides`
@@ -368,6 +380,12 @@ longer loads the whole message history (answers proven identical with `scripts/c
   adds, removes; an owner who leaves hands over to the longest member. Delete own messages; report others' (admin
   queue); block removes follows both ways. Live events on Socket.IO path `/web/v1/live` (`message`, `message:update`,
   `chat`, `chat:removed`, `read`), at most 10 tabs per person, closed after a tab is hidden 5 minutes.
+- Phone notifications for the new app (`services/push.js`, `routes/push.js`; not released yet): `POST`/`DELETE
+  /me/push-token` keeps up to 5 Expo push tokens per account (`pushTokens`, never sent out; a token moves to the account
+  that registers it last). Every new in-app notification except upvotes and the welcome note (hook in
+  `models/Notification.js`, new ones only) and every chat message (to the other members) is sent through Expo's free push
+  service; dead tokens are removed. `PUSH_DRIVER=memory` keeps them in memory (default in tests; test server side door
+  `/pushes`). Tests: `tests/push.test.mjs`.
 - Notification emails (`services/email/`, rules in `plan.js`): followers, comments/replies, messages unread 15 min,
   daily upvote digest, weekly digest Mondays 9:00 IST; at most 5 a day per person, 200 a day in total.
   Off unless `EMAIL_NOTIFICATIONS=on`; `EMAIL_DRIVER=console` prints instead of sending.
@@ -484,9 +502,11 @@ Still open:
 
 ## 13. Open items and founder to-dos
 
-- **New app (development-app):** a cloud test build (needs the founder's OK); check photo upload and the keyboard
-  in a real APK; links like startsy.in/hq/join/... could open the app (not set up); push notifications (the website has
-  none); remove the old app's unused packages from `package.json` (carefully, with an `npm ci --dry-run` and a cloud
+- **New app (development-app):** a cloud test build (needs the founder's OK); check photo upload, the keyboard and
+  phone notifications in a real APK; links like startsy.in/hq/join/... could open the app (not set up); release the
+  website server's phone notifications (`development-web`, 7c3b42f) before or with the app; **founder:** in the
+  Firebase console (project of `frontend/google-services.json`) create a service account key and upload it in Expo
+  (expo.dev → startsy → Credentials → Android → FCM V1), or Android phones get no notifications; remove the old app's unused packages from `package.json` (carefully, with an `npm ci --dry-run` and a cloud
   build); then the release plan: delete the old app database, publish the APK.
 
 0. **Urgent, founder:** replace three app-server keys in Render (section 11). Both servers' 2026-12-10 security
