@@ -90,9 +90,9 @@ function Wordmark({ style }) {
 function Hero() {
   const mobile = typeof window !== 'undefined' && window.innerWidth < 768
   return (
-    <div style={{ height: `calc(${SECTION_HEIGHT}px + 95vh + ${mobile ? 420 : 240}px)` }} className="relative w-full bg-[#16181a]">
+    <div style={{ minHeight: `calc(${SECTION_HEIGHT}px + 95vh + ${mobile ? 420 : 240}px)` }} className="relative w-full bg-[#16181a]">
       <CenterWord mobile={mobile} />
-      <div className="mx-auto max-w-5xl px-4 pt-[200px]">
+      <div className="mx-auto max-w-5xl px-4 pt-[200px] max-sm:pb-[320px]">
         <FloatingCards />
       </div>
       <div className="absolute inset-x-0 bottom-0 h-96 bg-gradient-to-b from-zinc-950/0 to-zinc-950" />

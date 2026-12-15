@@ -21,9 +21,9 @@ const ANANYA = { id: 'u1', username: 'ananya', name: 'Ananya Iyer', roles: ['fou
 function ConnectSlice() {
   return (
     <>
-      <ul className="flex gap-3 border-b border-line px-4 py-4">
+      <ul className="flex gap-2 border-b border-line px-3 py-3 sm:gap-3 sm:px-4 sm:py-4">
         {[ANANYA, ROHAN].map((u) => (
-          <li key={u.id} className="flex w-44 shrink-0 flex-col rounded-xl border border-line bg-surface p-3">
+          <li key={u.id} className="flex w-44 shrink-0 flex-col max-sm:w-auto max-sm:min-w-0 max-sm:flex-1 rounded-xl border border-line bg-surface p-3">
             <span className="flex flex-1 flex-col gap-2">
               <Avatar user={u} size={44} />
               <span className="truncate font-medium text-ink">{u.name}</span>
@@ -144,7 +144,7 @@ function FeatureBody({ f }) {
 // white, grey plastic wrap, drawn with colour alone). Since 2026-12-15 each one shows a feature with a slice of
 // the real app (above). Same drift as before: start/end in pixels, placed left, middle, right.
 const DRIFT = { connect: { start: -200, end: 200, place: '' }, post: { start: 200, end: -250, place: 'mx-auto' }, hq: { start: 0, end: -100, place: 'ml-auto' } }
-const CARD = '@container w-[94%] overflow-hidden aspect-[9/16] sm:w-[82%] sm:aspect-[4/3] lg:w-2/3'
+const CARD = '@container w-[94%] overflow-hidden aspect-[9/16] max-sm:mb-12 sm:w-[82%] sm:aspect-[4/3] lg:w-2/3'
 
 const LOOKS = {
   // light streaks and soft highlights over the old green, like the marble picture
@@ -174,11 +174,13 @@ const LOOKS = {
 // A card that drifts from `start` to `end` pixels as it passes, then shrinks and fades as it leaves (old timings).
 function ParallaxCard({ f }) {
   const { start, end, place } = DRIFT[f.key]
+  // phone cards are tall, so the full drift would slide them over each other: a quarter of it there
+  const k = typeof window !== 'undefined' && window.innerWidth < 640 ? 0.25 : 1
   const ref = useRef(null)
   const { scrollYProgress } = useScroll({ target: ref, offset: [`${start}px end`, `end ${end * -1}px`] })
   const opacity = useTransform(scrollYProgress, [0.75, 1], [1, 0])
   const scale = useTransform(scrollYProgress, [0.75, 1], [1, 0.85])
-  const y = useTransform(scrollYProgress, [0, 1], [start, end])
+  const y = useTransform(scrollYProgress, [0, 1], [start * k, end * k])
   const transform = useMotionTemplate`translateY(${y}px) scale(${scale})`
   return (
     <motion.div ref={ref} style={{ transform, opacity, ...LOOKS[f.look] }} className={`${CARD} ${place}`}>
