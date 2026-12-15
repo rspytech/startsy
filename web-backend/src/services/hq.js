@@ -69,7 +69,7 @@ export async function buildReport(startup, now = new Date()) {
   ]);
   const users = new Map((await WebUser.find({ _id: { $in: members.map((m) => m.userId) } }).select("name username lastActiveAt").lean()).map((u) => [String(u._id), u]));
   const who = (ids) => ids.map((id) => displayName(users.get(String(id)))).join(", ") || "Unassigned";
-  const overdue = (i) => i.dueAt && new Date(i.dueAt) < now && i.status !== "shipped";
+  const overdue = (i) => i.dueAt && new Date(i.dueAt).getTime() > 0 && new Date(i.dueAt) < now && i.status !== "shipped"; // 1970 = saved without a date before the 2026-12-15 fix
   const stats = await hqStats(startup);
   return {
     week: stats.week,

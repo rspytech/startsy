@@ -59,10 +59,13 @@ async function teamOf(startupId, statuses = ["active"]) {
     .map((m) => ({ ...authorCard(users.get(String(m.userId))), title: m.title, permission: m.permission, status: m.status, joinedAt: m.joinedAt, lastActiveAt: users.get(String(m.userId)).lastActiveAt }));
 }
 
+// Items saved without a date before the 2026-12-15 fix hold 1 January 1970; treat that as no date.
+export const realDue = (d) => (d && new Date(d).getTime() > 0 ? d : null);
+
 function shapeItem(i, users, viewerId) {
   return {
     id: String(i._id), title: i.title, brief: i.brief, priority: i.priority, status: i.status, week: i.week,
-    dueAt: i.dueAt, shippedAt: i.shippedAt, createdAt: i.createdAt, updatedAt: i.updatedAt,
+    dueAt: realDue(i.dueAt), shippedAt: i.shippedAt, createdAt: i.createdAt, updatedAt: i.updatedAt,
     assignees: i.assigneeIds.map((a) => users.get(String(a))).filter(Boolean).map(authorCard),
     isMine: i.assigneeIds.some((a) => String(a) === String(viewerId)),
   };
@@ -146,7 +149,7 @@ r.get("/hq/:id", requireUser, h(async (req, res) => {
   const [team, stats, dueSoon, review, latest] = await Promise.all([
     teamOf(startup._id, canManage(me) ? ["active", "invited"] : ["active"]),
     hqStats(startup),
-    ActionItem.find({ startupId: startup._id, status: { $in: ["todo", "doing"] }, dueAt: { $ne: null } }).sort({ dueAt: 1 }).limit(5).lean(),
+    ActionItem.find({ startupId: startup._id, status: { $in: ["todo", "doing"] }, dueAt: { $gt: new Date(0) } }).sort({ dueAt: 1 }).limit(5).lean(),
     ActionItem.find({ startupId: startup._id, status: "in_review" }).sort({ updatedAt: -1 }).limit(5).lean(),
     ActionItem.find({ startupId: startup._id, status: "shipped" }).sort({ shippedAt: -1 }).limit(5).lean(),
   ]);
@@ -297,7 +300,9 @@ r.delete("/hq/:id/members/:userId", requireUser, h(async (req, res) => {
 }));
 
 // ---------- action items ----------
-const due = z.union([z.coerce.date(), z.null()]);
+// No date (null or "") must be checked first: z.coerce.date() turns null into 1 January 1970, which showed
+// undated items as "Overdue · 1 Jan" (found 2026-12-15).
+const due = z.union([z.null(), z.literal("").transform(() => null), z.coerce.date()]);
 const itemFields = {
   title: text(2, 140, "Give it a title."),
   brief: text(0, 2000).default(""),
