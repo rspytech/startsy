@@ -50,7 +50,7 @@ Startsy is a network for India's first-time founders and the people who join the
 | Product | Who uses it | Code | Server | Database |
 |---|---|---|---|---|
 | **Android app** (APK) | founders, builders, the same people as the website | `frontend/` (React Native, Expo): a copy of the startsy.in web app | `web-backend/` | `startsy_web` |
-| **Website** startsy.in | founders and builders | `website/` (React 19, Vite, Tailwind v4) on GitHub Pages | `web-backend/` on Render `startsy-web` (Singapore), https://startsy-web.onrender.com | MongoDB Atlas, database `startsy_web` |
+| **Website** startsy.in | founders and builders | `website/` (React 19, Vite, Tailwind v4) on GitHub Pages | `web-backend/` on Render `startsy-web` (Singapore), https://startsy-web.onrender.com | MongoDB Atlas, database `startsy_web` on the founder's **Startsy** cluster (since 2026-12-16) |
 
 **One server, one set of accounts** (founder, 2026-12-16): the app and the website both use `web-backend/` and the
 `startsy_web` database, so one login works in both. The old app, its server (`backend/`, Render `startsy`), its admin
@@ -416,15 +416,17 @@ Still open:
   `frontend/google-services.json`) create a service account key and upload it in Expo (expo.dev → startsy → Credentials
   → Android → FCM V1), or Android phones get no notifications.
 
-- **OUTAGE since 2026-12-16 01:20 IST:** startsy.in and the app are down. `startsy-web` crashes on start with
-  "bad auth: authentication failed": the live cluster (`cluster0.8htul`, databases `startsy_web` and old `startsy`) stopped
-  accepting the password in Render's `MONGODB_URI` (and the old one in `backend/.env`). That cluster is not in either of the
-  founder's Atlas logins (rspymedia's Org: paused Cluster0 `cluster0.8gdc231`, empty RspyCluster; Startsy's Org: Startsy
-  `startsy.0v0kb`). **Founder:** get a working password from whoever owns `cluster0.8htul` (likely the former CTO).
-  Then: copy `startsy_web` into the founder's **Startsy** cluster (resumed 2026-12-16, Mumbai, free tier; network access
-  `0.0.0.0/0`; database user `startsy-web`, its connection line in the founder's `Documents\teju coding\startsy-newdb.txt`;
-  its password was pasted in chat once and should be replaced), put the new line into Render `startsy-web-secrets` →
-  `MONGODB_URI`, restart. Copy script: count-checked per collection, read-only on the old cluster.
+- **Database moved to the founder's own Atlas (2026-12-16).** From 01:20 to about 03:00 IST startsy.in and the app were
+  down: the old cluster (`cluster0.8htul`, in the former CTO's Atlas account, not the founder's) stopped accepting the
+  server's password. After its owner reset it, `startsy_web` was copied (21 collections with indexes, every count
+  matching) into the founder's **Startsy** cluster (`startsy.0v0kb`, Startsy's Org - 2025-02-18, Mumbai, free tier),
+  and Render `startsy-web-secrets` → `MONGODB_URI` now points there (database user `startsy-web`). New visits were seen
+  landing in the new cluster. **Founder to-dos:** (1) the `startsy-web` password and the old cluster's new password were
+  both typed in chat: change `startsy-web`'s password in Atlas (Database Access → Edit → Edit Password) and paste the new
+  line into Render; (2) in the Startsy cluster delete the unused database user `Startsy` and the two old IP entries,
+  keeping `0.0.0.0/0` (Render free has no fixed address); (3) the old cluster still holds a copy of everything plus the
+  old app database `startsy`: ask its owner to delete it once you're happy. Free-tier clusters pause after 60 days with
+  no connections (the live server keeps it active).
 
 1. **Share the new APK**: every user of the old app must uninstall it first (new signing key) and sign up again on
    the new app (old accounts are gone). Decide where users get it (link or Play Store).
