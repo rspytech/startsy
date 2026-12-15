@@ -50,7 +50,7 @@ Startsy is a network for India's first-time founders and the people who join the
 | Product | Who uses it | Code | Server | Database |
 |---|---|---|---|---|
 | **Android app** (APK) | founders, builders, the same people as the website | `frontend/` (React Native, Expo): a copy of the startsy.in web app | `web-backend/` | `startsy_web` |
-| **Website** startsy.in | founders and builders | `website/` (React 19, Vite, Tailwind v4) on GitHub Pages | `web-backend/` on Render `startsy-web` (Singapore), https://startsy-web.onrender.com | MongoDB Atlas, database `startsy_web` |
+| **Website** startsy.in | founders and builders | `website/` (React 19, Vite, Tailwind v4) on GitHub Pages | `web-backend/` on Render `startsy-web` (Singapore), https://startsy-web.onrender.com | MongoDB Atlas, database `startsy_web` on **RspyCluster** in the founder's rspymedia's Org (since 2026-12-16) |
 
 **One server, one set of accounts** (founder, 2026-12-16): the app and the website both use `web-backend/` and the
 `startsy_web` database, so one login works in both. The old app, its server (`backend/`, Render `startsy`), its admin
@@ -95,14 +95,14 @@ Repo: **rspytech/startsy** (public: free GitHub Pages needs it). The founder ask
 
 ## 4. Current state (update this section after every release)
 
-As of **2026-12-15** (app rebuild on `development-app` started the same day):
+As of **2026-12-16** (one server for the app and the website):
 
 | What | Live | Development |
 |---|---|---|
-| App server `backend/` | `production-app` @ e6ba615 (PR #18, 2026-12-11); Render `startsy` | `development-app` @ same server code |
-| App `frontend/` | `production-app` has the old app on SDK 58 (PR #2, #3, 2026-11-30). **No new APK has been published to users yet** | `development-app` has the **new app**, a copy of the startsy.in web app on the website's server (section 7; commits 371a5e9 … 13dd591, 2026-12-15: screens, then haptics, phone notifications and UI fixes) |
-| Website `website/` | `production-web` @ 12c9c21 (PR #20, 2026-12-15: landing cards fixed on phones, Insights dashboard) | `development-web` @ same |
-| Web server `web-backend/` | Render `startsy-web` runs 12c9c21 (PR #20, 2026-12-15: Insights dashboard numbers, HQ due-date fix) | `development-web` adds phone notifications for the new app (7c3b42f, not released) |
+| App `frontend/` | `production-app` @ 7d3560e (PR #22, 2026-12-16): the new app; Expo builds its APK on merge | `development-app` @ same app code |
+| Old app server `backend/` | removed from `production-app` (PR #22); Render `startsy` **suspended** 2026-12-16 (Render → startsy → Resume brings it back) | removed |
+| Website `website/` | `production-web` @ 3b501c9 (PR #21, 2026-12-16; pages unchanged) | `development-web` @ same |
+| Server `web-backend/` (website and app) | Render `startsy-web` runs 3b501c9 (PR #21: phone notifications for the app) | `development-web` @ same |
 | Notification emails | **off** (`EMAIL_NOTIFICATIONS` not set) | built and tested |
 
 Release history (all merged in the browser at the founder's request):
@@ -125,11 +125,14 @@ Release history (all merged in the browser at the founder's request):
 | #18 | production-app | app server security and speed fixes (section 11), new top-level README.md and CLAUDE.md, leftover root files removed; `frontend/` unchanged (no APK build) | e6ba615 |
 | #19 | production-web | landing cards show Connect, Post and HQ with real app slices inside (`website/src/pages/public/FeatureCards.jsx`); server unchanged | 717f60b |
 | #20 | production-web | landing cards no longer overlap on phones; Admin → Insights is a dashboard of numbers and charts (`dash` in `services/insights.js`); HQ items without a due date no longer show "Overdue · 1 Jan" | 12c9c21 |
+| #21 | production-web | phone notifications for the app on the server; old app admin panel `admin/` removed; README/CLAUDE.md for one server | 3b501c9 |
+| #22 | production-app | the new app (copy of the startsy.in web app on its server); old app server `backend/` removed; APK built by Expo | 7d3560e |
 
 Rollback tags (local only, never pushed): `pre-r1-20261203-1759-web` / `-app`, `pre-chat-20261203-web`,
 `pre-qafix-20261203-web`, `pre-hq-20261206-web` (851c1b2), `pre-crop-20261206-web` (4fac1f9),
 `pre-insights-20261210-web` (5162e4c), `pre-security-20261211-web` (069b99d),
-`pre-security-20261211-app` (e183202), `pre-cards-20261215-web` (b30bb2f), `pre-dashboard-20261215-web` (717f60b). To undo a release,
+`pre-security-20261211-app` (e183202), `pre-cards-20261215-web` (b30bb2f), `pre-dashboard-20261215-web` (717f60b), `pre-oneserver-20261216-web` (12c9c21),
+`pre-oneserver-20261216-app` (e6ba615). To undo a release,
 revert its PR on GitHub (with the founder's OK); for the app server, Render → startsy → Events → Rollback.
 
 Older snapshot tags: `production-snapshot-2026-11-07` (old back end 0b9f871), `production-snapshot-2026-11-10-frontend`
@@ -175,7 +178,7 @@ cd website && npm install && VITE_API_URL=http://localhost:5300 npm run dev    #
   `rajaschaudhari9@gmail.com` (admin, test copy only).
 - `DEMO=1` (set for `r1-web-api` in the main checkout's `.claude/launch.json`) adds 40 made-up demo members and 60 days
   of made-up visits, so Admin → Insights has something to show on a PC. The automated tests leave it off.
-- Checks: `npm test` in `web-backend/` (54 tests, incl. `tests/security.test.mjs`), `npm run test:e2e` (22 browser tests, phone 360 px and desktop
+- Checks: `npm test` in `web-backend/` (58 tests, incl. `tests/security.test.mjs` and `tests/push.test.mjs`), `npm run test:e2e` (22 browser tests, phone 360 px and desktop
   1280 px, start their own test server) and `npm run lint` in `website/`. One e2e run can be flaky; rerun once.
 - The test server returns the same placeholder URL for every upload, so lists of images need index-based React keys.
 - `VITE_API_URL` empty means `https://startsy-web.onrender.com`. The page's CSP (added in `vite.config.js`) only allows
@@ -240,7 +243,7 @@ and started fresh once the new app is good to go. The founder chose a real app (
   Without it every photo upload fails (E9). Do not remove.
 - Packages: `npm install` in `frontend/`. Many versions are **pinned on purpose** (navigation packages, the `overrides`
   block); change them only as part of an SDK step. Cloud builds use npm 10: check with `npm ci --dry-run` there. The
-  old app's unused packages were removed on 2026-12-16 (27 left; bundle 1,355 modules).
+  old app's unused packages were removed on 2026-12-16 (27 left; bundle 1,355 modules), and its 59 unused images, icons and fonts too (`assets/` keeps the logo, icons and Alata).
 - Release builds strip `console.log` (`babel.config.js`). Full bundle: `npx expo export --platform android`.
   `expo prebuild` hangs on this PC.
 
@@ -254,7 +257,7 @@ The app users had until 2026-12-16 (SDK 58, its own server `backend/` and databa
 ## 8. Old app server (`backend/`, retired)
 
 Removed on 2026-12-16 at the founder's request (one server for the app and the website). Render service `startsy`
-(Oregon) is to be suspended and the old app database deleted (section 13). The code stays in git history (e6ba615).
+(Oregon) was suspended on 2026-12-16. The old app database (`startsy`) is kept for now (founder, 2026-12-16; section 13). The code stays in git history (e6ba615).
 
 ---
 
@@ -381,7 +384,7 @@ labels, purple, uppercase tracked labels or exclamation marks.
 | 2026-12-06 | Keep the old landing design; dark (not white) HQ cards; Instagram-style photo crop |
 | 2026-12-07 | This file is the single doc; only the marketing handover is kept besides it |
 | 2026-12-15 | New app = a real Android app copying the startsy.in web app, on the website's server and database (`startsy_web`, shared accounts). Once it is good to go, the old app database is deleted and the app starts fresh |
-| 2026-12-16 | One server for the app and the website (`web-backend/`); the old app server, its admin panel and code removed; old app server switched off and old app database deleted the same day |
+| 2026-12-16 | One server for the app and the website (`web-backend/`); the old app server, its admin panel and code removed; old app server suspended the same day; old app database `startsy` kept for now |
 
 ---
 
@@ -412,6 +415,20 @@ Still open:
   startsy.in/hq/join/... could open the app (not set up); **founder:** in the Firebase console (project of
   `frontend/google-services.json`) create a service account key and upload it in Expo (expo.dev → startsy → Credentials
   → Android → FCM V1), or Android phones get no notifications.
+
+- **Database moved to the founder's own Atlas (2026-12-16).** From 01:20 to about 03:00 IST startsy.in and the app were
+  down: the old cluster (`cluster0.8htul`, in the former CTO's Atlas account) stopped accepting the server's password.
+  After its owner reset it, `startsy_web` was copied (21 collections with indexes, counts matching) first into the
+  Startsy cluster (`startsy.0v0kb`, Startsy's Org), then, at the founder's request, into **RspyCluster**
+  (`rspycluster.l0uba`, project `rspy`, **rspymedia's Org - 2024-03-27**, Mumbai, free tier). Render
+  `startsy-web-secrets` → `MONGODB_URI` points to RspyCluster (only database user: `startsy-web`; network access
+  `0.0.0.0/0`, Render free has no fixed address). New visits were seen landing there. The password in that line must be
+  URL-coded (`@` → `%40`, `#` → `%23`), or the server cannot find the database. A copy of the line is in the
+  git-ignored `web-backend/.env` (as `LIVE_MONGODB_URI`, on the founder's PC, `.wt-web`) at the founder's request,
+  to be removed later. **Founder to-dos:** (1) the `startsy-web` password was typed in chat: change it in Atlas
+  (rspy → Database Access → Edit → Edit Password) and update Render and the local `.env`; (2) the Startsy cluster
+  (Startsy's Org) and the old cluster both still hold a copy: delete them once you're happy (ask the old cluster's
+  owner for that one). Free-tier clusters pause after 60 days with no connections (the live server keeps it active).
 
 1. **Share the new APK**: every user of the old app must uninstall it first (new signing key) and sign up again on
    the new app (old accounts are gone). Decide where users get it (link or Play Store).
