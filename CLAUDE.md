@@ -99,7 +99,7 @@ As of **2026-12-16** (one server for the app and the website):
 
 | What | Live | Development |
 |---|---|---|
-| App `frontend/` | `production-app` @ 7d3560e (PR #22, 2026-12-16): the new app; Expo builds its APK on merge | `development-app` @ same app code |
+| App `frontend/` | `production-app` @ ee643fa (PR #24, 2026-12-16): the new app, unused files removed; APK build 2592cfe3 | `development-app` @ same app code |
 | Old app server `backend/` | removed from `production-app` (PR #22); Render `startsy` **suspended** 2026-12-16 (Render → startsy → Resume brings it back) | removed |
 | Website `website/` | `production-web` @ 3cb5037 (PR #23, 2026-12-16: landing cards landscape on phones) | `development-web` @ same |
 | Server `web-backend/` (website and app) | Render `startsy-web` runs 3cb5037 (code as PR #21: phone notifications for the app; PR #23 only changed its test list) | `development-web` @ same |
@@ -127,6 +127,8 @@ Release history (all merged in the browser at the founder's request):
 | #20 | production-web | landing cards no longer overlap on phones; Admin → Insights is a dashboard of numbers and charts (`dash` in `services/insights.js`); HQ items without a due date no longer show "Overdue · 1 Jan" | 12c9c21 |
 | #21 | production-web | phone notifications for the app on the server; old app admin panel `admin/` removed; README/CLAUDE.md for one server | 3b501c9 |
 | #22 | production-app | the new app (copy of the startsy.in web app on its server); old app server `backend/` removed; APK built by Expo | 7d3560e |
+| #23 | production-web | landing cards wide on phones like the laptop view; unused picture removed; push tests run in `npm test`; README folder guide | 3cb5037 |
+| #24 | production-app | app cleanup: 59 unused images, icons and fonts and old config files removed; README folder guide; APK build 2592cfe3 | ee643fa |
 | #23 | production-web | landing cards are landscape on phones too, like the laptop (app slice drawn at about half size); unused `startsyBg.svg` removed; push tests in `npm test` | 3cb5037 |
 
 Rollback tags (local only, never pushed): `pre-r1-20261203-1759-web` / `-app`, `pre-chat-20261203-web`,
