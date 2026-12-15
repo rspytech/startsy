@@ -293,9 +293,84 @@ export async function buildInsights({ days = 30, now = new Date() } = {}) {
     openReports,
   };
 
-  const data = { range: { days, from, to }, headline, daily, funnel, sources: sourceList, devices, landing, ctas, pages, firstSteps, features, composer, retention, topPosts, waiting, problems };
+  const dash = await buildDashboard({ inRange, inPrev, from, to, uniqDays, adminIds, people, notAdmin, joined: newUsers.length, prevJoined: prevSignups });
+
+  const data = { range: { days, from, to }, headline, daily, funnel, sources: sourceList, devices, landing, ctas, pages, firstSteps, features, composer, retention, topPosts, waiting, problems, dash };
   data.notes = notesFrom(data);
   return data;
+}
+
+// ---------- the dashboard: home page opened, scrolled to the end, Join / Log in pressed, members, active members ----------
+// Which buttons count as which way in (people are counted once per group, however often they press).
+export const WAY_IN = {
+  founder: ["intro_founder", "end_founder"],
+  builder: ["intro_builder", "end_builder"],
+  join: ["nav_join", "sticky_join", "preview_join", "article_join", "blog_join", "header_join"],
+  login: ["nav_login", "sticky_login"],
+};
+const ALL_WAYS_IN = Object.values(WAY_IN).flat();
+
+async function buildDashboard({ inRange, inPrev, uniqDays, adminIds, people, notAdmin, joined, prevJoined }) {
+  const cta = (list) => ({ $and: [{ $eq: ["$name", "click"] }, { $in: [{ $ifNull: ["$props.cta", ""] }, list] }] });
+  const flags = {
+    opened: { $max: { $cond: [{ $and: [{ $eq: ["$name", "view"] }, { $eq: ["$path", "/"] }] }, 1, 0] } },
+    bottom: { $max: { $cond: [{ $and: [{ $eq: ["$name", "feature"] }, { $eq: ["$props.section", "page_end"] }] }, 1, 0] } },
+    pressed: { $max: { $cond: [cta(ALL_WAYS_IN), 1, 0] } },
+    ...Object.fromEntries(Object.entries(WAY_IN).map(([k, list]) => [k, { $max: { $cond: [cta(list), 1, 0] } }])),
+  };
+  const sums = Object.fromEntries(Object.keys(flags).map((k) => [k, { $sum: `$${k}` }]));
+  const day = { $dateToString: { format: "%Y-%m-%d", date: "$at", timezone: "Asia/Kolkata" } };
+  const visits = (range) => Event.aggregate([
+    { $match: { at: range, ...notAdmin } },
+    { $group: { _id: "$visitorId", ...flags } },
+    { $group: { _id: null, visitors: { $sum: 1 }, ...sums } },
+  ]).then((r) => r[0] || { visitors: 0, ...Object.fromEntries(Object.keys(flags).map((k) => [k, 0])) });
+  const visitsByDay = Event.aggregate([
+    { $match: { at: inRange, ...notAdmin } },
+    { $group: { _id: { d: day, v: "$visitorId" }, ...flags } },
+    { $group: { _id: "$_id.d", ...sums } },
+  ]);
+
+  // An active member did at least one thing: posted, commented, upvoted, followed, sent a message or did HQ work.
+  const ACTIONS = [
+    ["posted", Post, "authorId", {}],
+    ["commented", Comment, "authorId", {}],
+    ["upvoted", Vote, "userId", {}],
+    ["followed", Follow, "followerId", {}],
+    ["messaged", Message, "senderId", { kind: "text" }],
+    ["hq", Submission, "authorId", {}],
+  ];
+  const doers = (range) => Promise.all(ACTIONS.map(([, Model, field, extra]) =>
+    Model.aggregate([
+      { $match: { ...extra, createdAt: range, [field]: { $ne: null, $nin: adminIds } } },
+      { $group: { _id: { u: `$${field}`, d: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt", timezone: "Asia/Kolkata" } } } } },
+    ])));
+  const [now, prev, byDay, nowDoers, prevDoers, members, roleRows] = await Promise.all([
+    visits(inRange), visits(inPrev), visitsByDay, doers(inRange), doers(inPrev),
+    WebUser.countDocuments(people),
+    WebUser.aggregate([{ $match: { ...people, "roles.0": { $exists: true } } }, { $group: { _id: { f: { $in: ["founder", "$roles"] }, b: { $in: ["builder", "$roles"] } }, n: { $sum: 1 } } }]),
+  ]);
+  const people_ = (rows) => new Set(rows.flat().map((r) => String(r._id.u)));
+  const activeDays = new Map();
+  for (const r of nowDoers.flat()) {
+    const set = activeDays.get(r._id.d) || new Set();
+    set.add(String(r._id.u));
+    activeDays.set(r._id.d, set);
+  }
+  const role = (f, b) => roleRows.find((r) => r._id.f === f && r._id.b === b)?.n || 0;
+  const vd = Object.fromEntries(byDay.map((r) => [r._id, r]));
+  return {
+    visitors: { n: now.visitors, prev: prev.visitors },
+    opened: { n: now.opened, prev: prev.opened },
+    bottom: { n: now.bottom, prev: prev.bottom },
+    pressed: { n: now.pressed, prev: prev.pressed },
+    joined: { n: joined, prev: prevJoined },
+    waysIn: Object.keys(WAY_IN).map((k) => ({ key: k, n: now[k] })),
+    members: { n: members, founder: role(true, false), builder: role(false, true), both: role(true, true), noRole: members - role(true, false) - role(false, true) - role(true, true) },
+    active: { n: people_(nowDoers).size, prev: people_(prevDoers).size },
+    activeBy: ACTIONS.map(([k], i) => ({ key: k, n: new Set(nowDoers[i].map((r) => String(r._id.u))).size })),
+    daily: uniqDays.map((d) => ({ date: d, opened: vd[d]?.opened || 0, bottom: vd[d]?.bottom || 0, pressed: vd[d]?.pressed || 0, active: activeDays.get(d)?.size || 0 })),
+  };
 }
 
 // Plain-English notes from the numbers, so the page says what to look at first. Rules only, nothing invented:

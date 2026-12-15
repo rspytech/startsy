@@ -80,6 +80,36 @@ test("visit counter: visitors are counted, bad batches refused, admins never cou
   assert.equal(d.ctas.find((c) => c.cta === "intro_founder").label, "Join as a Founder");
   assert.equal(d.daily.at(-1).activeMembers, 1);
   assert.equal(d.landing.sections.find((x) => x.key === "join_buttons").all, 100);
+  // the dashboard: one visitor opened the home page and pressed "Join as a Founder"; nobody reached the end yet
+  assert.equal(d.dash.visitors.n, 3);
+  assert.equal(d.dash.opened.n, 1);
+  assert.equal(d.dash.bottom.n, 0);
+  assert.equal(d.dash.pressed.n, 1);
+  assert.deepEqual(d.dash.waysIn.map((w) => w.n), [1, 0, 0, 0]);
+  assert.equal(d.dash.daily.length, 7);
+  assert.equal(d.dash.daily.at(-1).opened, 1);
+});
+
+test("dashboard: scrolling to the end counts once per person; any action makes a member active", async () => {
+  const before = (await insights("?days=7")).dash;
+  const visit = { visitorId: "visitor-test-0003", sessionId: "s3", source: "", device: "desktop", events: [
+    { name: "view", path: "/" },
+    { name: "feature", path: "/", props: { name: "seen", section: "page_end" } },
+    { name: "feature", path: "/", props: { name: "seen", section: "page_end" } },
+    { name: "click", path: "/", props: { cta: "nav_login" } },
+    { name: "click", path: "/", props: { cta: "nav_login" } },
+  ] };
+  assert.equal((await send(visit)).status, 204);
+  const someone = await s.login("builder7@example.com");
+  await s.api("/posts", { method: "POST", token: someone.accessToken, body: { type: "question", title: "Anyone in Pune?", body: "Looking for a co-founder." } });
+  const d = (await insights("?days=7")).dash;
+  assert.equal(d.opened.n, before.opened.n + 1);
+  assert.equal(d.bottom.n, before.bottom.n + 1);
+  assert.equal(d.pressed.n, before.pressed.n + 1);
+  assert.equal(d.waysIn.find((w) => w.key === "login").n, 1);
+  assert.ok(d.active.n >= 1 && d.activeBy.find((a) => a.key === "posted").n >= 1);
+  assert.ok(d.daily.at(-1).active >= 1);
+  assert.equal(d.members.founder + d.members.builder + d.members.both + d.members.noRole, d.members.n);
 });
 
 test("insights: admin only, any other period falls back to 30 days, every part present", async () => {
