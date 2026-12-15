@@ -178,7 +178,7 @@ cd website && npm install && VITE_API_URL=http://localhost:5300 npm run dev    #
   `rajaschaudhari9@gmail.com` (admin, test copy only).
 - `DEMO=1` (set for `r1-web-api` in the main checkout's `.claude/launch.json`) adds 40 made-up demo members and 60 days
   of made-up visits, so Admin → Insights has something to show on a PC. The automated tests leave it off.
-- Checks: `npm test` in `web-backend/` (54 tests, incl. `tests/security.test.mjs`), `npm run test:e2e` (22 browser tests, phone 360 px and desktop
+- Checks: `npm test` in `web-backend/` (58 tests, incl. `tests/security.test.mjs` and `tests/push.test.mjs`), `npm run test:e2e` (22 browser tests, phone 360 px and desktop
   1280 px, start their own test server) and `npm run lint` in `website/`. One e2e run can be flaky; rerun once.
 - The test server returns the same placeholder URL for every upload, so lists of images need index-based React keys.
 - `VITE_API_URL` empty means `https://startsy-web.onrender.com`. The page's CSP (added in `vite.config.js`) only allows
@@ -243,7 +243,7 @@ and started fresh once the new app is good to go. The founder chose a real app (
   Without it every photo upload fails (E9). Do not remove.
 - Packages: `npm install` in `frontend/`. Many versions are **pinned on purpose** (navigation packages, the `overrides`
   block); change them only as part of an SDK step. Cloud builds use npm 10: check with `npm ci --dry-run` there. The
-  old app's unused packages were removed on 2026-12-16 (27 left; bundle 1,355 modules).
+  old app's unused packages were removed on 2026-12-16 (27 left; bundle 1,355 modules), and its 59 unused images, icons and fonts too (`assets/` keeps the logo, icons and Alata).
 - Release builds strip `console.log` (`babel.config.js`). Full bundle: `npx expo export --platform android`.
   `expo prebuild` hangs on this PC.
 
