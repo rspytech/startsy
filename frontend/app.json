@@ -20,11 +20,6 @@
       "bundleIdentifier": "com.rspytech.startsy"
     },
     "android": {
-      "notification": {
-        "icon": "./assets/images/logofinal.png",
-        "color": "#FF5733"
-      },
-      "useNextNotificationsApi": true,
       "googleServicesFile": "./google-services.json",
       "softwareKeyboardLayoutMode": "resize",
       "androidStatusBar": {
@@ -53,7 +48,14 @@
       "expo-asset",
       "expo-font",
       "expo-video",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/notification-icon.png",
+          "color": "#00DE62"
+        }
+      ]
     ],
     "runtimeVersion": {
       "policy": "appVersion"

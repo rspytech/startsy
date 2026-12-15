@@ -5,6 +5,7 @@ import { Pressable, ScrollView, View } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useNavigation } from "@react-navigation/native";
 import { api } from "../lib/api";
+import * as haptics from "../lib/haptics";
 import { useAuth } from "../lib/auth";
 import { roleLabel, timeAgo } from "../lib/format";
 import { useFeed, useTopics } from "../lib/useFeed";
@@ -82,6 +83,7 @@ function Suggested() {
     const people = list.data?.people || [];
     if (!people.length) return null;
     const follow = async (u) => {
+        haptics.press();
         setFollowed((f) => ({ ...f, [u.username]: true }));
         try {
             await api(`/users/${u.username}/follow`, { method: "POST" });
@@ -223,7 +225,7 @@ export default function Home() {
     };
 
     const filters = (
-        <View style={{ backgroundColor: "rgba(10,10,10,0.97)", borderBottomWidth: 1, borderBottomColor: colors.line, paddingVertical: 12 }}>
+        <View style={{ backgroundColor: colors.night, borderBottomWidth: 1, borderBottomColor: colors.line, paddingVertical: 12 }}>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 6 }}>
                 {FILTERS.map(([v, l]) => (
                     <Chip key={l} label={l} on={f.type === v} onPress={() => setFilter("type", v)} />

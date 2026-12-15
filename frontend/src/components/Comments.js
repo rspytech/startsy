@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { Switch, View } from "react-native";
 import { api } from "../lib/api";
+import * as haptics from "../lib/haptics";
 import { Markdown } from "../lib/markdown";
 import { colors, type } from "../lib/theme";
 import { AuthorLine, MoreMenu, reportContent } from "./PostCard";
@@ -20,6 +21,7 @@ function CommentForm({ postId, parentId, canAnon, onAdded, autoFocus, onCancel }
         try {
             const { comment } = await api(`/posts/${postId}/comments`, { method: "POST", body: { body: body.trim(), parentId: parentId || null, anonymous } });
             setBody("");
+            haptics.success();
             onAdded(comment);
         } catch (err) {
             setError(err.message);

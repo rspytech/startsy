@@ -4,6 +4,7 @@
 import React, { useEffect, useState } from "react";
 import {
     ActivityIndicator,
+    Animated,
     Image,
     Keyboard,
     Pressable,
@@ -17,6 +18,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AlertCircle, RefreshCw } from "./icons";
 import { colors, fonts, radius, type } from "../lib/theme";
 import { wake } from "../lib/api";
+import * as haptics from "../lib/haptics";
 
 // Text in the app's body style. Fonts can grow with the phone's setting, up to 1.3x so layouts hold.
 export function T({ style, display, muted, soft, ...props }) {
@@ -128,6 +130,9 @@ export function Field({ label, hint, error, style, inputStyle, multiline, ...pro
 }
 
 export function FormError({ children }) {
+    useEffect(() => {
+        if (children) haptics.error();
+    }, [children]);
     if (!children) return null;
     return (
         <View style={styles.formError} accessibilityLiveRegion="polite" accessibilityRole="alert">
@@ -141,7 +146,10 @@ export function FormError({ children }) {
 export function Chip({ label, on, onPress, icon: Icon }) {
     return (
         <Pressable
-            onPress={onPress}
+            onPress={() => {
+                haptics.tap();
+                onPress?.();
+            }}
             accessibilityRole="button"
             accessibilityState={{ selected: !!on }}
             style={[styles.chip, on && { backgroundColor: colors.ink, borderColor: colors.ink }]}
@@ -153,6 +161,43 @@ export function Chip({ label, on, onPress, icon: Icon }) {
 }
 
 export const Spinner = ({ size = "small" }) => <ActivityIndicator size={size} color={colors.go} accessibilityLabel="Loading" />;
+
+// Grey placeholder rows while a list loads (the website's PostSkeleton), gently pulsing.
+export function Skeleton({ count = 3, lines = 2 }) {
+    const pulse = React.useRef(new Animated.Value(0.6)).current;
+    useEffect(() => {
+        const loop = Animated.loop(
+            Animated.sequence([
+                Animated.timing(pulse, { toValue: 1, duration: 700, useNativeDriver: true }),
+                Animated.timing(pulse, { toValue: 0.6, duration: 700, useNativeDriver: true }),
+            ]),
+        );
+        loop.start();
+        return () => loop.stop();
+    }, []);
+    const bar = (w) => ({ height: 12, width: w, borderRadius: 6, backgroundColor: colors.raised });
+    return (
+        <Animated.View style={{ opacity: pulse }} accessibilityLabel="Loading" accessibilityRole="progressbar">
+            {Array.from({ length: count }, (_, i) => (
+                <View key={i} style={{ borderBottomWidth: 1, borderBottomColor: colors.line, paddingHorizontal: 16, paddingVertical: 20 }}>
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+                        <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.raised }} />
+                        <View style={{ flex: 1, gap: 8 }}>
+                            <View style={bar(128)} />
+                            <View style={bar(80)} />
+                        </View>
+                    </View>
+                    {lines > 0 && (
+                        <View style={{ marginTop: 16, gap: 8 }}>
+                            <View style={bar("100%")} />
+                            {lines > 1 && <View style={bar("80%")} />}
+                        </View>
+                    )}
+                </View>
+            ))}
+        </Animated.View>
+    );
+}
 
 export const Loading = () => (
     <View style={[styles.center, { flex: 1, minHeight: 200 }]}>

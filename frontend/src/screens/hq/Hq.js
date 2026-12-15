@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { Pressable, ScrollView, Share, View } from "react-native";
 import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
 import { api } from "../../lib/api";
+import * as haptics from "../../lib/haptics";
 import { useAuth } from "../../lib/auth";
 import { useLive } from "../../lib/live";
 import { STAGES, fullDate, timeAgo } from "../../lib/format";
@@ -108,6 +109,7 @@ function NewItem({ hqId, team, onDone }) {
             }
             // No date: leave dueAt out. Sending null makes the server store 1 January 1970 (a server bug).
             await api(`/hq/${hqId}/items`, { method: "POST", body });
+            haptics.success();
             onDone(true);
         } catch (x) {
             setErr(x.message);

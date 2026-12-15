@@ -5,6 +5,7 @@ import { Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors } from "../lib/theme";
 import { T } from "./ui";
+import * as haptics from "../lib/haptics";
 
 export default function TabBar({ state, descriptors, navigation }) {
     const insets = useSafeAreaInsets();
@@ -25,6 +26,7 @@ export default function TabBar({ state, descriptors, navigation }) {
                 const Icon = options.icon;
                 const badge = options.badge > 0;
                 const press = () => {
+                    haptics.tap();
                     const e = navigation.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
                     if (!active && !e.defaultPrevented) navigation.navigate(route.name);
                 };

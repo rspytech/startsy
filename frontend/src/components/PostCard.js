@@ -4,6 +4,7 @@ import React, { useRef, useState } from "react";
 import { Animated, Image, Linking, Pressable, View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import { api } from "../lib/api";
+import * as haptics from "../lib/haptics";
 import { Markdown, plain } from "../lib/markdown";
 import { roleLabel, timeAgo, TYPE_LABEL } from "../lib/format";
 import { colors, type } from "../lib/theme";
@@ -41,6 +42,7 @@ export function UpvoteButton({ post, onChange }) {
     const vote = async () => {
         if (busy) return;
         setBusy(true);
+        haptics.press();
         const before = { voted: post.viewerVoted, upvoteCount: post.upvoteCount };
         if (!before.voted)
             Animated.sequence([

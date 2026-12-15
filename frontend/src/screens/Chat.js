@@ -7,6 +7,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useLive } from "../lib/live";
+import { setOpenChat } from "../lib/push";
+import * as haptics from "../lib/haptics";
+import { useFocusEffect } from "@react-navigation/native";
 import { roleLabel } from "../lib/format";
 import { colors, type } from "../lib/theme";
 import ContactPicker, { GroupIcon } from "../components/ContactPicker";
@@ -35,6 +38,7 @@ function Composer({ chatId, onSent }) {
         setError("");
         try {
             const { message } = await api(`/chats/${chatId}/messages`, { method: "POST", body: { body } });
+            haptics.press();
             setText("");
             onSent(message);
         } catch (err) {
@@ -222,6 +226,14 @@ export default function Chat({ route, navigation }) {
     const [error, setError] = useState(null);
     const [panel, setPanel] = useState(false);
     const [selected, setSelected] = useState(null);
+
+    // While this chat is on screen, its messages don't pop up as phone notifications.
+    useFocusEffect(
+        useCallback(() => {
+            setOpenChat(id);
+            return () => setOpenChat(null);
+        }, [id]),
+    );
 
     const markRead = useCallback(() => {
         if (AppState.currentState === "active") api(`/chats/${id}/read`, { method: "POST" }).catch(() => {});

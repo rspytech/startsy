@@ -6,6 +6,7 @@ import { TextInput, View } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as DocumentPicker from "expo-document-picker";
 import { api } from "../../lib/api";
+import * as haptics from "../../lib/haptics";
 import { useLive } from "../../lib/live";
 import { Markdown } from "../../lib/markdown";
 import { timeAgo } from "../../lib/format";
@@ -28,6 +29,7 @@ function Review({ hqId, itemId, onDone }) {
         setBusy(true);
         try {
             await api(`/hq/${hqId}/items/${itemId}/review`, { method: "POST", body: { action, comment: changes || "" } });
+            if (action === "ship") haptics.success();
             onDone(action === "ship");
         } catch (x) {
             setErr(x.message);
@@ -138,6 +140,7 @@ function Submit({ hqId, itemId, onDone }) {
                 },
             });
             AsyncStorage.removeItem(key).catch(() => {});
+            haptics.success();
             setBody("");
             setAtts([]);
             onDone();

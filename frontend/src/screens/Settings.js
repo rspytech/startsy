@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { Linking, Pressable, Switch, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api } from "../lib/api";
+import * as haptics from "../lib/haptics";
 import { useAuth } from "../lib/auth";
 import { SITE } from "../lib/config";
 import { pickImages, uploadImage } from "../lib/upload";
@@ -129,6 +130,7 @@ export default function Settings({ navigation }) {
                 },
             });
             setUser(saved);
+            haptics.success();
             setMsg({ error: "", ok: "Saved." });
         } catch (err) {
             setMsg({ error: err.message, ok: "" });
@@ -153,9 +155,8 @@ export default function Settings({ navigation }) {
 
     const link = [{ color: colors.soft, textDecorationLine: "underline" }];
     return (
-        <Screen scroll header={<TopBar />} keyboardBottom={56 + insets.bottom /* the tab bar */} contentStyle={{ paddingHorizontal: 16 }}>
-            <T display style={{ fontSize: 24, lineHeight: 30, paddingVertical: 16 }} accessibilityRole="header">Settings</T>
-            <View style={{ gap: 16 }}>
+        <Screen scroll header={<TopBar title="Settings" />} keyboardBottom={56 + insets.bottom /* the tab bar */} contentStyle={{ paddingHorizontal: 16 }}>
+            <View style={{ gap: 16, paddingTop: 20 }}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 16 }}>
                     <Avatar user={user} size={64} />
                     <Button variant="quiet" title={photoBusy ? "Uploading…" : "Change photo"} busy={photoBusy} onPress={changePhoto} />

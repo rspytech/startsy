@@ -1,18 +1,20 @@
 // A scrolling feed of PostCards with loading, empty, error and "show more" states, as
 // website/src/components/FeedList.jsx. `header` items scroll above the posts; the item at `stickyIndex`
 // (the filter bar) stays at the top while scrolling. `insert` shows after the first 3 posts.
-import React from "react";
+import React, { useRef } from "react";
+import { useScrollToTop } from "@react-navigation/native";
 import { FlatList, RefreshControl, View } from "react-native";
 import { colors, type } from "../lib/theme";
 import PostCard from "./PostCard";
-import { ErrorState, Loading, Spinner, T } from "./ui";
+import * as haptics from "../lib/haptics";
+import { ErrorState, Skeleton, Spinner, T } from "./ui";
 
 const INSERT_AFTER = 3;
 
 export default function FeedList({ feed, topics = [], empty, insert = null, header = [], stickyIndex, onRefresh }) {
     const names = Object.fromEntries(topics.map((t) => [t.slug, t.name]));
     const rows = [...header.map((node, i) => ({ key: `h${i}`, node }))];
-    if (feed.loading) rows.push({ key: "loading", node: <Loading /> });
+    if (feed.loading) rows.push({ key: "loading", node: <Skeleton count={3} /> });
     else if (feed.error && !feed.posts.length) rows.push({ key: "error", node: <ErrorState error={feed.error} onRetry={feed.reload} /> });
     else if (!feed.posts.length) rows.push({ key: "empty", node: <View>{insert}{empty}</View> });
     else
@@ -27,8 +29,11 @@ export default function FeedList({ feed, topics = [], empty, insert = null, head
         <T muted style={[type.small, { textAlign: "center", paddingVertical: 32 }]}>You're all caught up.</T>
     ) : null;
 
+    const ref = useRef(null);
+    useScrollToTop(ref); // tapping the tab you are on scrolls back to the top
     return (
         <FlatList
+            ref={ref}
             data={rows}
             keyExtractor={(r) => r.key}
             renderItem={({ item }) =>
@@ -40,7 +45,7 @@ export default function FeedList({ feed, topics = [], empty, insert = null, head
             ListFooterComponent={footer}
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="on-drag"
-            refreshControl={<RefreshControl refreshing={!!feed.refreshing} onRefresh={onRefresh || feed.refresh} tintColor={colors.go} colors={[colors.go]} progressBackgroundColor={colors.raised} />}
+            refreshControl={<RefreshControl refreshing={!!feed.refreshing} onRefresh={() => (haptics.tap(), (onRefresh || feed.refresh)())} tintColor={colors.go} colors={[colors.go]} progressBackgroundColor={colors.raised} />}
             removeClippedSubviews={false}
             initialNumToRender={6}
             windowSize={9}

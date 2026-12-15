@@ -10,7 +10,7 @@ import { View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { useFonts } from "expo-font";
 import * as SplashScreen from "expo-splash-screen";
-import { DarkTheme, NavigationContainer } from "@react-navigation/native";
+import { DarkTheme, NavigationContainer, createNavigationContainerRef } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { Bell, Home as HomeIcon, MessageCircle, Settings as SettingsIcon, User } from "./components/icons";
@@ -39,10 +39,12 @@ import HqItem from "./screens/hq/HqItem";
 import HqJoin from "./screens/hq/HqJoin";
 import HqSetup from "./screens/hq/HqSetup";
 import { AskProvider } from "./components/sheets";
+import { registerForPush, useNotificationArrived, usePushTaps } from "./lib/push";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 const Stack = createNativeStackNavigator();
+const navigationRef = createNavigationContainerRef();
 const Tabs = createBottomTabNavigator();
 
 const theme = {
@@ -67,6 +69,7 @@ function MainTabs() {
     useEffect(() => {
         loadUnread();
     }, []);
+    useNotificationArrived(loadUnread); // a phone notification arrived while the app is open
     return (
         <Tabs.Navigator
             tabBar={(props) => <TabBar {...props} />}
@@ -106,6 +109,12 @@ function Offline() {
 
 function Root() {
     const { status, user } = useAuth();
+    const ready = status === "in" && !!user?.profileComplete;
+    // Signed in with a finished profile: ask once for notifications and tell the server this phone.
+    useEffect(() => {
+        if (ready) registerForPush();
+    }, [ready, user?.id]);
+    usePushTaps(navigationRef, ready);
     if (status === "loading") return <Starting />;
     if (status === "offline") return <Offline />;
     if (status === "out")
@@ -150,7 +159,7 @@ export default function App() {
     return (
         <AuthProvider>
             <AskProvider>
-                <NavigationContainer theme={theme}>
+                <NavigationContainer theme={theme} ref={navigationRef}>
                     <StatusBar style="light" />
                     <Root />
                 </NavigationContainer>

@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Image, Pressable, Switch, TextInput, View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import { api } from "../lib/api";
+import * as haptics from "../lib/haptics";
 import { useAuth } from "../lib/auth";
 import { pickImages, uploadImage } from "../lib/upload";
 import { colors, type } from "../lib/theme";
@@ -102,6 +103,7 @@ export default function Composer({ topics, onPosted, preset }) {
             setShowLink(false);
             setOpen(false);
             setDone(post);
+            haptics.success();
             onPosted?.(post);
         } catch (err) {
             setError(err.message);

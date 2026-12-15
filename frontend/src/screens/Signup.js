@@ -6,6 +6,7 @@ import React, { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 import { Check, Hammer, Rocket } from "../components/icons";
 import { api } from "../lib/api";
+import * as haptics from "../lib/haptics";
 import { useAuth } from "../lib/auth";
 import { colors, type } from "../lib/theme";
 import AuthFrame from "../components/AuthFrame";
@@ -262,6 +263,7 @@ export function ProfileSteps() {
                 };
             const { user: saved } = await api("/me", { method: "PATCH", body });
             justJoined.value = true;
+            haptics.success();
             setUser(saved); // a finished profile switches the app to the community
         } catch (err) {
             setError(err.message);

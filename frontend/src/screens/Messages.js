@@ -1,7 +1,8 @@
 // Your chats, newest first, kept current by live updates (the website's /messages). "New message" picks someone
 // you follow each other with; "New group" opens the new-group screen. Same as website/src/pages/app/Messages.jsx.
-import React, { useState } from "react";
-import { FlatList, Pressable, ScrollView, View } from "react-native";
+import React, { useRef, useState } from "react";
+import { useScrollToTop } from "@react-navigation/native";
+import { FlatList, Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { api } from "../lib/api";
 import { useLive } from "../lib/live";
 import { timeAgo } from "../lib/format";
@@ -9,7 +10,7 @@ import { colors, type } from "../lib/theme";
 import ContactPicker, { GroupIcon } from "../components/ContactPicker";
 import TopBar from "../components/TopBar";
 import { PenSquare, Users } from "../components/icons";
-import { Avatar, Button, Empty, ErrorState, FormError, Loading, Screen, T, useLoad } from "../components/ui";
+import { Avatar, Empty, ErrorState, FormError, Screen, Skeleton, T, useLoad } from "../components/ui";
 
 // The line under a chat's name. One-to-one chats only say "You:" (the row already names the other person).
 function preview(m, group) {
@@ -30,6 +31,10 @@ export default function Messages({ navigation }) {
             .then(set)
             .catch(() => {}),
     );
+
+    const [refreshing, setRefreshing] = useState(false);
+    const listRef = useRef(null);
+    useScrollToTop(listRef);
 
     async function start(u) {
         setBusy(true);
@@ -55,24 +60,46 @@ export default function Messages({ navigation }) {
             </Screen>
         );
 
-    const head = (
-        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12, borderBottomWidth: 1, borderBottomColor: colors.line, paddingHorizontal: 16, paddingVertical: 16 }}>
-            <T display style={{ fontSize: 24, lineHeight: 30 }} accessibilityRole="header">Messages</T>
-            <View style={{ flexDirection: "row", gap: 8 }}>
-                <Button variant="quiet" icon={Users} title="New group" onPress={() => navigation.push("NewGroup")} style={{ minHeight: 40, paddingHorizontal: 16 }} />
-                <Button icon={PenSquare} title="New message" onPress={() => setPicking(true)} style={{ minHeight: 40, paddingHorizontal: 16 }} />
-            </View>
+    const action = (Icon, label, onPress, primary) => (
+        <Pressable
+            onPress={onPress}
+            accessibilityRole="button"
+            accessibilityLabel={label}
+            style={({ pressed }) => ({
+                width: 40,
+                height: 40,
+                borderRadius: 20,
+                alignItems: "center",
+                justifyContent: "center",
+                backgroundColor: primary ? (pressed ? colors.goPressed : colors.go) : pressed ? colors.surface : "transparent",
+            })}
+        >
+            <Icon size={19} color={primary ? colors.onGo : colors.ink} />
+        </Pressable>
+    );
+    const right = (
+        <View style={{ flexDirection: "row", gap: 8 }}>
+            {action(Users, "New group", () => navigation.push("NewGroup"))}
+            {action(PenSquare, "New message", () => setPicking(true), true)}
         </View>
     );
+    const refresh = () => {
+        setRefreshing(true);
+        api("/chats")
+            .then(set)
+            .catch(() => {})
+            .finally(() => setRefreshing(false));
+    };
     let body;
-    if (loading) body = <Loading />;
+    if (loading) body = <Skeleton count={4} lines={0} />;
     else if (error) body = <ErrorState error={error} onRetry={retry} />;
     else if (!data.chats.length) body = <Empty title="No chats yet">Follow people you want to talk to. Once they follow you back, you can message them or start a group.</Empty>;
     return (
-        <Screen header={<TopBar />}>
-            {head}
+        <Screen header={<TopBar title="Messages" right={right} />}>
             {body || (
                 <FlatList
+                    ref={listRef}
+                    refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.go} colors={[colors.go]} progressBackgroundColor={colors.raised} />}
                     data={data.chats}
                     keyExtractor={(c) => c.id}
                     renderItem={({ item: c }) => (

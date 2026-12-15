@@ -2,6 +2,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { api, onAuthLost, refresh, tokens } from "./api";
 import { setLiveWanted } from "./live";
+import { unregisterPush } from "./push";
 
 const AuthContext = createContext(null);
 
@@ -51,6 +52,7 @@ export function AuthProvider({ children }) {
         [loadMe],
     );
     const signOut = useCallback(async () => {
+        await unregisterPush(); // this phone stops getting notifications for this account
         const refreshToken = tokens.refreshToken();
         tokens.clear();
         setUser(null);

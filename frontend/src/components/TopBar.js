@@ -1,5 +1,5 @@
-// The bar at the top of each signed-in screen: the logo on the tab screens (as on startsy.in on a phone),
-// or a back arrow and a title on screens opened from them.
+// The bar at the top of each signed-in screen: the logo on Home (as on startsy.in on a phone), the page name on the
+// other tabs, or a back arrow and a title on screens opened from them. `right` holds the screen's own actions.
 import React from "react";
 import { Pressable, View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
@@ -26,6 +26,10 @@ export default function TopBar({ title, back, right, sub, onBack, left }) {
                         {!!sub && <T muted style={{ fontSize: 13, lineHeight: 17 }} numberOfLines={1}>{sub}</T>}
                     </View>
                 </>
+            ) : title ? (
+                <T display style={{ flex: 1, fontSize: 22, lineHeight: 28 }} numberOfLines={1} accessibilityRole="header">
+                    {title}
+                </T>
             ) : (
                 <View style={{ flex: 1 }}>
                     <Logo />

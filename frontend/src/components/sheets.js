@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, type } from "../lib/theme";
 import { Check, ChevronDown } from "./icons";
 import { Button, Field, T } from "./ui";
+import * as haptics from "../lib/haptics";
 
 export function Sheet({ open, onClose, title, children }) {
     const insets = useSafeAreaInsets();
@@ -108,6 +109,7 @@ export function Select({ value, onChange, options, label, small, style }) {
 }
 
 export function confirm(title, message, okLabel = "OK", destructive = true) {
+    if (destructive) haptics.warn();
     return new Promise((resolve) =>
         Alert.alert(title, message, [
             { text: "Cancel", style: "cancel", onPress: () => resolve(false) },

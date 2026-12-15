@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Linking, Pressable, View } from "react-native";
 import { api } from "../lib/api";
+import * as haptics from "../lib/haptics";
 import { useAuth } from "../lib/auth";
 import { useFeed, useTopics } from "../lib/useFeed";
 import { fullDate, roleLabel, STAGES } from "../lib/format";
@@ -12,7 +13,7 @@ import HqCards from "../components/HqCard";
 import TopBar from "../components/TopBar";
 import { Clock, ExternalLink, MapPin, MessageCircle, MoreHorizontal } from "../components/icons";
 import { confirm, notice, Sheet, SheetItem } from "../components/sheets";
-import { Avatar, Button, Chip, Empty, ErrorState, Loading, Screen, T, useLoad } from "../components/ui";
+import { Avatar, Button, Chip, Empty, ErrorState, Screen, Skeleton, T, useLoad } from "../components/ui";
 
 const open = (url) => Linking.openURL(url).catch(() => {});
 
@@ -24,6 +25,7 @@ function Actions({ username, name, social, onSocial, navigation }) {
         setBusy(true);
         try {
             onSocial((await api(`/users/${username}/${path}`, { method })).social);
+            haptics.press();
         } catch (e) {
             notice("That did not work", e.message);
         } finally {
@@ -176,8 +178,8 @@ export default function Profile({ route, navigation }) {
     const isTab = route.name === "Me";
     useEffect(() => setSocial(null), [username]);
 
-    const bar = isTab ? <TopBar /> : <TopBar back title={u ? u.name || u.username : ""} />;
-    if (loading) return <Screen header={bar}><Loading /></Screen>;
+    const bar = isTab ? <TopBar title="Profile" /> : <TopBar back title={u ? u.name || u.username : ""} />;
+    if (loading) return <Screen header={bar}><Skeleton count={2} /></Screen>;
     if (error)
         return (
             <Screen header={bar}>
