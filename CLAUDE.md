@@ -104,7 +104,7 @@ As of **2026-12-15** (app rebuild on `development-app` started the same day):
 | App server `backend/` | `production-app` @ e6ba615 (PR #18, 2026-12-11); Render `startsy` | `development-app` @ same server code |
 | App `frontend/` | `production-app` has the old app on SDK 58 (PR #2, #3, 2026-11-30). **No new APK has been published to users yet** | `development-app` has the **new app**, a copy of the startsy.in web app on the website's server (section 7; commits 371a5e9, 13bd416, fc4aa33, e5f5011, 2026-12-15) |
 | Website `website/` | `production-web` @ 717f60b (PR #19, 2026-12-15: new landing cards) | `development-web` @ same |
-| Web server `web-backend/` | Render `startsy-web` runs b30bb2f (PR #17, 2026-12-11) | same |
+| Web server `web-backend/` | Render `startsy-web` runs b30bb2f (PR #17, 2026-12-11) | `development-web` also fixes HQ items without a due date showing "Overdue · 1 Jan" (2026-12-15, not released) |
 | Notification emails | **off** (`EMAIL_NOTIFICATIONS` not set) | built and tested |
 
 Release history (all merged in the browser at the founder's request):
@@ -179,7 +179,7 @@ cd website && npm install && VITE_API_URL=http://localhost:5300 npm run dev    #
   `rajaschaudhari9@gmail.com` (admin, test copy only).
 - `DEMO=1` (set for `r1-web-api` in the main checkout's `.claude/launch.json`) adds 40 made-up demo members and 60 days
   of made-up visits, so Admin → Insights has something to show on a PC. The automated tests leave it off.
-- Checks: `npm test` in `web-backend/` (52 tests, incl. `tests/security.test.mjs`), `npm run test:e2e` (22 browser tests, phone 360 px and desktop
+- Checks: `npm test` in `web-backend/` (53 tests, incl. `tests/security.test.mjs`), `npm run test:e2e` (22 browser tests, phone 360 px and desktop
   1280 px, start their own test server) and `npm run lint` in `website/`. One e2e run can be flaky; rerun once.
 - The test server returns the same placeholder URL for every upload, so lists of images need index-based React keys.
 - `VITE_API_URL` empty means `https://startsy-web.onrender.com`. The page's CSP (added in `vite.config.js`) only allows
@@ -465,10 +465,6 @@ Still open:
 
 ## 12. Known bugs (not fixed; also in the live app)
 
-- Website server: an action item made without a due date is stored as due 1 January 1970 and shows "Overdue"
-  (`web-backend/src/routes/hq.js`, `z.coerce.date()` turns `null` into 1970). The website sends `null`; the new app
-  leaves the field out instead, which avoids it.
-
 - `signup5.js` / `signup6.js` upload the picture to a developer's home address `192.168.1.7`.
 - `signup8.js` calls `/freelancerInfo` instead of `/api/freelancerInfo` (freelancer sign-up fails).
 - Google sign-in is not configured; duplicate `groupPhoto` route; the Logout screen is misleading.
@@ -483,6 +479,10 @@ Still open:
 
 ## 13. Open items and founder to-dos
 
+- **Website server fix waiting for release** (`development-web`, 2026-12-15): an HQ action item made without a due
+  date was stored as 1 January 1970 and showed "Overdue · 1 Jan" (`z.coerce.date()` turned `null` into 1970). Now
+  `null` and `""` mean no date, and dates already stored as 1970 are shown, listed and reported as no date
+  (`realDue` in `web-backend/src/routes/hq.js`); the live data is not changed. Test in `tests/hq.test.mjs`.
 - **New app (development-app):** a cloud test build (needs the founder's OK); check photo upload and the keyboard
   in a real APK; links like startsy.in/hq/join/... could open the app (not set up); push notifications (the website has
   none); remove the old app's unused packages from `package.json` (carefully, with an `npm ci --dry-run` and a cloud
