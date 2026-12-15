@@ -123,18 +123,19 @@ const FEATURES = [
   },
 ]
 
-// What goes inside a card: the words, then the app slice rising from the bottom edge (beside the words from 640px).
+// What goes inside a card: the words, with the app slice rising from the bottom edge beside them (on every screen).
 function FeatureBody({ f }) {
   return (
-    <div className="flex h-full flex-col sm:flex-row">
-      <div className="shrink-0 p-[7cqw] pb-[5cqw] text-[#111] sm:w-[42%] sm:self-center sm:p-[5cqw] sm:pr-[2cqw]">
+    <div className="flex h-full flex-row">
+      <div className="w-[42%] shrink-0 self-center p-[5cqw] pr-[2cqw] text-[#111]">
         <p className="mb-2 hidden font-roboto text-sm font-medium text-[#111]/70 sm:block">{f.label}</p>
-        <h2 className="font-alata text-[7.2cqw] leading-[1.15] text-[#111] sm:text-[4.4cqw] [&_em]:not-italic">{f.title}</h2>
+        <h2 className="font-alata text-[5.2cqw] leading-[1.15] text-[#111] sm:text-[4.4cqw] [&_em]:not-italic">{f.title}</h2>
         <p className="mt-3 hidden font-roboto text-base text-[#111]/80 sm:block">{f.sub}</p>
       </div>
       <div inert
-        className="mx-[7cqw] min-h-0 flex-1 select-none overflow-hidden rounded-t-xl border border-b-0 border-white/10 bg-night text-left font-roboto text-ink shadow-[0_20px_50px_rgb(0_0_0/0.35)] sm:mx-0 sm:mr-[4cqw] sm:mt-[5cqw] sm:w-[54%] sm:flex-none">
-        {f.slice}
+        className="mr-[4cqw] mt-[5cqw] w-[54%] select-none overflow-hidden rounded-t-xl border border-b-0 border-white/10 bg-night text-left font-roboto text-ink shadow-[0_20px_50px_rgb(0_0_0/0.35)]">
+        {/* phones: the same app slice drawn at about half size, so it looks like the laptop card */}
+        <div className="max-sm:[zoom:0.55]">{f.slice}</div>
       </div>
     </div>
   )
@@ -144,7 +145,7 @@ function FeatureBody({ f }) {
 // white, grey plastic wrap, drawn with colour alone). Since 2026-12-15 each one shows a feature with a slice of
 // the real app (above). Same drift as before: start/end in pixels, placed left, middle, right.
 const DRIFT = { connect: { start: -200, end: 200, place: '' }, post: { start: 200, end: -250, place: 'mx-auto' }, hq: { start: 0, end: -100, place: 'ml-auto' } }
-const CARD = '@container w-[94%] overflow-hidden aspect-[9/16] max-sm:mb-12 sm:w-[82%] sm:aspect-[4/3] lg:w-2/3'
+const CARD = '@container w-[94%] overflow-hidden aspect-[4/3] max-sm:mb-16 sm:w-[82%] lg:w-2/3'
 
 const LOOKS = {
   // light streaks and soft highlights over the old green, like the marble picture
