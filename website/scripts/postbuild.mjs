@@ -22,8 +22,46 @@ const write = (route, content) => {
   fs.writeFileSync(path.join(dir, 'index.html'), content)
 }
 
-for (const r of ['blog', 'login', 'signup', 'forgot', 'privacy', 'terms', 'unsubscribe', 'home', 'hq', 'messages', 'notifications', 'settings', 'admin']) write(r, html)
+// Search engines (2026-12-17): each page gets its own title, description and address (canonical), and pages that
+// only work for members are kept out of search results (noindex). Addresses end in "/" because GitHub Pages
+// redirects /blog to /blog/.
+function withMeta(page, { title, desc, route, noindex }) {
+  const url = `${SITE}/${route ? `${route}/` : ''}`
+  let out = page
+    .replace(/<title>.*?<\/title>/, `<title>${esc(title)}</title>`)
+    .replace(/(<link rel="canonical" href=")[^"]*"/, `$1${esc(url)}"`)
+    .replace(/(<meta property="og:url" content=")[^"]*"/, `$1${esc(url)}"`)
+    .replace(/(<meta property="og:title" content=")[^"]*"/, `$1${esc(title)}"`)
+  if (desc) out = out.replace(/(<meta name="description" content=")[^"]*"/, `$1${esc(desc)}"`).replace(/(<meta property="og:description" content=")[^"]*"/, `$1${esc(desc)}"`)
+  if (noindex) out = out.replace('</head>', '  <meta name="robots" content="noindex" />\n  </head>')
+  return out
+}
+const PAGES = {
+  blog: { title: 'Blog · startsy', desc: "Articles from India's first-time founders and builders: what worked, what didn't, and what they would do again." },
+  signup: { title: 'Join startsy', desc: "Join startsy free with your email. Meet India's first-time founders and the builders who join them, ask anything (anonymously if you like) and build your first team." },
+  privacy: { title: 'Privacy policy · startsy', desc: 'What startsy collects, why, and how to have it removed.' },
+  terms: { title: 'Terms of use · startsy', desc: 'The rules for using startsy.' },
+  login: { title: 'Log in · startsy', noindex: true },
+  forgot: { title: 'Reset your password · startsy', noindex: true },
+  unsubscribe: { title: 'Unsubscribe · startsy', noindex: true },
+}
+for (const r of ['home', 'hq', 'messages', 'notifications', 'settings', 'admin']) PAGES[r] = { title: 'startsy', noindex: true }
+for (const [r, meta] of Object.entries(PAGES)) write(r, withMeta(html, { ...meta, route: r }))
 fs.writeFileSync(path.join(dist, '404.html'), html)
+
+// The home page: readable words for search engines and link previews before the app starts. The first screen
+// looks like the app's own first frame (the green word on the dark hero), so nobody sees a flash; the app
+// replaces all of it as soon as it starts.
+const homeText = `<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#16181a"><p style="margin:0;font:700 12.9vw Poppins,Alata,system-ui,sans-serif;color:#04e065">startsy.</p></div>
+      <main style="max-width:64rem;margin:0 auto;padding:6rem 1rem;color:#ccc;font-family:Roboto,system-ui,sans-serif">
+        <h1>Starting made easy.</h1>
+        <p>A first startup rarely stalls on the idea. It stalls on finding the people to build it with. startsy is where India's first-time founders and builders find each other.</p>
+        <h2>Learn from founders. Find builders for your first team.</h2><p>Follow the people you rate. Once they follow back, message them.</p>
+        <h2>Post your idea. Ask anything. Anonymously, if you like.</h2><p>Straight answers from founders who've been there.</p>
+        <h2>Run your startup from one HQ.</h2><p>Team, tasks, reviews and a ship log, all in one place.</p>
+        <p><a href="/signup/">Join startsy</a> · <a href="/login/">Log in</a> · <a href="/blog/">Read the blog</a></p>
+      </main>`
+fs.writeFileSync(path.join(dist, 'index.html'), html.replace('<div id="root"></div>', `<div id="root">${homeText}</div>`))
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 async function wakeServer() {
@@ -70,19 +108,20 @@ try {
   for (const p of list) {
     const post = (await getJson(`${api}/articles/${encodeURIComponent(p.slug)}`)).post
     const desc = post.body.replace(/[#>*`_]/g, '').replace(/\s+/g, ' ').trim().slice(0, 155)
-    const url = `${SITE}/blog/${post.slug}`
+    const url = `${SITE}/blog/${post.slug}/`
     const image = post.images?.[0] || `${SITE}/logo.png`
     const tags = [
-      `<link rel="canonical" href="${esc(url)}" />`,
-      `<meta property="og:type" content="article" />`,
-      `<meta property="og:url" content="${esc(url)}" />`,
-      `<meta property="og:site_name" content="startsy" />`,
       `<meta name="twitter:card" content="${post.images?.[0] ? 'summary_large_image' : 'summary'}" />`,
       `<meta name="twitter:title" content="${esc(post.title)}" />`,
       `<meta name="twitter:description" content="${esc(desc)}" />`,
       `<meta name="twitter:image" content="${esc(image)}" />`,
+      `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'Article', headline: post.title, description: desc, image, url, datePublished: post.createdAt, dateModified: post.updatedAt || post.createdAt, publisher: { '@id': `${SITE}/#org` } }).replace(/</g, '\\u003c')}</script>`,
     ].join('\n    ')
     const page = html
+      .replace(/(<link rel="canonical" href=")[^"]*"/, `$1${esc(url)}"`)
+      .replace(/(<meta property="og:url" content=")[^"]*"/, `$1${esc(url)}"`)
+      .replace('<meta property="og:type" content="website" />', '<meta property="og:type" content="article" />')
+      .replace(/<meta name="twitter:card"[^>]*>\n\s*/, '')
       .replace(/(<meta property="og:image" content=")[^"]*"/, `$1${esc(image)}"`)
       .replace('</head>', `  ${tags}\n  </head>`)
       .replace(/<title>.*?<\/title>/, `<title>${esc(post.title)} · startsy</title>`)
@@ -93,8 +132,9 @@ try {
       .replace('<div id="root"></div>', `<div id="root"><article><h1>${esc(post.title)}</h1>${post.body.split(/\n{2,}/).map((b) => `<p>${esc(b)}</p>`).join('')}</article></div>`)
     write(path.join('blog', p.slug), page)
   }
-  const urls = ['', 'blog', 'privacy', 'terms', 'signup', ...list.map((p) => `blog/${p.slug}`)]
-  fs.writeFileSync(path.join(dist, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${SITE}/${u}</loc></url>`).join('\n')}\n</urlset>\n`)
+  const day = (d) => (d ? new Date(d).toISOString().slice(0, 10) : '')
+  const urls = [['', day(Date.now())], ['blog/', day(list[0]?.createdAt)], ['signup/'], ['privacy/'], ['terms/'], ...list.map((p) => [`blog/${p.slug}/`, day(p.updatedAt || p.createdAt)])]
+  fs.writeFileSync(path.join(dist, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(([u, d]) => `  <url><loc>${SITE}/${u}</loc>${d ? `<lastmod>${d}</lastmod>` : ''}</url>`).join('\n')}\n</urlset>\n`)
   console.log(`postbuild: ${list.length} article pages`)
 } catch (e) {
   console.warn(`postbuild: articles skipped (${e.message}); they still work through 404.html`)
