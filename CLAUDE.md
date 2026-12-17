@@ -101,7 +101,7 @@ As of **2026-12-17** (one server for the app and the website):
 |---|---|---|
 | App `frontend/` | `production-app` @ ee643fa (PR #24, 2026-12-16): the new app, unused files removed; APK build 2592cfe3 | `development-app` @ same app code |
 | Old app server `backend/` | removed from `production-app` (PR #22); Render `startsy` **suspended** 2026-12-16 (Render → startsy → Resume brings it back) | removed |
-| Website `website/` | `production-web` @ f6ad621 (PR #26, 2026-12-17: Dot's first hello in three steps; PR #25: Dot, search-engine changes) | `development-web` @ same |
+| Website `website/` | `production-web` @ c7e40b0 (PR #27, 2026-12-17: Dot's 308 warmer lines; #26 his three-step hello; #25 Dot, search engines) | `development-web` @ same |
 | Server `web-backend/` (website and app) | Render `startsy-web` runs 627bdef (PR #25 only added Insights labels for Dot) | `development-web` @ same |
 | Notification emails | **off** (`EMAIL_NOTIFICATIONS` not set) | built and tested |
 
@@ -131,12 +131,13 @@ Release history (all merged in the browser at the founder's request):
 | #24 | production-app | app cleanup: 59 unused images, icons and fonts and old config files removed; README folder guide; APK build 2592cfe3 | ee643fa |
 | #25 | production-web | Dot, the pixel mascot, greets and guides visitors on `/` and reacts to what they do; free search-engine changes (titles, canonicals, noindex, structured data, sitemap dates) | 627bdef |
 | #26 | production-web | Dot's first hello in three steps: a new fact about startsy (53 lines), a happy Dot, a dancing Dot; server unchanged | f6ad621 |
+| #27 | production-web | Dot's lines rewritten warmer, 308 in all (he teases himself, never the visitor); server unchanged | c7e40b0 |
 
 Rollback tags (local only, never pushed): `pre-r1-20261203-1759-web` / `-app`, `pre-chat-20261203-web`,
 `pre-qafix-20261203-web`, `pre-hq-20261206-web` (851c1b2), `pre-crop-20261206-web` (4fac1f9),
 `pre-insights-20261210-web` (5162e4c), `pre-security-20261211-web` (069b99d),
 `pre-security-20261211-app` (e183202), `pre-cards-20261215-web` (b30bb2f), `pre-dashboard-20261215-web` (717f60b), `pre-oneserver-20261216-web` (12c9c21),
-`pre-oneserver-20261216-app` (e6ba615), `pre-phonecards-20261216-web` (3b501c9), `pre-dot-20261217-web` (3cb5037), `pre-dot3-20261217-web` (627bdef). To undo a release,
+`pre-oneserver-20261216-app` (e6ba615), `pre-phonecards-20261216-web` (3b501c9), `pre-dot-20261217-web` (3cb5037), `pre-dot3-20261217-web` (627bdef), `pre-dotlines-20261217-web` (f6ad621). To undo a release,
 revert its PR on GitHub (with the founder's OK); for the app server, Render → startsy → Events → Rollback.
 
 Older snapshot tags: `production-snapshot-2026-11-07` (old back end 0b9f871), `production-snapshot-2026-11-10-frontend`
@@ -304,7 +305,7 @@ Removed on 2026-12-16 at the founder's request (one server for the app and the w
   bars, sources and devices. Plain SVG, no chart library.
 - Counting started on 2026-12-10 (release day); numbers from before are only the member records.
 
-### Dot and search engines (released 2026-12-17, PR #25 and #26)
+### Dot and search engines (released 2026-12-17, PR #25, #26 and #27)
 - **Dot**, the founder's pixel mascot (square full stop of the logo; the founder's `DOT.md` and `dot.js` on the Desktop;
   copy in `website/src/lib/dot.js`), greets visitors on `/`: `pages/public/DotIntro.jsx` (the hello), `DotGuide.jsx`
   (after "Just looking" he waits in the bottom corner, asks you to scroll, rides the top edges of the three cards
