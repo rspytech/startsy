@@ -3,7 +3,7 @@
 // talks, reacts and can be played with. He stands on a card and hops from line to line, then hops into the full stop
 // of the startsy logo and turns back into the plain square, or ("Just looking") hops down to the bottom corner and
 // hands over to DotGuide, who follows the visitor down the page. His lines are in dotLines.js, picked fresh each visit.
-// Who gets what (at most once a day, one key per kind):
+// Who gets what (on every visit to the home page):
 //   first  : a first-time visitor, the short tour of startsy, ending in Join or "Just looking"
 //   back   : a visitor who saw the tour and still has not joined, a short nudge
 //   member : someone signed in on this browser, "why scroll all this again?", ending in Open startsy
@@ -31,12 +31,10 @@ export function introKind() {
   if (asked in SCRIPTS) return asked
   if (navigator.webdriver || /bot|crawl|spider|slurp|lighthouse|preview/i.test(navigator.userAgent)) return null
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return null
+  // every visit (founder, 2026-12-17); the tour only the first time
   try {
-    const today = new Date().toDateString()
-    if (localStorage.getItem('startsy.web.refresh')) return localStorage.getItem(KEY.member) === today ? null : 'member'
-    const seen = localStorage.getItem(KEY.first)
-    if (!seen) return 'first'
-    return seen === today ? null : 'back'
+    if (localStorage.getItem('startsy.web.refresh')) return 'member'
+    return localStorage.getItem(KEY.first) ? 'back' : 'first'
   } catch { return null }
 }
 
