@@ -303,6 +303,23 @@ Removed on 2026-12-16 at the founder's request (one server for the app and the w
   bars, sources and devices. Plain SVG, no chart library.
 - Counting started on 2026-12-10 (release day); numbers from before are only the member records.
 
+### Dot and search engines (2026-12-17, not released yet)
+- **Dot**, the founder's pixel mascot (square full stop of the logo; the founder's `DOT.md` and `dot.js` on the Desktop;
+  copy in `website/src/lib/dot.js`), greets visitors on `/`: `pages/public/DotIntro.jsx` (the hello), `DotGuide.jsx`
+  (after "Just looking" he waits in the bottom corner, asks you to scroll, rides the top edges of the three cards
+  and comments on each part of the page; parts opt in with `data-dot="..."`), `dotLines.js` (every line; several
+  choices per moment, picked at random, never the one this browser saw last, stored in `startsy.dot`). The founder
+  asked for an obviously witty, sarcastic Dot who talks and can be poked. Who sees what: first visit = short tour
+  ending in Join / Just looking; later visits by non-members = a short nudge (at most once a day); signed-in browsers
+  = "why scroll this again? press Open startsy" (once a day). Never with reduced motion or for robots/automated
+  browsers (so the e2e tests never see him); `?intro=first|back|member` forces one. Small Skip at the top (or Esc):
+  he hops into the logo's full stop. Presses counted in Insights (`intro_skip`, `intro_join`, `intro_open`,
+  `intro_stay`, `guide_hide`).
+- **Search engines** (free): `index.html` has the canonical address, Open Graph/Twitter tags and Organization +
+  WebSite structured data; `scripts/postbuild.mjs` gives every public page its own title, description and canonical
+  (addresses end in `/`), marks member-only pages `noindex`, puts readable home-page text inside `#root` (it looks
+  like the hero's first frame, so nobody sees a flash), adds Article data to blog pages and dates to the sitemap.
+
 ### Folders
 `website/src/pages/{public,app,admin}/`, shared parts in `src/components/` (`Shell`, `PostCard`, `Composer`,
 `FeedList`, `HqCard`, `ImageCropper`, `ui`), `src/lib/` (`api`, `auth`, `live`, `format`, `markdown`), `src/styles.css`
@@ -448,6 +465,9 @@ Still open:
 9. Community: pin a weekly "What are you building this week?" thread (Admin → Pinned).
 10. Old branch `release/backend-2026-12-02` (and other `release/*` branches) can be deleted from GitHub with the founder's OK.
 11. Not measured yet: a Lighthouse score for startsy.in.
+    **Search engines (free, founder):** add startsy.in to Google Search Console (search.google.com/search-console)
+    and Bing Webmaster Tools, verify with a DNS TXT record in GoDaddy (or send Claude the meta-tag code), and submit
+    `https://www.startsy.in/sitemap.xml`. Without that, Google still finds the site, only more slowly.
 12. Admin → Insights is live since 2026-12-10. Share every marketing link with `?utm_source=<channel>` so Insights
     can say which channel brings members, and check Insights weekly.
 13. Marketing ideas from the 2026-12-10 review, not built: a short line under the first screen of the landing page is
