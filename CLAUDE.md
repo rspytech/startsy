@@ -313,7 +313,13 @@ Removed on 2026-12-16 at the founder's request (one server for the app and the w
   ending in Join / Just looking; later visits by non-members = a short nudge; signed-in browsers = "why scroll this again?
   press Open startsy". On every visit to `/` (founder, 2026-12-17). Never with reduced motion or for robots/automated
   browsers (so the e2e tests never see him); `?intro=first|back|member` forces one. Small Skip at the top (or Esc):
-  he hops into the logo's full stop. Presses counted in Insights (`intro_skip`, `intro_join`, `intro_open`,
+  he goes to his corner and stays as the guide. His first line fits the visitor (`opener` in `dotLines.js`: where they
+  came from by `utm_source`/referrer, visit number in `startsy.visits`, time of night). As the guide he stands beside
+  each card (the side with more room) pointing at it, at least 24 px from the screen edge, and minds the shop
+  (founder: "the website is my store, Dot greets the customer"): `BEHAVIOUR` lines for scrolling too fast, going up and
+  down, resting on Join / Log in, heading for the tab bar, coming back from another tab, copying, frantic clicks,
+  resizing, going quiet (dozes off, wakes when they move), and reaching the end fast or slowly; one remark at a time,
+  each kind at most twice a visit. Bubbles stay about 9 s (founder: hold them longer). Presses counted in Insights (`intro_skip`, `intro_join`, `intro_open`,
   `intro_stay`, `guide_hide`).
 - **Search engines** (free): `index.html` has the canonical address, Open Graph/Twitter tags and Organization +
   WebSite structured data; `scripts/postbuild.mjs` gives every public page its own title, description and canonical

@@ -8,7 +8,7 @@
 //   back   : a visitor who saw the tour and still has not joined, a short nudge
 //   member : someone signed in on this browser, "why scroll all this again?", ending in Open startsy
 // Playing with him: his eyes follow the pointer, poking him gets a reaction, trying to scroll gets a remark, and if
-// nobody does anything he falls asleep. A small Skip sits at the top (Esc too): he hops into the logo. A tap moves on.
+// nobody does anything he falls asleep. A small Skip sits at the top (Esc too): he goes to his corner. A tap moves on.
 // Never for people who turn off motion, or for robots (search engines read the page under it). `?intro=first|back|member`
 // shows one again, for checking.
 import { useEffect, useRef, useState } from 'react'
@@ -16,7 +16,7 @@ import { useNavigate } from 'react-router-dom'
 import { useLenis } from 'lenis/react'
 import { ArrowRight } from 'lucide-react'
 import { DOT, drawDot } from '../../lib/dot'
-import { ASLEEP, LAST, POKES, SCRIPTS, SCROLLED, pick } from './dotLines'
+import { ASLEEP, LAST, POKES, SCRIPTS, SCROLLED, opener, pick } from './dotLines'
 import { parkSpot, GUIDE_PX } from './DotGuide'
 
 const PX = 7 // screen pixels per Dot pixel (DOT.md: 7 in reels)
@@ -43,7 +43,15 @@ const ease = (u) => 1 - (1 - u) ** 3
 export default function DotIntro({ kind = 'first', onDone }) {
   const lenis = useLenis()
   const navigate = useNavigate()
-  const [script] = useState(() => SCRIPTS[kind].map((options, i) => pick(`${kind}${i}`, options)))
+  // his lines for this visit; the first one fitted to the visitor (where they came from, visit count, time of day)
+  const [script] = useState(() => {
+    let visits = 1
+    try { visits = Number(localStorage.getItem('startsy.visits') || 0) + 1 } catch { /* private mode */ }
+    const lines = SCRIPTS[kind].map((options, i) => pick(`${kind}${i}`, options))
+    const hello = opener(kind, visits)
+    if (hello) lines[0] = hello
+    return lines
+  })
   const [beat, setBeat] = useState(-1) // -1 = waking up on the card
   const [quip, setQuip] = useState(null) // a reaction shown instead of the current line for a moment
   const [phase, setPhase] = useState('play') // 'play' | 'outro' | 'skip'
@@ -54,7 +62,10 @@ export default function DotIntro({ kind = 'first', onDone }) {
 
   // Freeze the page under the intro (glide scrolling and phone scrolling), and remember it was shown today.
   useEffect(() => {
-    try { localStorage.setItem(KEY[kind], new Date().toDateString()) } catch { /* private mode: it may show again */ }
+    try {
+      localStorage.setItem(KEY[kind], new Date().toDateString())
+      localStorage.setItem('startsy.visits', String(Number(localStorage.getItem('startsy.visits') || 0) + 1))
+    } catch { /* private mode: it may show again */ }
     const html = document.documentElement
     const before = html.style.overflow
     html.style.overflow = 'hidden'
@@ -73,7 +84,7 @@ export default function DotIntro({ kind = 'first', onDone }) {
     setBeat(n)
   }
   // A reaction: he lands it with a little jump, shows it for a while, then goes back to what he was saying.
-  const react = (line, ms = 2600) => {
+  const react = (line, ms = 3800) => {
     const s = st.current
     s.prev = s.pose || script[s.beat]?.[2] || {}
     s.pose = line[2]
@@ -93,7 +104,7 @@ export default function DotIntro({ kind = 'first', onDone }) {
     if (beat < 0) { const t = setTimeout(() => goTo(0), 1700); return () => clearTimeout(t) }
     if (last) { const t = setTimeout(() => react(pick('asleep', ASLEEP), Infinity), 9000); return () => clearTimeout(t) }
     const [a, b] = script[beat]
-    const t = setTimeout(() => goTo(beat + 1), 2000 + (a.length + b.length) * 40)
+    const t = setTimeout(() => goTo(beat + 1), 3200 + (a.length + b.length) * 55) // time to read it twice (founder: hold them longer)
     return () => clearTimeout(t)
   }, [beat, phase, last, quip]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -190,7 +201,7 @@ export default function DotIntro({ kind = 'first', onDone }) {
     const s = st.current
     const from = s.pose || script[s.beat]?.[2] || {}
     let to2 = null
-    if (how === 'guide') {
+    if (how === 'guide' || how === 'skipped') {
       // "Just looking": hop down to the corner where DotGuide picks him up, at the guide's size
       const [fx, fy] = parkSpot()
       to2 = { x: fx, y: fy - (DOT.H - 1 - (b.by + b.bh / 2)) * GUIDE_PX, scale: GUIDE_PX / PX, guide: true }
@@ -204,7 +215,9 @@ export default function DotIntro({ kind = 'first', onDone }) {
       : { start: performance.now(), from, dx: 0, dy: 0, scale: 1 }
     canvasRef.current.style.transformOrigin = `${(b.bx + b.bw / 2) * PX}px ${(b.by + b.bh / 2) * PX}px`
     setPhase('outro')
-    setTimeout(() => onDone(how === 'guide' ? 'guide' : null), HOP.crouch + 700 + (how === 'guide' ? 250 : 600))
+    // "Just looking" and Skip both send him to his corner: the shop manager stays in the shop (founder, 2026-12-17)
+    const toGuide = how === 'guide' || how === 'skipped'
+    setTimeout(() => onDone(toGuide ? how : null), HOP.crouch + 700 + (toGuide ? 250 : 600))
   }
   const next = () => {
     if (phase !== 'play') return
@@ -226,7 +239,7 @@ export default function DotIntro({ kind = 'first', onDone }) {
   finishRef.current = finish
   useEffect(() => {
     const onKey = (e) => {
-      if (e.key === 'Escape') finishRef.current('home')
+      if (e.key === 'Escape') finishRef.current('skipped')
       else if ((e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') && e.target === boxRef.current) { e.preventDefault(); nextRef.current() }
     }
     window.addEventListener('keydown', onKey)
@@ -240,7 +253,7 @@ export default function DotIntro({ kind = 'first', onDone }) {
   return (
     <div ref={boxRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Dot, the startsy mascot, says hello" onClick={next}
       className={`fixed inset-0 z-[60] flex cursor-pointer select-none flex-col items-center justify-center px-5 font-roboto text-white outline-none transition-colors ${phase === 'skip' ? 'opacity-0 duration-200' : ''} ${phase === 'outro' ? 'bg-transparent duration-700' : 'bg-[#16181a] duration-200'}`}>
-      <button type="button" data-cta="intro_skip" onClick={(e) => { e.stopPropagation(); finish('home') }}
+      <button type="button" data-cta="intro_skip" onClick={(e) => { e.stopPropagation(); finish('skipped') }}
         className={`absolute right-3 top-3 rounded-full px-3 py-1.5 text-xs text-zinc-500 transition-colors hover:text-zinc-200 focus-visible:outline-2 focus-visible:outline-[#00de62] ${fading ? 'opacity-0' : ''}`}>
         Skip
       </button>

@@ -280,7 +280,7 @@ export default function Landing() {
   const buttonsRef = useRef(null)
   const endRef = useRef(null)
   const [intro, setIntro] = useState(introKind) // Dot's hello: which one, or none (DotIntro.jsx)
-  const [guide, setGuide] = useState(false) // after "Just looking", Dot follows the visitor down the page (DotGuide.jsx)
+  const [guide, setGuide] = useState(null) // after "Just looking", Dot follows the visitor down the page (DotGuide.jsx)
   const page = (
     <div className="bg-zinc-950">
       <Nav />
@@ -293,8 +293,8 @@ export default function Landing() {
       </main>
       <div className="mt-20 pb-20 sm:pb-0"><Footer /></div>
       <PhoneJoinBar buttonsRef={buttonsRef} endRef={endRef} />
-      {intro && <DotIntro kind={intro} onDone={(then) => { setIntro(null); setGuide(then === 'guide') }} />}
-      {guide && <DotGuide onClose={() => setGuide(false)} />}
+      {intro && <DotIntro kind={intro} onDone={(then) => { setIntro(null); setGuide(then) }} />}
+      {guide && <DotGuide from={guide} onClose={() => setGuide(null)} />}
     </div>
   )
   // lerp 0.05 = the old site's slow, glidey scroll. Skipped for people who turn off motion.

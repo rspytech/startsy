@@ -184,3 +184,117 @@ export function pick(key, list) {
   try { localStorage.setItem('startsy.dot', JSON.stringify({ ...last, [key]: i })) } catch { /* private mode */ }
   return list[i]
 }
+
+// ---------- Dot as the shop manager (2026-12-17) ----------
+// The founder: "the website is my store; Dot manages the store and greets the customer", reacting to what each
+// visitor actually does. DotGuide watches for these and says one (with a pause between remarks, so he never chatters).
+const SAD = { eyes: 'sad', tear: true }
+const WORRY = { eyes: 'worried', sweat: true }
+export const BEHAVIOUR = {
+  fast: [
+    ['Whoa. Slow down.', 'It took weeks to make this page. Give it more than three seconds.', WORRY],
+    ['Speed-reading, are we?', 'Scroll slower. At least pretend to read it once.', WORRY],
+    ["This isn't a reel.", "You're allowed to stop and look. It's free.", SMUG],
+    ['Easy on the scrolling.', "I have tiny legs. I can't keep up.", { eyes: 'dizzy', sweat: true }],
+  ],
+  lost: [
+    ['Looking for something?', "The Join button. It's always the Join button.", HUH],
+    ['Up, down, up, down.', "Can't decide? Classic founder.", SMUG],
+    ['Lost? I work here. Ask me.', "Actually, don't. Just press Join.", HUH],
+  ],
+  idle: [
+    ['Still there?', "Take your time. I'm not paid by the hour. I'm not paid at all.", HUH],
+    ['Thinking it over?', "Good. Think fast though. Your competitor isn't sleeping.", HUH],
+    ["You've gone quiet.", 'Did you start building? Without me?', SAD],
+  ],
+  wake: [
+    ["Oh. You're back.", "I wasn't sleeping. I was resting my pixels.", OOH],
+    ['Ah, there you are.', 'I definitely did not nap.', OOH],
+  ],
+  hoverJoin: [
+    ["Go on. It doesn't bite.", 'I checked. Twice.', SLY],
+    ['Your cursor is right there.', 'One click. Very small commitment.', SLY],
+    ["That's the one.", 'I have a good feeling about this.', LOVE],
+  ],
+  hoverLogin: [
+    ['Oh, a member.', "Why didn't you say so? Come in, come in.", WAVE],
+    ['Logging in?', 'Welcome back. Wipe your feet.', WAVE],
+  ],
+  exit: [
+    ['Leaving already?', "I didn't even get to show you the HQ.", SAD],
+    ['Wait.', 'At least look at the cards on your way out.', SAD],
+    ["Oh, you're going?", 'Fine. Your idea will still be here. Unbuilt.', SAD],
+  ],
+  tabBack: [
+    ['Welcome back.', "I didn't touch anything. Mostly.", SLY],
+    ['Oh, you were in another tab.', 'Comparing us with someone? Rude. Understandable.', SMUG],
+    ['Back from your other 37 tabs?', 'Founder life.', SMUG],
+  ],
+  copy: [
+    ['Copying our words?', 'Flattered. Credit the dot.', LOVE],
+    ['Taking notes?', 'I like you already.', LOVE],
+  ],
+  rage: [
+    ['Easy.', "Clicking harder doesn't make things faster. Ask any developer.", WORRY],
+    ['Tap tap tap tap.', "Everything okay? Need a hug? I'm square, but I try.", WORRY],
+  ],
+  resize: [
+    ['Stop resizing me.', 'I look good at every size. Trust me.', MAD],
+    ['Making me smaller?', "Rude. I'm already a dot.", MAD],
+  ],
+  endFast: [
+    ['That was quick.', 'Did you read anything? Be honest.', SMUG],
+    ['Speedrun complete.', 'Now try the Join button. Also very fast.', WIN],
+  ],
+  endSlow: [
+    ['You read all of it.', "I'm genuinely proud. Join, and I'll be prouder.", LOVE],
+    ['A real reader.', 'Rare. We need people like you inside.', LOVE],
+  ],
+  skipped: [
+    ['Skipped my speech. Rude.', "I'll be down here if you need me. You will.", SMUG],
+    ['Fine. No speech.', "I'll just stand here and judge quietly.", SMUG],
+    ['Skipped. Noted.', "I'll be in the corner. Managing things.", BOSS],
+  ],
+}
+
+// Where this visitor came from (a ?utm_source= tag, else the site that sent them).
+function source() {
+  try {
+    const tag = new URLSearchParams(window.location.search).get('utm_source') || ''
+    const ref = document.referrer ? new URL(document.referrer).hostname : ''
+    const s = `${tag} ${ref}`.toLowerCase()
+    for (const [k, words] of [['linkedin', ['linkedin', 'lnkd']], ['instagram', ['instagram', 'ig']], ['whatsapp', ['whatsapp', 'wa.me']], ['google', ['google']], ['x', ['twitter', 't.co', 'x.com']], ['youtube', ['youtube', 'youtu.be']]]) {
+      if (words.some((w) => s.split(/[\s.]/).includes(w) || s.includes(w + '.'))) return k
+    }
+  } catch { /* no source */ }
+  return null
+}
+const FROM = {
+  linkedin: [['Oh, someone from LinkedIn.', 'Relax. Nobody here is "humbled to announce" anything.', WAVE], ['A LinkedIn visitor.', 'You can drop the corporate voice. We talk normally here.', WAVE]],
+  instagram: [['From Instagram? Welcome.', "It's like reels, except here you build things.", WAVE], ['Came from Instagram.', 'Same scrolling, better outcome. Probably.', WAVE]],
+  whatsapp: [['Someone sent you here on WhatsApp.', 'Good friend. Keep them.', WAVE], ['A WhatsApp forward that is actually useful.', 'A first, honestly.', WAVE]],
+  google: [['You googled your way here.', 'Smart. I like a founder who looks things up.', WAVE]],
+  x: [['From X? Brave.', 'Here people reply without starting a fight.', WAVE]],
+  youtube: [['From YouTube? Welcome.', 'No ads here. Just me. Slightly worse.', WAVE]],
+}
+const NIGHT = [['Up at this hour?', 'Of course you are. Founder.', IDEA], ["It's past midnight.", 'The best ideas and the worst ones happen now. Let us find out which.', IDEA]]
+const MORNING = [['Up early.', "Either a founder, or you haven't slept. Both count.", WAVE]]
+const MEMBER_NIGHT = [['Working at this hour?', 'Respect. Open startsy. Your team is probably asleep.', IDEA]]
+
+// The first thing he says, fitted to this visitor: where they came from, how often they have been here, the time.
+// null keeps the usual first line.
+export function opener(kind, visits) {
+  const h = new Date().getHours()
+  if (kind === 'member') return h < 5 ? pick('member-night', MEMBER_NIGHT) : null
+  const from = source()
+  if (from) return pick(`from-${from}`, FROM[from])
+  if (kind === 'back' && visits >= 3) {
+    return pick('visits', [
+      [`Visit number ${visits}.`, 'At this point you live here. Might as well join.', SMUG],
+      [`This is visit ${visits}.`, "I'm starting to think you like it here.", SLY],
+    ])
+  }
+  if (h < 5) return pick('night', NIGHT)
+  if (h < 9) return pick('morning', MORNING)
+  return null
+}

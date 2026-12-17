@@ -4,18 +4,27 @@
 // (lines in dotLines.js, picked fresh each visit). Where nothing is under him he waits in the corner. He never stands
 // on words: always on a top edge, in its right-hand lane (DOT.md). Poke him for a reaction; the small x hides him.
 // Parts of the page opt in with `data-dot="<name>"` (names as in GUIDE).
+// He also minds the shop (founder: "the website is my store, Dot manages it and greets the customer"): he notices
+// what this visitor does and says so (BEHAVIOUR in dotLines.js): scrolling too fast, going up and down, waiting on
+// the Join button, heading for the tab bar to leave, coming back from another tab, copying text, frantic clicking,
+// resizing the window, going quiet (he dozes off, and wakes when they come back), and how fast they reached the end.
+// One remark at a time, a pause between them, each kind at most twice a visit.
 import { useEffect, useRef, useState } from 'react'
 import { X } from 'lucide-react'
 import { DOT, drawDot } from '../../lib/dot'
-import { GUIDE, POKES, pick } from './dotLines'
+import { BEHAVIOUR, GUIDE, POKES, pick } from './dotLines'
 
-export const GUIDE_PX = 4 // screen pixels per Dot pixel while guiding (smaller than in the hello)
+export const GUIDE_PX = 4
+const DOT_BOX = DOT.box({}) // screen pixels per Dot pixel while guiding (smaller than in the hello)
 const CARDS = ['connect', 'post', 'hq']
 const SECTIONS = ['intro', 'preview', 'articles', 'end']
 
 // Where his feet go when there is nothing to stand on: the bottom-right corner (above the phone Join bar).
+// Kept well clear of the screen edge, so his tuft, arms and signs (zz, !) are never cut off (founder, 2026-12-17).
+export const EDGE = 24 // px between the screen edge and his widest part
 export function parkSpot() {
-  return [window.innerWidth - 36, window.innerHeight - (window.innerWidth < 640 ? 92 : 20)]
+  const half = (DOT.box({}).bw / 2 + 4) * GUIDE_PX
+  return [window.innerWidth - half - EDGE, window.innerHeight - (window.innerWidth < 640 ? 92 : 24)]
 }
 
 // Which part of the page is in view, and the spot on its top edge where he can stand (or null: wait in the corner).
@@ -42,14 +51,14 @@ function whereNow(visited) {
   return ['gap', null]
 }
 
-export default function DotGuide({ onClose }) {
+export default function DotGuide({ from, onClose }) {
   const canvasRef = useRef(null)
   const bubbleRef = useRef(null)
   const [line, setLine] = useState(null)
   const [gone, setGone] = useState(false)
-  const st = useRef({ x: 0, y: 0, key: null, keyAt: 0, said: {}, visited: false, pose: null, poseUntil: 0, pokes: 0, blinkAt: 0, eye: { look: 0, lookY: 0 } })
+  const st = useRef({ x: 0, y: 0, key: null, keyAt: 0, said: {}, visited: false, pose: null, poseUntil: 0, pokes: 0, blinkAt: 0, eye: { look: 0, lookY: 0 }, born: performance.now(), busyUntil: 0, sectionAt: 0, mirror: 1, lastRemark: 0, remarks: {}, activeAt: performance.now(), sleeping: 0 })
 
-  const say = (l, ms = 5000) => {
+  const say = (l, ms = 9000) => { // long enough to read twice (founder: hold them longer)
     const s = st.current
     s.pose = l[2]
     s.poseUntil = performance.now() + ms
@@ -65,8 +74,116 @@ export default function DotGuide({ onClose }) {
     const [x, y] = parkSpot()
     Object.assign(st.current, { x, y })
     const touch = window.matchMedia('(pointer: coarse)').matches
-    say(pick(`guide-start-${touch ? 't' : 'm'}`, GUIDE.start[touch ? 'touch' : 'mouse']), 8000)
+    if (from === 'skipped') say(pick('skipped', BEHAVIOUR.skipped), 9000)
+    else say(pick(`guide-start-${touch ? 't' : 'm'}`, GUIDE.start[touch ? 'touch' : 'mouse']), 10000)
+    const s0 = st.current
+    s0.busyUntil = performance.now() + 7000
+
+    // ---- what the visitor does ----
+    // a remark about their behaviour: one at a time, 7 s apart (urgent ones sooner), each kind at most twice
+    const remark = (kind, urgent) => {
+      const s = st.current
+      const now = performance.now()
+      if ((s.remarks[kind] || 0) >= 2 || now < s.busyUntil - (urgent ? 5000 : 0) || now - s.lastRemark < (urgent ? 3000 : 9000) || (!urgent && now - s.sectionAt < 5000)) return
+      s.remarks[kind] = (s.remarks[kind] || 0) + 1
+      s.lastRemark = now
+      s.busyUntil = now + 8000
+      say(pick(`b-${kind}`, BEHAVIOUR[kind]), 8000)
+    }
+    // anything the visitor does wakes him (and he pretends he wasn't asleep)
+    const active = () => {
+      const s = st.current
+      s.activeAt = performance.now()
+      if (s.sleeping) {
+        const wasAsleep = s.sleeping === 2
+        s.sleeping = 0
+        s.pose = null
+        if (wasAsleep) { s.lastRemark = 0; s.busyUntil = 0; remark('wake', true) }
+        else setLine(null)
+      }
+    }
+    // scrolling: too fast, or up and down and up and down
+    const trail = [] // [time, scrollY]
+    let dir = 0
+    let flips = []
+    const onScroll = () => {
+      active()
+      const now = performance.now()
+      const y = window.scrollY
+      trail.push([now, y])
+      while (trail.length && now - trail[0][0] > 400) trail.shift()
+      const [t0, y0] = trail[0]
+      const speed = now - t0 > 150 ? Math.abs(y - y0) / ((now - t0) / 1000) : 0 // px a second
+      if (speed > window.innerHeight * 4.5 && now - st.current.born > 2500) remark('fast')
+      if (trail.length > 1) {
+        const d = Math.sign(y - trail[trail.length - 2][1])
+        if (d && dir && d !== dir) flips.push(now)
+        if (d) dir = d
+        flips = flips.filter((t) => now - t < 6000)
+        if (flips.length >= 4) { flips = []; remark('lost') }
+      }
+    }
+    // the pointer resting on Join / Log in without pressing it
+    let hoverT = null
+    const onOver = (e) => {
+      const a = e.target.closest?.('a[href]')
+      clearTimeout(hoverT)
+      if (!a || touch) return
+      const href = a.getAttribute('href')
+      if (href.startsWith('/signup')) hoverT = setTimeout(() => remark('hoverJoin', true), 1200)
+      else if (href === '/login') hoverT = setTimeout(() => remark('hoverLogin', true), 700)
+    }
+    // the pointer leaving through the top of the window (towards the tabs and the close button)
+    const onOut = (e) => { if (!e.relatedTarget && e.clientY <= 4 && !touch) remark('exit', true) }
+    // back from another tab after a while
+    let hiddenAt = 0
+    const onVis = () => {
+      if (document.hidden) { hiddenAt = performance.now(); return }
+      if (hiddenAt && performance.now() - hiddenAt > 4000) { active(); st.current.lastRemark = 0; remark('tabBack', true) }
+    }
+    const onCopy = () => remark('copy', true)
+    // four clicks in one second (not on Dot himself)
+    let clicks = []
+    const onDown = (e) => {
+      active()
+      if (e.target === canvasRef.current) return
+      const now = performance.now()
+      clicks = clicks.filter((t) => now - t < 1000).concat(now)
+      if (clicks.length >= 4) { clicks = []; remark('rage', true) }
+    }
+    // resizing the window (laptops only: phones "resize" whenever the address bar slides away)
+    let resizeT = null
+    const onResize = () => { if (touch) return; clearTimeout(resizeT); resizeT = setTimeout(() => remark('resize'), 500) }
+    const onKey = () => active()
+    // quiet for 20 s: he asks if they are still there; 15 s more: he dozes off
+    const idle = setInterval(() => {
+      const s = st.current
+      const quiet = performance.now() - s.activeAt
+      if (!s.sleeping && quiet > 20000) { s.sleeping = 1; s.lastRemark = 0; s.busyUntil = 0; remark('idle', true) }
+      else if (s.sleeping === 1 && quiet > 35000) { s.sleeping = 2; setLine(null); s.pose = { eyes: 'shut', mark: 'zz' }; s.poseUntil = Infinity }
+    }, 1000)
+    window.addEventListener('scroll', onScroll, { passive: true })
+    document.addEventListener('pointerover', onOver)
+    document.addEventListener('mouseout', onOut)
+    document.addEventListener('visibilitychange', onVis)
+    document.addEventListener('copy', onCopy)
+    document.addEventListener('pointerdown', onDown)
+    window.addEventListener('resize', onResize)
+    window.addEventListener('keydown', onKey)
+    const stopWatching = () => {
+      clearInterval(idle); clearTimeout(hoverT); clearTimeout(resizeT)
+      window.removeEventListener('scroll', onScroll)
+      document.removeEventListener('pointerover', onOver)
+      document.removeEventListener('mouseout', onOut)
+      document.removeEventListener('visibilitychange', onVis)
+      document.removeEventListener('copy', onCopy)
+      document.removeEventListener('pointerdown', onDown)
+      window.removeEventListener('resize', onResize)
+      window.removeEventListener('keydown', onKey)
+    }
+
     const onMove = (e) => {
+      active()
       const s = st.current
       const dx = e.clientX - s.x
       const dy = e.clientY - (s.y - 24)
@@ -82,10 +199,19 @@ export default function DotGuide({ onClose }) {
       const [key, rect, isCard] = whereNow(s.visited)
       let tx
       let ty
-      // only cards have an edge you can see, so only cards are stood on; for words he waits in the corner
-      if (isCard && rect.top > 110 && rect.top < window.innerHeight - 60) {
-        tx = Math.min(rect.left + rect.width * 0.86, window.innerWidth - 36)
-        ty = rect.top
+      // beside a card (founder: left or right of it, pointing at it), on whichever side has more room; for words he
+      // waits in the corner. On phones the cards fill the width, so he stands over the card's edge.
+      let mirror = 1 // -1: drawn mirrored, so his pointing arm points left
+      let atCard = false
+      const half = (DOT_BOX.bw / 2 + 4) * GUIDE_PX
+      const mid = rect && rect.top + rect.height * 0.6
+      if (isCard && mid > 140 && mid < window.innerHeight - 40) {
+        const right = window.innerWidth - rect.right >= rect.left
+        tx = right ? rect.right + half + 8 : rect.left - half - 8
+        tx = Math.max(half + EDGE, Math.min(tx, window.innerWidth - half - EDGE))
+        ty = mid
+        mirror = right ? -1 : 1
+        atCard = true
       } else [tx, ty] = parkSpot()
       // a new part of the page: after it has been in view for a moment, say something about it (once per visit each,
       // and never twice in a row about the same thing)
@@ -93,9 +219,15 @@ export default function DotGuide({ onClose }) {
         if (s.key === 'top') s.said.top = false // going back up can be teased again next time
         s.key = key
         s.keyAt = now
-      } else if (now - s.keyAt > 350 && !s.said[key] && key !== 'start' && key !== 'gap') {
+      } else if (now - s.keyAt > 350 && !s.said[key] && key !== 'start' && key !== 'gap' && now > s.busyUntil) {
+        // (a behaviour remark still showing goes first; the part of the page waits its turn)
         s.said[key] = true
-        if (GUIDE[key]) say(pick(`guide-${key}`, GUIDE[key]))
+        s.sectionAt = now
+        if (key === 'end') {
+          // how they got here: raced to the bottom, or actually read it
+          const quick = now - s.born < 25000
+          say(quick ? pick('b-endFast', BEHAVIOUR.endFast) : pick('guide-end-slow', [...GUIDE.end, ...BEHAVIOUR.endSlow]))
+        } else if (GUIDE[key]) say(pick(`guide-${key}`, GUIDE[key]))
       }
       if (!['top', 'start', 'gap'].includes(key)) s.visited = true
       // move: glide towards the spot; far away means he is mid-hop
@@ -105,12 +237,16 @@ export default function DotGuide({ onClose }) {
       s.x += dx * 0.14
       s.y += dy * 0.14
       const arc = far ? Math.min(40, Math.hypot(dx, dy) * 0.25) : 0
-      cv.style.transform = `translate(${Math.round(s.x - DOT.CX * GUIDE_PX)}px, ${Math.round(s.y - arc - DOT.H * GUIDE_PX)}px)`
+      cv.style.transform = `translate(${Math.round(s.x - DOT.CX * GUIDE_PX)}px, ${Math.round(s.y - arc - DOT.H * GUIDE_PX)}px) scaleX(${mirror})`
       // pose: his current reaction, else plain; eyes on the pointer; blink and breathe
       const base = now < s.poseUntil && s.pose ? s.pose : { eyes: 'n' }
       let pose
-      if (far) pose = { ...base, mark: undefined, sq: 1, air: true, look: Math.sign(dx) }
-      else {
+      if (far) pose = { ...base, mark: undefined, sq: 1, air: true, look: Math.sign(dx) * mirror }
+      else if (atCard) {
+        // beside a card: arm out towards it, eyes on it (the mirror turns "right" into "left")
+        if (now > s.blinkAt + 1300) s.blinkAt = now + Math.random() * 400
+        pose = { ...base, arms: 'point', look: 1, lookY: 0, sq: (now % 1072) < 120 ? -0.2 : 0, blink: base.eyes !== 'shut' && now - s.blinkAt > 0 && now - s.blinkAt < 120 }
+      } else {
         if (now > s.blinkAt + 1300) s.blinkAt = now + Math.random() * 400
         const eye = base.look != null || base.lookY != null ? {} : s.eye
         pose = { ...base, ...eye, sq: (now % 1072) < 120 ? -0.2 : 0, blink: base.eyes !== 'shut' && now - s.blinkAt > 0 && now - s.blinkAt < 120 }
@@ -127,11 +263,13 @@ export default function DotGuide({ onClose }) {
       raf = requestAnimationFrame(frame)
     }
     raf = requestAnimationFrame(frame)
-    return () => { cancelAnimationFrame(raf); window.removeEventListener('pointermove', onMove) }
-  }, [])
+    return () => { cancelAnimationFrame(raf); window.removeEventListener('pointermove', onMove); stopWatching() }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps -- runs once; `from` never changes
 
   const poke = () => {
     const s = st.current
+    s.activeAt = performance.now()
+    if (s.sleeping) { s.sleeping = 0; s.pose = null }
     const tier = Math.min(s.pokes, POKES.length - 1)
     s.pokes += 1
     say(pick(`poke${tier}`, POKES[tier]), 3000)
@@ -141,7 +279,7 @@ export default function DotGuide({ onClose }) {
   return (
     <div className={`transition-opacity duration-200 ${gone ? 'opacity-0' : ''}`}>
       <canvas ref={canvasRef} width={DOT.W} height={DOT.H} onClick={poke} aria-label="Dot, the startsy mascot. Poke him." role="img"
-        style={{ width: DOT.W * GUIDE_PX, height: DOT.H * GUIDE_PX, imageRendering: 'pixelated' }}
+        style={{ width: DOT.W * GUIDE_PX, height: DOT.H * GUIDE_PX, imageRendering: 'pixelated', transformOrigin: `${DOT.CX * GUIDE_PX}px 100%` }}
         className="fixed left-0 top-0 z-50 cursor-pointer" />
       {line && (
         // outer box: placed every frame next to Dot; inner box: the entrance animation (it uses transform too)
