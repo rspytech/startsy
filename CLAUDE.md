@@ -310,8 +310,8 @@ Removed on 2026-12-16 at the founder's request (one server for the app and the w
   and comments on each part of the page; parts opt in with `data-dot="..."`), `dotLines.js` (every line; several
   choices per moment, picked at random, never the one this browser saw last, stored in `startsy.dot`). The founder
   asked for an obviously witty, sarcastic Dot who talks and can be poked. Who sees what: first visit = short tour
-  ending in Join / Just looking; later visits by non-members = a short nudge (at most once a day); signed-in browsers
-  = "why scroll this again? press Open startsy" (once a day). Never with reduced motion or for robots/automated
+  ending in Join / Just looking; later visits by non-members = a short nudge; signed-in browsers = "why scroll this again?
+  press Open startsy". On every visit to `/` (founder, 2026-12-17). Never with reduced motion or for robots/automated
   browsers (so the e2e tests never see him); `?intro=first|back|member` forces one. Small Skip at the top (or Esc):
   he hops into the logo's full stop. Presses counted in Insights (`intro_skip`, `intro_join`, `intro_open`,
   `intro_stay`, `guide_hide`).
