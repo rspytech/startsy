@@ -19,7 +19,8 @@ import { Footer } from '../../components/Shell'
 import { ArticleRow, ArticleSkeleton } from '../../components/ArticleList'
 import TrueFocus from '../../components/TrueFocus'
 import { FloatingCards, StillCards } from './FeatureCards'
-import DotIntro, { shouldShowIntro } from './DotIntro'
+import DotIntro, { introKind } from './DotIntro'
+import DotGuide from './DotGuide'
 
 const SECTION_HEIGHT = 1600 // how far you scroll while the big image opens out (same as the old site)
 const seen = { join: seenRef('join_buttons'), preview: seenRef('preview'), articles: seenRef('articles'), end: seenRef('page_end') }
@@ -122,7 +123,7 @@ function Pill({ to, children, quiet = false, cta }) {
 function Intro({ buttonsRef }) {
   const { status } = useAuth()
   return (
-    <section id="start" className="mx-auto -mt-40 max-w-5xl px-4 text-white md:mt-0">
+    <section id="start" data-dot="intro" className="mx-auto -mt-40 max-w-5xl px-4 text-white md:mt-0">
       <Rise as="h1" className="mb-10 font-alata text-[2.6rem] font-black leading-tight text-zinc-50 sm:text-5xl">
         <TrueFocus sentence="Starting made easy." />
       </Rise>
@@ -159,7 +160,7 @@ function Articles() {
   const articles = useLoad(() => api('/articles?limit=3', { auth: false }), [])
   const posts = articles.data?.posts || []
   return (
-    <section ref={seen.articles} aria-labelledby="reading" className="mx-auto mt-28 max-w-5xl px-4">
+    <section ref={seen.articles} data-dot="articles" aria-labelledby="reading" className="mx-auto mt-28 max-w-5xl px-4">
       <Rise className="flex flex-wrap items-end justify-between gap-4">
         <h2 id="reading" className="font-alata text-3xl text-zinc-50">From the Community</h2>
         <Link to="/blog" className="inline-flex items-center gap-1.5 font-roboto text-[#00de62] hover:underline">All articles <ArrowRight size={16} aria-hidden="true" /></Link>
@@ -189,7 +190,7 @@ function CommunityPreview() {
   const joinedTotal = joined ? joined.founders + joined.builders : 0
   if (!preview.loading && !posts.length) return null
   return (
-    <section ref={seen.preview} aria-labelledby="happening" className="mx-auto mt-28 max-w-5xl px-4">
+    <section ref={seen.preview} data-dot="preview" aria-labelledby="happening" className="mx-auto mt-28 max-w-5xl px-4">
       <Rise className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h2 id="happening" className="font-alata text-3xl text-zinc-50">Happening on startsy</h2>
@@ -237,7 +238,7 @@ function End({ endRef }) {
   const { status } = useAuth()
   if (status === 'in') return null
   return (
-    <section ref={(el) => { endRef.current = el; return seen.end(el) }} aria-labelledby="end" className="mx-auto mt-28 max-w-5xl px-4">
+    <section ref={(el) => { endRef.current = el; return seen.end(el) }} data-dot="end" aria-labelledby="end" className="mx-auto mt-28 max-w-5xl px-4">
       <Rise className="border-t border-zinc-800 pt-14">
         <h2 id="end" className="font-alata text-3xl text-zinc-50 sm:text-4xl">Find the people to build it with</h2>
         <p className="mt-3 max-w-2xl font-roboto text-lg text-[#ccc]">
@@ -278,7 +279,8 @@ export default function Landing() {
   const still = useReducedMotion()
   const buttonsRef = useRef(null)
   const endRef = useRef(null)
-  const [intro, setIntro] = useState(shouldShowIntro) // the dot's hello, first visit only (DotIntro.jsx)
+  const [intro, setIntro] = useState(introKind) // Dot's hello: which one, or none (DotIntro.jsx)
+  const [guide, setGuide] = useState(false) // after "Just looking", Dot follows the visitor down the page (DotGuide.jsx)
   const page = (
     <div className="bg-zinc-950">
       <Nav />
@@ -291,7 +293,8 @@ export default function Landing() {
       </main>
       <div className="mt-20 pb-20 sm:pb-0"><Footer /></div>
       <PhoneJoinBar buttonsRef={buttonsRef} endRef={endRef} />
-      {intro && <DotIntro onDone={() => setIntro(false)} />}
+      {intro && <DotIntro kind={intro} onDone={(then) => { setIntro(null); setGuide(then === 'guide') }} />}
+      {guide && <DotGuide onClose={() => setGuide(false)} />}
     </div>
   )
   // lerp 0.05 = the old site's slow, glidey scroll. Skipped for people who turn off motion.

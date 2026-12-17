@@ -1,80 +1,127 @@
-// Dot's hello (2026-12-17): the first time someone opens startsy.in, Dot (the founder's mascot, `lib/dot.js`,
-// rules in the founder's DOT.md) wakes up on a card, hops through a few moments every first-time founder knows,
-// reacting to each, then hops into the full stop of the startsy logo and turns back into the plain square.
-// Dot never talks: the words are captions on the card he stands on; the wit is about founder life, never the visitor.
-// Skip is always there (Esc too); a tap or Enter moves on. Shown once per browser, never to members, people who turn
-// off motion, or robots (search engines read the page under it). `?intro=1` shows it again, for checking.
+// Dot's hello (2026-12-17). Dot is the founder's pixel mascot (`lib/dot.js`, the founder's DOT.md): the square full stop
+// from the startsy logo. The founder asked for a Dot with his own, obviously witty and sarcastic personality who
+// talks, reacts and can be played with. He stands on a card and hops from line to line, then hops into the full stop
+// of the startsy logo and turns back into the plain square, or ("Just looking") hops down to the bottom corner and
+// hands over to DotGuide, who follows the visitor down the page. His lines are in dotLines.js, picked fresh each visit.
+// Who gets what (at most once a day, one key per kind):
+//   first  : a first-time visitor, the short tour of startsy, ending in Join or "Just looking"
+//   back   : a visitor who saw the tour and still has not joined, a short nudge
+//   member : someone signed in on this browser, "why scroll all this again?", ending in Open startsy
+// Playing with him: his eyes follow the pointer, poking him gets a reaction, trying to scroll gets a remark, and if
+// nobody does anything he falls asleep. A small Skip sits at the top (Esc too): he hops into the logo. A tap moves on.
+// Never for people who turn off motion, or for robots (search engines read the page under it). `?intro=first|back|member`
+// shows one again, for checking.
 import { useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useLenis } from 'lenis/react'
 import { ArrowRight } from 'lucide-react'
 import { DOT, drawDot } from '../../lib/dot'
+import { ASLEEP, LAST, POKES, SCRIPTS, SCROLLED, pick } from './dotLines'
+import { parkSpot, GUIDE_PX } from './DotGuide'
 
-const SEEN = 'startsy.intro'
 const PX = 7 // screen pixels per Dot pixel (DOT.md: 7 in reels)
+const KEY = { first: 'startsy.intro', back: 'startsy.intro', member: 'startsy.intro.member' }
 
-// [caption, small line under it, Dot's pose]. Poses follow DOT.md's "core set".
-const BEATS = [
-  ['meet Dot.', 'small, like every big idea once was.', { eyes: 'wink', mouth: 'tongue', blush: true, arms: 'wave' }],
-  ['New idea at 2 am.', 'Sleep is for people without ideas.', { eyes: 'star', mark: 'spark' }],
-  ['An agency quoted ₹2 lakh for a login page.', 'He has thoughts.', { eyes: 'angry', mark: 'anger' }],
-  ['He posted about it. 0 replies.', 'Not even his mum.', { eyes: 'sad', tear: true }],
-  ['On startsy, people reply.', 'Founders, and the builders who join them.', { eyes: 'wide', mouth: 'o', mark: '!' }],
-  ['He found a builder and shipped anyway.', 'Under ₹2 lakh. Well under.', { eyes: 'determined', arms: 'thumb' }],
-  ['your turn.', '', { eyes: 'determined', arms: 'hips' }],
-]
 const HOP = { crouch: 200, air: 350, land: 150, settle: 150 } // ms; signs appear only after he lands
 
-export function shouldShowIntro() {
-  if (typeof window === 'undefined') return false
+// Which hello this visitor gets, or null.
+export function introKind() {
+  if (typeof window === 'undefined') return null
+  const asked = new URLSearchParams(window.location.search).get('intro')
+  if (asked in SCRIPTS) return asked
+  if (navigator.webdriver || /bot|crawl|spider|slurp|lighthouse|preview/i.test(navigator.userAgent)) return null
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return null
   try {
-    if (new URLSearchParams(window.location.search).has('intro')) return true
-    if (localStorage.getItem(SEEN) || localStorage.getItem('startsy.web.refresh')) return false // seen, or a member
-  } catch { return false }
-  if (navigator.webdriver || /bot|crawl|spider|slurp|lighthouse|preview/i.test(navigator.userAgent)) return false
-  return !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const today = new Date().toDateString()
+    if (localStorage.getItem('startsy.web.refresh')) return localStorage.getItem(KEY.member) === today ? null : 'member'
+    const seen = localStorage.getItem(KEY.first)
+    if (!seen) return 'first'
+    return seen === today ? null : 'back'
+  } catch { return null }
 }
 
 const ease = (u) => 1 - (1 - u) ** 3
 
-export default function DotIntro({ onDone }) {
+export default function DotIntro({ kind = 'first', onDone }) {
   const lenis = useLenis()
+  const navigate = useNavigate()
+  const [script] = useState(() => SCRIPTS[kind].map((options, i) => pick(`${kind}${i}`, options)))
   const [beat, setBeat] = useState(-1) // -1 = waking up on the card
+  const [quip, setQuip] = useState(null) // a reaction shown instead of the current line for a moment
   const [phase, setPhase] = useState('play') // 'play' | 'outro' | 'skip'
   const boxRef = useRef(null)
   const canvasRef = useRef(null)
-  const st = useRef({ beat: -1, start: performance.now(), prev: {}, blinkAt: 0, outro: null })
-  const last = beat === BEATS.length - 1
+  const st = useRef({ beat: -1, start: performance.now(), prev: {}, blinkAt: 0, outro: null, pose: null, poseAt: 0, eye: { look: 0, lookY: 0 }, pokes: 0, scrolled: false })
+  const last = beat === script.length - 1
 
-  // Freeze the page under the intro (glide scrolling and phone scrolling), and remember it was shown.
+  // Freeze the page under the intro (glide scrolling and phone scrolling), and remember it was shown today.
   useEffect(() => {
-    try { localStorage.setItem(SEEN, '1') } catch { /* private mode: it may show again, that's all */ }
+    try { localStorage.setItem(KEY[kind], new Date().toDateString()) } catch { /* private mode: it may show again */ }
     const html = document.documentElement
     const before = html.style.overflow
     html.style.overflow = 'hidden'
     lenis?.stop()
     boxRef.current?.focus({ preventScroll: true }) // keyboard and screen readers start inside the intro
     return () => { html.style.overflow = before; lenis?.start() }
-  }, [lenis])
+  }, [lenis, kind])
 
   const goTo = (n) => {
     const s = st.current
-    s.prev = n > 0 ? BEATS[n - 1][2] : { eyes: 'n' }
+    s.prev = s.pose || (n > 0 ? script[n - 1][2] : { eyes: 'n' })
+    s.pose = null
     s.beat = n
     s.start = performance.now()
+    setQuip(null)
     setBeat(n)
   }
-
-  // Waking up, then each beat moves on by itself after a pause long enough to read it.
+  // A reaction: he lands it with a little jump, shows it for a while, then goes back to what he was saying.
+  const react = (line, ms = 2600) => {
+    const s = st.current
+    s.prev = s.pose || script[s.beat]?.[2] || {}
+    s.pose = line[2]
+    s.start = performance.now() - HOP.crouch - HOP.air // skip the long hop: straight to the landing squash
+    setQuip({ line, until: ms })
+  }
   useEffect(() => {
-    if (phase !== 'play') return
-    if (beat < 0) { const t = setTimeout(() => goTo(0), 1700); return () => clearTimeout(t) }
-    if (last) return
-    const [a, b] = BEATS[beat]
-    const t = setTimeout(() => goTo(beat + 1), 1900 + (a.length + b.length) * 38)
+    if (!quip || !quip.until || quip.until === Infinity) return
+    const t = setTimeout(() => { st.current.pose = null; setQuip(null) }, quip.until)
     return () => clearTimeout(t)
-  }, [beat, phase, last])
+  }, [quip])
 
-  // Draw every frame: wake-up, the hop between beats, blinking, breathing, and the flight into the logo.
+  // Waking up, then each line moves on by itself after a pause long enough to read it. While he is reacting to
+  // something, the story waits. On the last line, if nobody does anything for 9 s, he falls asleep.
+  useEffect(() => {
+    if (phase !== 'play' || quip) return
+    if (beat < 0) { const t = setTimeout(() => goTo(0), 1700); return () => clearTimeout(t) }
+    if (last) { const t = setTimeout(() => react(pick('asleep', ASLEEP), Infinity), 9000); return () => clearTimeout(t) }
+    const [a, b] = script[beat]
+    const t = setTimeout(() => goTo(beat + 1), 2000 + (a.length + b.length) * 40)
+    return () => clearTimeout(t)
+  }, [beat, phase, last, quip]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // His eyes follow the pointer, and trying to scroll gets a remark (once).
+  useEffect(() => {
+    const onMove = (e) => {
+      const r = canvasRef.current?.getBoundingClientRect()
+      if (!r) return
+      const b = DOT.box({})
+      const dx = e.clientX - (r.left + (b.bx + b.bw / 2) * PX)
+      const dy = e.clientY - (r.top + (b.by + b.bh / 2) * PX)
+      st.current.eye = { look: dx > 50 ? 1 : dx < -50 ? -1 : 0, lookY: dy > 80 ? 1 : 0 }
+    }
+    const onScroll = () => {
+      const s = st.current
+      if (s.scrolled || s.outro || s.beat < 0) return
+      s.scrolled = true
+      react(pick('scrolled', SCROLLED), 3200)
+    }
+    window.addEventListener('pointermove', onMove)
+    window.addEventListener('wheel', onScroll, { passive: true })
+    window.addEventListener('touchmove', onScroll, { passive: true })
+    return () => { window.removeEventListener('pointermove', onMove); window.removeEventListener('wheel', onScroll); window.removeEventListener('touchmove', onScroll) }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Draw every frame: wake-up, the hop between lines, blinking, breathing, eyes on the pointer, and the flight home.
   useEffect(() => {
     const cv = canvasRef.current
     const ctx = cv.getContext('2d')
@@ -90,13 +137,13 @@ export default function DotIntro({ onDone }) {
         // hop off the card into the logo's full stop, shrinking to fit; land, close eyes, become the plain square
         const o = s.outro
         const k = now - o.start
-        if (k < HOP.crouch) pose = { ...o.from, sq: -1 }
+        if (k < HOP.crouch) pose = { ...o.from, mark: undefined, sq: -1 }
         else if (k < HOP.crouch + 700) {
           const u = ease((k - HOP.crouch) / 700)
-          pose = { ...o.from, mark: undefined, sq: 1, air: true }
-          const sc = 1 + (o.scale - 1) * u
-          cv.style.transform = `translate(${o.dx * u}px, ${o.dy * u - Math.sin(Math.PI * u) * 60}px) scale(${sc})`
-        } else if (k < HOP.crouch + 900) pose = { eyes: 'shut', sq: -0.2 }
+          pose = { eyes: 'happy', sq: 1, air: true }
+          cv.style.transform = `translate(${o.dx * u}px, ${o.dy * u - Math.sin(Math.PI * u) * 60}px) scale(${1 + (o.scale - 1) * u})`
+        } else if (o.guide) pose = { eyes: 'n', look: -1, sq: k < HOP.crouch + 850 ? -1 : 0 } // landed in the corner
+        else if (k < HOP.crouch + 900) pose = { eyes: 'shut', sq: -0.2 }
         else pose = { bare: true }
         drawDot(ctx, { ...pose, t })
         raf = requestAnimationFrame(frame)
@@ -110,7 +157,7 @@ export default function DotIntro({ onDone }) {
         else if (e < 1300) pose = { eyes: 'n', look: -1 }
         else pose = { eyes: 'n', look: 1 }
       } else {
-        const next = BEATS[s.beat][2]
+        const next = s.pose || script[s.beat][2]
         if (e < HOP.crouch) pose = { ...s.prev, mark: undefined, sq: -1 }
         else if (e < HOP.crouch + HOP.air) {
           const u = (e - HOP.crouch) / HOP.air
@@ -119,10 +166,12 @@ export default function DotIntro({ onDone }) {
         } else if (e < HOP.crouch + HOP.air + HOP.land) pose = { ...next, mark: undefined, sq: -1 }
         else if (e < HOP.crouch + HOP.air + HOP.land + HOP.settle) pose = { ...next, mark: undefined, sq: -0.2 }
         else {
-          // idle: a small breath every ~1.07 s (two beats at 112 BPM) and a blink every 1-1.5 s
+          // idle: a small breath every ~1.07 s (two beats at 112 BPM), a blink every 1-1.5 s, eyes on the pointer
           const breath = (e % 1072) < 120 ? -0.2 : 0
           if (now > s.blinkAt + 1300) s.blinkAt = now + Math.random() * 400
-          pose = { ...next, sq: breath, blink: now - s.blinkAt > 0 && now - s.blinkAt < 120 }
+          const eye = next.look != null || next.lookY != null ? {} : s.eye
+          pose = { ...next, ...eye, sq: breath, blink: next.eyes !== 'shut' && now - s.blinkAt > 0 && now - s.blinkAt < 120 }
+          if (next.eyes === 'dizzy' || next.mark === 'anger') shake = Math.round(Math.sin(now / 25)) // tremble (DOT.md)
         }
       }
       cv.style.transform = `translate(${shake}px, ${-lift * PX}px)`
@@ -131,30 +180,47 @@ export default function DotIntro({ onDone }) {
     }
     raf = requestAnimationFrame(frame)
     return () => cancelAnimationFrame(raf)
-  }, [])
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const finish = (how) => {
+  const finish = (how, to) => {
     if (phase !== 'play') return
-    if (how === 'skip') { setPhase('skip'); setTimeout(onDone, 250); return }
-    // where the logo's full stop is: 77.05% across, 78.4% down the logo mark, 14.1% of its width (DOT.md)
-    const logo = document.querySelector('nav a[aria-label="startsy home"] img')?.getBoundingClientRect()
+    if (how === 'skip' || to) { setPhase('skip'); setTimeout(() => { onDone(null); if (to) navigate(to) }, 250); return }
     const cv = canvasRef.current.getBoundingClientRect()
     const b = DOT.box({})
     const cx = cv.left + (b.bx + b.bw / 2) * PX
     const cy = cv.top + (b.by + b.bh / 2) * PX
     const s = st.current
-    s.outro = logo
-      ? { start: performance.now(), from: BEATS[s.beat]?.[2] || {}, dx: logo.left + logo.width * 0.7705 - cx, dy: logo.top + logo.height * 0.784 - cy, scale: (logo.width * 0.141) / (b.bw * PX) }
-      : { start: performance.now(), from: {}, dx: 0, dy: 0, scale: 1 }
+    const from = s.pose || script[s.beat]?.[2] || {}
+    let to2 = null
+    if (how === 'guide') {
+      // "Just looking": hop down to the corner where DotGuide picks him up, at the guide's size
+      const [fx, fy] = parkSpot()
+      to2 = { x: fx, y: fy - (DOT.H - 1 - (b.by + b.bh / 2)) * GUIDE_PX, scale: GUIDE_PX / PX, guide: true }
+    } else {
+      // the logo's full stop: 77.05% across, 78.4% down the logo mark, 14.1% of its width (DOT.md)
+      const logo = document.querySelector('nav a[aria-label="startsy home"] img')?.getBoundingClientRect()
+      if (logo) to2 = { x: logo.left + logo.width * 0.7705, y: logo.top + logo.height * 0.784, scale: (logo.width * 0.141) / (b.bw * PX) }
+    }
+    s.outro = to2
+      ? { start: performance.now(), from, dx: to2.x - cx, dy: to2.y - cy, scale: to2.scale, guide: to2.guide }
+      : { start: performance.now(), from, dx: 0, dy: 0, scale: 1 }
     canvasRef.current.style.transformOrigin = `${(b.bx + b.bw / 2) * PX}px ${(b.by + b.bh / 2) * PX}px`
     setPhase('outro')
-    setTimeout(onDone, HOP.crouch + 700 + 600)
+    setTimeout(() => onDone(how === 'guide' ? 'guide' : null), HOP.crouch + 700 + (how === 'guide' ? 250 : 600))
   }
   const next = () => {
     if (phase !== 'play') return
+    if (quip) { st.current.pose = null; setQuip(null); return } // a tap ends a reaction (and wakes him up)
     if (beat < 0) goTo(0)
-    else if (last) finish('home')
-    else goTo(beat + 1)
+    else if (!last) goTo(beat + 1)
+  }
+  const poke = (e) => {
+    e.stopPropagation()
+    if (phase !== 'play' || beat < 0) return
+    const s = st.current
+    const tier = Math.min(s.pokes, POKES.length - 1)
+    react(pick(`poke${tier}`, POKES[tier]))
+    s.pokes += 1
   }
   const nextRef = useRef(next)
   nextRef.current = next
@@ -162,46 +228,54 @@ export default function DotIntro({ onDone }) {
   finishRef.current = finish
   useEffect(() => {
     const onKey = (e) => {
-      if (e.key === 'Escape') finishRef.current('skip')
-      else if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') { e.preventDefault(); nextRef.current() }
+      if (e.key === 'Escape') finishRef.current('home')
+      else if ((e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') && e.target === boxRef.current) { e.preventDefault(); nextRef.current() }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
   const touch = window.matchMedia('(pointer: coarse)').matches
-  const [caption, small] = beat >= 0 ? BEATS[beat] : ['', '']
+  const shown = quip?.line || (beat >= 0 ? script[beat] : null)
   const fading = phase !== 'play'
+  const end = LAST[kind]
   return (
-    <div ref={boxRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Meet Dot, the startsy mascot" onClick={next}
+    <div ref={boxRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Dot, the startsy mascot, says hello" onClick={next}
       className={`fixed inset-0 z-[60] flex cursor-pointer select-none flex-col items-center justify-center px-5 font-roboto text-white outline-none transition-colors ${phase === 'skip' ? 'opacity-0 duration-200' : ''} ${phase === 'outro' ? 'bg-transparent duration-700' : 'bg-[#16181a] duration-200'}`}>
-      <button type="button" data-cta="intro_skip" onClick={(e) => { e.stopPropagation(); finish('skip') }}
-        className={`absolute right-4 top-4 rounded-3xl border border-zinc-600 bg-[#16181a] px-4 py-2 text-sm text-zinc-200 transition-opacity hover:border-[#00de62] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00de62] sm:right-6 sm:top-5 ${fading ? 'opacity-0' : ''}`}>
-        Skip intro
+      <button type="button" data-cta="intro_skip" onClick={(e) => { e.stopPropagation(); finish('home') }}
+        className={`absolute right-3 top-3 rounded-full px-3 py-1.5 text-xs text-zinc-500 transition-colors hover:text-zinc-200 focus-visible:outline-2 focus-visible:outline-[#00de62] ${fading ? 'opacity-0' : ''}`}>
+        Skip
       </button>
 
       <div className="relative mt-24 w-full max-w-md">
-        {/* Dot stands on the card's top edge, in its right-hand lane, clear of the words (DOT.md: placement) */}
-        <canvas ref={canvasRef} width={DOT.W} height={DOT.H} aria-hidden="true"
+        {/* Dot stands on the card's top edge, in its right-hand lane, clear of the words (DOT.md: placement). He is
+            pokeable, so his canvas takes taps; the card's words are his. */}
+        <canvas ref={canvasRef} width={DOT.W} height={DOT.H} onClick={poke} aria-hidden="true"
           style={{ width: DOT.W * PX, height: DOT.H * PX, imageRendering: 'pixelated', left: `calc(84% - ${DOT.CX * PX}px)`, bottom: `calc(100% - ${PX}px)` }}
-          className="pointer-events-none absolute z-10" />
+          className="absolute z-10 cursor-grab active:cursor-grabbing" />
         <div className={`min-h-[8.5rem] rounded-xl border border-white/10 bg-[#1e2020] px-5 py-5 transition-opacity duration-300 ${fading ? 'opacity-0' : ''}`}>
-          {beat >= 0 && (
-            <div key={beat} className="animate-[dotline_250ms_ease-out_both]" aria-live="polite">
-              <p className="font-alata text-2xl leading-snug text-white">{caption}</p>
-              {small && <p className="mt-2 text-base text-[#ccc]">{small}</p>}
+          {shown && (
+            <div key={shown[0]} className="animate-[dotline_250ms_ease-out_both]" aria-live="polite">
+              <p className="font-alata text-2xl leading-snug text-white">{shown[0]}</p>
+              {shown[1] && <p className="mt-2 text-base text-[#ccc]">{shown[1]}</p>}
             </div>
           )}
         </div>
-        <div className={`mt-5 flex min-h-12 items-center justify-center text-sm text-zinc-400 transition-opacity ${fading ? 'opacity-0' : ''}`}>
+        <div className={`mt-5 flex min-h-12 flex-wrap items-center justify-center gap-x-5 gap-y-3 text-sm text-zinc-400 transition-opacity ${fading ? 'opacity-0' : ''}`}>
           {last ? (
-            <button type="button" data-cta="intro_done" onClick={(e) => { e.stopPropagation(); finish('home') }}
-              className="inline-flex items-center gap-2 rounded-3xl bg-[#00de62] px-5 py-3 font-alata text-base text-[#16181a] hover:bg-[#00c457] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00de62]">
-              Show me startsy <ArrowRight size={18} aria-hidden="true" />
-            </button>
-          ) : beat >= 0 && (
-            <span>{touch ? 'Tap' : 'Click'} to go faster · {beat + 1} of {BEATS.length}</span>
-          )}
+            <>
+              <button type="button" data-cta={end.go[2]} onClick={(e) => { e.stopPropagation(); finish('go', end.go[1]) }}
+                className="inline-flex items-center gap-2 rounded-3xl bg-[#00de62] px-5 py-3 font-alata text-base text-[#16181a] hover:bg-[#00c457] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00de62]">
+                {end.go[0]} <ArrowRight size={18} aria-hidden="true" />
+              </button>
+              <button type="button" data-cta="intro_stay" onClick={(e) => { e.stopPropagation(); finish('guide') }}
+                className="px-2 py-3 text-zinc-300 underline-offset-4 hover:text-white hover:underline focus-visible:outline-2 focus-visible:outline-[#00de62]">
+                {end.stay}
+              </button>
+            </>
+          ) : beat >= 0 && !quip ? (
+            <span>{beat === 0 ? `${touch ? 'Tap' : 'Click'} for more. Poke Dot at your own risk.` : `${beat + 1} of ${script.length}`}</span>
+          ) : null}
         </div>
       </div>
     </div>
