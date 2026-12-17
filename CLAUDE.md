@@ -95,14 +95,14 @@ Repo: **rspytech/startsy** (public: free GitHub Pages needs it). The founder ask
 
 ## 4. Current state (update this section after every release)
 
-As of **2026-12-16** (one server for the app and the website):
+As of **2026-12-17** (one server for the app and the website):
 
 | What | Live | Development |
 |---|---|---|
 | App `frontend/` | `production-app` @ ee643fa (PR #24, 2026-12-16): the new app, unused files removed; APK build 2592cfe3 | `development-app` @ same app code |
 | Old app server `backend/` | removed from `production-app` (PR #22); Render `startsy` **suspended** 2026-12-16 (Render → startsy → Resume brings it back) | removed |
-| Website `website/` | `production-web` @ 3cb5037 (PR #23, 2026-12-16: landing cards landscape on phones) | `development-web` @ same |
-| Server `web-backend/` (website and app) | Render `startsy-web` runs 3cb5037 (code as PR #21: phone notifications for the app; PR #23 only changed its test list) | `development-web` @ same |
+| Website `website/` | `production-web` @ 627bdef (PR #25, 2026-12-17: Dot the mascot, search-engine changes) | `development-web` @ same |
+| Server `web-backend/` (website and app) | Render `startsy-web` runs 627bdef (PR #25 only added Insights labels for Dot) | `development-web` @ same |
 | Notification emails | **off** (`EMAIL_NOTIFICATIONS` not set) | built and tested |
 
 Release history (all merged in the browser at the founder's request):
@@ -129,13 +129,13 @@ Release history (all merged in the browser at the founder's request):
 | #22 | production-app | the new app (copy of the startsy.in web app on its server); old app server `backend/` removed; APK built by Expo | 7d3560e |
 | #23 | production-web | landing cards wide on phones like the laptop view; unused picture removed; push tests run in `npm test`; README folder guide | 3cb5037 |
 | #24 | production-app | app cleanup: 59 unused images, icons and fonts and old config files removed; README folder guide; APK build 2592cfe3 | ee643fa |
-| #23 | production-web | landing cards are landscape on phones too, like the laptop (app slice drawn at about half size); unused `startsyBg.svg` removed; push tests in `npm test` | 3cb5037 |
+| #25 | production-web | Dot, the pixel mascot, greets and guides visitors on `/` and reacts to what they do; free search-engine changes (titles, canonicals, noindex, structured data, sitemap dates) | 627bdef |
 
 Rollback tags (local only, never pushed): `pre-r1-20261203-1759-web` / `-app`, `pre-chat-20261203-web`,
 `pre-qafix-20261203-web`, `pre-hq-20261206-web` (851c1b2), `pre-crop-20261206-web` (4fac1f9),
 `pre-insights-20261210-web` (5162e4c), `pre-security-20261211-web` (069b99d),
 `pre-security-20261211-app` (e183202), `pre-cards-20261215-web` (b30bb2f), `pre-dashboard-20261215-web` (717f60b), `pre-oneserver-20261216-web` (12c9c21),
-`pre-oneserver-20261216-app` (e6ba615), `pre-phonecards-20261216-web` (3b501c9). To undo a release,
+`pre-oneserver-20261216-app` (e6ba615), `pre-phonecards-20261216-web` (3b501c9), `pre-dot-20261217-web` (3cb5037). To undo a release,
 revert its PR on GitHub (with the founder's OK); for the app server, Render → startsy → Events → Rollback.
 
 Older snapshot tags: `production-snapshot-2026-11-07` (old back end 0b9f871), `production-snapshot-2026-11-10-frontend`
@@ -303,7 +303,7 @@ Removed on 2026-12-16 at the founder's request (one server for the app and the w
   bars, sources and devices. Plain SVG, no chart library.
 - Counting started on 2026-12-10 (release day); numbers from before are only the member records.
 
-### Dot and search engines (2026-12-17, not released yet)
+### Dot and search engines (released 2026-12-17, PR #25)
 - **Dot**, the founder's pixel mascot (square full stop of the logo; the founder's `DOT.md` and `dot.js` on the Desktop;
   copy in `website/src/lib/dot.js`), greets visitors on `/`: `pages/public/DotIntro.jsx` (the hello), `DotGuide.jsx`
   (after "Just looking" he waits in the bottom corner, asks you to scroll, rides the top edges of the three cards
