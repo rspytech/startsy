@@ -62,6 +62,8 @@ const CTA_LABEL = {
   article_join: ["Article: Join startsy", "public"],
   blog_join: ["Blog: Join and write the first one", "public"],
   header_join: ["Blog header: Join", "public"],
+  intro_skip: ["Dot intro: Skip", "public"],
+  intro_done: ["Dot intro: Show me startsy", "public"],
   checklist_intro: ["Checklist: Write intro", "member"],
   checklist_ask: ["Checklist: Ask", "member"],
   checklist_follow: ["Checklist: See suggestions", "member"],

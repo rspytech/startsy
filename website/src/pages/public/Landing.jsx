@@ -19,6 +19,7 @@ import { Footer } from '../../components/Shell'
 import { ArticleRow, ArticleSkeleton } from '../../components/ArticleList'
 import TrueFocus from '../../components/TrueFocus'
 import { FloatingCards, StillCards } from './FeatureCards'
+import DotIntro, { shouldShowIntro } from './DotIntro'
 
 const SECTION_HEIGHT = 1600 // how far you scroll while the big image opens out (same as the old site)
 const seen = { join: seenRef('join_buttons'), preview: seenRef('preview'), articles: seenRef('articles'), end: seenRef('page_end') }
@@ -277,6 +278,7 @@ export default function Landing() {
   const still = useReducedMotion()
   const buttonsRef = useRef(null)
   const endRef = useRef(null)
+  const [intro, setIntro] = useState(shouldShowIntro) // the dot's hello, first visit only (DotIntro.jsx)
   const page = (
     <div className="bg-zinc-950">
       <Nav />
@@ -289,6 +291,7 @@ export default function Landing() {
       </main>
       <div className="mt-20 pb-20 sm:pb-0"><Footer /></div>
       <PhoneJoinBar buttonsRef={buttonsRef} endRef={endRef} />
+      {intro && <DotIntro onDone={() => setIntro(false)} />}
     </div>
   )
   // lerp 0.05 = the old site's slow, glidey scroll. Skipped for people who turn off motion.
