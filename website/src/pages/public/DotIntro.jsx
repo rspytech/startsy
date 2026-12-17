@@ -4,7 +4,8 @@
 // of the startsy logo and turns back into the plain square, or ("Just looking") hops down to the bottom corner and
 // hands over to DotGuide, who follows the visitor down the page. His lines are in dotLines.js, picked fresh each visit.
 // Who gets what (on every visit to the home page):
-//   first  : a first-time visitor, the short tour of startsy, ending in Join or "Just looking"
+//   first  : a first-time visitor, three steps: something new about startsy, a happy Dot (they clicked), a dancing
+//            Dot with Join or "Just looking"
 //   back   : a visitor who saw the tour and still has not joined, a short nudge
 //   member : someone signed in on this browser, "why scroll all this again?", ending in Open startsy
 // Playing with him: his eyes follow the pointer, poking him gets a reaction, trying to scroll gets a remark, and if
@@ -102,7 +103,8 @@ export default function DotIntro({ kind = 'first', onDone }) {
   useEffect(() => {
     if (phase !== 'play' || quip) return
     if (beat < 0) { const t = setTimeout(() => goTo(0), 1700); return () => clearTimeout(t) }
-    if (last) { const t = setTimeout(() => react(pick('asleep', ASLEEP), Infinity), 9000); return () => clearTimeout(t) }
+    // he waits for a click on the last line, and on the first visit's first line (the next line thanks them for it)
+    if (last || (kind === 'first' && beat === 0)) { const t = setTimeout(() => react(pick('asleep', ASLEEP), Infinity), last ? 9000 : 15000); return () => clearTimeout(t) }
     const [a, b] = script[beat]
     const t = setTimeout(() => goTo(beat + 1), 3200 + (a.length + b.length) * 55) // time to read it twice (founder: hold them longer)
     return () => clearTimeout(t)
@@ -181,6 +183,13 @@ export default function DotIntro({ kind = 'first', onDone }) {
           const eye = next.look != null || next.lookY != null ? {} : s.eye
           pose = { ...next, ...eye, sq: breath, blink: next.eyes !== 'shut' && now - s.blinkAt > 0 && now - s.blinkAt < 120 }
           if (next.eyes === 'dizzy' || next.mark === 'anger') shake = Math.round(Math.sin(now / 25)) // tremble (DOT.md)
+          if (next.dance) {
+            // the happy dance, one move per beat at 112 BPM: arm left, both up, arm right, both up, bobbing side to side
+            const b = Math.floor(e / 268) % 4
+            pose = { ...pose, arms: ['L', 'up', 'R', 'up'][b], sq: b % 2 ? 0.2 : -0.3, look: b === 0 ? -1 : b === 2 ? 1 : 0 }
+            lift = b % 2 ? 2 : 0
+            shake = b === 0 ? -PX : b === 2 ? PX : 0
+          }
         }
       }
       cv.style.transform = `translate(${shake}px, ${-lift * PX}px)`
