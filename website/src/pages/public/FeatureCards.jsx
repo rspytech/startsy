@@ -184,7 +184,7 @@ function ParallaxCard({ f }) {
   const y = useTransform(scrollYProgress, [0, 1], [start * k, end * k])
   const transform = useMotionTemplate`translateY(${y}px) scale(${scale})`
   return (
-    <motion.div ref={ref} style={{ transform, opacity, ...LOOKS[f.look] }} className={`${CARD} ${place}`}>
+    <motion.div ref={ref} data-dot={f.key} style={{ transform, opacity, ...LOOKS[f.look] }} className={`${CARD} ${place}`}>
       <FeatureBody f={f} />
     </motion.div>
   )

@@ -99,10 +99,10 @@ As of **2026-12-16** (one server for the app and the website):
 
 | What | Live | Development |
 |---|---|---|
-| App `frontend/` | `production-app` @ 7d3560e (PR #22, 2026-12-16): the new app; Expo builds its APK on merge | `development-app` @ same app code |
+| App `frontend/` | `production-app` @ ee643fa (PR #24, 2026-12-16): the new app, unused files removed; APK build 2592cfe3 | `development-app` @ same app code |
 | Old app server `backend/` | removed from `production-app` (PR #22); Render `startsy` **suspended** 2026-12-16 (Render → startsy → Resume brings it back) | removed |
-| Website `website/` | `production-web` @ 3b501c9 (PR #21, 2026-12-16; pages unchanged) | `development-web` @ same |
-| Server `web-backend/` (website and app) | Render `startsy-web` runs 3b501c9 (PR #21: phone notifications for the app) | `development-web` @ same |
+| Website `website/` | `production-web` @ 3cb5037 (PR #23, 2026-12-16: landing cards landscape on phones) | `development-web` @ same |
+| Server `web-backend/` (website and app) | Render `startsy-web` runs 3cb5037 (code as PR #21: phone notifications for the app; PR #23 only changed its test list) | `development-web` @ same |
 | Notification emails | **off** (`EMAIL_NOTIFICATIONS` not set) | built and tested |
 
 Release history (all merged in the browser at the founder's request):
@@ -127,12 +127,15 @@ Release history (all merged in the browser at the founder's request):
 | #20 | production-web | landing cards no longer overlap on phones; Admin → Insights is a dashboard of numbers and charts (`dash` in `services/insights.js`); HQ items without a due date no longer show "Overdue · 1 Jan" | 12c9c21 |
 | #21 | production-web | phone notifications for the app on the server; old app admin panel `admin/` removed; README/CLAUDE.md for one server | 3b501c9 |
 | #22 | production-app | the new app (copy of the startsy.in web app on its server); old app server `backend/` removed; APK built by Expo | 7d3560e |
+| #23 | production-web | landing cards wide on phones like the laptop view; unused picture removed; push tests run in `npm test`; README folder guide | 3cb5037 |
+| #24 | production-app | app cleanup: 59 unused images, icons and fonts and old config files removed; README folder guide; APK build 2592cfe3 | ee643fa |
+| #23 | production-web | landing cards are landscape on phones too, like the laptop (app slice drawn at about half size); unused `startsyBg.svg` removed; push tests in `npm test` | 3cb5037 |
 
 Rollback tags (local only, never pushed): `pre-r1-20261203-1759-web` / `-app`, `pre-chat-20261203-web`,
 `pre-qafix-20261203-web`, `pre-hq-20261206-web` (851c1b2), `pre-crop-20261206-web` (4fac1f9),
 `pre-insights-20261210-web` (5162e4c), `pre-security-20261211-web` (069b99d),
 `pre-security-20261211-app` (e183202), `pre-cards-20261215-web` (b30bb2f), `pre-dashboard-20261215-web` (717f60b), `pre-oneserver-20261216-web` (12c9c21),
-`pre-oneserver-20261216-app` (e6ba615). To undo a release,
+`pre-oneserver-20261216-app` (e6ba615), `pre-phonecards-20261216-web` (3b501c9). To undo a release,
 revert its PR on GitHub (with the founder's OK); for the app server, Render → startsy → Events → Rollback.
 
 Older snapshot tags: `production-snapshot-2026-11-07` (old back end 0b9f871), `production-snapshot-2026-11-10-frontend`
@@ -300,6 +303,29 @@ Removed on 2026-12-16 at the founder's request (one server for the app and the w
   bars, sources and devices. Plain SVG, no chart library.
 - Counting started on 2026-12-10 (release day); numbers from before are only the member records.
 
+### Dot and search engines (2026-12-17, not released yet)
+- **Dot**, the founder's pixel mascot (square full stop of the logo; the founder's `DOT.md` and `dot.js` on the Desktop;
+  copy in `website/src/lib/dot.js`), greets visitors on `/`: `pages/public/DotIntro.jsx` (the hello), `DotGuide.jsx`
+  (after "Just looking" he waits in the bottom corner, asks you to scroll, rides the top edges of the three cards
+  and comments on each part of the page; parts opt in with `data-dot="..."`), `dotLines.js` (every line; several
+  choices per moment, picked at random, never the one this browser saw last, stored in `startsy.dot`). The founder
+  asked for an obviously witty, sarcastic Dot who talks and can be poked. Who sees what: first visit = short tour
+  ending in Join / Just looking; later visits by non-members = a short nudge; signed-in browsers = "why scroll this again?
+  press Open startsy". On every visit to `/` (founder, 2026-12-17). Never with reduced motion or for robots/automated
+  browsers (so the e2e tests never see him); `?intro=first|back|member` forces one. Small Skip at the top (or Esc):
+  he goes to his corner and stays as the guide. His first line fits the visitor (`opener` in `dotLines.js`: where they
+  came from by `utm_source`/referrer, visit number in `startsy.visits`, time of night). As the guide he stands beside
+  each card (the side with more room) pointing at it, at least 24 px from the screen edge, and minds the shop
+  (founder: "the website is my store, Dot greets the customer"): `BEHAVIOUR` lines for scrolling too fast, going up and
+  down, resting on Join / Log in, heading for the tab bar, coming back from another tab, copying, frantic clicks,
+  resizing, going quiet (dozes off, wakes when they move), and reaching the end fast or slowly; one remark at a time,
+  each kind at most twice a visit. Bubbles stay about 9 s (founder: hold them longer). Presses counted in Insights (`intro_skip`, `intro_join`, `intro_open`,
+  `intro_stay`, `guide_hide`).
+- **Search engines** (free): `index.html` has the canonical address, Open Graph/Twitter tags and Organization +
+  WebSite structured data; `scripts/postbuild.mjs` gives every public page its own title, description and canonical
+  (addresses end in `/`), marks member-only pages `noindex`, puts readable home-page text inside `#root` (it looks
+  like the hero's first frame, so nobody sees a flash), adds Article data to blog pages and dates to the sitemap.
+
 ### Folders
 `website/src/pages/{public,app,admin}/`, shared parts in `src/components/` (`Shell`, `PostCard`, `Composer`,
 `FeedList`, `HqCard`, `ImageCropper`, `ui`), `src/lib/` (`api`, `auth`, `live`, `format`, `markdown`), `src/styles.css`
@@ -359,7 +385,7 @@ labels, purple, uppercase tracked labels or exclamation marks.
 - Motion 150–250 ms, transform and opacity only, off with reduced motion. Focus: 2 px green outline.
 - Entry page (kept from the 2025 site): Lenis glide scrolling, the big green "startsy." word that opens and zooms,
   three code-drawn cards (green marble, white, grey plastic) floating at different speeds, each showing one feature
-  with a real slice of the web app inside (Connect, Post, HQ; `pages/public/FeatureCards.jsx`, released 2026-12-15), "Starting made easy." with
+  with a real slice of the web app inside (Connect, Post, HQ; `pages/public/FeatureCards.jsx`, released 2026-12-15; landscape on phones too since 2026-12-16), "Starting made easy." with
   a moving focus frame, hero `#16181A`. The name is always lowercase: **startsy**.
 
 ---
@@ -445,6 +471,9 @@ Still open:
 9. Community: pin a weekly "What are you building this week?" thread (Admin → Pinned).
 10. Old branch `release/backend-2026-12-02` (and other `release/*` branches) can be deleted from GitHub with the founder's OK.
 11. Not measured yet: a Lighthouse score for startsy.in.
+    **Search engines (free, founder):** add startsy.in to Google Search Console (search.google.com/search-console)
+    and Bing Webmaster Tools, verify with a DNS TXT record in GoDaddy (or send Claude the meta-tag code), and submit
+    `https://www.startsy.in/sitemap.xml`. Without that, Google still finds the site, only more slowly.
 12. Admin → Insights is live since 2026-12-10. Share every marketing link with `?utm_source=<channel>` so Insights
     can say which channel brings members, and check Insights weekly.
 13. Marketing ideas from the 2026-12-10 review, not built: a short line under the first screen of the landing page is
