@@ -55,7 +55,7 @@ fs.writeFileSync(path.join(dist, '404.html'), html)
 const homeText = `<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#16181a"><p style="margin:0;font:700 12.9vw Poppins,Alata,system-ui,sans-serif;color:#04e065">startsy.</p></div>
       <main style="max-width:64rem;margin:0 auto;padding:6rem 1rem;color:#ccc;font-family:Roboto,system-ui,sans-serif">
         <h1>Starting made easy.</h1>
-        <p>A first startup rarely stalls on the idea. It stalls on finding the people to build it with. startsy is where India's first-time founders and builders find each other.</p>
+        <p>A great startup community shouldn't be hard to get into, or depend on who you know. startsy is India's most accessible startup community, where first-time founders and builders find each other and get to work.</p>
         <h2>Learn from founders. Find builders for your first team.</h2><p>Follow the people you rate. Once they follow back, message them.</p>
         <h2>Post your idea. Ask anything. Anonymously, if you like.</h2><p>Straight answers from founders who've been there.</p>
         <h2>Run your startup from one HQ.</h2><p>Team, tasks, reviews and a ship log, all in one place.</p>
