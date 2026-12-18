@@ -129,10 +129,9 @@ function Intro({ buttonsRef }) {
       </Rise>
       <Rise className="pb-9">
         <p className="max-w-3xl pt-6 font-roboto text-xl text-[#ccc]">
-          A first startup rarely stalls on the idea. It stalls on finding the people to build it with.{' '}
-          <span className="text-white">startsy is where India's first-time founders and builders find each other.</span>{' '}
-          Share what you're building, ask what you're stuck on (anonymously if you like), then follow the people you
-          rate and message them, or start a group and get to work.
+          A great startup community shouldn't be hard to get into, or depend on who you know.{' '}
+          <span className="text-go">startsy is India's most accessible startup community,</span>{' '}
+          where first-time founders and builders find each other and get to work.
         </p>
       </Rise>
       <div ref={(el) => { buttonsRef.current = el; return seen.join(el) }}>
