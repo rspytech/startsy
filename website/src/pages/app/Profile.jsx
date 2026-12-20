@@ -6,7 +6,8 @@ import { Clock, ExternalLink, MapPin, MessageCircle, MoreHorizontal } from 'luci
 import { api } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 import { useFeed, useTopics } from '../../lib/useFeed'
-import { fullDate, roleLabel, STAGES } from '../../lib/format'
+import { fullDate, STAGES } from '../../lib/format'
+import RoleTag from '../../components/RoleTag'
 import FeedList from '../../components/FeedList'
 import HqCards from '../../components/HqCard'
 import { Avatar, Empty, ErrorState, useLoad, useTitle } from '../../components/ui'
@@ -69,7 +70,7 @@ export default function Profile() {
           {isMe ? <Link to="/settings" className="btn btn-quiet">Edit profile</Link> : counts && <Actions username={u.username} name={u.name || u.username} social={counts} onSocial={setSocial} />}
         </div>
         <h1 className="mt-4 font-display text-2xl text-ink">{u.name || u.username}</h1>
-        <p className="text-muted">@{u.username}{roleLabel(u.roles) && ` · ${roleLabel(u.roles)}`}{counts?.followsViewer && <span className="ml-2 rounded bg-raised px-1.5 py-0.5 text-xs text-soft">Follows you</span>}</p>
+        <p className="text-muted">@{u.username}{u.roles?.length > 0 && <> · <RoleTag user={u} /></>}{counts?.followsViewer && <span className="ml-2 rounded bg-raised px-1.5 py-0.5 text-xs text-soft">Follows you</span>}</p>
         {counts && (
           <p className="mt-2 flex gap-4 text-sm">
             <Link to={`/u/${u.username}/followers`} className="text-muted hover:text-ink"><span className="tnum font-medium text-ink">{counts.followerCount}</span> {counts.followerCount === 1 ? 'follower' : 'followers'}</Link>

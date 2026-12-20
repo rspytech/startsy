@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import { api } from '../../lib/api'
-import { roleLabel } from '../../lib/format'
+import RoleTag from '../../components/RoleTag'
 import { Avatar, Empty, ErrorState, PostSkeleton, useTitle } from '../../components/ui'
 
 export default function People({ list }) {
@@ -39,7 +39,7 @@ export default function People({ list }) {
                 <Avatar user={u} size={40} />
                 <span className="min-w-0">
                   <span className="block truncate text-ink">{u.name || u.username}</span>
-                  <span className="block truncate text-sm text-muted">@{u.username}{roleLabel(u.roles) && ` · ${roleLabel(u.roles)}`}</span>
+                  <span className="block truncate text-sm text-muted">@{u.username}{u.roles?.length > 0 && <> · <RoleTag user={u} /></>}</span>
                 </span>
               </Link>
             </li>

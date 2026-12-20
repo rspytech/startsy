@@ -15,7 +15,7 @@ export const forgetAll = () => { changes++; seen.clear(); pending.clear() }
 
 // Called after everything you send. Votes, read marks and messages change little; anything else (a post, a follow,
 // your profile) can show in many places, so nothing old is shown again.
-const SMALL = /\/(vote|read|messages)$|^\/(messages|reports|events|game|auth)\b/
+const SMALL = /\/(vote|read|messages)$|^\/(messages|reports|events|game|play|auth)\b/
 export const changed = (path) => (SMALL.test(path) ? age() : forgetAll())
 
 function track(path, request) {
@@ -34,7 +34,7 @@ export const get = (path) => pending.get(path) || track(path, api(path))
 // The whole Community page in one request. Its parts ask for their own address as usual and find it on its way here.
 // If the server can't answer it, each part is asked for by itself.
 export function getHome(query, checklist) {
-  const parts = { [`/posts?${query}`]: 'feed', '/topics': 'topics', '/posts/pinned': 'pinned', '/posts/waiting': 'waiting', '/users/suggested': 'suggested', '/me/unread': 'unread', ...(checklist && { '/me/checklist': 'checklist' }) }
+  const parts = { [`/posts?${query}`]: 'feed', '/topics': 'topics', '/posts/pinned': 'pinned', '/posts/waiting': 'waiting', '/users/suggested': 'suggested', '/me/unread': 'unread', '/play/leaders': 'leaders', ...(checklist && { '/me/checklist': 'checklist' }) }
   const paths = Object.keys(parts)
   if (paths.every((p) => isFresh(p) || pending.has(p))) return
   const all = api(`/home?${query}${checklist ? `${query && '&'}checklist=1` : ''}`)

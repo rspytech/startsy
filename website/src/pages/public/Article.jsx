@@ -5,7 +5,8 @@ import { ArrowLeft, BadgeCheck } from 'lucide-react'
 import { api } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 import { Markdown, plain } from '../../lib/markdown'
-import { fullDate, readingMinutes, roleLabel, sized } from '../../lib/format'
+import { fullDate, readingMinutes, sized } from '../../lib/format'
+import RoleTag from '../../components/RoleTag'
 import { Avatar, ErrorState, useLoad, useTitle } from '../../components/ui'
 
 export default function Article() {
@@ -37,7 +38,7 @@ export default function Article() {
               <Avatar user={post.author} size={40} />
               <div className="text-sm">
                 <p className="text-ink">{post.author?.name || post.author?.username}</p>
-                <p className="text-muted">{[roleLabel(post.author?.roles), fullDate(post.createdAt), `${readingMinutes(post.body)} min read`].filter(Boolean).join(' · ')}</p>
+                <p className="text-muted">{post.author?.roles?.length > 0 && <><RoleTag user={post.author} /> · </>}{[fullDate(post.createdAt), `${readingMinutes(post.body)} min read`].join(' · ')}</p>
               </div>
             </div>
           </header>

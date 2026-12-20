@@ -4,7 +4,8 @@ import { Link, useNavigate } from 'react-router-dom'
 import { ArrowBigUp, BadgeCheck, EyeOff, Flag, MessageCircle, MoreHorizontal, Trash2, Pin } from 'lucide-react'
 import { api } from '../lib/api'
 import { Markdown, plain } from '../lib/markdown'
-import { roleLabel, sized, timeAgo, TYPE_LABEL } from '../lib/format'
+import { sized, timeAgo, TYPE_LABEL } from '../lib/format'
+import RoleTag from './RoleTag'
 import { Avatar } from './ui'
 
 export function AuthorLine({ author, anonymous, createdAt, extra }) {
@@ -22,7 +23,7 @@ export function AuthorLine({ author, anonymous, createdAt, extra }) {
           <span className="font-medium text-ink">{anonymous ? 'Anonymous' : 'Deleted account'}</span>
         )}
         <p className="mt-0.5 truncate text-muted">
-          {[author && roleLabel(author.roles), timeAgo(createdAt), extra].filter(Boolean).join(' · ')}
+          {author?.roles?.length > 0 && <><RoleTag user={author} /> · </>}{[timeAgo(createdAt), extra].filter(Boolean).join(' · ')}
         </p>
       </div>
     </div>

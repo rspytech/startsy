@@ -22,6 +22,7 @@ const PostPage = page(() => import('./pages/app/PostPage'))
 const Profile = page(() => import('./pages/app/Profile'))
 const Notifications = page(() => import('./pages/app/Notifications'))
 const Settings = page(() => import('./pages/app/Settings'))
+const Search = page(() => import('./pages/app/Search'))
 const Feedback = lazy(() => import('./pages/app/Feedback'))
 const People = lazy(() => import('./pages/app/People'))
 const Messages = page(() => import('./pages/app/Messages'))
@@ -36,7 +37,7 @@ const HqItem = lazy(() => import('./pages/app/hq/HqItem'))
 
 // The code of the page you open starts loading at once, while the sign-in is being checked; the other main pages
 // follow when nothing else is going on, so moving between them never waits for code.
-const MAIN = { home: Home, messages: Messages, notifications: Notifications, u: Profile, post: PostPage, settings: Settings }
+const MAIN = { home: Home, messages: Messages, notifications: Notifications, u: Profile, post: PostPage, settings: Settings, search: Search }
 const ahead = (p) => p?.load().catch(() => {})
 if (tokens.hasRefresh) ahead(MAIN[window.location.pathname.split('/')[1]])
 function LoadAhead() {
@@ -93,6 +94,7 @@ export default function App() {
               <Route path="/messages/new-group" element={<NewGroup />} />
               <Route path="/messages/:id" element={<Chat />} />
               <Route path="/notifications" element={<Notifications />} />
+              <Route path="/search" element={<Search />} />
               <Route path="/settings" element={<Settings />} />
               <Route path="/feedback" element={<Feedback />} />
             </Route>

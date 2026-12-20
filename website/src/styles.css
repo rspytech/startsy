@@ -14,6 +14,7 @@
   --color-go-pressed: #00c457;
   --color-on-go: #0a0a0a;
   --color-alert: #f26d6d;
+  --color-gold: #f0bf45; /* level 3 in the levels game (founder, 2026-12-21) */
   --font-display: "Alata", "Roboto", system-ui, sans-serif;
   --font-sans: "Roboto", system-ui, -apple-system, "Segoe UI", sans-serif;
   /* the old site's names for the same two fonts, used by the entry page */
@@ -104,3 +105,20 @@
 
 /* Dot intro captions (DotIntro.jsx): rise and fade in */
 @keyframes dotline { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* The levels game (/search) and the top 3 at the top of the feed. Each plays once, never loops. */
+@keyframes podium-up { from { transform: scaleY(0); } to { transform: none; } }
+.podium-up { transform-origin: bottom; animation: podium-up 520ms var(--ease-out-quint) both; animation-delay: var(--d, 0ms); }
+@keyframes drop-in { 0% { opacity: 0; transform: translateY(-14px) scale(0.85); } 70% { opacity: 1; transform: translateY(2px) scale(1.03); } 100% { opacity: 1; transform: none; } }
+.drop-in { animation: drop-in 460ms var(--ease-out-quint) both; animation-delay: var(--d, 0ms); }
+@keyframes crown-pop { 0% { opacity: 0; transform: translateY(6px) rotate(-14deg) scale(0.4); } 60% { opacity: 1; transform: translateY(-2px) rotate(6deg) scale(1.15); } 100% { opacity: 1; transform: none; } }
+.crown-pop { animation: crown-pop 520ms var(--ease-out-quint) both; animation-delay: var(--d, 0ms); }
+/* pixel bits that burst out of a passed level, like pieces of Dot */
+@keyframes bit { 0% { opacity: 1; transform: translate(0, 0) scale(1); } 100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(0.4); } }
+.bit { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; animation: bit 900ms var(--ease-out-quint) both; animation-delay: var(--d, 0ms); }
+/* the speed bonus running out */
+@keyframes drain { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+.drain { transform-origin: left; animation: drain linear both; }
+@keyframes nudge { 0%, 100% { transform: none; } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+.nudge { animation: nudge 260ms var(--ease-out-quint); }
+@media (prefers-reduced-motion: reduce) { .drain { animation: none !important; } }

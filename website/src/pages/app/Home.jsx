@@ -6,11 +6,13 @@ import { Check, X } from 'lucide-react'
 import { api } from '../../lib/api'
 import { getHome } from '../../lib/seen'
 import { useAuth } from '../../lib/auth'
-import { roleLabel, timeAgo } from '../../lib/format'
+import { timeAgo } from '../../lib/format'
+import RoleTag from '../../components/RoleTag'
 import { useFeed, useTopics } from '../../lib/useFeed'
 import Composer from '../../components/Composer'
 import FeedList from '../../components/FeedList'
 import PostCard from '../../components/PostCard'
+import Leaders from '../../components/Leaders'
 import { Avatar, Empty, Select, useLoad, useTitle } from '../../components/ui'
 
 const FILTERS = [['', 'All'], ['post', 'Posts'], ['question', 'Questions'], ['article', 'Articles']]
@@ -66,7 +68,7 @@ function Suggested() {
             <Link to={`/u/${u.username}`} className="flex flex-1 flex-col gap-2">
               <Avatar user={u} size={44} />
               <span className="truncate font-medium text-ink">{u.name || u.username}</span>
-              <span className="truncate text-xs text-muted">{roleLabel(u.roles)}{u.place ? ` · ${u.place}` : ''}</span>
+              <span className="truncate text-xs text-muted"><RoleTag user={u} />{u.place ? ` · ${u.place}` : ''}</span>
               {u.line && <span className="line-clamp-2 text-sm text-soft">{u.line}</span>}
             </Link>
             <button className={`btn mt-3 !min-h-9 text-sm ${followed[u.username] ? 'btn-quiet' : 'btn-go'}`} disabled={followed[u.username]} onClick={() => follow(u)}>
@@ -160,6 +162,7 @@ export default function Home() {
   return (
     <>
       <h1 className="sr-only">Community</h1>
+      <Leaders />
       {welcome && <Checklist key={posted} user={user} onIntro={intro} onAsk={() => setPreset({ type: 'question', title: '' })} onClose={closeWelcome} />}
       {welcome && <Suggested />}
       <Composer topics={topics} preset={preset} onPosted={(p) => { setPosted((n) => n + 1); if (!following && (!type || type === p.type)) feed.prepend(p) }} />

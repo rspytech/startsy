@@ -7,7 +7,7 @@ import { api } from '../../lib/api'
 import { get, peek } from '../../lib/seen'
 import { useAuth } from '../../lib/auth'
 import { useLive } from '../../lib/live'
-import { roleLabel } from '../../lib/format'
+import RoleTag from '../../components/RoleTag'
 import ContactPicker from '../../components/ContactPicker'
 import GroupIcon from '../../components/GroupIcon'
 import { Avatar, Empty, ErrorState, Field, FormError, Spinner, useTitle } from '../../components/ui'
@@ -273,7 +273,7 @@ function GroupPanel({ chat, me, onClose, onChange }) {
             <Avatar user={u} size={40} />
             <Link to={`/u/${u.username}`} className="min-w-0 flex-1 hover:underline">
               <span className="block truncate text-ink">{u.name || u.username}{u.id === me.id && ' (you)'}</span>
-              <span className="block truncate text-sm text-muted">{u.id === chat.ownerId ? 'Owner' : `@${u.username}`}{roleLabel(u.roles) && ` · ${roleLabel(u.roles)}`}</span>
+              <span className="block truncate text-sm text-muted">{u.id === chat.ownerId ? 'Owner' : `@${u.username}`}{u.roles?.length > 0 && <> · <RoleTag user={u} /></>}</span>
             </Link>
             {chat.isOwner && !chat.startupId && u.id !== me.id && <button className="chip" disabled={busy} onClick={() => removeMember(u)} aria-label={`Remove ${u.name || u.username}`}>Remove</button>}
           </li>
