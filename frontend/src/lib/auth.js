@@ -3,11 +3,17 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import { api, onAuthLost, refresh, tokens } from "./api";
 import { setLiveWanted } from "./live";
 import { unregisterPush } from "./push";
+import { saved } from "./saved";
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-    const [user, setUser] = useState(null);
+    const [user, keepUser] = useState(null);
+    const setUser = useCallback((u) => {
+        keepUser(u);
+        if (u) saved.set("me", u);
+        else saved.clear();
+    }, []);
     const [status, setStatus] = useState("loading");
 
     const loadMe = useCallback(async () => {
@@ -17,14 +23,22 @@ export function AuthProvider({ children }) {
         return user;
     }, []);
 
-    // On start: use the saved login. If the server cannot be reached (no signal, or it is still waking up),
+    // On start: use the saved login. Someone who was here before goes straight in with what the phone remembers,
+    // and the server confirms it behind the scenes (a login that ended shows the login screen). Otherwise, if the server cannot be reached (no signal, or it is still waking up),
     // the saved login is kept and the app offers "Try again" (status 'offline') instead of logging out.
     const start = useCallback(() => {
         setStatus("loading");
         tokens
             .load()
-            .then((has) => (has ? refresh() : false))
-            .then((ok) => (ok ? loadMe() : setStatus(tokens.hasRefresh ? "offline" : "out")))
+            .then(async (has) => {
+                const me = has && (await saved.get("me"));
+                if (me?.profileComplete) {
+                    keepUser(me);
+                    setStatus("in");
+                    return loadMe().catch(() => {});
+                }
+                return has && (await refresh()) ? loadMe() : setStatus(tokens.hasRefresh ? "offline" : "out");
+            })
             .catch(() => setStatus(tokens.hasRefresh ? "offline" : "out"));
     }, [loadMe]);
     useEffect(start, [start]);
@@ -41,7 +55,7 @@ export function AuthProvider({ children }) {
                 setUser(null);
                 setStatus("out");
             }),
-        [],
+        [setUser],
     );
 
     const signIn = useCallback(

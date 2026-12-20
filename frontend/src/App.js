@@ -1,5 +1,5 @@
 // The whole app: fonts, sign-in state, and which screens are open.
-//   signed out          -> Welcome, Log in, Sign up, Reset password
+//   signed out          -> Log in (the first screen), Sign up, Reset password
 //   signed in, profile  -> the profile steps of sign-up (step 2 and 3)
 //   unfinished
 //   signed in           -> the bottom tabs (Home, Messages, Notifications, Profile, Settings) and the screens
@@ -20,7 +20,6 @@ import { useChatUnread } from "./lib/live";
 import { colors } from "./lib/theme";
 import { Button, Empty, Logo, Screen, Spinner, T } from "./components/ui";
 import TabBar from "./components/TabBar";
-import Welcome from "./screens/Welcome";
 import Login from "./screens/Login";
 import Forgot from "./screens/Forgot";
 import { AccountStep, ProfileSteps } from "./screens/Signup";
@@ -56,7 +55,7 @@ const stackOptions = { headerShown: false, contentStyle: { backgroundColor: colo
 function useNotificationCount() {
     const [n, setN] = useState(0);
     const load = () =>
-        api("/notifications")
+        api("/notifications/unread")
             .then((d) => setN(d.unread))
             .catch(() => {});
     return [n, load];
@@ -120,7 +119,6 @@ function Root() {
     if (status === "out")
         return (
             <Stack.Navigator screenOptions={stackOptions}>
-                <Stack.Screen name="Welcome" component={Welcome} />
                 <Stack.Screen name="Login" component={Login} />
                 <Stack.Screen name="Signup" component={AccountStep} />
                 <Stack.Screen name="Forgot" component={Forgot} />

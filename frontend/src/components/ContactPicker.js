@@ -23,7 +23,7 @@ export function PersonRow({ u, right, onPress, disabled }) {
         <Pressable
             onPress={onPress}
             disabled={disabled}
-            style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 10, backgroundColor: pressed ? colors.surface : "transparent", opacity: disabled ? 0.5 : 1 })}
+            style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 8, backgroundColor: pressed ? colors.surface : "transparent", opacity: disabled ? 0.5 : 1 })}
         >
             <Avatar user={u} size={40} />
             <View style={{ flex: 1, minWidth: 0 }}>

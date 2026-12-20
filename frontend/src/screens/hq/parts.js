@@ -18,8 +18,8 @@ const PILL = {
 export function StatusPill({ status }) {
     const { color, ...box } = PILL[status];
     return (
-        <View style={[{ height: 24, paddingHorizontal: 10, borderRadius: 12, justifyContent: "center" }, box]}>
-            <T style={{ fontSize: 12, fontWeight: "500", color }}>{STATUS[status]}</T>
+        <View style={[{ height: 24, paddingHorizontal: 8, borderRadius: 12, justifyContent: "center" }, box]}>
+            <T style={{ fontSize: 12, lineHeight: 16, fontWeight: "500", color }}>{STATUS[status]}</T>
         </View>
     );
 }
@@ -41,7 +41,7 @@ export function ItemRow({ hqId, item }) {
     return (
         <Pressable
             onPress={() => navigation.push("HqItem", { id: hqId, itemId: item.id })}
-            style={({ pressed }) => ({ flexDirection: "row", alignItems: "flex-start", gap: 12, borderBottomWidth: 1, borderBottomColor: colors.line, paddingHorizontal: 16, paddingVertical: 14, backgroundColor: pressed ? colors.surface : "transparent" })}
+            style={({ pressed }) => ({ flexDirection: "row", alignItems: "flex-start", gap: 12, borderBottomWidth: 1, borderBottomColor: colors.line, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: pressed ? colors.surface : "transparent" })}
         >
             <View style={{ flex: 1, minWidth: 0 }}>
                 <T style={{ fontWeight: "500" }}>
@@ -76,7 +76,7 @@ export function AttachmentCard({ a }) {
         <Pressable
             onPress={() => Linking.openURL(a.url).catch(() => {})}
             accessibilityRole="link"
-            style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 12, borderWidth: 1, borderColor: colors.lineStrong, padding: 10, backgroundColor: pressed ? colors.surface : "transparent" })}
+            style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 12, borderWidth: 1, borderColor: colors.lineStrong, padding: 8, backgroundColor: pressed ? colors.surface : "transparent" })}
         >
             {image ? (
                 <Image source={{ uri: image }} style={{ width: 48, height: 48, borderRadius: 8 }} />
@@ -87,7 +87,7 @@ export function AttachmentCard({ a }) {
             )}
             <View style={{ flex: 1, minWidth: 0 }}>
                 <T style={[type.small, { fontWeight: "500" }]} numberOfLines={1}>{title || a.url}</T>
-                <T muted style={{ fontSize: 12 }} numberOfLines={1}>{meta || host}</T>
+                <T muted style={{ fontSize: 12, lineHeight: 16 }} numberOfLines={1}>{meta || host}</T>
             </View>
         </Pressable>
     );

@@ -27,7 +27,7 @@ export default function People({ route, navigation }) {
     }, [load]);
 
     const tabs = (
-        <View style={{ flexDirection: "row", gap: 6, borderBottomWidth: 1, borderBottomColor: colors.line, paddingHorizontal: 16, paddingVertical: 12 }}>
+        <View style={{ flexDirection: "row", gap: 8, borderBottomWidth: 1, borderBottomColor: colors.line, paddingHorizontal: 16, paddingVertical: 12 }}>
             <Chip label="Followers" on={list === "followers"} onPress={() => navigation.setParams({ list: "followers" })} />
             <Chip label="Following" on={list === "following"} onPress={() => navigation.setParams({ list: "following" })} />
         </View>

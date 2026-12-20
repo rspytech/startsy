@@ -18,3 +18,7 @@ export const STAGES = { idea: 'Idea', prototype: 'Prototype', launched: 'Launche
 export const TYPE_LABEL = { post: 'Post', question: 'Question', article: 'Article' }
 
 export const readingMinutes = (text = '') => Math.max(1, Math.round(text.split(/\s+/).length / 220))
+
+// A photo from our picture host (Cloudinary) at the size the phone needs, so feeds load fast on mobile data.
+// Any other address is returned as it is.
+export const sized = (url, width) => String(url || "").replace(/^(https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)(?=v\d+\/)/, `$1w_${width},c_limit,q_auto,f_auto/`);

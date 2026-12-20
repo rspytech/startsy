@@ -124,7 +124,7 @@ export default function Composer({ topics, onPosted, preset }) {
         <View style={{ borderBottomWidth: 1, borderBottomColor: colors.line, paddingHorizontal: 16, paddingVertical: 16, flexDirection: "row", gap: 12 }}>
             <Avatar user={user} size={40} />
             <View style={{ flex: 1, minWidth: 0 }}>
-                <View style={{ flexDirection: "row", gap: 6 }} accessibilityRole="tablist" accessibilityLabel="What are you writing?">
+                <View style={{ flexDirection: "row", gap: 8 }} accessibilityRole="tablist" accessibilityLabel="What are you writing?">
                     {TYPES.map(([v, l]) => (
                         <Chip key={v} label={l} on={kind === v} onPress={() => choose(v)} />
                     ))}
@@ -138,7 +138,7 @@ export default function Composer({ topics, onPosted, preset }) {
                         maxLength={140}
                         value={f.title}
                         onChangeText={(title) => setF({ ...f, title })}
-                        style={{ marginTop: 12, fontFamily: "Alata", fontSize: 18, color: colors.ink, paddingVertical: 4 }}
+                        style={{ marginTop: 12, paddingHorizontal: 0, fontFamily: "Alata", fontSize: 16, color: colors.ink, paddingVertical: 4 }}
                     />
                 )}
                 <TextInput
@@ -152,10 +152,10 @@ export default function Composer({ topics, onPosted, preset }) {
                     selectionColor={colors.go}
                     value={f.body}
                     onChangeText={(body) => setF({ ...f, body })}
-                    style={{ marginTop: 8, color: colors.ink, fontSize: 15, lineHeight: 23, minHeight: open ? (kind === "article" ? 200 : 92) : 46, textAlignVertical: "top", paddingVertical: 4 }}
+                    style={{ marginTop: 8, paddingHorizontal: 0, color: colors.ink, fontSize: 14, lineHeight: 20, minHeight: open ? (kind === "article" ? 200 : 92) : 46, textAlignVertical: "top", paddingVertical: 4 }}
                 />
                 {endings.length > 0 && (
-                    <View style={{ marginTop: 4, flexDirection: "row", flexWrap: "wrap", gap: 6 }} accessibilityLabel="Finish the sentence">
+                    <View style={{ marginTop: 4, flexDirection: "row", flexWrap: "wrap", gap: 8 }} accessibilityLabel="Finish the sentence">
                         {endings.map((e) => (
                             <Chip key={e} label={e} onPress={() => finish(e)} />
                         ))}

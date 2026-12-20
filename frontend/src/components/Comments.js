@@ -43,7 +43,7 @@ function CommentForm({ postId, parentId, canAnon, onAdded, autoFocus, onCancel }
             />
             <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 12 }}>
                 {canAnon && (
-                    <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                         <Switch value={anonymous} onValueChange={setAnonymous} trackColor={{ false: colors.raised, true: colors.goPressed }} thumbColor={anonymous ? colors.go : colors.muted} />
                         <T soft style={type.small}>Reply anonymously</T>
                     </View>

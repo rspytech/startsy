@@ -22,15 +22,16 @@ export const fonts = {
     sans: undefined,
 };
 
-// Text sizes in the website's units (1rem = 16).
+// Text sizes on a phone (2026-12-21, the founder found the website's sizes too big here). Use only these, plus 11 for
+// the tab labels and 12/16 for small details. Spacing is in steps of 4.
 export const type = {
-    body: { fontSize: 15, lineHeight: 23, color: colors.ink },
-    small: { fontSize: 14, lineHeight: 20 },
-    xs: { fontSize: 13, lineHeight: 18 },
+    body: { fontSize: 14, lineHeight: 20, color: colors.ink },
+    small: { fontSize: 13, lineHeight: 18 },
+    xs: { fontSize: 12, lineHeight: 16 },
     label: { fontSize: 13, lineHeight: 18, fontWeight: "500", color: colors.soft },
-    title: { fontFamily: "Alata", fontSize: 30, lineHeight: 36, color: colors.ink },
-    h2: { fontFamily: "Alata", fontSize: 20, lineHeight: 26, color: colors.ink },
-    h3: { fontFamily: "Alata", fontSize: 18, lineHeight: 24, color: colors.ink },
+    title: { fontFamily: "Alata", fontSize: 24, lineHeight: 30, color: colors.ink },
+    h2: { fontFamily: "Alata", fontSize: 18, lineHeight: 24, color: colors.ink },
+    h3: { fontFamily: "Alata", fontSize: 16, lineHeight: 22, color: colors.ink },
 };
 
 export const radius = { field: 8, card: 12, sheet: 16, pill: 999 };

@@ -13,18 +13,13 @@ import AuthFrame from "../components/AuthFrame";
 import { Button, Chip, Field, FormError, T } from "../components/ui";
 
 const USERNAME = /^(?![._])[a-z0-9._]{3,24}(?<![._])$/;
-const ROLE_NAME = { founder: "Founder", builder: "Builder" };
 const RESEND_WAIT = 30; // seconds; the server allows one code per 30 s per email
 
-// The role picked on the welcome screen, remembered across the switch from step 1 to step 2.
-let chosenRole = null;
 // Set when the profile is finished, so the community screen can greet the new member once.
 export const justJoined = { value: false };
 
-export function AccountStep({ navigation, route }) {
+export function AccountStep({ navigation }) {
     const { signIn } = useAuth();
-    const role = ROLE_NAME[route.params?.role] ? route.params.role : null;
-    const other = role === "founder" ? "builder" : "founder";
     const [stage, setStage] = useState("email");
     const [slow, setSlow] = useState(false); // the free server can take up to a minute to wake
     const [wait, setWait] = useState(0); // seconds until "Send a new code" works again
@@ -67,7 +62,6 @@ export function AccountStep({ navigation, route }) {
         setStage("password");
     });
     const create = run(async () => {
-        chosenRole = role;
         await signIn(await api("/auth/set-password", { method: "POST", body: { emailProof: proof, password: form.password }, auth: false }));
     });
     const pwOk = form.password.length >= 8 && /[A-Za-z]/.test(form.password) && /\d/.test(form.password);
@@ -80,25 +74,13 @@ export function AccountStep({ navigation, route }) {
     const link = [type.small, { color: colors.ink, textDecorationLine: "underline" }];
     return (
         <AuthFrame
-            title={role ? `Joining as a ${ROLE_NAME[role]}` : "Create your account"}
-            intro={
-                <View style={{ gap: 8 }}>
-                    {role && stage === "email" && (
-                        <T soft style={type.small}>
-                            Doing both? You can pick Founder and Builder in step 2.{" "}
-                            <T style={link} onPress={() => navigation.setParams({ role: other })} accessibilityRole="link">
-                                Change to {ROLE_NAME[other]}
-                            </T>
-                        </T>
-                    )}
-                    <T soft>{intro}</T>
-                </View>
-            }
+            title="Join startsy"
+            intro={intro}
             step={[1, 3]}
             below={
                 <T muted style={type.small}>
                     Already a member?{" "}
-                    <T style={link} onPress={() => navigation.navigate("Login")} accessibilityRole="link">
+                    <T style={link} onPress={() => navigation.popTo("Login")} accessibilityRole="link">
                         Log in
                     </T>
                     . By joining you accept the terms and privacy policy at startsy.in.
@@ -107,7 +89,7 @@ export function AccountStep({ navigation, route }) {
         >
             {stage === "email" && (
                 <View style={{ gap: 16 }}>
-                    <Field label="Email" keyboardType="email-address" autoCapitalize="none" autoComplete="email" value={form.email} onChangeText={(v) => setForm({ ...form, email: v })} />
+                    <Field label="Email" keyboardType="email-address" autoCapitalize="none" autoComplete="email" value={form.email} onChangeText={(v) => setForm({ ...form, email: v })} returnKeyType="send" onSubmitEditing={() => /.+@.+\..+/.test(email) && !busy && send()} />
                     <FormError>{error}</FormError>
                     <Button size="lg" title={busy ? "Sending…" : "Send code"} busy={busy} disabled={!/.+@.+\..+/.test(email)} onPress={send} />
                     {busy && slow && (
@@ -128,6 +110,7 @@ export function AccountStep({ navigation, route }) {
                         autoFocus
                         value={form.code}
                         onChangeText={(v) => setForm({ ...form, code: v.replace(/\D/g, "") })}
+                        onSubmitEditing={() => form.code.length === 6 && !busy && verify()}
                     />
                     <FormError>{error}</FormError>
                     <Button size="lg" title={busy ? "Checking…" : "Confirm email"} busy={busy} disabled={form.code.length !== 6} onPress={verify} />
@@ -148,6 +131,8 @@ export function AccountStep({ navigation, route }) {
                         hint="8+ characters with a letter and a number"
                         value={form.password}
                         onChangeText={(v) => setForm({ ...form, password: v })}
+                        returnKeyType="done"
+                        onSubmitEditing={() => pwOk && !busy && create()}
                     />
                     <FormError>{error}</FormError>
                     <Button size="lg" title={busy ? "Creating…" : "Create account"} busy={busy} disabled={!pwOk} onPress={create} />
@@ -177,7 +162,7 @@ function RoleOption({ on, onPress, Icon, title, text }) {
         >
             <Icon size={22} strokeWidth={1.75} color={on ? colors.go : colors.muted} style={{ marginTop: 2 }} />
             <View style={{ flex: 1 }}>
-                <T display style={{ fontSize: 18, lineHeight: 26 }}>{title}</T>
+                <T display style={{ fontSize: 16, lineHeight: 22 }}>{title}</T>
                 <T muted style={type.small}>{text}</T>
             </View>
             <View
@@ -202,7 +187,7 @@ function RoleOption({ on, onPress, Icon, title, text }) {
 export function ProfileSteps() {
     const { user, setUser, signOut } = useAuth();
     const [step, setStep] = useState(user.roles?.length ? 3 : 2);
-    const [roles, setRoles] = useState(user.roles?.length ? user.roles : chosenRole ? [chosenRole] : []);
+    const [roles, setRoles] = useState(user.roles?.length ? user.roles : []);
     const [f, setF] = useState({
         name: user.name || "",
         username: user.username || "",
@@ -305,10 +290,10 @@ export function ProfileSteps() {
                 <Field label="College or city" value={f.place} onChangeText={set("place")} maxLength={100} placeholder="e.g. VJTI Mumbai" />
                 {founder && (
                     <View style={section}>
-                        <T display style={{ fontSize: 18 }}>Your startup</T>
+                        <T display style={{ fontSize: 16, lineHeight: 22 }}>Your startup</T>
                         <Field label="Startup name" value={f.startupName} onChangeText={set("startupName")} maxLength={80} />
                         <Field label="One line on what it does" value={f.oneLiner} onChangeText={set("oneLiner")} maxLength={140} placeholder="We help students find hostel rooms near campus" />
-                        <View style={{ gap: 6 }} accessibilityRole="radiogroup" accessibilityLabel="Stage">
+                        <View style={{ gap: 8 }} accessibilityRole="radiogroup" accessibilityLabel="Stage">
                             <T style={type.label}>Stage</T>
                             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
                                 {[["idea", "Idea"], ["prototype", "Prototype"], ["launched", "Launched"]].map(([v, l]) => (
@@ -320,7 +305,7 @@ export function ProfileSteps() {
                 )}
                 {builder && (
                     <View style={section}>
-                        <T display style={{ fontSize: 18 }}>What you bring</T>
+                        <T display style={{ fontSize: 16, lineHeight: 22 }}>What you bring</T>
                         <Field label="Skills" value={f.skills} onChangeText={set("skills")} placeholder="React, Figma, sales" hint="Separate with commas" />
                         <Field label="Hours a week you can give" keyboardType="number-pad" maxLength={2} value={f.hoursPerWeek} onChangeText={(v) => set("hoursPerWeek")(v.replace(/\D/g, ""))} />
                         <Field label="One link that shows your work (optional)" keyboardType="url" autoCapitalize="none" value={f.proofLink} onChangeText={set("proofLink")} placeholder="https://github.com/you" />

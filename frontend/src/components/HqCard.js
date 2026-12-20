@@ -17,7 +17,7 @@ export function HqLogo({ hq, size = 44 }) {
     if (hq.logoUrl) return <Image source={{ uri: hq.logoUrl }} style={box} />;
     return (
         <View style={[box, { backgroundColor: colors.night, borderWidth: 1, borderColor: "rgba(255,255,255,0.15)", alignItems: "center", justifyContent: "center" }]}>
-            <T display style={{ fontSize: 20, color: HQ_GREEN }}>{hq.name.trim()[0]?.toUpperCase()}</T>
+            <T display style={{ fontSize: 18, lineHeight: 24, color: HQ_GREEN }}>{hq.name.trim()[0]?.toUpperCase()}</T>
         </View>
     );
 }
@@ -51,14 +51,14 @@ function Faces({ team }) {
                         <Image source={{ uri: m.avatarUrl }} style={{ width: 32, height: 32, borderRadius: 16 }} />
                     ) : (
                         <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: colors.raised, alignItems: "center", justifyContent: "center" }}>
-                            <T style={{ fontSize: 12, fontWeight: "500" }}>{(m.name || m.username)[0].toUpperCase()}</T>
+                            <T style={{ fontSize: 12, lineHeight: 16, fontWeight: "500" }}>{(m.name || m.username)[0].toUpperCase()}</T>
                         </View>
                     )}
                 </Pressable>
             ))}
             {team.length > 5 && (
                 <View style={{ marginLeft: -8, width: 36, height: 36, borderRadius: 18, borderWidth: 2, borderColor: colors.surface, backgroundColor: colors.raised, alignItems: "center", justifyContent: "center" }}>
-                    <T style={{ fontSize: 12, fontWeight: "500" }}>+{team.length - 5}</T>
+                    <T style={{ fontSize: 12, lineHeight: 16, fontWeight: "500" }}>+{team.length - 5}</T>
                 </View>
             )}
         </View>
@@ -99,12 +99,12 @@ export function FounderCard({ card: c }) {
             <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
                 <HqLogo hq={hq} />
                 <View style={{ flex: 1, minWidth: 0 }}>
-                    <T display style={{ fontSize: 18, lineHeight: 22 }} numberOfLines={1}>{hq.name}</T>
+                    <T display style={{ fontSize: 16, lineHeight: 22 }} numberOfLines={1}>{hq.name}</T>
                     {!!hq.oneLiner && <T muted style={type.small} numberOfLines={1}>{hq.oneLiner}</T>}
                 </View>
                 {!!hq.stage && (
-                    <View style={{ height: 24, paddingHorizontal: 10, borderRadius: 12, borderWidth: 1, borderColor: colors.lineStrong, justifyContent: "center" }}>
-                        <T soft style={{ fontSize: 12, fontWeight: "500" }}>{STAGES[hq.stage]}</T>
+                    <View style={{ height: 24, paddingHorizontal: 8, borderRadius: 12, borderWidth: 1, borderColor: colors.lineStrong, justifyContent: "center" }}>
+                        <T soft style={{ fontSize: 12, lineHeight: 16, fontWeight: "500" }}>{STAGES[hq.stage]}</T>
                     </View>
                 )}
             </View>
@@ -118,7 +118,7 @@ export function FounderCard({ card: c }) {
                         <T style={[type.small, { flexShrink: 1 }]} numberOfLines={1}>{hq.goal || "No goal set for this week"}</T>
                         <T muted style={type.small}>{stats.weekShipped}/{stats.weekTotal}</T>
                     </View>
-                    <View style={{ marginTop: 6 }}>
+                    <View style={{ marginTop: 8 }}>
                         <ProgressBar done={stats.weekShipped} total={stats.weekTotal} />
                     </View>
                 </View>
@@ -141,7 +141,7 @@ function BuildingAt({ card: c }) {
         <View style={[card, { marginTop: 12, padding: 12, flexDirection: "row", alignItems: "center", gap: 12 }]} accessibilityLabel={`Building at ${c.hq.name}`}>
             <HqLogo hq={c.hq} size={40} />
             <View style={{ flex: 1, minWidth: 0 }}>
-                <T muted style={{ fontSize: 12 }}>Building at</T>
+                <T muted style={{ fontSize: 12, lineHeight: 16 }}>Building at</T>
                 <T display numberOfLines={1}>
                     {c.hq.name}
                     {!!c.title && <T muted style={type.small}> · {c.title}</T>}
@@ -156,7 +156,7 @@ function SetUp() {
     const navigation = useNavigation();
     return (
         <View style={[card, { borderColor: "rgba(31,214,92,0.4)" }]}>
-            <T display style={{ fontSize: 18 }}>Run your startup from here.</T>
+            <T display style={{ fontSize: 16, lineHeight: 22 }}>Run your startup from here.</T>
             <T soft style={{ marginTop: 4 }}>Add your team, assign work, get a weekly report.</T>
             <Button title="Set up HQ" onPress={() => navigation.push("HqSetup")} style={{ marginTop: 16, alignSelf: "flex-start" }} />
         </View>

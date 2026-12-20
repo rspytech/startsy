@@ -19,15 +19,15 @@ export default function TopBar({ title, back, right, sub, onBack, left }) {
                     {left}
                     <View style={{ flex: 1, minWidth: 0 }}>
                         {!!title && (
-                            <T display style={{ fontSize: 18, lineHeight: 24 }} numberOfLines={1} accessibilityRole="header">
+                            <T display style={{ fontSize: 16, lineHeight: 22 }} numberOfLines={1} accessibilityRole="header">
                                 {title}
                             </T>
                         )}
-                        {!!sub && <T muted style={{ fontSize: 13, lineHeight: 17 }} numberOfLines={1}>{sub}</T>}
+                        {!!sub && <T muted style={{ fontSize: 12, lineHeight: 16 }} numberOfLines={1}>{sub}</T>}
                     </View>
                 </>
             ) : title ? (
-                <T display style={{ flex: 1, fontSize: 22, lineHeight: 28 }} numberOfLines={1} accessibilityRole="header">
+                <T display style={{ flex: 1, fontSize: 18, lineHeight: 24 }} numberOfLines={1} accessibilityRole="header">
                     {title}
                 </T>
             ) : (

@@ -31,7 +31,7 @@ export default function PhotoViewer({ photos, start = 0, onClose }) {
                     )}
                 />
                 <View style={{ position: "absolute", top: insets.top + 8, left: 16, right: 8, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-                    <T style={{ color: colors.soft, fontSize: 14 }}>{photos.length > 1 ? `${index + 1} / ${photos.length}` : ""}</T>
+                    <T style={{ color: colors.soft, fontSize: 13, lineHeight: 18 }}>{photos.length > 1 ? `${index + 1} / ${photos.length}` : ""}</T>
                     <Pressable
                         onPress={onClose}
                         accessibilityRole="button"
