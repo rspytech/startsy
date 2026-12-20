@@ -1,6 +1,7 @@
 // The levels game on /search (situations in config/play.js). Members only; each plays the role(s) they picked.
 //   GET  /play                 my levels, points and best rounds, and the rules
 //   GET  /play/board?track=    the ranking of one role: top 10 and my own place
+//   GET  /play/leaders         the top 3 of each role (also in GET /home as `leaders`)
 //   POST /play/start           { track, level }: a new round of five situations not seen lately, options mixed
 //   POST /play/:id/answer      { pick }: answers the next situation; says if it was right and why. The fifth one
 //                              finishes the round: 4 of 5 right passes the level and opens the next one.
@@ -75,6 +76,8 @@ r.get("/play", requireUser, h(async (req, res) => {
     rules: { round: ROUND, pass: PASS, levels: LEVELS },
   });
 }));
+
+r.get("/play/leaders", requireUser, h(async (req, res) => res.json(await topThree())));
 
 r.get("/play/board", requireUser, query(z.object({ track })), h(async (req, res) => {
   const t = req.q.track;

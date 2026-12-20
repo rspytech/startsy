@@ -78,6 +78,11 @@ const CTA_LABEL = {
   checklist_follow: ["Checklist: See suggestions", "member"],
   intro_ending: ["Intro: picked an ending", "member"],
   waiting_reply: ["Waiting for a reply: opened a post", "member"],
+  play_start: ["Levels game: started a level", "member"],
+  play_next: ["Levels game: next level", "member"],
+  play_again: ["Levels game: played again", "member"],
+  search_follow: ["Search: followed someone", "member"],
+  leaders_play: ["Feed top 3: Play", "member"],
 };
 const SECTION_LABEL = { game: "Game", join_buttons: "Join buttons", preview: "Community preview", articles: "Articles", page_end: "End of page" };
 
