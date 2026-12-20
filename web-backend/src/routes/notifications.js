@@ -1,5 +1,6 @@
 // /web/v1/notifications: your in-app notifications.
 import { Router } from "express";
+import { emitTo } from "../services/live.js";
 import { z } from "zod";
 import { Notification } from "../models/Notification.js";
 import { Post } from "../models/Post.js";
@@ -9,13 +10,13 @@ import { authorCard, cardsById } from "../services/shape.js";
 
 const r = Router();
 
-const unreadOf = (user) => Notification.countDocuments({ userId: user._id, read: false });
+export const unreadNotifications = (userId) => Notification.countDocuments({ userId, read: false });
 
 // Only the number, for the badge.
-r.get("/notifications/unread", requireUser, h(async (req, res) => res.json({ unread: await unreadOf(req.user) })));
+r.get("/notifications/unread", requireUser, h(async (req, res) => res.json({ unread: await unreadNotifications(req.user._id) })));
 
 r.get("/notifications", requireUser, h(async (req, res) => {
-  const [rows, unread] = await Promise.all([Notification.find({ userId: req.user._id }).sort({ createdAt: -1 }).limit(50).lean(), unreadOf(req.user)]);
+  const [rows, unread] = await Promise.all([Notification.find({ userId: req.user._id }).sort({ createdAt: -1 }).limit(50).lean(), unreadNotifications(req.user._id)]);
   const [actors, found] = await Promise.all([
     cardsById(rows.map((n) => n.actorId)),
     Post.find({ _id: { $in: rows.map((n) => n.postId).filter(Boolean) } }).select("title body type").lean(),
@@ -45,6 +46,7 @@ r.post("/notifications/read", requireUser, body(z.object({ ids: z.array(z.string
   const filter = { userId: req.user._id, read: false };
   if (req.body.ids) filter._id = { $in: req.body.ids };
   await Notification.updateMany(filter, { read: true });
+  emitTo([req.user._id], "notification", {}); // the number goes away in every open tab
   res.json({ ok: true });
 }));
 

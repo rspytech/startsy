@@ -124,10 +124,12 @@ r.get("/chats", requireUser, h(async (req, res) => {
   res.json({ chats: shaped, unread: shaped.filter((c) => c.unread).length });
 }));
 
-r.get("/chats/unread", requireUser, h(async (req, res) => {
-  const chats = await Chat.find({ "members.userId": req.user._id }).select({ members: { $elemMatch: { userId: req.user._id } }, type: 1, ownerId: 1, lastMessageAt: 1, "lastMessage.senderId": 1, "lastMessage.kind": 1 }).limit(500).lean();
-  res.json({ unread: chats.filter((c) => shapeChat(c, req.user, new Map()).unread).length });
-}));
+// How many chats have something new. Only your own line of each member list is fetched; the count needs no more.
+export async function unreadChats(userId) {
+  const chats = await Chat.find({ "members.userId": userId }).select({ members: { $elemMatch: { userId } }, type: 1, ownerId: 1, lastMessageAt: 1, "lastMessage.senderId": 1, "lastMessage.kind": 1 }).limit(500).lean();
+  return chats.filter((c) => shapeChat(c, { _id: userId }, new Map()).unread).length;
+}
+r.get("/chats/unread", requireUser, h(async (req, res) => res.json({ unread: await unreadChats(req.user._id) })));
 
 r.get("/chats/:id", requireUser, h(async (req, res) => {
   const chat = await myChat(req, res);

@@ -20,15 +20,20 @@ export async function isMutual(a, b) {
   return n === 2;
 }
 
-export const canMessage = async (a, b) => String(a) !== String(b) && (await isMutual(a, b)) && !(await blockedEitherWay(a, b));
+export async function canMessage(a, b) {
+  if (String(a) === String(b)) return false;
+  const [mutual, blocked] = await Promise.all([isMutual(a, b), blockedEitherWay(a, b)]);
+  return mutual && !blocked;
+}
 
 // Ids of the people who follow `userId` back (mutual follows), minus anyone blocked either way.
 export async function mutualIds(userId) {
   const following = (await Follow.find({ followerId: userId }).select("followingId").lean()).map((f) => f.followingId);
-  const back = await Follow.find({ followerId: { $in: following }, followingId: userId }).select("followerId").lean();
-  const blocks = await Block.find({ $or: [{ blockerId: userId }, { blockedId: userId }] }).lean();
-  const blocked = new Set(blocks.map((b) => String(String(b.blockerId) === String(userId) ? b.blockedId : b.blockerId)));
-  return back.map((f) => f.followerId).filter((id) => !blocked.has(String(id)));
+  const [back, blocked] = await Promise.all([
+    Follow.find({ followerId: { $in: following }, followingId: userId }).select("followerId").lean(),
+    blockedIds(userId),
+  ]);
+  return back.map((f) => f.followerId).filter((id) => !blocked.includes(String(id)));
 }
 
 // The follow/block part of a profile, as seen by `viewer`.

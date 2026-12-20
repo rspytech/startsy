@@ -64,10 +64,11 @@ r.get("/public/preview", h(async (req, res) => {
 export const clearPreviewCache = () => (cached = null);
 
 // ---------- pinned posts ----------
-r.get("/posts/pinned", requireUser, h(async (req, res) => {
+export async function pinnedFor(me) {
   const rows = await feedCache.get("pinned", () => Post.find({ pinned: true, status: "visible" }).sort({ createdAt: -1 }).limit(3).lean());
-  res.json({ posts: await shapePosts(rows, req.user) });
-}));
+  return { posts: await shapePosts(rows, me) };
+}
+r.get("/posts/pinned", requireUser, h(async (req, res) => res.json(await pinnedFor(req.user))));
 
 // ---------- waiting for a reply ----------
 // New members' first posts and questions nobody has answered yet (last 14 days), so the people already here
@@ -83,15 +84,15 @@ async function waitingPool() {
   ]);
 }
 
-r.get("/posts/waiting", requireUser, h(async (req, res) => {
-  const me = req.user;
+export async function waitingFor(me) {
   const [pool, blocked] = await Promise.all([feedCache.get("waiting", waitingPool), blockedIds(me._id)]);
   const skip = new Set([String(me._id), ...blocked]);
   const shaped = await shapePosts(pool.flatMap((list) => list.filter((p) => !skip.has(String(p.authorId))).slice(0, 3)), me, { votes: false });
-  res.json({
+  return {
     posts: shaped.map((p) => ({ id: p.id, type: p.type, text: excerpt(p.title || p.body, 140) || "Shared a photo", author: p.author, newcomer: p.type === "post", createdAt: p.createdAt })),
-  });
-}));
+  };
+}
+r.get("/posts/waiting", requireUser, h(async (req, res) => res.json(await waitingFor(req.user))));
 
 // ---------- people to follow ----------
 // Scores the 300 most recently active members: same college +3, same city +2, the other role +2
@@ -109,8 +110,7 @@ export function scoreCandidate(me, u) {
   return score;
 }
 
-r.get("/users/suggested", requireUser, h(async (req, res) => {
-  const me = req.user;
+export async function suggestedFor(me) {
   const [following, blocked, pool] = await Promise.all([
     Follow.find({ followerId: me._id }).select("followingId").limit(5000).lean(),
     blockedIds(me._id),
@@ -137,12 +137,12 @@ r.get("/users/suggested", requireUser, h(async (req, res) => {
       place: u.college || u.city || "",
       line: u.founder?.oneLiner || u.founder?.startupName || (u.builder?.skills || []).slice(0, 3).join(", "),
     }));
-  res.json({ people });
-}));
+  return { people };
+}
+r.get("/users/suggested", requireUser, h(async (req, res) => res.json(await suggestedFor(req.user))));
 
 // ---------- first-login checklist ----------
-r.get("/me/checklist", requireUser, h(async (req, res) => {
-  const me = req.user;
+export async function checklistFor(me) {
   const [posted, asked, following] = await Promise.all([
     Post.exists({ authorId: me._id, type: "post", status: { $ne: "removed" } }),
     Post.exists({ authorId: me._id, type: "question", status: { $ne: "removed" } }),
@@ -154,7 +154,8 @@ r.get("/me/checklist", requireUser, h(async (req, res) => {
     followed: following >= 3,
     asked: !!asked,
   };
-  res.json({ steps, following, done: Object.values(steps).every(Boolean) });
-}));
+  return { steps, following, done: Object.values(steps).every(Boolean) };
+}
+r.get("/me/checklist", requireUser, h(async (req, res) => res.json(await checklistFor(req.user))));
 
 export default r;

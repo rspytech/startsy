@@ -2,6 +2,7 @@
 // Their first finished game counts (the number of players and the ranking); later ones are practice and, like games
 // nobody finished, are deleted after a day. The name is typed before playing; it is public once a first game is finished, and empty when taken off.
 import mongoose from "mongoose";
+import { gameCache, onWrite } from "../services/cache.js";
 
 const gamePlaySchema = new mongoose.Schema(
   {
@@ -21,5 +22,7 @@ gamePlaySchema.index({ player: 1 }, { unique: true, partialFilterExpression: { c
 gamePlaySchema.index({ score: -1, ms: 1 }, { partialFilterExpression: { counted: true } });
 gamePlaySchema.index({ startedAt: 1 }, { expireAfterSeconds: 86400, partialFilterExpression: { counted: false } });
 gamePlaySchema.index({ userId: 1 }, { partialFilterExpression: { userId: { $type: "objectId" } } });
+
+onWrite(gamePlaySchema, () => gameCache.clear());
 
 export const GamePlay = mongoose.model("GamePlay", gamePlaySchema);

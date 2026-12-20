@@ -31,9 +31,10 @@ const text = (min, max, msg) => z.string().trim().min(min, msg).max(max, `Keep i
 // ---------- loading and shaping ----------
 // The HQ and the caller's membership, or answers 404/403 itself. manage: owner or admin only.
 async function loadHq(req, res, { manage = false } = {}) {
-  const startup = isId(req.params.id) ? await Startup.findById(req.params.id).lean() : null;
+  const [startup, me] = isId(req.params.id)
+    ? await Promise.all([Startup.findById(req.params.id).lean(), Membership.findOne({ startupId: req.params.id, userId: req.user._id }).lean()])
+    : [];
   if (!startup) return res.status(404).json({ error: "HQ not found." }), null;
-  const me = await Membership.findOne({ startupId: startup._id, userId: req.user._id }).lean();
   if (me?.status !== "active") return res.status(403).json({ error: NOT_MEMBER }), null;
   if (manage && !canManage(me)) return res.status(403).json({ error: "Only the founder can do this." }), null;
   return { startup, me };
@@ -153,13 +154,11 @@ r.get("/hq/:id", requireUser, h(async (req, res) => {
     ActionItem.find({ startupId: startup._id, status: "in_review" }).sort({ updatedAt: -1 }).limit(5).lean(),
     ActionItem.find({ startupId: startup._id, status: "shipped" }).sort({ shippedAt: -1 }).limit(5).lean(),
   ]);
+  const [soon, waiting, shipped] = await Promise.all([dueSoon, review, latest].map((items) => shapeItems(items, req.user._id)));
   res.json({
     hq: shapeStartup(startup),
     me: { title: me.title, permission: me.permission, canManage: canManage(me) },
-    team, stats,
-    dueSoon: await shapeItems(dueSoon, req.user._id),
-    waitingReview: await shapeItems(review, req.user._id),
-    latestShipped: await shapeItems(latest, req.user._id),
+    team, stats, dueSoon: soon, waitingReview: waiting, latestShipped: shipped,
   });
 }));
 

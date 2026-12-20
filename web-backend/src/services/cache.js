@@ -26,7 +26,8 @@ export function memo(ttl, max = 2000) {
 export const userCache = memo(30_000); // the signed-in person, read on every request
 export const cardCache = memo(60_000); // name, photo and roles shown beside posts, comments and chats
 export const peopleCache = memo(60_000); // the pool "People you may want to know" picks from
-export const feedCache = memo(10_000); // first page of the feed, pinned posts, posts waiting for a reply
+export const gameCache = memo(60_000); // number of players and the ranking
+export const feedCache = memo(30_000); // first page of the feed, pinned posts, posts waiting for a reply
 export const topicCache = memo(5 * 60_000);
 export const blockCache = memo(60_000); // who a person blocked, or was blocked by
 

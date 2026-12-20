@@ -20,6 +20,7 @@ import events from "./routes/events.js";
 import feedback from "./routes/feedback.js";
 import push from "./routes/push.js";
 import game from "./routes/game.js";
+import home from "./routes/home.js";
 import appUpdate from "./routes/app-update.js";
 
 export const allowedOrigins = [
@@ -35,7 +36,7 @@ const app = express();
 app.disable("x-powered-by");
 // Not trusting X-Forwarded-For: the visitor address comes from cf-connecting-ip (see middleware/limits.js).
 app.use(helmet());
-app.use(cors({ origin: (o, cb) => cb(null, !o || allowedOrigins.includes(o)), maxAge: 600 }));
+app.use(cors({ origin: (o, cb) => cb(null, !o || allowedOrigins.includes(o)), maxAge: 7200 })); // maxAge: how long a browser remembers that it may call an address, instead of asking first
 app.use(compression());
 app.use(express.json({ limit: "100kb" }));
 
@@ -48,6 +49,7 @@ app.use("/web/v1", push); // phone notifications for the startsy app
 app.use("/web/v1", events); // the site's own visit counter (admin Insights)
 app.use("/web/v1", game); // the home-page game
 app.use("/web/v1", appUpdate); // the newest version of the Android app
+app.use("/web/v1", home); // the whole Community page in one answer
 app.use("/web/v1", discover); // before users and posts: /users/suggested and /posts/pinned are not a username or post id
 app.use("/web/v1", users);
 app.use("/web/v1", posts);

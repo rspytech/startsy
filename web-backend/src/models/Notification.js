@@ -27,6 +27,7 @@ notificationSchema.pre("save", function () {
 });
 notificationSchema.post("save", function (doc) {
   if (!this.$locals.isNew) return;
+  import("../services/live.js").then((m) => m.emitTo([doc.userId], "notification", {})).catch(() => {}); // open tabs update their number
   import("../services/push.js").then((m) => m.pushForNotification(doc)).catch(() => {});
 });
 notificationSchema.index({ email: 1, createdAt: 1 }, { partialFilterExpression: { email: "pending" } });

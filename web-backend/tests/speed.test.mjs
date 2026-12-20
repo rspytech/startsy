@@ -72,3 +72,27 @@ test("one busy person does not use up the limit of others on the same network", 
   assert.equal((await s.api("/me", { token: a })).status, 200);
   assert.equal((await s.api("/topics")).status, 200);
 });
+
+test("the Community page in one answer says the same as its parts", async () => {
+  const home = await get("/home?checklist=1", a);
+  const [feed, pinned, topics, waiting, suggested, checklist, notes, chats] = await Promise.all(
+    ["/posts", "/posts/pinned", "/topics", "/posts/waiting", "/users/suggested", "/me/checklist", "/notifications/unread", "/chats/unread"].map((p) => get(p, a))
+  );
+  assert.deepEqual(home, { feed, pinned, topics, waiting, suggested, checklist, unread: { notifications: notes.unread, chats: chats.unread } });
+  assert.deepEqual(await get("/me/unread", a), home.unread);
+  const questions = await get("/home?type=question", a);
+  assert.ok(questions.feed.posts.length && questions.feed.posts.every((p) => p.type === "question"));
+  assert.equal(questions.checklist, undefined);
+  assert.equal((await s.api("/home")).status, 401);
+  assert.equal((await s.api("/me/unread")).status, 401);
+});
+
+test("signing in brings your own profile along, and only yours", async () => {
+  const session = await s.login("builder3@example.com");
+  const me = (await get("/me", session.accessToken)).user;
+  assert.deepEqual(session.user, me);
+  const again = (await send("POST", "/auth/refresh", undefined, { refreshToken: session.refreshToken })).data;
+  assert.deepEqual(again.user, me);
+  assert.ok(!JSON.stringify(again).includes("passwordHash"));
+  assert.equal((await s.login("rajaschaudhari9@gmail.com")).user.isAdmin, true);
+});

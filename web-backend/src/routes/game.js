@@ -13,6 +13,7 @@ import { optionalUser } from "../middleware/auth.js";
 import { clientIp } from "../middleware/limits.js";
 import { body, h, isId } from "../middleware/validate.js";
 import { clean } from "../services/text.js";
+import { gameCache } from "../services/cache.js";
 
 const r = Router();
 const TOP = 10;
@@ -24,13 +25,13 @@ const player = z.string().regex(/^[a-zA-Z0-9-]{16,40}$/, "Bad request.");
 const onBoard = { counted: true, name: { $gt: "" } };
 const better = (g) => ({ $or: [{ score: { $gt: g.score } }, { score: g.score, ms: { $lt: g.ms } }] });
 
-async function board() {
+const board = () => gameCache.get("board", async () => {
   const [played, rows] = await Promise.all([
     GamePlay.countDocuments({ counted: true }),
     GamePlay.find(onBoard).sort({ score: -1, ms: 1, _id: 1 }).limit(TOP).select("name score ms").lean(),
   ]);
   return { played, total: QUESTIONS.length, top: rows.map((g) => ({ id: String(g._id), name: g.name, score: g.score, ms: g.ms })) };
-}
+});
 
 // Where a game stands among the names on the ranking (with or without its own name on it yet).
 const rankOf = async (g) => 1 + (await GamePlay.countDocuments({ ...onBoard, ...better(g) }));

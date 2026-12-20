@@ -8,11 +8,13 @@ const ipKey = (req) => ipKeyGenerator(clientIp(req));
 const message = { error: "Too many attempts. Please wait a little and try again." };
 const base = { standardHeaders: "draft-7", legacyHeaders: false, message };
 
-// Signed-in people are counted one by one: a whole college or phone network can share one address.
+// Signed-in people are counted one by one: a whole college or phone network can share one address. Visitors share
+// their address's count, so it is four times as high.
+const PER_MIN = Number(process.env.RATE_LIMIT_PER_MIN) || 300;
 export const generalLimit = rateLimit({
   ...base,
   windowMs: 60_000,
-  limit: Number(process.env.RATE_LIMIT_PER_MIN) || 300,
+  limit: (req) => PER_MIN * (signedInAs(req) ? 1 : 4),
   keyGenerator: (req) => (signedInAs(req) ? `user|${signedInAs(req)}` : ipKey(req)),
 });
 

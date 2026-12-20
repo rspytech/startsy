@@ -27,13 +27,14 @@ const AUTO_HIDE_AT = 3;
 const notify = (doc) => (String(doc.userId) === String(doc.actorId) ? null : Notification.create(doc).catch(() => {}));
 
 // ---------- topics ----------
-r.get("/topics", h(async (req, res) => {
+export async function activeTopics() {
   const topics = await topicCache.get("active", () => Topic.find({ active: true }).sort({ order: 1, name: 1 }).lean());
-  res.json({ topics: topics.map((t) => ({ slug: t.slug, name: t.name })) });
-}));
+  return { topics: topics.map((t) => ({ slug: t.slug, name: t.name })) };
+}
+r.get("/topics", h(async (req, res) => res.json(await activeTopics())));
 
 // ---------- feed ----------
-const listQuery = z.object({
+export const listQuery = z.object({
   type: z.enum(["post", "question", "article"]).optional(),
   topic: z.string().max(40).optional(),
   sort: z.enum(["latest", "top"]).default("latest"),
@@ -43,8 +44,8 @@ const listQuery = z.object({
   limit: z.coerce.number().int().min(1).max(PAGE).default(PAGE),
 });
 
-async function listPosts(q, viewer, extra = {}) {
-  const filter = { status: "visible", ...extra };
+export async function listPosts(q, viewer) {
+  const filter = { status: "visible" };
   if (q.type) filter.type = q.type;
   if (q.topic) filter.topic = q.topic;
   if (q.author) {
