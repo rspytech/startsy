@@ -39,8 +39,7 @@ const webUserSchema = new mongoose.Schema(
     },
     lastDailyDigestAt: { type: Date, default: null },
     lastWeeklyDigestAt: { type: Date, default: null },
-    lastAwayEmailAt: { type: Date, default: null }, // "While you were away" (services/email/away.js)
-    awayEmails: { type: Number, default: 0 }, // how many in a row without a visit
+    lastAwayEmailAt: { type: Date, default: null }, // the activity summary (services/email/away.js)
     lastActiveAt: { type: Date, default: Date.now },
     // The phones that get notifications from the startsy app (services/push.js, routes/push.js). Never sent out.
     pushTokens: { type: [{ _id: false, token: String, addedAt: Date }], default: [], select: false },

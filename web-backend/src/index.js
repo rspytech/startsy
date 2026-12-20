@@ -23,7 +23,7 @@ await seedTopics();
 const server = app.listen(env.port, "0.0.0.0", () => console.warn(`startsy web server on port ${env.port}, database ${env.dbName}`));
 startLive(server, allowedOrigins); // live chat updates at /web/v1/live
 startEmailWorker(); // notification emails, only when EMAIL_NOTIFICATIONS=on
-startAwayWorker(); // "While you were away" emails, only when switched on in Admin -> Emails
+startAwayWorker(); // carries on with an activity summary send from Admin -> Emails
 startDueChecks(); // HQ "due tomorrow" notifications, every hour
 
 process.on("SIGTERM", () => {

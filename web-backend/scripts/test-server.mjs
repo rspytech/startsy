@@ -29,7 +29,7 @@ if (process.env.DEMO === "1") await (await import("./demo.mjs")).seedDemo(); // 
 
 // Side door for tests: the last code emailed to an address (/code?email=), the notification emails the console
 // driver kept (/emails), and one run of the email worker at a chosen time (/run-emails?now=ISO date),
-// the same for the "While you were away" emails (/run-away?now=), and /last-active?email=&at= to move a last visit.
+// the same for the activity summary emails (/run-away?now=), and /last-active?email=&at= to move a last visit.
 http.createServer(async (req, res) => {
   const url = new URL(req.url, "http://x");
   res.setHeader("Access-Control-Allow-Origin", "*");

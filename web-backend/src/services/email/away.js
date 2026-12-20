@@ -1,7 +1,8 @@
-// "While you were away": one email for a member who hasn't visited for 3 days, with what happened since: new
-// followers, upvotes and comments on their posts, and new posts. At most one a week, at most 4 in a row without a
-// visit, only between 9:00 and 21:00 India time, and only while switched on in Admin -> Emails. Never sent when
-// nothing happened. On Render's free plan this runs only while the server is awake (someone is using the site).
+// The activity summary email: what happened on a member's profile (new followers, upvotes and comments on their posts)
+// and the new posts, since their last summary (at most 30 days back). The owner sends it by hand from Admin -> Emails
+// (founder, 2026-12-20), to everyone or only to members who have been away. Nobody gets an empty one. Gmail allows
+// about 100 emails a day, so a bigger send carries on the next day by itself. On Render's free plan that runs only
+// while the server is awake (someone is using the site).
 import env from "../../config/env.js";
 import { WebUser } from "../../models/WebUser.js";
 import { Post } from "../../models/Post.js";
@@ -16,24 +17,36 @@ import { awayEmail } from "./away-template.js";
 import { emailLinks } from "./worker.js";
 import { sendEmail, teamSender } from "./send.js";
 
-export const AWAY = { afterDays: 3, everyDays: 7, inARow: 4, perDay: 80, lookBackDays: 30 }; // Gmail allows about 100 a day
+export const AWAY = { awayDays: 3, perDay: env.summaryPerDay, lookBackDays: 30 };
 
 export const awayState = async () => (await Setting.findById("away").lean())?.value || {};
 export const saveAwayState = (fields) =>
   Setting.updateOne({ _id: "away" }, { $set: Object.fromEntries(Object.entries(fields).map(([k, v]) => [`value.${k}`, v])) }, { upsert: true });
 
-// Members who should get one now.
-export const dueFilter = (now) => ({
+// Who a send goes to; `at` is when the owner pressed Send.
+export const audienceFilter = (audience, at) => ({
   status: "active",
   username: { $exists: true, $ne: "" },
   "emailPrefs.away": { $ne: "off" },
-  lastActiveAt: { $lt: new Date(now - AWAY.afterDays * DAY) },
-  $and: [
-    { $or: [{ lastAwayEmailAt: null }, { lastAwayEmailAt: { $lt: new Date(now - AWAY.everyDays * DAY) } }] },
-    // a visit after the last email starts the count again
-    { $or: [{ awayEmails: { $not: { $gte: AWAY.inARow } } }, { $expr: { $gt: ["$lastActiveAt", "$lastAwayEmailAt"] } }] },
-  ],
+  ...(audience === "away" ? { lastActiveAt: { $lt: new Date(at - AWAY.awayDays * DAY) } } : {}),
 });
+
+// Starts a send; false when one is still going. state.send = { audience, startedAt, sent }.
+export async function startSend(audience) {
+  try {
+    await Setting.updateOne({ _id: "away", "value.send": null }, { $set: { "value.send": { audience, startedAt: new Date(), sent: 0 }, "value.lastError": "", "value.lastErrorAt": null } }, { upsert: true });
+    return true;
+  } catch (e) {
+    if (e.code === 11000) return false; // the record exists and has a send going
+    throw e;
+  }
+}
+// Ends the send that started then (not a newer one) and remembers how it went.
+export async function endSend(send, extra = {}) {
+  const fresh = (await awayState()).send;
+  if (!fresh || +fresh.startedAt !== +send.startedAt) return;
+  await Setting.updateOne({ _id: "away", "value.send.startedAt": send.startedAt }, { $set: { "value.send": null, "value.lastSend": { ...fresh, ...extra, endedAt: new Date() } } });
+}
 
 const plain = (p) => String(p.title || p.body || "A photo").replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[#>*`_~]/g, "").replace(/\s+/g, " ").trim();
 
@@ -106,51 +119,54 @@ export async function runAwayOnce(now = new Date()) {
   running = true;
   const report = { sent: 0, nothingNew: 0, failed: 0 };
   try {
-    if (!(await awayState()).enabled) return { off: true };
-    const hour = new Date(+now + 5.5 * 36e5).getUTCHours();
-    if (hour < 9 || hour >= 21) return { night: true };
+    const { send } = await awayState();
+    if (!send) return { off: true };
     const dayAgo = { sentAt: { $gte: new Date(now - DAY) } };
     const [away, all] = await Promise.all([EmailLog.countDocuments({ ...dayAgo, kind: "away" }), EmailLog.countDocuments(dayAgo)]);
     // Through Brevo they also share the overall daily limit with the other emails.
     let budget = Math.min(AWAY.perDay - away, teamSender() === "gmail" ? Infinity : env.emailDailyLimit - all);
-    // shortcut: people with nothing new are looked at again on every run; fine up to a few thousand members.
-    for await (const user of WebUser.find(dueFilter(now)).sort({ lastActiveAt: -1 }).lean().cursor()) {
-      if (budget <= 0) break;
+    const waiting = { ...audienceFilter(send.audience, send.startedAt), $or: [{ lastAwayEmailAt: null }, { lastAwayEmailAt: { $lt: send.startedAt } }] };
+    for await (const user of WebUser.find(waiting).sort({ lastActiveAt: -1 }).lean().cursor()) {
       const before = user.lastAwayEmailAt || null;
-      const since = new Date(Math.max(+user.lastActiveAt, +(before || 0), now - AWAY.lookBackDays * DAY));
+      const since = new Date(Math.max(+user.createdAt, +(before || 0), now - AWAY.lookBackDays * DAY));
       const digest = await digestFor(user, since, now);
       if (!digest) {
         report.nothingNew += 1;
         continue;
       }
+      if (budget <= 0) return { ...report, waiting: true }; // the rest tomorrow
+      if (+((await awayState()).send?.startedAt || 0) !== +send.startedAt) return { ...report, stopped: true };
       // Mark it first, so two copies of the server (during a deploy) never email the same person twice.
-      const count = before && before > user.lastActiveAt ? (user.awayEmails || 0) + 1 : 1;
-      const claimed = await WebUser.updateOne({ _id: user._id, lastAwayEmailAt: before }, { lastAwayEmailAt: now, awayEmails: count });
+      const claimed = await WebUser.updateOne({ _id: user._id, lastAwayEmailAt: before }, { lastAwayEmailAt: now });
       if (!claimed.modifiedCount) continue;
       try {
         await deliver(user, buildAway(user, digest));
       } catch (e) {
         report.failed += 1;
         // Clearly refused: they can get it next time. No clear answer: it may have been sent, so don't repeat it.
-        if (e.refused) await WebUser.updateOne({ _id: user._id }, { lastAwayEmailAt: before, awayEmails: user.awayEmails || 0 });
+        if (e.refused) await WebUser.updateOne({ _id: user._id }, { lastAwayEmailAt: before });
         await saveAwayState({ lastError: e.message, lastErrorAt: now });
-        console.error("Away email failed:", e.message);
-        break; // the next one would most likely fail too; try again on the next run
+        console.error("Summary email failed:", e.message);
+        return report; // the next one would most likely fail too; try again on the next run
       }
       budget -= 1;
       report.sent += 1;
-      await EmailLog.create({ userId: user._id, kind: "away", sentAt: now });
+      await Promise.all([
+        EmailLog.create({ userId: user._id, kind: "away", sentAt: now }),
+        Setting.updateOne({ _id: "away", "value.send.startedAt": send.startedAt }, { $inc: { "value.send.sent": 1 }, $set: { "value.lastError": "", "value.lastErrorAt": null } }),
+      ]);
     }
-    if (report.sent && !report.failed) await saveAwayState({ lastError: "", lastErrorAt: null });
-    return report;
+    await endSend(send, { nothingNew: report.nothingNew });
+    return { ...report, done: true };
   } finally {
     running = false;
   }
 }
 
+// Carries on with a send that is waiting for tomorrow's emails, or that a restart interrupted.
 export function startAwayWorker() {
   if (env.isTest) return; // tests run it by hand (/run-away)
-  const tick = () => runAwayOnce().catch((e) => console.error("Away emails:", e.message));
+  const tick = () => runAwayOnce().catch((e) => console.error("Summary emails:", e.message));
   setTimeout(tick, 60_000).unref();
   setInterval(tick, 30 * 60_000).unref();
 }

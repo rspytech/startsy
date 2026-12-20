@@ -1,25 +1,37 @@
-// Admin -> Emails (owner only): the "While you were away" email. See it, send yourself one, switch it on or off.
-import { useState } from 'react'
+// Admin -> Emails (owner only): the activity summary email. See it, send yourself one, send it to the members.
+import { useEffect, useState } from 'react'
 import { api } from '../../lib/api'
 import { fullDate } from '../../lib/format'
-import { ErrorState, FormError, Spinner, useLoad } from '../../components/ui'
+import { ErrorState, FormError, Select, Spinner, useLoad } from '../../components/ui'
 
 export default function Emails() {
   const { data, error, loading, retry, set } = useLoad(() => api('/admin/emails'), [])
   const [state, setState] = useState({ busy: '', error: '', ok: '' })
+  const [to, setTo] = useState('all')
+  // While a send is going, look again every few seconds so the count moves.
+  const going = !!data?.send
+  useEffect(() => {
+    if (!going) return
+    const t = setInterval(() => api('/admin/emails').then(set, () => {}), 4000)
+    return () => clearInterval(t)
+  }, [going]) // eslint-disable-line react-hooks/exhaustive-deps
   if (loading) return <div className="flex justify-center py-16"><Spinner /></div>
   if (error) return <ErrorState error={error} onRetry={retry} />
-  const { rules } = data
+  const { rules, send, lastSend, people } = data
+  const members = (n) => `${n.toLocaleString('en-IN')} ${n === 1 ? 'member' : 'members'}`
 
-  const toggle = async () => {
-    const enabled = !data.enabled
-    if (enabled && !window.confirm(`Switch on? ${data.due} ${data.due === 1 ? 'member is' : 'members are'} due an email now. Up to ${rules.perDay} a day go out, from ${data.from}.`)) return
-    setState({ busy: 'toggle', error: '', ok: '' })
+  const act = async (name, path, body, ok) => {
+    setState({ busy: name, error: '', ok: '' })
     try {
-      await api('/admin/emails/away', { method: 'POST', body: { enabled } })
-      set({ ...data, enabled })
-      setState({ busy: '', error: '', ok: enabled ? 'On. The first emails go out within half an hour, between 9:00 and 21:00.' : 'Off. Nothing more is sent.' })
+      await api(path, { method: 'POST', body })
+      set(await api('/admin/emails'))
+      setState({ busy: '', error: '', ok })
     } catch (e) { setState({ busy: '', error: e.message, ok: '' }) }
+  }
+  const sendNow = () => {
+    const days = people[to] > rules.perDay ? ` ${rules.perDay} go out a day, so this takes about ${Math.ceil(people[to] / rules.perDay)} days.` : ''
+    const last = lastSend ? ` The last send was on ${fullDate(lastSend.startedAt)}.` : ''
+    if (window.confirm(`Send the summary to up to ${members(people[to])}, from ${data.from}?${days}${last} Emails that went out can't be taken back.`)) act('send', '/admin/emails/send', { to }, '')
   }
   const test = async () => {
     setState({ busy: 'test', error: '', ok: '' })
@@ -31,25 +43,33 @@ export default function Emails() {
 
   return (
     <div className="px-4 py-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="font-display text-lg">While you were away</h2>
-          <p className="text-sm text-muted">{data.enabled ? <span className="text-go">On</span> : 'Off'} · sent from {data.from}</p>
+      <h2 className="font-display text-lg">Activity summary</h2>
+      <p className="mt-1 max-w-prose text-soft">Tells each member what happened on their profile since their last summary: new followers, upvotes and comments, plus new posts on startsy. It goes out only when you press Send.</p>
+      {send ? (
+        <div role="status" className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-go/50 bg-surface p-4">
+          <div className="min-w-0 flex-1 basis-60">
+            <p className="text-ink">Sending: <span className="tnum">{send.sent}</span> sent so far</p>
+            <p className="text-sm text-muted">{data.sentToday >= rules.perDay ? `Today's ${rules.perDay} are used up. The rest go out as that limit frees up.` : 'You can leave this page.'}</p>
+          </div>
+          <button className="btn btn-danger" disabled={!!state.busy} onClick={() => act('stop', '/admin/emails/stop', undefined, 'Stopped. Nobody else gets this one.')}>Stop</button>
         </div>
-        <div className="flex flex-wrap gap-2">
+      ) : (
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <Select label="Send to" value={to} onChange={setTo} options={[{ value: 'all', label: `Everyone (${people.all})` }, { value: 'away', label: `Not here for ${rules.awayDays} days (${people.away})` }]} />
+          <button className="btn btn-go" disabled={!!state.busy || !people[to]} onClick={sendNow}>{state.busy === 'send' ? 'Starting…' : 'Send now'}</button>
           <button className="btn btn-quiet" disabled={!!state.busy || !data.preview} onClick={test}>{state.busy === 'test' ? 'Sending…' : 'Send me a test'}</button>
-          <button className={`btn ${data.enabled ? 'btn-danger' : 'btn-go'}`} disabled={!!state.busy} onClick={toggle}>{data.enabled ? 'Switch off' : 'Switch on'}</button>
         </div>
-      </div>
+      )}
       <div className="mt-3" aria-live="polite">{state.ok && <p className="text-sm text-go">{state.ok}</p>}<FormError>{state.error}</FormError></div>
       {data.via === 'brevo' && (
         <p className="mt-3 rounded-xl border border-line-strong bg-surface p-4 text-sm text-soft">{data.teamEmail} isn't connected yet, so these would come from {data.from}. Replies still reach {data.teamEmail}.</p>
       )}
       {data.lastError && <p className="mt-3 text-sm text-alert">The last try failed on {fullDate(data.lastErrorAt)}: {data.lastError}</p>}
 
-      <p className="mt-4 max-w-prose text-soft">Goes to members who haven't visited for {rules.afterDays} days, when something happened since: new followers, upvotes, comments and new posts. At most one a week, and it stops after {rules.inARow} in a row without a visit.</p>
-      <dl className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {[['Due now', data.due], ['Sent today', data.sentToday], ['Sent in the last 7 days', data.sentWeek], ['Opted out', data.optedOut]].map(([l, n]) => (
+      <p className="mt-4 text-sm text-muted">Sent from {data.from}, at most {rules.perDay} a day. People with nothing new get no email.</p>
+      {lastSend && <p className="mt-1 text-sm text-muted">Last send {fullDate(lastSend.startedAt)}: {members(lastSend.sent)}{lastSend.nothingNew > 0 && `, ${lastSend.nothingNew} had nothing new`}{lastSend.stopped && ', stopped early'}.</p>}
+      <dl className="mt-5 grid grid-cols-2 gap-3">
+        {[['Sent today', data.sentToday], ['Unsubscribed', data.optedOut]].map(([l, n]) => (
           <div key={l} className="rounded-xl border border-line-strong bg-surface p-3"><dt className="text-sm text-muted">{l}</dt><dd className="tnum mt-1 text-xl font-medium">{n.toLocaleString('en-IN')}</dd></div>
         ))}
       </dl>

@@ -132,7 +132,7 @@ export function UserDetail() {
       <p className="mt-3 text-sm text-muted">
         Joined {fullDate(u.createdAt)}{u.lastActiveAt && `, last seen ${timeAgo(u.lastActiveAt)}`}. {[u.college, u.city].filter(Boolean).join(', ')}
         {data.hqs.length > 0 && <> {data.hqs.map((h) => `${h.owner ? 'Runs' : 'On the team of'} ${h.name}`).join(', ')}.</>}
-        {data.awayEmails === 'off' && ' Opted out of "While you were away" emails.'}
+        {data.awayEmails === 'off' && ' Unsubscribed from summary emails.'}
       </p>
 
       <dl className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">

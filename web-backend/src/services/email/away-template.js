@@ -1,4 +1,4 @@
-// The "While you were away" email: dark like the site, built from tables and inline styles because mail apps
+// The activity summary email: dark like the site, built from tables and inline styles because mail apps
 // (Outlook, Gmail) ignore most modern CSS. Every link carries utm tags, so Admin -> Insights shows visits from it.
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const cut = (s, n) => (s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s);
@@ -16,8 +16,8 @@ function subjectOf({ counts: c, followers, onPosts }) {
   const post = (list) => (list.length === 1 ? "post" : "posts");
   if (c.followers) return `${names(followers.map((f) => cut(f.name, 30)))} followed you on startsy`;
   if (c.comments) return `${plural(c.comments, "new comment")} on your ${post(onPosts.filter((p) => p.comments))}`;
-  if (c.upvotes) return `Your ${post(onPosts)} got ${plural(c.upvotes, "upvote")} while you were away`;
-  return `${plural(c.posts, "new post")} on startsy while you were away`;
+  if (c.upvotes) return `Your ${post(onPosts)} got ${plural(c.upvotes, "upvote")} on startsy`;
+  return `${plural(c.posts, "new post")} on startsy`;
 }
 
 export function awayEmail(d) {
@@ -63,7 +63,7 @@ export function awayEmail(d) {
       return `<div style="font-size:15px;line-height:21px">${a(`/post/${p.id}`, esc(cut(p.title, 110)))}</div><div style="margin-top:2px;font-size:13px;line-height:18px;color:${MUTED}">${facts}</div>`;
     })));
 
-  const hello = name ? `${name}, here's what you missed` : "Here's what you missed";
+  const hello = name ? `${name}, here's your startsy summary` : "Here's your startsy summary";
   const inbox = `Since ${date}: ${stats.map(([n, l]) => plural(n, l)).join(", ")}`; // the grey line next to the subject
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><meta name="supported-color-schemes" content="dark"><title>${esc(subject)}</title></head>
 <body style="margin:0;padding:0;background:${NIGHT}" bgcolor="${NIGHT}">
@@ -72,12 +72,12 @@ export function awayEmail(d) {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;text-align:left">
 <tr><td style="${FONT};font-size:22px;line-height:28px;color:${INK};padding-bottom:28px">${a("/", `startsy<span style="color:${GO}">.</span>`)}</td></tr>
 <tr><td style="${FONT};font-size:26px;line-height:34px;color:${INK}">${esc(hello)}</td></tr>
-<tr><td style="${FONT};font-size:15px;line-height:22px;color:${SOFT};padding:6px 0 24px">This happened on startsy since ${date}.</td></tr>
+<tr><td style="${FONT};font-size:15px;line-height:22px;color:${SOFT};padding:6px 0 24px">What happened on your profile and on startsy since ${date}.</td></tr>
 <tr><td>${statRow}</td></tr>
 ${parts.join("\n")}
 <tr><td style="padding:32px 0 8px"><a href="${esc(url("/home"))}" style="${FONT};display:inline-block;background:${GO};color:${NIGHT};text-decoration:none;font-size:16px;font-weight:500;line-height:24px;padding:12px 28px;border-radius:24px">Open startsy</a></td></tr>
 <tr><td style="${FONT};font-size:14px;line-height:21px;color:${SOFT};padding:16px 0 28px">Is something not working, or do you have an idea? Just reply to this email.</td></tr>
-<tr><td style="${FONT};border-top:1px solid ${LINE};padding-top:20px;font-size:12px;line-height:19px;color:${MUTED}">You get this because you have a startsy account. At most one a week, and only when you haven't visited.<br><a href="${esc(links.unsubscribe)}" style="color:${MUTED}">Unsubscribe from these</a> · <a href="${esc(links.settings)}" style="color:${MUTED}">Email settings</a></td></tr>
+<tr><td style="${FONT};border-top:1px solid ${LINE};padding-top:20px;font-size:12px;line-height:19px;color:${MUTED}">You get this because you have a startsy account.<br><a href="${esc(links.unsubscribe)}" style="color:${MUTED}">Unsubscribe from these</a></td></tr>
 </table></td></tr></table></body></html>`;
 
   const facts = (p) => [p.upvotes && plural(p.upvotes, "upvote"), p.comments && plural(p.comments, "comment")].filter(Boolean).join(", ");
@@ -87,7 +87,7 @@ ${parts.join("\n")}
     ...(followers.length ? ["", "They followed you:", ...followers.slice(0, 4).map((u) => `- ${u.name}: ${url(`/u/${u.username}`)}`)] : []),
     ...(onPosts.length ? ["", "On your posts:", ...onPosts.slice(0, 4).map((p) => `- ${cut(p.title, 90)} (${facts(p)}): ${url(`/post/${p.id}`)}`)] : []),
     ...(posts.length ? ["", "New on startsy:", ...posts.map((p) => `- ${cut(p.title, 110)} (${p.by}): ${url(`/post/${p.id}`)}`)] : []),
-    "", `Open startsy: ${url("/home")}`, "", `Unsubscribe from these: ${links.unsubscribe}`, `Email settings: ${links.settings}`,
+    "", `Open startsy: ${url("/home")}`, "", `Unsubscribe from these: ${links.unsubscribe}`,
   ].join("\n");
   return { subject, html, text };
 }

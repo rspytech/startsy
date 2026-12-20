@@ -26,7 +26,6 @@ export const emailLinks = (user, kind) => {
   return {
     unsubscribe: `${env.siteUrl}/unsubscribe?t=${encodeURIComponent(t)}`,
     oneClick: `${env.publicApiUrl}/web/v1/email/unsubscribe?t=${encodeURIComponent(t)}`,
-    settings: `${env.siteUrl}/settings#email`,
     followers: user.username ? `${env.siteUrl}/u/${user.username}/followers` : `${env.siteUrl}/notifications`,
   };
 };
