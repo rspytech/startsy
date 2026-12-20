@@ -10,7 +10,7 @@ let n = 0;
 const note = (userId, type, extra = {}) => ({ _id: `n${++n}`, userId, type, createdAt: ago(MIN), actorId: `a${n}`, ...extra });
 
 test("settings: defaults, and unknown values fall back to them", () => {
-  assert.deepEqual(prefsOf({}), { follow: "instant", activity: "instant", messages: "instant", upvotes: "daily", weekly: "on" });
+  assert.deepEqual(prefsOf({}), { follow: "instant", activity: "instant", messages: "instant", upvotes: "daily", weekly: "on", away: "on" });
   assert.equal(prefsOf({ emailPrefs: { upvotes: "instant", follow: "off" } }).upvotes, "daily", "upvotes can never be instant");
   assert.equal(prefsOf({ emailPrefs: { follow: "off" } }).follow, "off");
 });

@@ -2,7 +2,7 @@
 // AppLayout: signed-in pages; bottom tabs on phones, a left rail from 1024px.
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router-dom'
-import { Bell, Home, MessageCircle, Settings, Shield, User } from 'lucide-react'
+import { Bell, Home, MessageCircle, MessageSquarePlus, Settings, Shield, User } from 'lucide-react'
 import { useAuth } from '../lib/auth'
 import { api } from '../lib/api'
 import { useChatUnread } from '../lib/live'
@@ -96,10 +96,12 @@ export function AppLayout({ admin = false }) {
             <Icon size={18} strokeWidth={1.75} aria-hidden="true" />{label}<Badge n={badge} />
           </NavLink>
         ))}
+        <NavLink to="/feedback" className={(s) => `${tab(s)} mt-auto`}><MessageSquarePlus size={18} strokeWidth={1.75} aria-hidden="true" />Send feedback</NavLink>
       </nav>
       <div className="flex min-w-0 flex-1 flex-col pb-20 lg:pb-0">
         <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-line bg-night/95 px-4 lg:hidden">
           <Logo to="/home" />
+          <Link to="/feedback" className="flex min-h-11 items-center gap-1.5 text-sm text-muted hover:text-ink"><MessageSquarePlus size={18} strokeWidth={1.75} aria-hidden="true" />Feedback</Link>
         </header>
         <main id="main" key={location.pathname} className={`page-in w-full flex-1 lg:border-r lg:border-line ${admin ? '' : 'max-w-2xl'}`}><Outlet /></main>
       </div>

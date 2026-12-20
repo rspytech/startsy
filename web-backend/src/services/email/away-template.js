@@ -1,0 +1,93 @@
+// The activity summary email: dark like the site, built from tables and inline styles because mail apps
+// (Outlook, Gmail) ignore most modern CSS. Every link carries utm tags, so Admin -> Insights shows visits from it.
+const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const cut = (s, n) => (s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s);
+const plural = (n, one, many = one + "s") => `${n} ${n === 1 ? one : many}`;
+const names = (list) => {
+  const shown = list.slice(0, 2);
+  const rest = list.length - shown.length;
+  return rest > 0 ? `${shown.join(", ")} and ${plural(rest, "other")}` : shown.join(" and ");
+};
+const FONT = "font-family:Roboto,'Segoe UI',Arial,Helvetica,sans-serif";
+const INK = "#ffffff", SOFT = "#cccccc", MUTED = "#a1a1aa", GO = "#00DE62", CARD = "#141515", LINE = "#2a2c2c", NIGHT = "#0A0A0A";
+const KIND = { post: "Post", question: "Question", article: "Article" };
+
+function subjectOf({ counts: c, followers, onPosts }) {
+  const post = (list) => (list.length === 1 ? "post" : "posts");
+  if (c.followers) return `${names(followers.map((f) => cut(f.name, 30)))} followed you on startsy`;
+  if (c.comments) return `${plural(c.comments, "new comment")} on your ${post(onPosts.filter((p) => p.comments))}`;
+  if (c.upvotes) return `Your ${post(onPosts)} got ${plural(c.upvotes, "upvote")} on startsy`;
+  return `${plural(c.posts, "new post")} on startsy`;
+}
+
+export function awayEmail(d) {
+  const { name, since, counts, followers, onPosts, posts, site, links } = d;
+  const url = (path) => `${site}${path}?utm_source=email&utm_medium=email&utm_campaign=away`;
+  const a = (path, inner, style = "") => `<a href="${esc(url(path))}" style="color:${INK};text-decoration:none;${style}">${inner}</a>`;
+  const date = new Date(since).toLocaleDateString("en-IN", { day: "numeric", month: "long", timeZone: "Asia/Kolkata" });
+  const subject = subjectOf(d);
+
+  const stats = [[counts.followers, "new follower"], [counts.upvotes, "upvote"], [counts.comments, "comment"], [counts.posts, "new post"]].filter(([n]) => n);
+  const statRow = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>${stats
+    .map(([n, label]) => `<td width="${Math.floor(100 / stats.length)}%" valign="top" style="${FONT};padding:0 8px 0 0"><div style="font-size:28px;line-height:32px;color:${GO}">${n}</div><div style="font-size:13px;line-height:18px;color:${MUTED}">${n === 1 ? label : label + "s"}</div></td>`)
+    .join("")}</tr></table>`;
+
+  const section = (title, rows) => `<tr><td style="${FONT};padding:28px 0 12px;font-size:17px;line-height:24px;color:${INK}">${title}</td></tr>
+<tr><td style="background:${CARD};border:1px solid ${LINE};border-radius:12px;padding:0 16px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${rows
+    .map((r, i) => `<tr><td style="${FONT};padding:14px 0;${i ? `border-top:1px solid ${LINE}` : ""}">${r}</td></tr>`)
+    .join("")}</table></td></tr>`;
+
+  const avatar = (u) =>
+    /^https:\/\//.test(u.avatarUrl || "")
+      ? `<img src="${esc(u.avatarUrl)}" width="40" height="40" alt="" style="display:block;width:40px;height:40px;border-radius:20px;object-fit:cover">`
+      : `<div style="width:40px;height:40px;line-height:40px;border-radius:20px;background:#1E2020;color:${SOFT};text-align:center;font-size:17px">${esc(u.name.slice(0, 1).toUpperCase())}</div>`;
+
+  const parts = [];
+  if (followers.length) {
+    const rows = followers.slice(0, 4).map((u) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+<td width="52" valign="middle">${avatar(u)}</td>
+<td valign="middle" style="${FONT};font-size:15px;line-height:20px">${a(`/u/${u.username}`, esc(u.name))}${u.line ? `<br><span style="font-size:13px;color:${MUTED}">${esc(cut(u.line, 60))}</span>` : ""}</td>
+<td valign="middle" align="right" style="${FONT};font-size:14px;white-space:nowrap;padding-left:12px">${a(`/u/${u.username}`, "See profile", `color:${GO}`)}</td></tr></table>`);
+    if (followers.length > 4) rows.push(a("/notifications", `And ${plural(followers.length - 4, "other")}`, `font-size:14px;color:${GO}`));
+    parts.push(section("They followed you", rows));
+  }
+  if (onPosts.length)
+    parts.push(section("On your posts", onPosts.slice(0, 4).map((p) => {
+      const facts = [p.upvotes && `${plural(p.upvotes, "upvote")} from ${esc(names(p.upvoters))}`, p.comments && plural(p.comments, "comment")].filter(Boolean).join(" · ");
+      const c = p.lastComment ? `<div style="margin-top:8px;font-size:14px;line-height:20px;color:${SOFT}">${esc(p.lastComment.by)}: “${esc(cut(p.lastComment.text, 110))}”</div>` : "";
+      return `<div style="font-size:15px;line-height:21px">${a(`/post/${p.id}`, esc(cut(p.title, 90)))}</div><div style="margin-top:2px;font-size:13px;line-height:18px;color:${MUTED}">${facts}</div>${c}`;
+    })));
+  if (posts.length)
+    parts.push(section("New on startsy", posts.map((p) => {
+      const facts = [KIND[p.type], p.by, p.upvotes && plural(p.upvotes, "upvote"), p.comments && plural(p.comments, "comment")].filter(Boolean).map(esc).join(" · ");
+      return `<div style="font-size:15px;line-height:21px">${a(`/post/${p.id}`, esc(cut(p.title, 110)))}</div><div style="margin-top:2px;font-size:13px;line-height:18px;color:${MUTED}">${facts}</div>`;
+    })));
+
+  const hello = name ? `${name}, here's your startsy summary` : "Here's your startsy summary";
+  const inbox = `Since ${date}: ${stats.map(([n, l]) => plural(n, l)).join(", ")}`; // the grey line next to the subject
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><meta name="supported-color-schemes" content="dark"><title>${esc(subject)}</title></head>
+<body style="margin:0;padding:0;background:${NIGHT}" bgcolor="${NIGHT}">
+<div style="display:none;max-height:0;overflow:hidden;color:${NIGHT}">${esc(inbox)}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${NIGHT}" style="background:${NIGHT}"><tr><td align="center" style="padding:32px 16px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;text-align:left">
+<tr><td style="${FONT};font-size:22px;line-height:28px;color:${INK};padding-bottom:28px">${a("/", `startsy<span style="color:${GO}">.</span>`)}</td></tr>
+<tr><td style="${FONT};font-size:26px;line-height:34px;color:${INK}">${esc(hello)}</td></tr>
+<tr><td style="${FONT};font-size:15px;line-height:22px;color:${SOFT};padding:6px 0 24px">What happened on your profile and on startsy since ${date}.</td></tr>
+<tr><td>${statRow}</td></tr>
+${parts.join("\n")}
+<tr><td style="padding:32px 0 8px"><a href="${esc(url("/home"))}" style="${FONT};display:inline-block;background:${GO};color:${NIGHT};text-decoration:none;font-size:16px;font-weight:500;line-height:24px;padding:12px 28px;border-radius:24px">Open startsy</a></td></tr>
+<tr><td style="${FONT};font-size:14px;line-height:21px;color:${SOFT};padding:16px 0 28px">Is something not working, or do you have an idea? Just reply to this email.</td></tr>
+<tr><td style="${FONT};border-top:1px solid ${LINE};padding-top:20px;font-size:12px;line-height:19px;color:${MUTED}">You get this because you have a startsy account.<br><a href="${esc(links.unsubscribe)}" style="color:${MUTED}">Unsubscribe from these</a></td></tr>
+</table></td></tr></table></body></html>`;
+
+  const facts = (p) => [p.upvotes && plural(p.upvotes, "upvote"), p.comments && plural(p.comments, "comment")].filter(Boolean).join(", ");
+  const text = [
+    hello,
+    inbox,
+    ...(followers.length ? ["", "They followed you:", ...followers.slice(0, 4).map((u) => `- ${u.name}: ${url(`/u/${u.username}`)}`)] : []),
+    ...(onPosts.length ? ["", "On your posts:", ...onPosts.slice(0, 4).map((p) => `- ${cut(p.title, 90)} (${facts(p)}): ${url(`/post/${p.id}`)}`)] : []),
+    ...(posts.length ? ["", "New on startsy:", ...posts.map((p) => `- ${cut(p.title, 110)} (${p.by}): ${url(`/post/${p.id}`)}`)] : []),
+    "", `Open startsy: ${url("/home")}`, "", `Unsubscribe from these: ${links.unsubscribe}`,
+  ].join("\n");
+  return { subject, html, text };
+}

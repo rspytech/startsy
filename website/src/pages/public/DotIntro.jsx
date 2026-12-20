@@ -1,15 +1,15 @@
 // Dot's hello (2026-12-17). Dot is the founder's pixel mascot (`lib/dot.js`, the founder's DOT.md): the square full stop
 // from the startsy logo. The founder asked for a Dot with his own, obviously witty and sarcastic personality who
-// talks, reacts and can be played with. He stands on a card and hops from line to line, then hops into the full stop
+// talks, reacts and can be played with. He stands on a card and says one thing, then hops into the full stop
 // of the startsy logo and turns back into the plain square, or ("Just looking") hops down to the bottom corner and
 // hands over to DotGuide, who follows the visitor down the page. His lines are in dotLines.js, picked fresh each visit.
-// Who gets what (on every visit to the home page):
-//   first  : a first-time visitor, three steps: something new about startsy, a happy Dot (they clicked), a dancing
-//            Dot with Join or "Just looking"
-//   back   : a visitor who saw the tour and still has not joined, a short nudge
-//   member : someone signed in on this browser, "why scroll all this again?", ending in Open startsy
+// One page, on every visit to the home page (founder, 2026-12-20), different each time and opening with where the
+// visitor came from (Instagram, WhatsApp, ...) when we know:
+//   first  : a first-time visitor, something about startsy, with Join or "Just looking"
+//   back   : a visitor who was here before and has not joined
+//   member : someone signed in on this browser, "why scroll all this again?", with Open startsy
 // Playing with him: his eyes follow the pointer, poking him gets a reaction, trying to scroll gets a remark, and if
-// nobody does anything he falls asleep. A small Skip sits at the top (Esc too): he goes to his corner. A tap moves on.
+// nobody does anything he falls asleep (a tap wakes him). A small Skip sits at the top (Esc too): he goes to his corner.
 // Never for people who turn off motion, or for robots (search engines read the page under it). `?intro=first|back|member`
 // shows one again, for checking.
 import { useEffect, useRef, useState } from 'react'
@@ -17,7 +17,7 @@ import { useNavigate } from 'react-router-dom'
 import { useLenis } from 'lenis/react'
 import { ArrowRight } from 'lucide-react'
 import { DOT, drawDot } from '../../lib/dot'
-import { ASLEEP, LAST, POKES, SCRIPTS, SCROLLED, opener, pick } from './dotLines'
+import { ASLEEP, LAST, POKES, SCRIPTS, SCROLLED, hello, pick } from './dotLines'
 import { parkSpot, GUIDE_PX } from './DotGuide'
 
 const PX = 7 // screen pixels per Dot pixel (DOT.md: 7 in reels)
@@ -32,7 +32,7 @@ export function introKind() {
   if (asked in SCRIPTS) return asked
   if (navigator.webdriver || /bot|crawl|spider|slurp|lighthouse|preview/i.test(navigator.userAgent)) return null
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return null
-  // every visit (founder, 2026-12-17); the tour only the first time
+  // every visit (founder, 2026-12-17)
   try {
     if (localStorage.getItem('startsy.web.refresh')) return 'member'
     return localStorage.getItem(KEY.first) ? 'back' : 'first'
@@ -44,22 +44,18 @@ const ease = (u) => 1 - (1 - u) ** 3
 export default function DotIntro({ kind = 'first', onDone }) {
   const lenis = useLenis()
   const navigate = useNavigate()
-  // his lines for this visit; the first one fitted to the visitor (where they came from, visit count, time of day)
-  const [script] = useState(() => {
+  // what he says this visit
+  const [line] = useState(() => {
     let visits = 1
     try { visits = Number(localStorage.getItem('startsy.visits') || 0) + 1 } catch { /* private mode */ }
-    const lines = SCRIPTS[kind].map((options, i) => pick(`${kind}${i}`, options))
-    const hello = opener(kind, visits)
-    if (hello) lines[0] = hello
-    return lines
+    return hello(kind, visits)
   })
-  const [beat, setBeat] = useState(-1) // -1 = waking up on the card
+  const [awake, setAwake] = useState(false) // false = waking up on the card
   const [quip, setQuip] = useState(null) // a reaction shown instead of the current line for a moment
   const [phase, setPhase] = useState('play') // 'play' | 'outro' | 'skip'
   const boxRef = useRef(null)
   const canvasRef = useRef(null)
-  const st = useRef({ beat: -1, start: performance.now(), prev: {}, blinkAt: 0, outro: null, pose: null, poseAt: 0, eye: { look: 0, lookY: 0 }, pokes: 0, scrolled: false })
-  const last = beat === script.length - 1
+  const st = useRef({ awake: false, start: performance.now(), prev: {}, blinkAt: 0, outro: null, pose: null, poseAt: 0, eye: { look: 0, lookY: 0 }, pokes: 0, scrolled: false })
 
   // Freeze the page under the intro (glide scrolling and phone scrolling), and remember it was shown today.
   useEffect(() => {
@@ -75,22 +71,20 @@ export default function DotIntro({ kind = 'first', onDone }) {
     return () => { html.style.overflow = before; lenis?.start() }
   }, [lenis, kind])
 
-  const goTo = (n) => {
+  const speak = () => {
     const s = st.current
-    s.prev = s.pose || (n > 0 ? script[n - 1][2] : { eyes: 'n' })
-    s.pose = null
-    s.beat = n
+    s.prev = { eyes: 'n' }
+    s.awake = true
     s.start = performance.now()
-    setQuip(null)
-    setBeat(n)
+    setAwake(true)
   }
   // A reaction: he lands it with a little jump, shows it for a while, then goes back to what he was saying.
-  const react = (line, ms = 3800) => {
+  const react = (said, ms = 3800) => {
     const s = st.current
-    s.prev = s.pose || script[s.beat]?.[2] || {}
-    s.pose = line[2]
+    s.prev = s.pose || line[2]
+    s.pose = said[2]
     s.start = performance.now() - HOP.crouch - HOP.air // skip the long hop: straight to the landing squash
-    setQuip({ line, until: ms })
+    setQuip({ line: said, until: ms })
   }
   useEffect(() => {
     if (!quip || !quip.until || quip.until === Infinity) return
@@ -98,17 +92,12 @@ export default function DotIntro({ kind = 'first', onDone }) {
     return () => clearTimeout(t)
   }, [quip])
 
-  // Waking up, then each line moves on by itself after a pause long enough to read it. While he is reacting to
-  // something, the story waits. On the last line, if nobody does anything for 9 s, he falls asleep.
+  // He wakes up, says his line, and if nobody does anything for 15 s he falls asleep.
   useEffect(() => {
     if (phase !== 'play' || quip) return
-    if (beat < 0) { const t = setTimeout(() => goTo(0), 1700); return () => clearTimeout(t) }
-    // he waits for a click on the last line, and on the first visit's first line (the next line thanks them for it)
-    if (last || (kind === 'first' && beat === 0)) { const t = setTimeout(() => react(pick('asleep', ASLEEP), Infinity), last ? 9000 : 15000); return () => clearTimeout(t) }
-    const [a, b] = script[beat]
-    const t = setTimeout(() => goTo(beat + 1), 3200 + (a.length + b.length) * 55) // time to read it twice (founder: hold them longer)
+    const t = awake ? setTimeout(() => react(pick('asleep', ASLEEP), Infinity), 15000) : setTimeout(speak, 1700)
     return () => clearTimeout(t)
-  }, [beat, phase, last, quip]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [awake, phase, quip]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // His eyes follow the pointer, and trying to scroll gets a remark (once).
   useEffect(() => {
@@ -122,7 +111,7 @@ export default function DotIntro({ kind = 'first', onDone }) {
     }
     const onScroll = () => {
       const s = st.current
-      if (s.scrolled || s.outro || s.beat < 0) return
+      if (s.scrolled || s.outro || !s.awake) return
       s.scrolled = true
       react(pick('scrolled', SCROLLED), 3200)
     }
@@ -132,7 +121,7 @@ export default function DotIntro({ kind = 'first', onDone }) {
     return () => { window.removeEventListener('pointermove', onMove); window.removeEventListener('wheel', onScroll); window.removeEventListener('touchmove', onScroll) }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Draw every frame: wake-up, the hop between lines, blinking, breathing, eyes on the pointer, and the flight home.
+  // Draw every frame: wake-up, the hop onto his line, blinking, breathing, eyes on the pointer, and the flight home.
   useEffect(() => {
     const cv = canvasRef.current
     const ctx = cv.getContext('2d')
@@ -160,7 +149,7 @@ export default function DotIntro({ kind = 'first', onDone }) {
         raf = requestAnimationFrame(frame)
         return
       }
-      if (s.beat < 0) {
+      if (!s.awake) {
         // the plain logo square blinks awake, shakes a little, looks around
         if (e < 500) pose = { bare: true }
         else if (e < 650) pose = { eyes: 'shut' }
@@ -168,7 +157,7 @@ export default function DotIntro({ kind = 'first', onDone }) {
         else if (e < 1300) pose = { eyes: 'n', look: -1 }
         else pose = { eyes: 'n', look: 1 }
       } else {
-        const next = s.pose || script[s.beat][2]
+        const next = s.pose || line[2]
         if (e < HOP.crouch) pose = { ...s.prev, mark: undefined, sq: -1 }
         else if (e < HOP.crouch + HOP.air) {
           const u = (e - HOP.crouch) / HOP.air
@@ -208,7 +197,7 @@ export default function DotIntro({ kind = 'first', onDone }) {
     const cx = cv.left + (b.bx + b.bw / 2) * PX
     const cy = cv.top + (b.by + b.bh / 2) * PX
     const s = st.current
-    const from = s.pose || script[s.beat]?.[2] || {}
+    const from = s.pose || (s.awake ? line[2] : {})
     let to2 = null
     if (how === 'guide' || how === 'skipped') {
       // "Just looking": hop down to the corner where DotGuide picks him up, at the guide's size
@@ -231,12 +220,11 @@ export default function DotIntro({ kind = 'first', onDone }) {
   const next = () => {
     if (phase !== 'play') return
     if (quip) { st.current.pose = null; setQuip(null); return } // a tap ends a reaction (and wakes him up)
-    if (beat < 0) goTo(0)
-    else if (!last) goTo(beat + 1)
+    if (!awake) speak()
   }
   const poke = (e) => {
     e.stopPropagation()
-    if (phase !== 'play' || beat < 0) return
+    if (phase !== 'play' || !awake) return
     const s = st.current
     const tier = Math.min(s.pokes, POKES.length - 1)
     react(pick(`poke${tier}`, POKES[tier]))
@@ -255,8 +243,7 @@ export default function DotIntro({ kind = 'first', onDone }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  const touch = window.matchMedia('(pointer: coarse)').matches
-  const shown = quip?.line || (beat >= 0 ? script[beat] : null)
+  const shown = quip?.line || (awake ? line : null)
   const fading = phase !== 'play'
   const end = LAST[kind]
   return (
@@ -282,7 +269,7 @@ export default function DotIntro({ kind = 'first', onDone }) {
           )}
         </div>
         <div className={`mt-5 flex min-h-12 flex-wrap items-center justify-center gap-x-5 gap-y-3 text-sm text-zinc-400 transition-opacity ${fading ? 'opacity-0' : ''}`}>
-          {last ? (
+          {awake && (
             <>
               <button type="button" data-cta={end.go[2]} onClick={(e) => { e.stopPropagation(); finish('go', end.go[1]) }}
                 className="inline-flex items-center gap-2 rounded-3xl bg-[#00de62] px-5 py-3 font-alata text-base text-[#16181a] hover:bg-[#00c457] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00de62]">
@@ -293,9 +280,7 @@ export default function DotIntro({ kind = 'first', onDone }) {
                 {end.stay}
               </button>
             </>
-          ) : beat >= 0 && !quip ? (
-            <span>{beat === 0 ? `${touch ? 'Tap' : 'Click'} for more. Poke Dot at your own risk.` : `${beat + 1} of ${script.length}`}</span>
-          ) : null}
+          )}
         </div>
       </div>
     </div>

@@ -1,5 +1,5 @@
 // /unsubscribe?t=...: the link at the bottom of every notification email. Turns that kind of email off at
-// once (no sign-in needed; the link itself says who and which kind) and points to the full email settings.
+// once (no sign-in needed; the link itself says who and which kind).
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api } from '../../lib/api'
@@ -20,7 +20,7 @@ export default function Unsubscribe() {
         <>
           <h1 className="font-display text-3xl">{state.ok ? 'Unsubscribed' : "That didn't work"}</h1>
           <p className="mt-3 text-soft">{state.message}</p>
-          <Link to="/settings#email" className="btn btn-quiet mt-6">Email settings</Link>
+          <Link to="/" className="btn btn-quiet mt-6">Back to startsy</Link>
         </>
       )}
     </div>

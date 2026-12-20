@@ -1,6 +1,7 @@
 // Turns database records into what the website receives. This is the one place that decides what is public:
 // email, password hash and an anonymous author's identity are never included (admins see the author).
 import { WebUser } from "../models/WebUser.js";
+import { isOwnerEmail } from "../config/admins.js";
 import { Vote } from "../models/Vote.js";
 
 export const publicUser = (u) =>
@@ -21,7 +22,7 @@ export const publicUser = (u) =>
 
 export const authorCard = (u) => u && { id: String(u._id), username: u.username, name: u.name, avatarUrl: u.avatarUrl, roles: u.roles };
 
-export const meUser = (u) => ({ ...publicUser(u), email: u.email, isAdmin: !!u.isAdmin, profileComplete: !!(u.username && u.roles?.length) });
+export const meUser = (u) => ({ ...publicUser(u), email: u.email, isAdmin: !!u.isAdmin, isOwner: isOwnerEmail(u.email), profileComplete: !!(u.username && u.roles?.length) });
 
 async function authorsById(ids) {
   const users = await WebUser.find({ _id: { $in: [...new Set(ids.map(String))] } })

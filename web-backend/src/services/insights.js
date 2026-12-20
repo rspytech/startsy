@@ -13,7 +13,10 @@ import { Chat } from "../models/Chat.js";
 import { Report } from "../models/Report.js";
 import { Startup } from "../models/Startup.js";
 import { Submission } from "../models/Submission.js";
-import { ADMIN_EMAILS } from "../config/admins.js";
+import { Link } from "../models/Link.js";
+import { linkStats } from "./links.js";
+import { authorCard } from "./shape.js";
+import { ADMIN_FILTER } from "../config/admins.js";
 
 const DAY = 864e5;
 const IST = 5.5 * 36e5;
@@ -75,15 +78,34 @@ const CTA_LABEL = {
 };
 const SECTION_LABEL = { join_buttons: "Join buttons", preview: "Community preview", articles: "Articles", page_end: "End of page" };
 
-export async function buildInsights({ days = 30, now = new Date() } = {}) {
-  const to = new Date(now);
-  const from = new Date(to - days * DAY);
-  const prevFrom = new Date(from - days * DAY);
-  const inRange = { $gte: from, $lt: to };
-  const inPrev = { $gte: prevFrom, $lt: from };
+// What the admin asked to see: ?days=7|30|90 (until now), or ?from=2026-12-01&to=2026-12-05 (India's calendar days,
+// both included; the same day twice = one day, shown hour by hour). Anything else is the last 30 days.
+export function parseRange(q, now = new Date()) {
+  if (!q.from && !q.to) return { days: [7, 30, 90].includes(Number(q.days)) ? Number(q.days) : 30, now };
+  const midnight = (s) => {
+    const d = /^\d{4}-\d{2}-\d{2}$/.test(String(s)) ? new Date(`${s}T00:00:00+05:30`) : null;
+    return d && !Number.isNaN(+d) && dayKey(d) === s ? d : null;
+  };
+  const from = midnight(q.from);
+  const last = midnight(q.to || q.from);
+  if (!from || !last) return { error: "Pick a valid date." };
+  if (last < from) return { error: "The first day must be before the last day." };
+  if (from > now) return { error: "That day hasn't happened yet." };
+  const days = Math.round((last - from) / DAY) + 1;
+  if (days > 92) return { error: "Pick 92 days or fewer." };
+  return { days, from, to: new Date(Math.min(+last + DAY, +now)), now };
+}
 
-  const adminIds = (await WebUser.find({ email: { $in: ADMIN_EMAILS } }).select("_id").lean()).map((u) => u._id);
-  const people = { _id: { $nin: adminIds } };
+export async function buildInsights({ days = 30, now = new Date(), from: pickedFrom, to: pickedTo } = {}) {
+  const to = new Date(pickedTo || now);
+  const from = pickedFrom || new Date(to - days * DAY);
+  const inRange = { $gte: from, $lt: to };
+  // The same stretch just before. For a day that is still going on: the same hours of the day before.
+  const inPrev = { $gte: new Date(from - days * DAY), $lt: new Date(to - days * DAY) };
+  const hourly = !!pickedFrom && days === 1;
+
+  const adminIds = (await WebUser.find(ADMIN_FILTER).select("_id").lean()).map((u) => u._id);
+  const people = { _id: { $nin: adminIds }, status: { $ne: "deleted" } };
   const notAdmin = { userId: { $nin: adminIds } };
   const authorNotAdmin = { authorId: { $nin: adminIds } };
 
@@ -111,7 +133,7 @@ export async function buildInsights({ days = 30, now = new Date() } = {}) {
   ]).allowDiskUse(true);
   const visitors = visitorRows.length;
   const prevVisitors = (await Event.aggregate([{ $match: { at: inPrev, ...notAdmin } }, { $group: { _id: "$visitorId" } }, { $count: "n" }]))[0]?.n || 0;
-  const liveNow = (await Event.distinct("visitorId", { at: { $gte: new Date(to - 5 * 60_000) }, ...notAdmin })).length;
+  const liveNow = (await Event.distinct("visitorId", { at: { $gte: new Date(now - 5 * 60_000) }, ...notAdmin })).length;
 
   // ---------- members who joined in the period ----------
   const joinedFilter = (range) => ({ ...people, createdAt: range });
@@ -153,7 +175,8 @@ export async function buildInsights({ days = 30, now = new Date() } = {}) {
 
   // ---------- daily ----------
   const dayList = [];
-  for (let t = from.getTime() + DAY; t <= to.getTime() + 1; t += DAY) dayList.push(dayKey(t - 1));
+  if (pickedFrom) for (let t = +from; t < +to; t += DAY) dayList.push(dayKey(t));
+  else for (let t = from.getTime() + DAY; t <= to.getTime() + 1; t += DAY) dayList.push(dayKey(t - 1));
   const uniqDays = [...new Set(dayList)];
   const byDay = (rows) => Object.fromEntries(rows.map((r) => [r._id, r.n]));
   const dayGroup = (field) => ({ $dateToString: { format: "%Y-%m-%d", date: field, timezone: "Asia/Kolkata" } });
@@ -298,9 +321,14 @@ export async function buildInsights({ days = 30, now = new Date() } = {}) {
     openReports,
   };
 
-  const dash = await buildDashboard({ inRange, inPrev, from, to, uniqDays, adminIds, people, notAdmin, joined: newUsers.length, prevJoined: prevSignups });
+  const dash = await buildDashboard({ inRange, inPrev, from, to, uniqDays, hourly, adminIds, people, notAdmin, joined: newUsers.length, prevJoined: prevSignups });
 
-  const data = { range: { days, from, to }, headline, daily, funnel, sources: sourceList, devices, landing, ctas, pages, firstSteps, features, composer, retention, topPosts, waiting, problems, dash };
+  // ---------- the links made in Admin -> Links ----------
+  const made = await Link.find().select("name source campaign").lean();
+  const perLink = await linkStats(made.map((l) => l.campaign), inRange, ALL_WAYS_IN, adminIds);
+  const links = made.map((l) => ({ id: String(l._id), name: l.name, source: l.source, ...perLink.get(l.campaign) })).filter((l) => l.visitors).sort((a, b) => b.visitors - a.visitors).slice(0, 12);
+
+  const data = { range: { days, from, to, hourly }, headline, daily, funnel, sources: sourceList, links, devices, landing, ctas, pages, firstSteps, features, composer, retention, topPosts, waiting, problems, dash };
   data.notes = notesFrom(data);
   return data;
 }
@@ -315,7 +343,10 @@ export const WAY_IN = {
 };
 const ALL_WAYS_IN = Object.values(WAY_IN).flat();
 
-async function buildDashboard({ inRange, inPrev, uniqDays, adminIds, people, notAdmin, joined, prevJoined }) {
+async function buildDashboard({ inRange, inPrev, to, uniqDays, hourly, adminIds, people, notAdmin, joined, prevJoined }) {
+  // One point per day, or per hour ("00" to "23") when a single day was picked.
+  const format = hourly ? "%H" : "%Y-%m-%d";
+  const slots = hourly ? Array.from({ length: Math.ceil((to - inRange.$gte) / 36e5) }, (_, i) => String(i).padStart(2, "0")) : uniqDays;
   const cta = (list) => ({ $and: [{ $eq: ["$name", "click"] }, { $in: [{ $ifNull: ["$props.cta", ""] }, list] }] });
   const flags = {
     opened: { $max: { $cond: [{ $and: [{ $eq: ["$name", "view"] }, { $eq: ["$path", "/"] }] }, 1, 0] } },
@@ -324,7 +355,7 @@ async function buildDashboard({ inRange, inPrev, uniqDays, adminIds, people, not
     ...Object.fromEntries(Object.entries(WAY_IN).map(([k, list]) => [k, { $max: { $cond: [cta(list), 1, 0] } }])),
   };
   const sums = Object.fromEntries(Object.keys(flags).map((k) => [k, { $sum: `$${k}` }]));
-  const day = { $dateToString: { format: "%Y-%m-%d", date: "$at", timezone: "Asia/Kolkata" } };
+  const day = { $dateToString: { format, date: "$at", timezone: "Asia/Kolkata" } };
   const visits = (range) => Event.aggregate([
     { $match: { at: range, ...notAdmin } },
     { $group: { _id: "$visitorId", ...flags } },
@@ -348,12 +379,12 @@ async function buildDashboard({ inRange, inPrev, uniqDays, adminIds, people, not
   const doers = (range) => Promise.all(ACTIONS.map(([, Model, field, extra]) =>
     Model.aggregate([
       { $match: { ...extra, createdAt: range, [field]: { $ne: null, $nin: adminIds } } },
-      { $group: { _id: { u: `$${field}`, d: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt", timezone: "Asia/Kolkata" } } } } },
+      { $group: { _id: { u: `$${field}`, d: { $dateToString: { format, date: "$createdAt", timezone: "Asia/Kolkata" } } }, n: { $sum: 1 } } },
     ])));
   const [now, prev, byDay, nowDoers, prevDoers, members, roleRows] = await Promise.all([
     visits(inRange), visits(inPrev), visitsByDay, doers(inRange), doers(inPrev),
-    WebUser.countDocuments(people),
-    WebUser.aggregate([{ $match: { ...people, "roles.0": { $exists: true } } }, { $group: { _id: { f: { $in: ["founder", "$roles"] }, b: { $in: ["builder", "$roles"] } }, n: { $sum: 1 } } }]),
+    WebUser.countDocuments({ ...people, createdAt: { $lt: to } }),
+    WebUser.aggregate([{ $match: { ...people, createdAt: { $lt: to }, "roles.0": { $exists: true } } }, { $group: { _id: { f: { $in: ["founder", "$roles"] }, b: { $in: ["builder", "$roles"] } }, n: { $sum: 1 } } }]),
   ]);
   const people_ = (rows) => new Set(rows.flat().map((r) => String(r._id.u)));
   const activeDays = new Map();
@@ -362,6 +393,17 @@ async function buildDashboard({ inRange, inPrev, uniqDays, adminIds, people, not
     set.add(String(r._id.u));
     activeDays.set(r._id.d, set);
   }
+  // Who did something, and what: the busiest 50 members first.
+  const perMember = new Map();
+  nowDoers.forEach((rows, i) => rows.forEach((r) => {
+    const m = perMember.get(String(r._id.u)) || { total: 0, did: {} };
+    m.did[ACTIONS[i][0]] = (m.did[ACTIONS[i][0]] || 0) + r.n;
+    m.total += r.n;
+    perMember.set(String(r._id.u), m);
+  }));
+  const busiest = [...perMember].sort((a, b) => b[1].total - a[1].total).slice(0, 50);
+  const cards = new Map((await WebUser.find({ _id: { $in: busiest.map(([id]) => id) } }).select("username name avatarUrl roles").lean()).map((u) => [String(u._id), authorCard(u)]));
+  const who = busiest.filter(([id]) => cards.has(id)).map(([id, m]) => ({ ...cards.get(id), ...m }));
   const role = (f, b) => roleRows.find((r) => r._id.f === f && r._id.b === b)?.n || 0;
   const vd = Object.fromEntries(byDay.map((r) => [r._id, r]));
   return {
@@ -374,7 +416,8 @@ async function buildDashboard({ inRange, inPrev, uniqDays, adminIds, people, not
     members: { n: members, founder: role(true, false), builder: role(false, true), both: role(true, true), noRole: members - role(true, false) - role(false, true) - role(true, true) },
     active: { n: people_(nowDoers).size, prev: people_(prevDoers).size },
     activeBy: ACTIONS.map(([k], i) => ({ key: k, n: new Set(nowDoers[i].map((r) => String(r._id.u))).size })),
-    daily: uniqDays.map((d) => ({ date: d, opened: vd[d]?.opened || 0, bottom: vd[d]?.bottom || 0, pressed: vd[d]?.pressed || 0, active: activeDays.get(d)?.size || 0 })),
+    who,
+    daily: slots.map((d) => ({ date: d, opened: vd[d]?.opened || 0, bottom: vd[d]?.bottom || 0, pressed: vd[d]?.pressed || 0, active: activeDays.get(d)?.size || 0 })),
   };
 }
 

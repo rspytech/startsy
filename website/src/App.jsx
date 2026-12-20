@@ -20,6 +20,7 @@ const PostPage = lazy(() => import('./pages/app/PostPage'))
 const Profile = lazy(() => import('./pages/app/Profile'))
 const Notifications = lazy(() => import('./pages/app/Notifications'))
 const Settings = lazy(() => import('./pages/app/Settings'))
+const Feedback = lazy(() => import('./pages/app/Feedback'))
 const People = lazy(() => import('./pages/app/People'))
 const Messages = lazy(() => import('./pages/app/Messages'))
 const NewGroup = lazy(() => import('./pages/app/NewGroup'))
@@ -75,6 +76,7 @@ export default function App() {
               <Route path="/messages/:id" element={<Chat />} />
               <Route path="/notifications" element={<Notifications />} />
               <Route path="/settings" element={<Settings />} />
+              <Route path="/feedback" element={<Feedback />} />
             </Route>
             <Route element={<AppLayout admin />}>
               <Route path="/admin/*" element={<Admin />} />

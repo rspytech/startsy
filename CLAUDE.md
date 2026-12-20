@@ -95,14 +95,14 @@ Repo: **rspytech/startsy** (public: free GitHub Pages needs it). The founder ask
 
 ## 4. Current state (update this section after every release)
 
-As of **2026-12-17** (one server for the app and the website):
+As of **2026-12-18** (one server for the app and the website):
 
 | What | Live | Development |
 |---|---|---|
 | App `frontend/` | `production-app` @ ee643fa (PR #24, 2026-12-16): the new app, unused files removed; APK build 2592cfe3 | `development-app` @ same app code |
 | Old app server `backend/` | removed from `production-app` (PR #22); Render `startsy` **suspended** 2026-12-16 (Render → startsy → Resume brings it back) | removed |
-| Website `website/` | `production-web` @ c7e40b0 (PR #27, 2026-12-17: Dot's 308 warmer lines; #26 his three-step hello; #25 Dot, search engines) | `development-web` @ same |
-| Server `web-backend/` (website and app) | Render `startsy-web` runs 627bdef (PR #25 only added Insights labels for Dot) | `development-web` @ same |
+| Website `website/` | `production-web` @ 0dbfb8c (PR #28, 2026-12-18: landing paragraph "India's most accessible startup community"; #27 Dot's 308 warmer lines; #26 his three-step hello; #25 Dot, search engines) | `development-web`: 2026-12-20 admin controls, Insights dates, feedback, links, activity summary email, no email muting, Dot's one-page hello by source (**not released**) |
+| Server `web-backend/` (website and app) | Render `startsy-web` runs 627bdef (PR #25 only added Insights labels for Dot) | `development-web`: the server side of the same (**not released**) |
 | Notification emails | **off** (`EMAIL_NOTIFICATIONS` not set) | built and tested |
 
 Release history (all merged in the browser at the founder's request):
@@ -132,12 +132,13 @@ Release history (all merged in the browser at the founder's request):
 | #25 | production-web | Dot, the pixel mascot, greets and guides visitors on `/` and reacts to what they do; free search-engine changes (titles, canonicals, noindex, structured data, sitemap dates) | 627bdef |
 | #26 | production-web | Dot's first hello in three steps: a new fact about startsy (53 lines), a happy Dot, a dancing Dot; server unchanged | f6ad621 |
 | #27 | production-web | Dot's lines rewritten warmer, 308 in all (he teases himself, never the visitor); server unchanged | c7e40b0 |
+| #28 | production-web | shorter landing paragraph under "Starting made easy.", "startsy is India's most accessible startup community" in green (founder's wording); same words in the search-engine copy; server unchanged | 0dbfb8c |
 
 Rollback tags (local only, never pushed): `pre-r1-20261203-1759-web` / `-app`, `pre-chat-20261203-web`,
 `pre-qafix-20261203-web`, `pre-hq-20261206-web` (851c1b2), `pre-crop-20261206-web` (4fac1f9),
 `pre-insights-20261210-web` (5162e4c), `pre-security-20261211-web` (069b99d),
 `pre-security-20261211-app` (e183202), `pre-cards-20261215-web` (b30bb2f), `pre-dashboard-20261215-web` (717f60b), `pre-oneserver-20261216-web` (12c9c21),
-`pre-oneserver-20261216-app` (e6ba615), `pre-phonecards-20261216-web` (3b501c9), `pre-dot-20261217-web` (3cb5037), `pre-dot3-20261217-web` (627bdef), `pre-dotlines-20261217-web` (f6ad621). To undo a release,
+`pre-oneserver-20261216-app` (e6ba615), `pre-phonecards-20261216-web` (3b501c9), `pre-dot-20261217-web` (3cb5037), `pre-dot3-20261217-web` (627bdef), `pre-dotlines-20261217-web` (f6ad621), `pre-paragraph-20261218-web` (c7e40b0). To undo a release,
 revert its PR on GitHub (with the founder's OK); for the app server, Render → startsy → Events → Rollback.
 
 Older snapshot tags: `production-snapshot-2026-11-07` (old back end 0b9f871), `production-snapshot-2026-11-10-frontend`
@@ -183,7 +184,7 @@ cd website && npm install && VITE_API_URL=http://localhost:5300 npm run dev    #
   `rajaschaudhari9@gmail.com` (admin, test copy only).
 - `DEMO=1` (set for `r1-web-api` in the main checkout's `.claude/launch.json`) adds 40 made-up demo members and 60 days
   of made-up visits, so Admin → Insights has something to show on a PC. The automated tests leave it off.
-- Checks: `npm test` in `web-backend/` (58 tests, incl. `tests/security.test.mjs` and `tests/push.test.mjs`), `npm run test:e2e` (22 browser tests, phone 360 px and desktop
+- Checks: `npm test` in `web-backend/` (70 tests, incl. `tests/security.test.mjs` and `tests/push.test.mjs`), `npm run test:e2e` (27 browser tests, phone 360 px and desktop
   1280 px, start their own test server) and `npm run lint` in `website/`. One e2e run can be flaky; rerun once.
 - The test server returns the same placeholder URL for every upload, so lists of images need index-based React keys.
 - `VITE_API_URL` empty means `https://startsy-web.onrender.com`. The page's CSP (added in `vite.config.js`) only allows
@@ -274,9 +275,10 @@ Removed on 2026-12-16 at the founder's request (one server for the app and the w
 - Members: `/home` Community feed (posts, questions incl. anonymous, articles, topics, upvotes, comments with one level
   of replies, "Following" filter, pinned posts, first-login checklist, "People you may want to know" after the 3rd post),
   `/post/<id>`, `/u/<username>` (+ followers/following), `/messages` (instant chat, groups), `/notifications`,
-  `/settings` (profile, photo, email preferences), `/hq` (My Startup).
-- Admin `/admin` (only emails in `web-backend/src/config/admins.js`: rajaschaudhari9@gmail.com): numbers, **Insights**,
-  moderation queue (3 reports hide a post), users and bans, official articles, topics, up to 3 pinned posts.
+  `/settings` (profile, photo), `/hq` (My Startup).
+- Admin `/admin` (the owner, whose email is in `web-backend/src/config/admins.js`, and the members the owner makes admins):
+  numbers, **Insights**, **Links**, **Users**, **Feedback**, **Emails** (owner only), moderation queue (3 reports hide a
+  post), official articles, topics, up to 3 pinned posts.
 - Conversion (released 2026-12-10): landing top bar turns solid on scroll; phones get a Join bar after the first
   screen (hidden while the page's own Join buttons show); preview posts open; a closing "Find the people to build it
   with" section. Community: "Write intro" scrolls to the composer and offers one-tap endings ("I'm here to …"); a
@@ -305,7 +307,37 @@ Removed on 2026-12-16 at the founder's request (one server for the app and the w
   bars, sources and devices. Plain SVG, no chart library.
 - Counting started on 2026-12-10 (release day); numbers from before are only the member records.
 
+### Admin controls, feedback, links and the summary email (built 2026-12-20, not released)
+- **Users** (`routes/admin-users.js`, `pages/admin/Users.jsx`): search, filters, one page per member with their numbers;
+  edit profile, suspend, sign out everywhere; owner only: make/remove admin (`adminRole` on the member) and delete an
+  account for good (`services/members.js`: posts, comments, votes, follows, messages; an HQ passes to a teammate or is
+  deleted). Admins can't act on other admins; nobody can change the owner here. Admins see members' emails and who wrote
+  anonymous posts.
+- **Insights dates**: Today, Yesterday, 7/30/90 days or any dates in the last 90 (`from`/`to`; `parseRange`), one day is
+  shown hour by hour; plus "Who was active" and "Your links".
+- **Feedback**: `/feedback` (left rail, phone top bar, Settings): issue or suggestion, where, what exactly, one optional
+  paragraph. Choices in `config/feedback.js`. Admin → Feedback: Open / Resolved. At most 10 an hour per person.
+- **Links** (`models/Link.js`, `services/links.js`): name a link, pick the place and page, get an address with `utm_source`
+  and a unique `utm_campaign`; people, visits, Join / Log in presses, new members, day by day. Counted from `Event`, so
+  the last 90 days only and never in a browser where an admin signed in.
+- **Activity summary email** (`services/email/away.js`, `away-template.js`): what happened on a member's profile since
+  their last summary (followers, upvotes, comments; at most 30 days back) and new posts. **The owner decides when**: Admin →
+  Emails → Send now, to everyone or to members not here for 3 days (founder, 2026-12-20; replaced an automatic version
+  before release). Nobody gets an empty one; 80 a day in total (`SUMMARY_PER_DAY`), the rest carry on the next day while
+  the server is awake; Stop ends a send. Separate from `EMAIL_NOTIFICATIONS`.
+  Sent from teamstartsy@gmail.com through a Google Apps Script in that account (`web-backend/scripts/gmail-relay.gs`,
+  settings `GMAIL_RELAY_URL`, `GMAIL_RELAY_SECRET`, optional `TEAM_EMAIL`), because Render free blocks Gmail and Brevo
+  swaps gmail.com senders for its own address. Without the script it goes from `NOTIFY_SENDER` with replies to the team.
+- **No muting** (founder, 2026-12-20): Settings has no email choices and the server refuses "off"; the Android app's list
+  comes from the server, so "Off" is gone there too. The unsubscribe link in each email stays (mail providers and
+  privacy law expect it).
+
 ### Dot and search engines (released 2026-12-17, PR #25, #26 and #27)
+- **Changed 2026-12-20 (not released):** the hello is **one page** for everyone (it was three steps, described below), with
+  Join / Just looking at once. `hello()` in `dotLines.js` opens with where the visitor came from (`cameFrom`: utm_source,
+  else the sending site, else the app's built-in browser; Instagram, WhatsApp, LinkedIn, X, YouTube, Facebook, Reddit, email,
+  poster, search, other), and the line under it changes every time: `pick` goes through a whole list before repeating.
+  WhatsApp often hides itself, so use links from Admin → Links there.
 - **Dot**, the founder's pixel mascot (square full stop of the logo; the founder's `DOT.md` and `dot.js` on the Desktop;
   copy in `website/src/lib/dot.js`), greets visitors on `/`: `pages/public/DotIntro.jsx` (the hello), `DotGuide.jsx`
   (after "Just looking" he waits in the bottom corner, asks you to scroll, rides the top edges of the three cards
@@ -390,7 +422,8 @@ labels, purple, uppercase tracked labels or exclamation marks.
 - Entry page (kept from the 2025 site): Lenis glide scrolling, the big green "startsy." word that opens and zooms,
   three code-drawn cards (green marble, white, grey plastic) floating at different speeds, each showing one feature
   with a real slice of the web app inside (Connect, Post, HQ; `pages/public/FeatureCards.jsx`, released 2026-12-15; landscape on phones too since 2026-12-16), "Starting made easy." with
-  a moving focus frame, hero `#16181A`. The name is always lowercase: **startsy**.
+  a moving focus frame and, under it, a short paragraph whose middle line "startsy is India's most accessible startup
+  community" is green (founder, 2026-12-18: the message is accessibility, not "free"), hero `#16181A`. The name is always lowercase: **startsy**.
 
 ---
 
@@ -399,7 +432,7 @@ labels, purple, uppercase tracked labels or exclamation marks.
 | # | Decision |
 |---|---|
 | D1 | Website users get separate accounts in `startsy_web`; app accounts do not log in on the web (until the new app is released: see 2026-12-15) |
-| D2 | Website admin: rajaschaudhari9@gmail.com only |
+| D2 | Website owner: rajaschaudhari9@gmail.com; since 2026-12-20 the owner can make other members admins |
 | D3 | (R1 release only) Claude could merge the R1 PRs once every check was green |
 | D4 | Two Render servers: app `startsy` (Oregon) and website `startsy-web` (Singapore) |
 | D6 | The web server has its own secrets; the founder pastes private values, Claude never handles them |
@@ -414,6 +447,7 @@ labels, purple, uppercase tracked labels or exclamation marks.
 | 2026-12-06 | Keep the old landing design; dark (not white) HQ cards; Instagram-style photo crop |
 | 2026-12-07 | This file is the single doc; only the marketing handover is kept besides it |
 | 2026-12-15 | New app = a real Android app copying the startsy.in web app, on the website's server and database (`startsy_web`, shared accounts). Once it is good to go, the old app database is deleted and the app starts fresh |
+| 2026-12-20 | The owner can make members admins; the owner sends the activity summary by hand; members can't mute emails in Settings; Dot's hello is one page, by source |
 | 2026-12-16 | One server for the app and the website (`web-backend/`); the old app server, its admin panel and code removed; old app server suspended the same day; old app database `startsy` kept for now |
 
 ---
@@ -466,6 +500,11 @@ Still open:
 3. Render hours: pay for an always-on `startsy-web` if the 50-second wake-up hurts (the app now uses it too).
 4. To switch on notification emails: in Brevo add the sender `notifications@startsy.in`; on Render `startsy-web` set
    `NOTIFY_SENDER=notifications@startsy.in` and `EMAIL_NOTIFICATIONS=on`.
+   **Activity summary email:** the Gmail script is set up and published in the teamstartsy@gmail.com account
+   (script.google.com, "Untitled project", 2026-12-20); one test email with made-up activity went out from it and it
+   refuses calls without its secret. **Founder, still to do:** on Render `startsy-web-secrets` set `GMAIL_RELAY_URL` (the script's
+   Deploy → Manage deployments → Web app URL) and `GMAIL_RELAY_SECRET` (its Project settings → Script properties →
+   SECRET); then, once released, Admin → Emails: Send me a test, then Send now. The server has not sent through it yet.
 5. Cloudinary: if a PDF link fails in HQ, turn on "Allow delivery of PDF and ZIP files" in its security settings.
 6. Cloudflare in front of startsy.in for security headers; optional Turnstile CAPTCHA and "Continue with Google"
    (need accounts and keys only the founder can create).
@@ -478,8 +517,8 @@ Still open:
     **Search engines (free, founder):** add startsy.in to Google Search Console (search.google.com/search-console)
     and Bing Webmaster Tools, verify with a DNS TXT record in GoDaddy (or send Claude the meta-tag code), and submit
     `https://www.startsy.in/sitemap.xml`. Without that, Google still finds the site, only more slowly.
-12. Admin → Insights is live since 2026-12-10. Share every marketing link with `?utm_source=<channel>` so Insights
-    can say which channel brings members, and check Insights weekly.
+12. Admin → Insights is live since 2026-12-10. Once the 2026-12-20 work is released, make every marketing
+    link in Admin → Links; until then add `?utm_source=<channel>` by hand.
 13. Marketing ideas from the 2026-12-10 review, not built: a short line under the first screen of the landing page is
     off the table (the founder keeps the old first screen); worth trying next are a "Continue with Google" sign-up
     (item 6), an invite-a-friend link, and emailing members whose intro got its first reply (needs item 4).

@@ -25,6 +25,7 @@ const eventSchema = new mongoose.Schema(
 );
 eventSchema.index({ at: 1 }, { expireAfterSeconds: KEEP_DAYS * 86400 }); // deletes old records by itself
 eventSchema.index({ name: 1, at: -1 });
+eventSchema.index({ campaign: 1, at: 1 }, { partialFilterExpression: { campaign: { $gt: "" } } }); // trackable links
 eventSchema.index({ visitorId: 1, at: 1 });
 eventSchema.index({ userId: 1, at: -1 }, { partialFilterExpression: { userId: { $type: "objectId" } } });
 

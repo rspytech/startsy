@@ -21,12 +21,11 @@ const AUD = "startsy-web-email";
 export const unsubscribeToken = (userId, kind) => jwt.sign({ sub: String(userId), k: kind }, env.jwtSecret, { audience: AUD });
 export const readUnsubscribeToken = (token) => jwt.verify(token, env.jwtSecret, { audience: AUD });
 
-const links = (user, kind) => {
+export const emailLinks = (user, kind) => {
   const t = unsubscribeToken(user._id, kind);
   return {
     unsubscribe: `${env.siteUrl}/unsubscribe?t=${encodeURIComponent(t)}`,
     oneClick: `${env.publicApiUrl}/web/v1/email/unsubscribe?t=${encodeURIComponent(t)}`,
-    settings: `${env.siteUrl}/settings#email`,
     followers: user.username ? `${env.siteUrl}/u/${user.username}/followers` : `${env.siteUrl}/notifications`,
   };
 };
@@ -48,7 +47,7 @@ export async function runEmailsOnce(now = new Date()) {
 
     const deliver = async (user, kind, mail, after) => {
       if (budget <= 0) return false;
-      const l = links(user, mail.unsubscribeKind);
+      const l = emailLinks(user, mail.unsubscribeKind);
       const content = mail.build(l);
       try {
         await sendEmail({ to: user.email, subject: content.subject, html: content.html, text: content.text, unsubscribeUrl: l.oneClick });

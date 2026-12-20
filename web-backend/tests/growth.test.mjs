@@ -96,7 +96,10 @@ test("notification emails: grouped follow email, settings, one-click unsubscribe
   assert.equal((await s.api("/me/email-prefs", { token: target.accessToken })).data.prefs.follow, "off");
   assert.equal((await s.api("/email/unsubscribe?t=forged", { method: "POST" })).status, 400);
 
-  const patch = await s.api("/me/email-prefs", { method: "PATCH", token: target.accessToken, body: { upvotes: "off", weekly: "off" } });
-  assert.deepEqual([patch.data.prefs.upvotes, patch.data.prefs.weekly], ["off", "off"]);
+  const patch = await s.api("/me/email-prefs", { method: "PATCH", token: target.accessToken, body: { activity: "daily" } });
+  assert.equal(patch.data.prefs.activity, "daily");
+  assert.equal((await s.api("/me/email-prefs", { method: "PATCH", token: target.accessToken, body: { weekly: "off" } })).status, 400, "nothing can be muted in settings");
+  const { choices } = (await s.api("/me/email-prefs", { token: target.accessToken })).data;
+  assert.deepEqual([choices.weekly, choices.follow], [["on"], ["instant", "off"]], "off only shows for the kind they unsubscribed from");
   assert.equal((await s.api("/me/email-prefs", { method: "PATCH", token: target.accessToken, body: { upvotes: "instant" } })).status, 400, "upvotes can't be instant");
 });

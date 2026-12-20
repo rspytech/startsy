@@ -1,5 +1,5 @@
 // The notification emails: short, plain, brand colours, one clear button. Every email has a plain-text
-// version, a one-click unsubscribe link and a link to the email settings. All user text is escaped.
+// version, a one-click unsubscribe link. All user text is escaped.
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const quote = (s, n = 60) => {
   const x = String(s || "").replace(/\s+/g, " ").trim();
@@ -21,9 +21,9 @@ ${lines.map((l) => `<p style="font-size:15px;line-height:1.5;margin:0 0 12px">${
 <p style="margin:24px 0 8px"><a href="${esc(button.url)}" style="display:inline-block;background:#1FD65C;color:#0A0A0A;text-decoration:none;font-weight:bold;padding:12px 20px;border-radius:24px">${esc(button.label)}</a></p>
 </div>
 <p style="font-family:Arial,Helvetica,sans-serif;max-width:480px;margin:12px auto 0;color:#777;font-size:12px;line-height:1.5;text-align:center">
-You get this because you have a startsy account. <a href="${esc(links.unsubscribe)}" style="color:#777">Unsubscribe from these</a> · <a href="${esc(links.settings)}" style="color:#777">Email settings</a></p>
+You get this because you have a startsy account. <a href="${esc(links.unsubscribe)}" style="color:#777">Unsubscribe from these</a></p>
 </body></html>`;
-  const text = [...lines.map((l) => l.text), "", `${button.label}: ${button.url}`, "", `Unsubscribe from these: ${links.unsubscribe}`, `Email settings: ${links.settings}`].join("\n");
+  const text = [...lines.map((l) => l.text), "", `${button.label}: ${button.url}`, "", `Unsubscribe from these: ${links.unsubscribe}`].join("\n");
   return { html, text };
 }
 const line = (text, html = esc(text)) => ({ text, html });
