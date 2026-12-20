@@ -101,8 +101,8 @@ As of **2026-12-20** (one server for the app and the website):
 |---|---|---|
 | App `frontend/` | `production-app` @ ee643fa (PR #24, 2026-12-16): the new app, unused files removed; APK build 2592cfe3 | `development-app` @ same app code |
 | Old app server `backend/` | removed from `production-app` (PR #22); Render `startsy` **suspended** 2026-12-16 (Render → startsy → Resume brings it back) | removed |
-| Website `website/` | `production-web` @ c3c5e3b (PR #32, 2026-12-20: unique people on Links; #30 pictures for the summary email; #29 admin controls, Insights dates, feedback, links, Emails page, no email muting, Dot's one-page hello) | `development-web`: the startup game, and a chat fix (**not released**) |
-| Server `web-backend/` (website and app) | Render `startsy-web` runs c3c5e3b (PR #32) | `development-web`: the game's server side (**not released**) |
+| Website `website/` | `production-web` @ 25495ce (PR #33, 2026-12-20: the startup game and a chat fix; #32 unique people on Links; #30 pictures for the summary email; #29 admin controls, Insights dates, feedback, links, Emails page, no email muting, Dot's one-page hello) | `development-web` @ same |
+| Server `web-backend/` (website and app) | Render `startsy-web` runs 25495ce (PR #33) | `development-web` @ same |
 | Notification emails | **off** (`EMAIL_NOTIFICATIONS` not set) | built and tested |
 
 Release history (all merged in the browser at the founder's request):
@@ -137,12 +137,13 @@ Release history (all merged in the browser at the founder's request):
 | #30 | production-web | summary email: fits phones, green parts are pictures (bright in Gmail's dark mode), Open startsy on top | b1c9a51 |
 | #31 | production-web | unread direct messages (who and how many, never the words) in the summary email | 0c5892a |
 | #32 | production-web | Admin → Links: unique people per link and over all links; link addresses without redirects | c3c5e3b |
+| #33 | production-web | the startup game on the home page (Dot, seven situations, lessons, players and ranking, name first); a live chat message is no longer lost while a chat loads | 25495ce |
 
 Rollback tags (local only, never pushed): `pre-r1-20261203-1759-web` / `-app`, `pre-chat-20261203-web`,
 `pre-qafix-20261203-web`, `pre-hq-20261206-web` (851c1b2), `pre-crop-20261206-web` (4fac1f9),
 `pre-insights-20261210-web` (5162e4c), `pre-security-20261211-web` (069b99d),
 `pre-security-20261211-app` (e183202), `pre-cards-20261215-web` (b30bb2f), `pre-dashboard-20261215-web` (717f60b), `pre-oneserver-20261216-web` (12c9c21),
-`pre-oneserver-20261216-app` (e6ba615), `pre-phonecards-20261216-web` (3b501c9), `pre-dot-20261217-web` (3cb5037), `pre-dot3-20261217-web` (627bdef), `pre-dotlines-20261217-web` (f6ad621), `pre-paragraph-20261218-web` (c7e40b0), `pre-admin-20261220-web` (0dbfb8c), `pre-emaillook-20261220-web` (b755754), `pre-emaildms-20261220-web` (b1c9a51), `pre-uniquelinks-20261220-web` (0c5892a). To undo a release,
+`pre-oneserver-20261216-app` (e6ba615), `pre-phonecards-20261216-web` (3b501c9), `pre-dot-20261217-web` (3cb5037), `pre-dot3-20261217-web` (627bdef), `pre-dotlines-20261217-web` (f6ad621), `pre-paragraph-20261218-web` (c7e40b0), `pre-admin-20261220-web` (0dbfb8c), `pre-emaillook-20261220-web` (b755754), `pre-emaildms-20261220-web` (b1c9a51), `pre-uniquelinks-20261220-web` (0c5892a), `pre-game-20261220-web` (c3c5e3b). To undo a release,
 revert its PR on GitHub (with the founder's OK); for the app server, Render → startsy → Events → Rollback.
 
 Older snapshot tags: `production-snapshot-2026-11-07` (old back end 0b9f871), `production-snapshot-2026-11-10-frontend`
@@ -340,14 +341,14 @@ Removed on 2026-12-16 at the founder's request (one server for the app and the w
   comes from the server, so "Off" is gone there too. The unsubscribe link in each email stays (mail providers and
   privacy law expect it).
 
-### The startup game (built 2026-12-20, not released yet)
+### The startup game (released 2026-12-20, PR #33)
 - "Put your business sense to the test", on `/` between the cards and "Starting made easy." (`pages/public/Game.jsx`): seven
   situations for any industry (testing an idea, first customers, pricing, money per sale, runway, keeping customers, sharing
   ownership), four options each, no account needed. Dot stands on a path of seven squares and hops on with each answer; at the end he
   walks it again and the squares turn green or red. Tapping a square shows what your answer would have done, the right
   answer, how it works and one line to remember. `DotGuide` and the phone Join bar step aside while the game is on screen.
 - The situations and answers are in `web-backend/src/config/game.js` (edit them there; keep 7, four options, `right` counted
-  from 0). The server marks the game, so answers are never in the page. Routes: `routes/game.js`; records: `models/GamePlay.js`.
+  from 0). The server marks the game, so answers are never in the page (but this repo is public, so they can be read on GitHub). Routes: `routes/game.js`; records: `models/GamePlay.js`.
 - People played = first finished game per browser. Ranking = most right answers, then fastest; top 10 (5 on
   phones) plus your own row. Later games are practice. A first game under 15 s (`GAME_MIN_MS`) can't be ranked. Someone
   who clears their browser can still play again as new; only accounts would stop that.
