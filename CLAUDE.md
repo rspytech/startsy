@@ -101,8 +101,8 @@ As of **2026-12-20** (one server for the app and the website):
 |---|---|---|
 | App `frontend/` | `production-app` @ ee643fa (PR #24, 2026-12-16): the new app, unused files removed; APK build 2592cfe3 | `development-app` @ same app code |
 | Old app server `backend/` | removed from `production-app` (PR #22); Render `startsy` **suspended** 2026-12-16 (Render → startsy → Resume brings it back) | removed |
-| Website `website/` | `production-web` @ 0c5892a (PR #31, 2026-12-20; #30 pictures for the summary email; #29 admin controls, Insights dates, feedback, links, Emails page, no email muting, Dot's one-page hello) | `development-web` @ same |
-| Server `web-backend/` (website and app) | Render `startsy-web` runs 0c5892a (PR #31) | `development-web` @ same |
+| Website `website/` | `production-web` @ 0c5892a (PR #31, 2026-12-20; #30 pictures for the summary email; #29 admin controls, Insights dates, feedback, links, Emails page, no email muting, Dot's one-page hello) | `development-web`: unique people on Admin → Links (**not released**) |
+| Server `web-backend/` (website and app) | Render `startsy-web` runs 0c5892a (PR #31) | `development-web`: the server side of the same (**not released**) |
 | Notification emails | **off** (`EMAIL_NOTIFICATIONS` not set) | built and tested |
 
 Release history (all merged in the browser at the founder's request):
@@ -321,7 +321,7 @@ Removed on 2026-12-16 at the founder's request (one server for the app and the w
 - **Feedback**: `/feedback` (left rail, phone top bar, Settings): issue or suggestion, where, what exactly, one optional
   paragraph. Choices in `config/feedback.js`. Admin → Feedback: Open / Resolved. At most 10 an hour per person.
 - **Links** (`models/Link.js`, `services/links.js`): name a link, pick the place and page, get an address with `utm_source`
-  and a unique `utm_campaign`; people, visits, Join / Log in presses, new members, day by day. Counted from `Event`, so
+  and a unique `utm_campaign` (www and a closing "/", so no redirects); unique people (per browser) per link and over all links, visits, Join / Log in presses, new members, day by day. Counted from `Event`, so
   the last 90 days only and never in a browser where an admin signed in.
 - **Activity summary email** (`services/email/away.js`, `away-template.js`): what happened on a member's profile since
   their last summary (unread direct messages: who and how many, never the words, no groups; followers, upvotes, comments;
