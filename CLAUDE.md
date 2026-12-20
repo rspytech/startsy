@@ -500,9 +500,11 @@ Still open:
 3. Render hours: pay for an always-on `startsy-web` if the 50-second wake-up hurts (the app now uses it too).
 4. To switch on notification emails: in Brevo add the sender `notifications@startsy.in`; on Render `startsy-web` set
    `NOTIFY_SENDER=notifications@startsy.in` and `EMAIL_NOTIFICATIONS=on`.
-   **Activity summary email (founder):** signed in to Google as teamstartsy@gmail.com, follow the steps at the top of
-   `web-backend/scripts/gmail-relay.gs`, put `GMAIL_RELAY_URL` and `GMAIL_RELAY_SECRET` on Render `startsy-web`, then
-   Admin → Emails: Send me a test, then Send now. Not tried yet with the real Google account.
+   **Activity summary email:** the Gmail script is set up and published in the teamstartsy@gmail.com account
+   (script.google.com, "Untitled project", 2026-12-20); one test email with made-up activity went out from it and it
+   refuses calls without its secret. **Founder, still to do:** on Render `startsy-web-secrets` set `GMAIL_RELAY_URL` (the script's
+   Deploy → Manage deployments → Web app URL) and `GMAIL_RELAY_SECRET` (its Project settings → Script properties →
+   SECRET); then, once released, Admin → Emails: Send me a test, then Send now. The server has not sent through it yet.
 5. Cloudinary: if a PDF link fails in HQ, turn on "Allow delivery of PDF and ZIP files" in its security settings.
 6. Cloudflare in front of startsy.in for security headers; optional Turnstile CAPTCHA and "Continue with Google"
    (need accounts and keys only the founder can create).
