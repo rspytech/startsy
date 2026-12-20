@@ -95,14 +95,14 @@ Repo: **rspytech/startsy** (public: free GitHub Pages needs it). The founder ask
 
 ## 4. Current state (update this section after every release)
 
-As of **2026-12-20** (one server for the app and the website):
+As of **2026-12-21** (one server for the app and the website):
 
 | What | Live | Development |
 |---|---|---|
 | App `frontend/` | `production-app` @ ee643fa (PR #24, 2026-12-16): the new app, unused files removed; APK build 2592cfe3 | `development-app` @ same app code |
 | Old app server `backend/` | removed from `production-app` (PR #22); Render `startsy` **suspended** 2026-12-16 (Render → startsy → Resume brings it back) | removed |
-| Website `website/` | `production-web` @ 25495ce (PR #33, 2026-12-20: the startup game and a chat fix; #32 unique people on Links; #30 pictures for the summary email; #29 admin controls, Insights dates, feedback, links, Emails page, no email muting, Dot's one-page hello) | `development-web` @ same |
-| Server `web-backend/` (website and app) | Render `startsy-web` runs 25495ce (PR #33) | `development-web` @ same |
+| Website `website/` | `production-web` @ 25495ce (PR #33, 2026-12-20: the startup game and a chat fix; #32 unique people on Links; #30 pictures for the summary email; #29 admin controls, Insights dates, feedback, links, Emails page, no email muting, Dot's one-page hello) | `development-web` @ 118bfeb, **not released**: speed work, Search page with the levels game, level tags, top 3 in the feed, Settings top right (section 9) |
+| Server `web-backend/` (website and app) | Render `startsy-web` runs 25495ce (PR #33) | `development-web` @ 118bfeb, not released (the app's new screens need it released first) |
 | Notification emails | **off** (`EMAIL_NOTIFICATIONS` not set) | built and tested |
 
 Release history (all merged in the browser at the founder's request):
@@ -189,7 +189,7 @@ cd website && npm install && VITE_API_URL=http://localhost:5300 npm run dev    #
   `rajaschaudhari9@gmail.com` (admin, test copy only).
 - `DEMO=1` (set for `r1-web-api` in the main checkout's `.claude/launch.json`) adds 40 made-up demo members and 60 days
   of made-up visits, so Admin → Insights has something to show on a PC. The automated tests leave it off.
-- Checks: `npm test` in `web-backend/` (78 tests, incl. `tests/security.test.mjs` and `tests/push.test.mjs`), `npm run test:e2e` (29 browser tests, phone 360 px and desktop
+- Checks: `npm test` in `web-backend/` (90 tests, incl. `tests/security.test.mjs`, `tests/push.test.mjs`, `tests/speed.test.mjs` and `tests/play.test.mjs`), `npm run test:e2e` (31 browser tests, phone 360 px and desktop
   1280 px, start their own test server) and `npm run lint` in `website/`. One e2e run can be flaky; rerun once.
 - The test server returns the same placeholder URL for every upload, so lists of images need index-based React keys.
 - `VITE_API_URL` empty means `https://startsy-web.onrender.com`. The page's CSP (added in `vite.config.js`) only allows
@@ -277,7 +277,7 @@ Removed on 2026-12-16 at the founder's request (one server for the app and the w
 ### What the website has
 - Public: `/` landing (old animated design), `/blog` + `/blog/<article>` (pages built at publish time), `/privacy`,
   `/terms` (drafts), `/signup` (email → 6-digit code → password → role Founder/Builder/both → profile), `/login`, `/forgot`.
-- Members: `/home` Community feed (posts, questions incl. anonymous, articles, topics, upvotes, comments with one level
+- Members: `/search` (the levels game, its ranking and people search; section "Search page"), `/home` Community feed (top 3 of the game, posts, questions incl. anonymous, articles, topics, upvotes, comments with one level
   of replies, "Following" filter, pinned posts, first-login checklist, "People you may want to know" after the 3rd post),
   `/post/<id>`, `/u/<username>` (+ followers/following), `/messages` (instant chat, groups), `/notifications`,
   `/settings` (profile, photo), `/hq` (My Startup).
@@ -341,6 +341,46 @@ Removed on 2026-12-16 at the founder's request (one server for the app and the w
   comes from the server, so "Off" is gone there too. The unsubscribe link in each email stays (mail providers and
   privacy law expect it).
 
+### Speed work (2026-12-21, not released)
+The founder: "should not load even at 100 concurrent users. Its loading really slow, every page."
+- Server: short-term memory for what many people ask at once (`services/cache.js`: members, name cards, feed, topics,
+  blocks, the game; each dropped the moment its record changes), `GET /home` (the whole Community page in one answer:
+  feed, pinned, topics, waiting, suggested, unread numbers, checklist, `leaders`) and `GET /me/unread`; login, refresh and
+  set-password send the member along; the unread numbers come live over Socket.IO (`notification` event); limits count
+  per signed-in person (one college Wi-Fi is many people), visitor limit 4 x 300 a minute per address; native bcrypt;
+  database pool 50; the server answers before index checks finish. Load test `scripts/load-test.mjs` (`CLIENT=app|site`,
+  `PEOPLE`, `SECONDS`, `THINK`, `DB_DELAY`): 100 people with a 30 ms database delay went from 2.8 s a page (4.2 s for the
+  slowest 5 %) to about 0.15-0.2 s (0.3-0.37 s), from 7 requests a page to 3, no failures.
+- Website: `src/lib/seen.js` keeps what each page showed while the site is open, so going back shows it at once and a
+  quiet request updates it (`useLoad`, `useFeed`); the code for the main pages loads ahead; pictures come in the size
+  shown (`sized()` in `format.js`); the server's address is pre-connected.
+- Not solved by code: the free Render server sleeps after 15 quiet minutes (about a minute to wake) and has 0.1 of a
+  processor. Options: $7/month plan (never sleeps, 5x the processor), and a database in Singapore next to the server.
+
+### Search page and the levels game (2026-12-21, not released)
+- Founder (2026-12-21): Settings moved to the top right beside Feedback (phone and laptop: `Corner` in `Shell.jsx`); a
+  Search tab in the bottom bar and the rail (Home, Search, Messages, Notifications, Profile). `/search` shows, in this
+  order, the game, its ranking, then people to follow (`pages/app/Search.jsx`).
+- The game: each member plays the game of the role they picked at sign-up (both roles: a switch). Three levels, L1 Easy,
+  L2 Medium, L3 Hard. A round is 5 multiple-choice situations that fit any industry, picked from 15 per level so the
+  next rounds bring new ones (3 rounds before any repeat), options mixed every time; after each answer: right or not,
+  the right one and why; a streak, a speed-bonus bar, Dot reacting. 4 of 5 passes the level and opens the next.
+  Questions: `web-backend/src/config/play.js` (the right answer first in each line; keep the wrong ones about as long,
+  so "pick the longest" is no shortcut); marked on the server (`routes/play.js`, records `models/LevelPlay.js`; the repo
+  is public, so the answers can be read on GitHub).
+- Points: 10 x level per right answer plus up to 10 x level for speed, only for passed rounds; a member's points for a
+  role = their best passed round on each level added up (most 360), so replaying can only help. Ranking per role (most
+  points, then who got there first), top 10 and your own place. Members carry `levels` and `xp` per role.
+- The tag (`components/RoleTag.jsx`): "L2 Founder · L1 Builder" wherever a role shows (posts, comments, profiles, chats,
+  lists, articles, search); L1 in the normal colour, L2 startsy green, L3 gold `#f0bf45` (founder's choice).
+- Top 3 at the top of the Community (`components/Leaders.jsx`, `GET /play/leaders`, also in `/home`): a podium (2nd, 1st,
+  3rd) that rises once, a gold crown on number one; Founders and Builders.
+- People search: `GET /users/search?q=` (name, username, college, city, startup, skill; 20 at most; blocked people and
+  yourself left out), Follow right there; without a search, the suggestions.
+- Insights counts `play_start`, `play_next`, `play_again`, `search_follow`, `leaders_play`. Deleting an account deletes
+  its rounds.
+- The Android app session copies this into the app (told the addresses on 2026-12-21).
+
 ### The startup game (released 2026-12-20, PR #33)
 - "Put your business sense to the test", on `/` between the cards and "Starting made easy." (`pages/public/Game.jsx`): seven
   situations for any industry (testing an idea, first customers, pricing, money per sale, runway, keeping customers, sharing
@@ -392,7 +432,7 @@ Removed on 2026-12-16 at the founder's request (one server for the app and the w
 `FeedList`, `HqCard`, `ImageCropper`, `ui`), `src/lib/` (`api`, `auth`, `live`, `format`, `markdown`), `src/styles.css`
 (design tokens), `scripts/postbuild.mjs` (one page per address for GitHub Pages, blog pages, sitemap, robots),
 `tests/e2e.mjs`. `web-backend/src/` has `config/` (`env.js`, admins, topics), `models/`, `routes/` (`auth`, `users`,
-`posts`, `notifications`, `social`, `chats`, `discover`, `email`, `hq`, `admin`, `events`), `middleware/`, `services/`
+`posts`, `notifications`, `social`, `chats`, `discover`, `email`, `hq`, `admin`, `events`, `home`, `game`, `play`), `middleware/`, `services/`
 (tokens, codes, uploads, text cleaning, `social`, `live`, `hq`, `linkPreview`, `insights`, `email/`), `scripts/`, `tests/`.
 
 ### Server facts
@@ -438,7 +478,7 @@ North star "The Night Shift Ledger": a dark, calm workspace; one green means "go
 labels, purple, uppercase tracked labels or exclamation marks.
 - Colours: night `#0A0A0A`, surface `#141515`, surface-raised `#1E2020`, hairlines `rgba(255,255,255,0.08/0.14)`,
   text `#FFFFFF` / `#cccccc` / muted `#a1a1aa`, go-green `#00DE62` (pressed `#00C457`, text on green `#0A0A0A`),
-  alert-red `#f26d6d`. Cards are dark (`bg-surface`, `border-line-strong`), never white.
+  alert-red `#f26d6d`, gold `#f0bf45` (only for level 3 and number one in the game). Cards are dark (`bg-surface`, `border-line-strong`), never white.
 - Type: Roboto for reading and tapping; Alata for page titles, the wordmark and primary buttons; weights 400/500.
 - Shapes: buttons and chips are pills; fields 8 px, cards 12 px, sheets 16 px.
 - Layout: one column at 360 px with a bottom tab bar; from 1024 px a 240 px left rail and a 640 px column; wide
@@ -522,7 +562,8 @@ Still open:
 1. **Share the new APK**: every user of the old app must uninstall it first (new signing key) and sign up again on
    the new app (old accounts are gone). Decide where users get it (link or Play Store).
 2. Make the repo private (section 11).
-3. Render hours: pay for an always-on `startsy-web` if the 50-second wake-up hurts (the app now uses it too).
+3. Render hours: pay for an always-on `startsy-web` if the 50-second wake-up hurts (the app now uses it too). The
+   2026-12-21 speed work makes each page much lighter, but cannot stop the sleep; $7/month also gives 5x the processor.
 4. To switch on notification emails: in Brevo add the sender `notifications@startsy.in`; on Render `startsy-web` set
    `NOTIFY_SENDER=notifications@startsy.in` and `EMAIL_NOTIFICATIONS=on`.
    **Activity summary email: working since 2026-12-20.** The Gmail script lives in the teamstartsy@gmail.com account
