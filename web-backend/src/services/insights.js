@@ -70,13 +70,16 @@ const CTA_LABEL = {
   intro_open: ["Dot intro: Open startsy (member)", "public"],
   intro_stay: ["Dot intro: Just looking", "public"],
   guide_hide: ["Dot guide: hid Dot", "public"],
+  game_play: ["Game: started", "public"],
+  game_again: ["Game: played again", "public"],
+  game_join: ["Game: Join startsy", "public"],
   checklist_intro: ["Checklist: Write intro", "member"],
   checklist_ask: ["Checklist: Ask", "member"],
   checklist_follow: ["Checklist: See suggestions", "member"],
   intro_ending: ["Intro: picked an ending", "member"],
   waiting_reply: ["Waiting for a reply: opened a post", "member"],
 };
-const SECTION_LABEL = { join_buttons: "Join buttons", preview: "Community preview", articles: "Articles", page_end: "End of page" };
+const SECTION_LABEL = { game: "Game", join_buttons: "Join buttons", preview: "Community preview", articles: "Articles", page_end: "End of page" };
 
 // What the admin asked to see: ?days=7|30|90 (until now), or ?from=2026-12-01&to=2026-12-05 (India's calendar days,
 // both included; the same day twice = one day, shown hour by hour). Anything else is the last 30 days.
@@ -338,7 +341,7 @@ export async function buildInsights({ days = 30, now = new Date(), from: pickedF
 export const WAY_IN = {
   founder: ["intro_founder", "end_founder"],
   builder: ["intro_builder", "end_builder"],
-  join: ["nav_join", "sticky_join", "preview_join", "article_join", "blog_join", "header_join", "intro_join"],
+  join: ["nav_join", "sticky_join", "preview_join", "article_join", "blog_join", "header_join", "intro_join", "game_join"],
   login: ["nav_login", "sticky_login"],
 };
 const ALL_WAYS_IN = Object.values(WAY_IN).flat();

@@ -33,7 +33,7 @@ function start(cmd, args, opts, ready) {
 
 before(async () => {
   const root = path.resolve('..')
-  await start(process.execPath, ['scripts/test-server.mjs'], { cwd: path.join(root, 'web-backend'), env: { ...process.env, PORT: String(API_PORT) } }, /Test server ready/)
+  await start(process.execPath, ['scripts/test-server.mjs'], { cwd: path.join(root, 'web-backend'), env: { ...process.env, PORT: String(API_PORT), GAME_MIN_MS: '0' } }, /Test server ready/)
   await start('npx', ['vite', '--port', '4173', '--strictPort'], { cwd: process.cwd(), env: { ...process.env, VITE_API_URL: `http://localhost:${API_PORT}` } }, /ready in|Local:/)
   browser = await chromium.launch()
 })
@@ -315,6 +315,44 @@ for (const screen of Object.keys(screens)) {
     await page.getByRole('heading', { name: 'Hour by hour' }).waitFor()
     await page.getByRole('button', { name: 'Day before' }).click()
     await page.getByRole('button', { name: 'Yesterday', pressed: true }).waitFor()
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'no sideways scroll')
+  }))
+
+  test(`${screen}: the startup game: play, see what was right, join the ranking, play again for practice`, () => withPage(screen, async (page) => {
+    await page.goto('/')
+    const game = page.locator('[data-dot="game"]')
+    await game.getByRole('button', { name: 'Start the game' }).click()
+    assert.equal(await game.getByText('1 of 7', { exact: true }).count(), 0, 'a name is required')
+    await game.getByLabel("What's your name?").fill('buy.com')
+    await game.getByRole('button', { name: 'Start the game' }).click()
+    await game.getByText('Please pick another name.').waitFor()
+    await game.getByLabel("What's your name?").fill(`Tester ${screen}`)
+    await game.getByRole('button', { name: 'Start the game' }).click()
+    const play = async (calls) => {
+      for (const [i, call] of calls.entries()) {
+        await game.getByText(`${i + 1} of 7`, { exact: true }).waitFor()
+        await game.getByRole('button', { name: call }).click()
+      }
+    }
+    const calls = ['Start building', 'Pick one narrow group', 'Raise it for the next buyers', 'Pause the ads', /8 months/, 'Find out why people leave', 'We each earn our half']
+    await play(calls)
+    await game.getByRole('heading', { name: '6 of 7 right' }).waitFor()
+    await game.getByRole('button', { name: 'Situation 1, Testing an idea: wrong' }).waitFor() // Dot has walked the path
+    await game.getByText('Count commitments, not compliments').waitFor()
+    await game.getByText(/Friends say yes to you/).waitFor() // what the wrong call would have done
+    await game.getByRole('button', { name: 'Situation 3, Pricing: right' }).click()
+    await game.getByText('If nobody flinches, the price is too low').waitFor()
+    const row = game.getByRole('listitem').filter({ hasText: `Tester ${screen}` })
+    await row.waitFor()
+    await game.getByRole('button', { name: 'Take my name off' }).click()
+    await row.waitFor({ state: 'detached' })
+    await game.getByRole('button', { name: 'Put it back' }).click()
+    await row.waitFor()
+    await page.reload()
+    await game.getByText(/you got 6 of 7 right/).waitFor()
+    await game.getByRole('button', { name: 'Play again' }).click()
+    await play(['Ask strangers', ...calls.slice(1)])
+    await game.getByText(/This one was practice/).waitFor()
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'no sideways scroll')
   }))
 

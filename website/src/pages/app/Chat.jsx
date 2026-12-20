@@ -30,6 +30,7 @@ export default function Chat() {
   const [panel, setPanel] = useState(false)
   const [selected, setSelected] = useState(null)
   const listRef = useRef(null)
+  const current = useRef(id)
   const stick = useRef(true) // keep the view at the newest message unless the reader scrolled up
   useTitle(chat?.name || 'Chat')
 
@@ -39,8 +40,9 @@ export default function Chat() {
     setError(null)
     try {
       const [c, m] = await Promise.all([api(`/chats/${id}`), api(`/chats/${id}/messages`)])
+      if (current.current !== id) return // moved on to another chat meanwhile
       setChat(c.chat)
-      setMessages(m.messages)
+      setMessages((list) => merge(list, m.messages)) // not replace: a live message may have arrived meanwhile
       setHasMore(m.hasMore)
       stick.current = true
       markRead()
@@ -48,7 +50,7 @@ export default function Chat() {
       setError(e)
     }
   }, [id, markRead])
-  useEffect(() => { setChat(null); setMessages([]); setPanel(false); load() }, [load])
+  useEffect(() => { current.current = id; setChat(null); setMessages([]); setPanel(false); load() }, [id, load])
 
   // Fetch whatever arrived while the live connection was down.
   const catchUp = useCallback(async () => {
