@@ -295,7 +295,7 @@ export const GUIDE = {
 }
 
 // The game before "Starting made easy." (Game.jsx). Here a line is one sentence, [line, pose], so it fits on a phone.
-// While someone plays he never hints at the right call, and afterwards he is on their side whatever the score.
+// While someone plays he never hints at the right answer, and afterwards he is on their side whatever the score.
 export const GAME = {
   idle: [
     ["You be the founder. I'll be the first employee.", WAVE],
@@ -314,7 +314,7 @@ export const GAME = {
   ],
   // one list for each situation, said as it comes up
   situations: [
-    [['Twenty fans already. I have one, and it is me.', LOVE], ['Friends are lovely. Moving on.', SMUG]],
+    [['Okay {name}, you are in charge now.', BOSS], ['Nice to meet you, {name}. I am your whole team.', WAVE], ['{name}, the office is yours. I swept.', LOVE]], // {name} = the player
     [['₹50,000. I have never seen so many zeros.', OOH], ['An empty shop. Very calm. Too calm.', WORRY]],
     [['Pricing. My favourite way to sweat.', WORRY], ['I charge nothing. I am a dot.', SMUG]],
     [['Maths. I brought ten fingers. Well, pixels.', READ], ['Take your time with the numbers.', READ]],
@@ -322,15 +322,14 @@ export const GAME = {
     [['Everyone waves hello. Then goodbye.', SAD], ['People come, people go. I stay.', LOVE]],
     [['Last one. Friendship and paperwork.', BOSS], ['Final square. I can see the finish.', WIN]],
   ],
-  nod: [THUMB, { eyes: 'happy' }, BOSS, { eyes: 'star' }], // his face when a call is made: friendly, never a hint
+  nod: [THUMB, { eyes: 'happy' }, BOSS, { eyes: 'star' }], // his face when an answer is picked: friendly, never a hint
   marking: [['Walking it back with you. One second.', READ], ['Adding it up on my fingers.', READ]],
   perfect: [['Seven out of seven. Can I work for you?', WIN], ['All seven. I am framing this.', LOVE]],
-  high: [['Strong calls. I would join this startup.', WIN], ['Very nearly all of them. I am impressed.', THUMB]],
+  high: [['Strong decisions. I would join this startup.', WIN], ['Very nearly all of them. I am impressed.', THUMB]],
   mid: [['Solid start. The red squares are the fun ones.', SLY], ['Good instincts. Let us look at the rest.', THUMB]],
   low: [['Cheapest mistakes you will ever make.', LOVE], ['Founders pay lakhs for these lessons. Yours were free.', WAVE]],
   right: [['Nailed this one.', WIN], ['Still proud of this square.', LOVE], ['Green suits us both.', SMUG]],
   wrong: [['This one catches nearly everyone.', THUMB], ['Better here than with real money.', WAVE], ['I fell for this one too.', SMUG]],
-  named: [['Look at you, famous.', WIN], ['Your name in lights. Well, in Roboto.', SLY]],
 }
 
 // One line from a list. This browser hears every line of a list once before any of them comes back.

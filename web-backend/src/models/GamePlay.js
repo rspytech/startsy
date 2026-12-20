@@ -1,6 +1,6 @@
-// One game of "seven calls" on the home page. A person is a random number kept in their own browser (no IP, no email).
+// One startup game on the home page. A person is a random number kept in their own browser (no IP, no email).
 // Their first finished game counts (the number of players and the ranking); later ones are practice and, like games
-// nobody finished, are deleted after a day. A name is only there when the player typed one for the public ranking.
+// nobody finished, are deleted after a day. The name is typed before playing; it is public once a first game is finished, and empty when taken off.
 import mongoose from "mongoose";
 
 const gamePlaySchema = new mongoose.Schema(

@@ -1,8 +1,8 @@
 // The home-page game (config/game.js). No account needed.
 //   GET  /game              how many people played, and the top 10
-//   POST /game/start        a new game: its id and the seven situations, without the answers
-//   POST /game/:id/finish   marks the answers and sends back what was right and why
-//   POST /game/:id/name     puts a name on the public ranking, or takes it off (empty name)
+//   POST /game/start        a new game, with the player's name (required): its id and the seven situations, without the answers
+//   POST /game/:id/finish   marks the answers, puts a first game on the ranking, and sends back what was right and why
+//   POST /game/:id/name     takes your name off the public ranking (empty name), or puts it back
 // Admins: POST /admin/game/:id/hide-name removes someone's name from the ranking.
 import { Router } from "express";
 import rateLimit, { ipKeyGenerator } from "express-rate-limit";
@@ -52,10 +52,16 @@ async function result(g) {
   };
 }
 
+const shown = z.string("Type your name to play.").transform((s) => clean(s).replace(/\s+/g, " "))
+  .refine((s) => !s || (s.length >= 2 && s.length <= 20), "Use 2 to 20 letters.")
+  .refine((s) => !s || /^[\p{L}\p{M}\p{N} .'-]+$/u.test(s), "Use letters, numbers and spaces only.")
+  .refine((s) => !s || (!/\d{6,}|\.(com|in|co|io|net|org)\b/i.test(s) && nameAllowed(s)), "Please pick another name.");
+const start = z.object({ player, name: shown.refine((s) => s, "Type your name to play.") }).strict();
+
 r.get("/game", h(async (req, res) => res.json(await board())));
 
-r.post("/game/start", gameLimit, optionalUser, body(z.object({ player }).strict()), h(async (req, res) => {
-  const g = await GamePlay.create({ player: req.body.player, userId: req.user?._id || null });
+r.post("/game/start", gameLimit, optionalUser, body(start), h(async (req, res) => {
+  const g = await GamePlay.create({ ...req.body, userId: req.user?._id || null });
   res.status(201).json({ id: String(g._id), questions: QUESTIONS.map((q) => ({ topic: q.topic, story: q.story, ask: q.ask, options: q.options.map((o) => o.text) })) });
 }));
 
@@ -70,6 +76,7 @@ r.post("/game/:id/finish", gameLimit, body(z.object({ player, answers }).strict(
       finishedAt: now, ms: now - g.startedAt, answers: req.body.answers,
       score: QUESTIONS.filter((q, i) => q.right === req.body.answers[i]).length,
     };
+    if (done.ms < MIN_MS) done.name = ""; // counted as a player, but not on the ranking
     const save = (counted) => GamePlay.updateOne({ ...mine, finishedAt: null }, { $set: { ...done, counted } });
     // the unique index decides whether this is the person's first finished game
     await save(true).catch((e) => { if (e.code !== 11000) throw e; return save(false); });
@@ -78,10 +85,6 @@ r.post("/game/:id/finish", gameLimit, body(z.object({ player, answers }).strict(
   res.json(await result(g));
 }));
 
-const shown = z.string().transform((s) => clean(s).replace(/\s+/g, " "))
-  .refine((s) => !s || (s.length >= 2 && s.length <= 20), "Use 2 to 20 letters.")
-  .refine((s) => !s || /^[\p{L}\p{M}\p{N} .'-]+$/u.test(s), "Use letters, numbers and spaces only.")
-  .refine((s) => !s || (!/\d{6,}|\.(com|in|co|io|net|org)\b/i.test(s) && nameAllowed(s)), "Please pick another name.");
 r.post("/game/:id/name", gameLimit, body(z.object({ player, name: shown }).strict()), h(async (req, res) => {
   const g = isId(req.params.id) && (await GamePlay.findOneAndUpdate(
     { _id: req.params.id, player: req.body.player, counted: true, ms: { $gte: MIN_MS } },

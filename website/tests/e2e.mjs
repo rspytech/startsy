@@ -321,7 +321,13 @@ for (const screen of Object.keys(screens)) {
   test(`${screen}: the startup game: play, see what was right, join the ranking, play again for practice`, () => withPage(screen, async (page) => {
     await page.goto('/')
     const game = page.locator('[data-dot="game"]')
-    await game.getByRole('button', { name: 'Make the first call' }).click()
+    await game.getByRole('button', { name: 'Start the game' }).click()
+    assert.equal(await game.getByText('1 of 7', { exact: true }).count(), 0, 'a name is required')
+    await game.getByLabel("What's your name?").fill('buy.com')
+    await game.getByRole('button', { name: 'Start the game' }).click()
+    await game.getByText('Please pick another name.').waitFor()
+    await game.getByLabel("What's your name?").fill(`Tester ${screen}`)
+    await game.getByRole('button', { name: 'Start the game' }).click()
     const play = async (calls) => {
       for (const [i, call] of calls.entries()) {
         await game.getByText(`${i + 1} of 7`, { exact: true }).waitFor()
@@ -330,21 +336,20 @@ for (const screen of Object.keys(screens)) {
     }
     const calls = ['Start building', 'Pick one narrow group', 'Raise it for the next buyers', 'Pause the ads', /8 months/, 'Find out why people leave', 'We each earn our half']
     await play(calls)
-    await game.getByRole('heading', { name: '6 of 7 right calls' }).waitFor()
+    await game.getByRole('heading', { name: '6 of 7 right' }).waitFor()
     await game.getByRole('button', { name: 'Situation 1, Testing an idea: wrong' }).waitFor() // Dot has walked the path
     await game.getByText('Count commitments, not compliments').waitFor()
     await game.getByText(/Friends say yes to you/).waitFor() // what the wrong call would have done
     await game.getByRole('button', { name: 'Situation 3, Pricing: right' }).click()
     await game.getByText('If nobody flinches, the price is too low').waitFor()
-    await game.getByRole('button', { name: 'Put my name on the ranking' }).click()
-    await game.getByLabel(/What name should we show/).fill('buy.com')
-    await game.getByRole('button', { name: 'Add me' }).click()
-    await game.getByText('Please pick another name.').waitFor()
-    await game.getByLabel(/What name should we show/).fill(`Tester ${screen}`)
-    await game.getByRole('button', { name: 'Add me' }).click()
-    await game.getByRole('listitem').filter({ hasText: `Tester ${screen}` }).waitFor()
+    const row = game.getByRole('listitem').filter({ hasText: `Tester ${screen}` })
+    await row.waitFor()
+    await game.getByRole('button', { name: 'Take my name off' }).click()
+    await row.waitFor({ state: 'detached' })
+    await game.getByRole('button', { name: 'Put it back' }).click()
+    await row.waitFor()
     await page.reload()
-    await game.getByText(/You made 6 of 7 right calls/).waitFor()
+    await game.getByText(/you got 6 of 7 right/).waitFor()
     await game.getByRole('button', { name: 'Play again' }).click()
     await play(['Ask strangers', ...calls.slice(1)])
     await game.getByText(/This one was practice/).waitFor()

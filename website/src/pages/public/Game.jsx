@@ -1,5 +1,5 @@
-// "Seven calls" (2026-12-20): the startup game on the home page, just before "Starting made easy.". Seven situations that
-// fit any industry (customers, pricing, money, people), one call each. The path along the top is the game's map: seven
+// "Think you can run a startup?" (2026-12-20): the startup game on the home page, just before "Starting made easy.". Seven situations that
+// fit any industry (customers, pricing, money, people), one decision each. The player types a name first. The path along the top is the game's map: seven
 // squares with Dot standing on the one you are at. Pick, and he hops on. At the end he runs back to the start and walks
 // the path again, and each square turns green (right) or red; tapping a square makes him hop there and explain it.
 // The situations, the marking and the ranking live on the server (web-backend/src/config/game.js, routes/game.js), so the
@@ -16,7 +16,7 @@ import { FormError, Spinner, useLoad } from '../../components/ui'
 import { DOT, drawDot } from '../../lib/dot'
 import { GAME, pick } from './dotLines'
 
-const STORE = 'startsy.game' // { player: random number for this browser, best: the game that counts }
+const STORE = 'startsy.game' // { player: random number for this browser, name, best: the game that counts }
 const EASE = [0.22, 1, 0.36, 1]
 const TOTAL = 7
 const STEP = 300 // ms per square while Dot walks the path at the end
@@ -186,9 +186,8 @@ function Situation({ q, picked, onPick, still }) {
 }
 
 // ---------- the results ----------
-function NameForm({ game, player, res, onBoard }) {
-  const { user } = useAuth()
-  const [name, setName] = useState(user?.name?.split(' ')[0] || '')
+// Your place, above the ranking, with a way to take your name off it.
+function MyPlace({ game, player, name, res, onBoard }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const send = async (value) => {
@@ -197,23 +196,25 @@ function NameForm({ game, player, res, onBoard }) {
     try { onBoard(await api(`/game/${game.id}/name`, { method: 'POST', body: { player, name: value } })) } catch (e) { setError(e.message) }
     setBusy(false)
   }
-  if (res.name) {
-    return (
-      <p className="rise mt-4 font-roboto text-soft">
-        <span className="text-ink">{res.name}</span>, you're number {res.rank}.{' '}
-        <button type="button" disabled={busy} onClick={() => send('')} className="text-muted underline hover:text-ink">Take my name off</button>
-      </p>
-    )
-  }
   return (
-    <form className="rise mt-4" onSubmit={(e) => { e.preventDefault(); send(name) }}>
-      <label htmlFor="game-name" className="font-roboto text-soft">You're number {res.rank}. What name should we show?</label>
-      <div className="mt-2 flex gap-2">
-        <input id="game-name" className="field" value={name} onChange={(e) => setName(e.target.value)} maxLength={20} autoComplete="given-name" required minLength={2} aria-describedby="game-name-note" />
-        <button className="btn btn-go" disabled={busy}>Add me</button>
-      </div>
-      <p id="game-name-note" className="mt-2 text-sm text-muted">Everyone who visits this page can see it</p>
+    <div className="rise mt-4 font-roboto text-soft">
+      {res.name ? <><span className="text-ink">{res.name}</span>, you're number {res.rank}.{' '}</> : 'Your name is off the ranking. '}
+      <button type="button" disabled={busy} onClick={() => send(res.name ? '' : name)} className="text-muted underline hover:text-ink">{res.name ? 'Take my name off' : 'Put it back'}</button>
       <FormError>{error}</FormError>
+    </div>
+  )
+}
+
+// Before the first game: a name is required (founder, 2026-12-20).
+function NameForm({ name, setName, busy, onStart }) {
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); onStart() }}>
+      <label htmlFor="game-name" className="font-roboto text-ink">What's your name?</label>
+      <div className="mt-2 flex max-w-md flex-wrap gap-2">
+        <input id="game-name" className="field min-w-40 flex-1" value={name} onChange={(e) => setName(e.target.value)} required minLength={2} maxLength={20} autoComplete="given-name" aria-describedby="game-name-note" />
+        <button data-cta="game_play" disabled={busy} className="btn btn-go">{busy ? 'Setting up' : 'Start the game'} <ArrowRight size={18} aria-hidden="true" /></button>
+      </div>
+      <p id="game-name-note" className="mt-2 text-sm text-muted">Your name goes on the ranking, where every visitor can see it</p>
     </form>
   )
 }
@@ -229,13 +230,13 @@ function Lesson({ q, l, still }) {
         {!right && (
           <div className="grid grid-cols-[20px_1fr] gap-x-3">
             <X size={18} aria-hidden="true" className="mt-[3px] text-alert" />
-            <dt className="text-ink"><span className="sr-only">Your call: </span>{q.options[l.picked]}</dt>
+            <dt className="text-ink"><span className="sr-only">Your answer: </span>{q.options[l.picked]}</dt>
             <dd className="col-start-2 mt-1 text-soft">{l.then}</dd>
           </div>
         )}
         <div className="grid grid-cols-[20px_1fr] gap-x-3">
           <Check size={18} aria-hidden="true" className="mt-[3px] text-go" />
-          <dt className="text-ink"><span className="sr-only">{right ? 'Your call, and the right one: ' : 'The right call: '}</span>{q.options[l.right]}</dt>
+          <dt className="text-ink"><span className="sr-only">{right ? 'Your answer, and the right one: ' : 'The right answer: '}</span>{q.options[l.right]}</dt>
           <dd className="col-start-2 mt-1 text-soft">{l.how}</dd>
         </div>
       </dl>
@@ -246,20 +247,19 @@ function Lesson({ q, l, still }) {
 }
 
 // The top of the card once the game is over; the number counts up as Dot walks the path.
-function Score({ res, shown, onName }) {
+function Score({ res, shown }) {
   const head = useRef(null)
   useEffect(() => { head.current?.focus({ preventScroll: true }) }, [])
   const right = res.lessons.slice(0, shown).filter((l) => l.picked === l.right).length
   return (
     <div className="rise">
-      <h3 ref={head} tabIndex={-1} aria-label={`${res.score} of ${TOTAL} right calls`} className="font-alata text-3xl text-ink outline-none">
-        <span key={right} className="tnum count-up">{right}</span> of {TOTAL} right calls
+      <h3 ref={head} tabIndex={-1} aria-label={`${res.score} of ${TOTAL} right`} className="font-alata text-3xl text-ink outline-none">
+        <span key={right} className="tnum count-up">{right}</span> of {TOTAL} right
       </h3>
       <p className="mt-1 font-roboto text-soft">
         In {clock(res.ms)}{res.ahead !== null && res.counted ? `, better than ${res.ahead}% of players` : ''}.{' '}
         {!res.counted ? 'This one was practice: your first game is the one on the ranking.'
-          : !res.canRank ? 'Too quick to go on the ranking, but the lessons are yours.'
-            : !res.name && <button type="button" onClick={onName} className="text-go underline">Put my name on the ranking</button>}
+          : !res.canRank ? 'Too quick to go on the ranking, but the lessons are yours.' : res.name && `You're number ${res.rank} on the ranking.`}
       </p>
     </div>
   )
@@ -280,7 +280,7 @@ function Results({ game, res, view, onView, onAgain, still }) {
       </div>
       {status !== 'in' && (
         <p className="mt-6 border-t border-line pt-5 font-roboto text-soft">
-          Facing one of these for real? <Link to="/signup" data-cta="game_join" className="text-go underline">Join startsy</Link> and ask founders who have made the call.
+          Facing one of these for real? <Link to="/signup" data-cta="game_join" className="text-go underline">Join startsy</Link> and ask founders who have been there.
         </p>
       )}
     </motion.div>
@@ -314,13 +314,13 @@ function Ranking({ info, error, myId, me, onHide, still, children }) {
           : 'Nobody has played yet' : error ? 'The ranking could not load right now' : 'Loading the ranking'}
       </p>
       {children}
-      <ol className="mt-4 border-b border-line" aria-label="Best players, most right calls first, then fastest">
+      <ol className="mt-4 border-b border-line" aria-label="Best players, most right answers first, then fastest">
         {rows.map((t, i) => row(t, i + 1, t.id === myId))}
         {outside && row({ id: myId, name: me.name, score: me.score, ms: me.ms }, me.rank, true)}
         {info && !rows.length && <li className="border-t border-line py-4 font-roboto text-muted">First place is free</li>}
         {!info && !error && Array.from({ length: 5 }, (_, i) => <li key={i} className="flex h-11 items-center border-t border-line"><span className="skel h-3 w-2/3" /></li>)}
       </ol>
-      <p className="mt-3 text-sm text-muted">Most right calls first, then the fastest</p>
+      <p className="mt-3 text-sm text-muted">Most right answers first, then the fastest</p>
     </div>
   )
 }
@@ -329,6 +329,7 @@ function Ranking({ info, error, myId, me, onHide, still, children }) {
 export default function Game({ sectionRef }) {
   const still = useReducedMotion()
   const lenis = useLenis()
+  const { user } = useAuth()
   const [store, setStore] = useState(load)
   const board = useLoad(() => api('/game', { auth: false }), [])
   const [fresh, setFresh] = useState(null) // a newer ranking than the one loaded with the page
@@ -342,6 +343,8 @@ export default function Game({ sectionRef }) {
   const [at, setAt] = useState(0) // the square he stands on
   const [dot, setDot] = useState(() => pick(store.best ? 'game-back' : 'game-idle', store.best ? GAME.back : GAME.idle))
   const [error, setError] = useState('')
+  const [typed, setTyped] = useState(null) // the name box; null = not touched yet
+  const name = typed ?? store.name ?? user?.name?.split(' ')[0].slice(0, 20) ?? ''
   const stage = useRef(null)
   const slabs = useRef([])
   const alive = useRef(true)
@@ -361,16 +364,19 @@ export default function Game({ sectionRef }) {
     setError('')
     const slow = setTimeout(() => alive.current && setDot(pick('game-slow', GAME.slow)), 2500)
     try {
-      const g = await api('/game/start', { method: 'POST', body: { player: store.player } })
+      const g = await api('/game/start', { method: 'POST', body: { player: store.player, name } })
       if (!alive.current) return
-      save(store)
+      const s = { ...store, name }
+      setStore(s)
+      save(s)
       setGame({ ...g, at: Date.now() })
       setAnswers([])
       setPicked(null)
       setRes(null)
       setShown(0)
       setAt(0)
-      setDot(pick('game-q0', GAME.situations[0]))
+      const [hello, pose] = pick('game-q0', GAME.situations[0])
+      setDot([hello.replace('{name}', name.trim()), pose])
       setPhase('play')
       toStage(true)
     } catch (e) { if (alive.current) { setError(e.message); setPhase('idle') } } finally { clearTimeout(slow) }
@@ -439,20 +445,8 @@ export default function Game({ sectionRef }) {
     const s = { ...store, best: { ...store.best, name: b.name, rank: b.rank } }
     setStore(s)
     save(s)
-    if (b.name) setDot(pick('game-named', GAME.named))
   }
   const onHide = async (id) => { try { setFresh(await api(`/admin/game/${id}/hide-name`, { method: 'POST' })) } catch { /* the name simply stays */ } }
-
-  const toName = () => {
-    const el = document.getElementById('game-name')
-    const top = el.getBoundingClientRect().top
-    if (top > window.innerHeight - 80 || top < 120) {
-      const y = window.scrollY + top - window.innerHeight / 3
-      if (lenis) lenis.scrollTo(y, { duration: 0.8, force: true })
-      else window.scrollTo({ top: y })
-    }
-    el.focus({ preventScroll: true })
-  }
 
   const playing = phase === 'play' || phase === 'marking'
   const marks = res && phase === 'result' ? res.lessons.map((l, i) => (i < shown ? l.picked === l.right : null)) : []
@@ -460,13 +454,13 @@ export default function Game({ sectionRef }) {
 
   return (
     <section ref={(el) => { sectionRef.current = el; return seen(el) }} data-dot="game" aria-labelledby="game-title" className="relative z-10 mx-auto max-w-5xl px-4 text-white">
-      <h2 id="game-title" className="font-alata text-3xl text-zinc-50 sm:text-4xl">Seven calls every founder has to make</h2>
+      <h2 id="game-title" className="font-alata text-3xl text-zinc-50 sm:text-4xl">Think you can run a startup?</h2>
       <p className="mt-3 max-w-[62ch] font-roboto text-lg text-[#ccc]">
-        Customers, pricing, money and people, in any industry. Make the call on each one, then see what it would have done to your startup.
+        Seven situations about customers, pricing, money and people, in any industry. Decide on each one, then see what it would have done to your startup.
       </p>
       <div className="mt-8 grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-12">
         <div ref={stage} className="rounded-xl border border-line-strong bg-surface p-4 sm:p-6">
-          {phase === 'result' ? <Score res={res} shown={shown} onName={toName} /> : <div className="tnum flex h-6 items-center justify-between font-roboto text-sm text-muted">
+          {phase === 'result' ? <Score res={res} shown={shown} /> : <div className="tnum flex h-6 items-center justify-between font-roboto text-sm text-muted">
             <span>{playing ? `${Math.min(answers.length + 1, TOTAL)} of ${TOTAL}` : 'About 3 minutes, no account needed'}</span>
             {phase === 'play' && <Clock since={game.at} />}
           </div>}
@@ -480,26 +474,26 @@ export default function Game({ sectionRef }) {
               {phase === 'play' && <Situation key={`q${answers.length}`} q={game.questions[answers.length]} picked={picked} onPick={onPick} still={still} />}
               {phase === 'marking' && (
                 <motion.div key="marking" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex min-h-40 flex-col items-start justify-center gap-4 pt-5">
-                  {error ? <><FormError>{error}</FormError><button type="button" className="btn btn-quiet" onClick={() => finish(answers)}>Try again</button></> : <Spinner label="Checking your calls" />}
+                  {error ? <><FormError>{error}</FormError><button type="button" className="btn btn-quiet" onClick={() => finish(answers)}>Try again</button></> : <Spinner label="Checking your answers" />}
                 </motion.div>
               )}
               {phase === 'result' && <Results key="result" game={game} res={res} view={shown === TOTAL ? at : Math.max(0, res.lessons.findIndex((l) => l.picked !== l.right))} onView={open} onAgain={start} still={still} />}
               {(phase === 'idle' || phase === 'starting') && (
                 <motion.div key="idle" exit={{ opacity: 0, transition: { duration: 0.12 } }} className="pb-1 pt-6">
-                  <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-                    <button type="button" data-cta="game_play" disabled={phase === 'starting'} onClick={start} className="btn btn-go">
-                      {phase === 'starting' ? 'Setting up' : best ? 'Play again' : 'Make the first call'} <ArrowRight size={18} aria-hidden="true" />
-                    </button>
-                    {best && <p className="font-roboto text-soft">You made {best.score} of {TOTAL} right calls in {clock(best.ms)}</p>}
-                  </div>
-                  <FormError>{error}</FormError>
+                  {best ? (
+                    <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+                      <button type="button" data-cta="game_again" disabled={phase === 'starting'} onClick={start} className="btn btn-go">{phase === 'starting' ? 'Setting up' : 'Play again'} <ArrowRight size={18} aria-hidden="true" /></button>
+                      <p className="font-roboto text-soft">{store.name}, you got {best.score} of {TOTAL} right in {clock(best.ms)}</p>
+                    </div>
+                  ) : <NameForm name={name} setName={setTyped} busy={phase === 'starting'} onStart={start} />}
+                  <div className="mt-3 empty:hidden"><FormError>{error}</FormError></div>
                 </motion.div>
               )}
             </AnimatePresence>
           </Panel>
         </div>
         <Ranking info={info} error={board.error} myId={best?.id} me={best} onHide={onHide} still={still}>
-          {phase === 'result' && res.canRank && <NameForm game={game} player={store.player} res={res} onBoard={onBoard} />}
+          {phase === 'result' && res.canRank && <MyPlace game={game} player={store.player} name={store.name} res={res} onBoard={onBoard} />}
         </Ranking>
       </div>
     </section>

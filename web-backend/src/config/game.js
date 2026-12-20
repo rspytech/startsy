@@ -1,6 +1,6 @@
-// The home-page game: seven startup situations that fit any industry, each with one right call. Only the server knows
-// which call is right (`right`, counted from 0) until a game is finished, so the answers can't be read in the page.
-// `then` = what would happen if you picked that option; `how` = how the right call works; `rule` = the one line to keep.
+// The home-page game: seven startup situations that fit any industry, each with one right answer. Only the server knows
+// which one is right (`right`, counted from 0) until a game is finished, so the answers can't be read in the page.
+// `then` = what would happen if you picked that option; `how` = how the right answer works; `rule` = the one line to keep.
 export const QUESTIONS = [
   {
     topic: "Testing an idea",
