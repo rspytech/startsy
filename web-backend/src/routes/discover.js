@@ -7,9 +7,10 @@ import { Router } from "express";
 import { WebUser } from "../models/WebUser.js";
 import { Post } from "../models/Post.js";
 import { Follow } from "../models/Follow.js";
-import { Block } from "../models/Block.js";
 import { requireUser } from "../middleware/auth.js";
 import { h } from "../middleware/validate.js";
+import { feedCache, peopleCache } from "../services/cache.js";
+import { blockedIds } from "../services/social.js";
 import { shapePosts } from "../services/shape.js";
 
 const r = Router();
@@ -64,25 +65,29 @@ export const clearPreviewCache = () => (cached = null);
 
 // ---------- pinned posts ----------
 r.get("/posts/pinned", requireUser, h(async (req, res) => {
-  const rows = await Post.find({ pinned: true, status: "visible" }).sort({ createdAt: -1 }).limit(3).lean();
+  const rows = await feedCache.get("pinned", () => Post.find({ pinned: true, status: "visible" }).sort({ createdAt: -1 }).limit(3).lean());
   res.json({ posts: await shapePosts(rows, req.user) });
 }));
 
 // ---------- waiting for a reply ----------
 // New members' first posts and questions nobody has answered yet (last 14 days), so the people already here
 // can welcome newcomers and help, which is what makes a newcomer stay. Not your own, nobody you blocked.
+// The newest 40 of each are loaded once for everyone; each person then gets the first 3 that fit them.
+async function waitingPool() {
+  const since = new Date(Date.now() - 14 * 864e5);
+  const newcomers = await WebUser.find({ createdAt: { $gte: since }, status: "active" }).sort({ createdAt: -1 }).select("_id").limit(500).lean();
+  const base = { status: "visible", commentCount: 0, createdAt: { $gte: since } };
+  return Promise.all([
+    Post.find({ ...base, type: "post", authorId: { $in: newcomers.map((u) => u._id) } }).sort({ createdAt: -1 }).limit(40).lean(),
+    Post.find({ ...base, type: "question" }).sort({ createdAt: -1 }).limit(40).lean(),
+  ]);
+}
+
 r.get("/posts/waiting", requireUser, h(async (req, res) => {
   const me = req.user;
-  const since = new Date(Date.now() - 14 * 864e5);
-  const blocks = await Block.find({ $or: [{ blockerId: me._id }, { blockedId: me._id }] }).lean();
-  const skip = [me._id, ...blocks.flatMap((b) => [b.blockerId, b.blockedId])];
-  const newcomers = await WebUser.find({ createdAt: { $gte: since }, status: "active", _id: { $nin: skip } }).select("_id").limit(500).lean();
-  const base = { status: "visible", commentCount: 0, createdAt: { $gte: since }, authorId: { $nin: skip } };
-  const [intros, questions] = await Promise.all([
-    Post.find({ ...base, type: "post", authorId: { $in: newcomers.map((u) => u._id) } }).sort({ createdAt: -1 }).limit(3).lean(),
-    Post.find({ ...base, type: "question" }).sort({ createdAt: -1 }).limit(3).lean(),
-  ]);
-  const shaped = await shapePosts([...intros, ...questions], me);
+  const [pool, blocked] = await Promise.all([feedCache.get("waiting", waitingPool), blockedIds(me._id)]);
+  const skip = new Set([String(me._id), ...blocked]);
+  const shaped = await shapePosts(pool.flatMap((list) => list.filter((p) => !skip.has(String(p.authorId))).slice(0, 3)), me, { votes: false });
   res.json({
     posts: shaped.map((p) => ({ id: p.id, type: p.type, text: excerpt(p.title || p.body, 140) || "Shared a photo", author: p.author, newcomer: p.type === "post", createdAt: p.createdAt })),
   });
@@ -106,16 +111,18 @@ export function scoreCandidate(me, u) {
 
 r.get("/users/suggested", requireUser, h(async (req, res) => {
   const me = req.user;
-  const [following, blocks] = await Promise.all([
+  const [following, blocked, pool] = await Promise.all([
     Follow.find({ followerId: me._id }).select("followingId").limit(5000).lean(),
-    Block.find({ $or: [{ blockerId: me._id }, { blockedId: me._id }] }).lean(),
+    blockedIds(me._id),
+    peopleCache.get("pool", () =>
+      WebUser.find({ status: "active", username: { $exists: true, $ne: "" }, "roles.0": { $exists: true } })
+        .sort({ lastActiveAt: -1 })
+        .limit(300)
+        .select("username name avatarUrl roles college city bio founder.oneLiner founder.startupName builder.skills lastActiveAt")
+        .lean()
+    ),
   ]);
-  const skip = new Set([String(me._id), ...following.map((f) => String(f.followingId)), ...blocks.flatMap((b) => [String(b.blockerId), String(b.blockedId)])]);
-  const pool = await WebUser.find({ status: "active", username: { $exists: true, $ne: "" }, "roles.0": { $exists: true } })
-    .sort({ lastActiveAt: -1 })
-    .limit(300)
-    .select("username name avatarUrl roles college city bio founder.oneLiner founder.startupName builder.skills lastActiveAt")
-    .lean();
+  const skip = new Set([String(me._id), ...following.map((f) => String(f.followingId)), ...blocked]);
   const people = pool
     .filter((u) => !skip.has(String(u._id)))
     .map((u) => ({ u, score: scoreCandidate(me, u) }))

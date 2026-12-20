@@ -2,7 +2,7 @@
 // 40 demo members who joined over the last 8 weeks (with posts, comments and follows), and 60 days of visits
 // from made-up visitors. Only with DEMO=1 (the automated tests leave it off so their counts stay exact).
 // Never runs against the live database: test-server.mjs uses a private in-memory one.
-import bcrypt from "bcryptjs";
+import bcrypt from "bcrypt";
 import { WebUser } from "../src/models/WebUser.js";
 import { Post } from "../src/models/Post.js";
 import { Comment } from "../src/models/Comment.js";

@@ -22,6 +22,7 @@ import adminEmails from "./admin-emails.js";
 import adminLinks from "./admin-links.js";
 import { adminFeedback } from "./feedback.js";
 import { adminGame } from "./game.js";
+import { adminApp } from "./app-update.js";
 import { Feedback } from "../models/Feedback.js";
 
 const r = Router();
@@ -31,6 +32,7 @@ r.use(adminEmails); // /emails
 r.use(adminFeedback); // /feedback
 r.use(adminLinks); // /links
 r.use(adminGame); // /game
+r.use(adminApp); // /app
 
 // The Insights page: visitors, the sign-up funnel, sources, first steps, features, retention, problems.
 r.get("/insights", h(async (req, res) => {

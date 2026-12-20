@@ -17,6 +17,7 @@ import { body, query, h, isId } from "../middleware/validate.js";
 import { postLimit, commentLimit, uploadLimit } from "../middleware/limits.js";
 import { imageUpload, sniffImage, storeImage } from "../services/upload.js";
 import { clean, slugify } from "../services/text.js";
+import { feedCache, topicCache } from "../services/cache.js";
 import { shapePosts, shapeComments } from "../services/shape.js";
 
 const r = Router();
@@ -27,7 +28,7 @@ const notify = (doc) => (String(doc.userId) === String(doc.actorId) ? null : Not
 
 // ---------- topics ----------
 r.get("/topics", h(async (req, res) => {
-  const topics = await Topic.find({ active: true }).sort({ order: 1, name: 1 }).lean();
+  const topics = await topicCache.get("active", () => Topic.find({ active: true }).sort({ order: 1, name: 1 }).lean());
   res.json({ topics: topics.map((t) => ({ slug: t.slug, name: t.name })) });
 }));
 
@@ -58,13 +59,16 @@ async function listPosts(q, viewer, extra = {}) {
     filter.authorId = q.author ? (ids.some((id) => String(id) === String(filter.authorId)) ? filter.authorId : null) : { $in: ids };
     filter.anonymous = { $ne: true };
   }
+  // The first page is the same for everyone (only the upvoted marks differ), so it is loaded once for all.
+  const shared = !q.cursor && !q.author && !q.following;
+  const load = (find) => (shared ? feedCache.get(`feed|${JSON.stringify([q.type, q.topic, q.sort, q.limit])}`, find) : find());
   let rows;
   let nextCursor = null;
   if (q.sort === "top") {
     // Top this week: most upvoted in the last 7 days. Cursor = how many were already shown.
     const skip = Math.max(0, Number(q.cursor) || 0);
     filter.createdAt = { $gte: new Date(Date.now() - 7 * 864e5) };
-    rows = await Post.find(filter).sort({ upvoteCount: -1, createdAt: -1 }).skip(skip).limit(q.limit + 1).lean();
+    rows = await load(() => Post.find(filter).sort({ upvoteCount: -1, createdAt: -1 }).skip(skip).limit(q.limit + 1).lean());
     if (rows.length > q.limit) nextCursor = String(skip + q.limit);
   } else {
     // Latest: cursor = "<time>_<id>" of the last post shown.
@@ -73,7 +77,7 @@ async function listPosts(q, viewer, extra = {}) {
       if (isId(id) && !isNaN(Number(t)))
         filter.$or = [{ createdAt: { $lt: new Date(Number(t)) } }, { createdAt: new Date(Number(t)), _id: { $lt: new mongoose.Types.ObjectId(id) } }];
     }
-    rows = await Post.find(filter).sort({ createdAt: -1, _id: -1 }).limit(q.limit + 1).lean();
+    rows = await load(() => Post.find(filter).sort({ createdAt: -1, _id: -1 }).limit(q.limit + 1).lean());
     if (rows.length > q.limit) {
       const last = rows[q.limit - 1];
       nextCursor = `${new Date(last.createdAt).getTime()}_${last._id}`;

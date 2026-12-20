@@ -1,5 +1,6 @@
 // Rate limits. Render sits behind Cloudflare, so the visitor's real address is in cf-connecting-ip
 // (Cloudflare sets it and overwrites any value a visitor sends); req.ip is the fallback on a PC.
+import { signedInAs } from "../services/tokens.js";
 import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 
 export const clientIp = (req) => req.headers["cf-connecting-ip"] || req.ip;
@@ -7,7 +8,13 @@ const ipKey = (req) => ipKeyGenerator(clientIp(req));
 const message = { error: "Too many attempts. Please wait a little and try again." };
 const base = { standardHeaders: "draft-7", legacyHeaders: false, message };
 
-export const generalLimit = rateLimit({ ...base, windowMs: 60_000, limit: Number(process.env.RATE_LIMIT_PER_MIN) || 300, keyGenerator: ipKey });
+// Signed-in people are counted one by one: a whole college or phone network can share one address.
+export const generalLimit = rateLimit({
+  ...base,
+  windowMs: 60_000,
+  limit: Number(process.env.RATE_LIMIT_PER_MIN) || 300,
+  keyGenerator: (req) => (signedInAs(req) ? `user|${signedInAs(req)}` : ipKey(req)),
+});
 
 // Sign-up codes, login, password reset: per address + email.
 export const authLimit = rateLimit({

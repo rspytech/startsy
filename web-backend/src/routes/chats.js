@@ -13,7 +13,7 @@ import { requireUser } from "../middleware/auth.js";
 import { body, h, isId } from "../middleware/validate.js";
 import { messageLimit, chatLimit } from "../middleware/limits.js";
 import { clean } from "../services/text.js";
-import { authorCard } from "../services/shape.js";
+import { authorCard, cardsById } from "../services/shape.js";
 import { canMessage, mutualIds } from "../services/social.js";
 import { emitTo } from "../services/live.js";
 import { pushForMessage } from "../services/push.js";
@@ -26,11 +26,6 @@ const NOT_MUTUAL = "You can message each other once you both follow each other."
 const memberIds = (chat) => chat.members.map((m) => String(m.userId));
 const isMember = (chat, userId) => memberIds(chat).includes(String(userId));
 const displayName = (u) => u?.name || u?.username || "Someone";
-
-async function cardsById(ids) {
-  const users = await WebUser.find({ _id: { $in: [...new Set(ids.map(String))] } }).select("username name avatarUrl roles status").lean();
-  return new Map(users.map((u) => [String(u._id), u]));
-}
 
 // What the website receives for a chat. cards: Map of user id -> user (members and last senders).
 function shapeChat(chat, viewer, cards) {
@@ -130,7 +125,7 @@ r.get("/chats", requireUser, h(async (req, res) => {
 }));
 
 r.get("/chats/unread", requireUser, h(async (req, res) => {
-  const chats = await Chat.find({ "members.userId": req.user._id }).select("members lastMessageAt lastMessage").limit(500).lean();
+  const chats = await Chat.find({ "members.userId": req.user._id }).select({ members: { $elemMatch: { userId: req.user._id } }, type: 1, ownerId: 1, lastMessageAt: 1, "lastMessage.senderId": 1, "lastMessage.kind": 1 }).limit(500).lean();
   res.json({ unread: chats.filter((c) => shapeChat(c, req.user, new Map()).unread).length });
 }));
 

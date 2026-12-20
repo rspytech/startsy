@@ -17,7 +17,7 @@ export async function seedTopics() {
   await Topic.insertMany(DEFAULT_TOPICS.map((t, i) => ({ ...t, order: i })));
 }
 
-await mongoose.connect(env.mongoUri, { dbName: env.dbName, maxPoolSize: 20, serverSelectionTimeoutMS: 10000, socketTimeoutMS: 45000 });
+await mongoose.connect(env.mongoUri, { dbName: env.dbName, maxPoolSize: 50, minPoolSize: 5, serverSelectionTimeoutMS: 10000, socketTimeoutMS: 45000 });
 await mongoose.syncIndexes().catch((e) => console.error("Index sync:", e.message));
 await seedTopics();
 const server = app.listen(env.port, "0.0.0.0", () => console.warn(`startsy web server on port ${env.port}, database ${env.dbName}`));

@@ -19,6 +19,7 @@ const notificationSchema = new mongoose.Schema(
   { timestamps: true }
 );
 notificationSchema.index({ userId: 1, createdAt: -1 });
+notificationSchema.index({ userId: 1 }, { partialFilterExpression: { read: false } }); // the unread number
 // Each new notification also goes to the person's phones (services/push.js). Loaded late to avoid an import loop.
 // Only when it is first saved, not when it is saved again later (for example when its email is sent).
 notificationSchema.pre("save", function () {

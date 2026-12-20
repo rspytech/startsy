@@ -14,13 +14,14 @@ import { UserDetail, Users } from './Users'
 const Insights = lazy(() => import('./Insights'))
 const Links = lazy(() => import('./Links'))
 const Emails = lazy(() => import('./Emails'))
+const AppUpdate = lazy(() => import('./AppUpdate'))
 
-const TABS = [['', 'Overview'], ['insights', 'Insights'], ['links', 'Links'], ['users', 'Users'], ['feedback', 'Feedback'], ['emails', 'Emails'], ['queue', 'Moderation'], ['pinned', 'Pinned'], ['articles', 'Articles'], ['topics', 'Topics']]
+const TABS = [['', 'Overview'], ['insights', 'Insights'], ['links', 'Links'], ['users', 'Users'], ['feedback', 'Feedback'], ['emails', 'Emails'], ['app', 'App'], ['queue', 'Moderation'], ['pinned', 'Pinned'], ['articles', 'Articles'], ['topics', 'Topics']]
 
 export default function Admin() {
   useTitle('Admin')
   const { user } = useAuth()
-  const tabs = TABS.filter(([to]) => to !== 'emails' || user.isOwner)
+  const tabs = TABS.filter(([to]) => !['emails', 'app'].includes(to) || user.isOwner)
   return (
     <>
       <div className="border-b border-line px-4 pt-4">
@@ -38,6 +39,7 @@ export default function Admin() {
         <Route path="links" element={<Links />} />
         <Route path="feedback" element={<FeedbackInbox />} />
         {user.isOwner && <Route path="emails" element={<Emails />} />}
+        {user.isOwner && <Route path="app" element={<AppUpdate />} />}
         <Route path="queue" element={<Queue />} />
         <Route path="users" element={<Users />} />
         <Route path="users/:id" element={<UserDetail />} />

@@ -58,7 +58,7 @@ function useUnread(path) {
   const [n, setN] = useState(0)
   useEffect(() => {
     let live = true
-    api('/notifications').then((d) => live && setN(d.unread)).catch(() => {})
+    api('/notifications/unread').then((d) => live && setN(d.unread)).catch(() => {})
     return () => { live = false }
   }, [path])
   return n

@@ -1,7 +1,7 @@
 // /web/v1/auth: sign-up (email -> code -> password), login, refresh, logout, forgot/reset password.
 // Answers never reveal whether an email has an account.
 import { Router } from "express";
-import bcrypt from "bcryptjs";
+import bcrypt from "bcrypt";
 import { z } from "zod";
 import { WebUser } from "../models/WebUser.js";
 import { body, h } from "../middleware/validate.js";

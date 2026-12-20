@@ -1,5 +1,6 @@
 // A person with a website account. Lives only in the startsy_web database.
 import mongoose from "mongoose";
+import { memberChanged, onWrite } from "../services/cache.js";
 
 const webUserSchema = new mongoose.Schema(
   {
@@ -49,5 +50,6 @@ const webUserSchema = new mongoose.Schema(
 
 webUserSchema.index({ roles: 1, createdAt: -1 });
 webUserSchema.index({ lastActiveAt: -1 });
+onWrite(webUserSchema, memberChanged);
 
 export const WebUser = mongoose.model("WebUser", webUserSchema);

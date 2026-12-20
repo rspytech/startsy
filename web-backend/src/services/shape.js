@@ -2,6 +2,7 @@
 // email, password hash and an anonymous author's identity are never included (admins see the author).
 import { WebUser } from "../models/WebUser.js";
 import { isOwnerEmail } from "../config/admins.js";
+import { cardCache } from "./cache.js";
 import { Vote } from "../models/Vote.js";
 
 export const publicUser = (u) =>
@@ -24,19 +25,25 @@ export const authorCard = (u) => u && { id: String(u._id), username: u.username,
 
 export const meUser = (u) => ({ ...publicUser(u), email: u.email, isAdmin: !!u.isAdmin, isOwner: isOwnerEmail(u.email), profileComplete: !!(u.username && u.roles?.length) });
 
-async function authorsById(ids) {
-  const users = await WebUser.find({ _id: { $in: [...new Set(ids.map(String))] } })
-    .select("username name avatarUrl roles")
-    .lean();
-  return new Map(users.map((u) => [String(u._id), u]));
+// Map of id -> { username, name, avatarUrl, roles, status } for these people; one database call for all the unknown ones.
+export async function cardsById(ids) {
+  const list = [...new Set(ids.filter(Boolean).map(String))];
+  const unknown = list.filter((id) => !cardCache.has(id));
+  if (unknown.length) {
+    const load = WebUser.find({ _id: { $in: unknown } }).select("username name avatarUrl roles status").lean().then((us) => new Map(us.map((u) => [String(u._id), u])));
+    for (const id of unknown) cardCache.put(id, load.then((m) => m.get(id)));
+  }
+  const cards = await Promise.all(list.map((id) => cardCache.get(id, () => WebUser.findById(id).select("username name avatarUrl roles status").lean())));
+  return new Map(list.map((id, i) => [id, cards[i]]).filter(([, u]) => u));
 }
 
 // posts: lean Post records. viewer: req.user or null.
-export async function shapePosts(posts, viewer, { full = false } = {}) {
-  const authors = await authorsById(posts.map((p) => p.authorId));
-  const voted = viewer
-    ? new Set((await Vote.find({ userId: viewer._id, targetId: { $in: posts.map((p) => p._id) } }).select("targetId").lean()).map((v) => String(v.targetId)))
-    : new Set();
+export async function shapePosts(posts, viewer, { full = false, votes = true } = {}) {
+  const [authors, mine] = await Promise.all([
+    cardsById(posts.map((p) => p.authorId)),
+    viewer && votes && posts.length ? Vote.find({ userId: viewer._id, targetId: { $in: posts.map((p) => p._id) } }).select("targetId").lean() : [],
+  ]);
+  const voted = new Set(mine.map((v) => String(v.targetId)));
   return posts.map((p) => {
     const mine = viewer && String(p.authorId) === String(viewer._id);
     const hideAuthor = p.anonymous && !viewer?.isAdmin;
@@ -67,7 +74,7 @@ export async function shapePosts(posts, viewer, { full = false } = {}) {
 }
 
 export async function shapeComments(comments, viewer) {
-  const authors = await authorsById(comments.map((c) => c.authorId));
+  const authors = await cardsById(comments.map((c) => c.authorId));
   return comments.map((c) => ({
     id: String(c._id),
     postId: String(c.postId),
