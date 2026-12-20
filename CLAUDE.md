@@ -188,7 +188,7 @@ cd website && npm install && VITE_API_URL=http://localhost:5300 npm run dev    #
   `rajaschaudhari9@gmail.com` (admin, test copy only).
 - `DEMO=1` (set for `r1-web-api` in the main checkout's `.claude/launch.json`) adds 40 made-up demo members and 60 days
   of made-up visits, so Admin → Insights has something to show on a PC. The automated tests leave it off.
-- Checks: `npm test` in `web-backend/` (77 tests, incl. `tests/security.test.mjs` and `tests/push.test.mjs`), `npm run test:e2e` (29 browser tests, phone 360 px and desktop
+- Checks: `npm test` in `web-backend/` (78 tests, incl. `tests/security.test.mjs` and `tests/push.test.mjs`), `npm run test:e2e` (29 browser tests, phone 360 px and desktop
   1280 px, start their own test server) and `npm run lint` in `website/`. One e2e run can be flaky; rerun once.
 - The test server returns the same placeholder URL for every upload, so lists of images need index-based React keys.
 - `VITE_API_URL` empty means `https://startsy-web.onrender.com`. The page's CSP (added in `vite.config.js`) only allows
@@ -341,17 +341,18 @@ Removed on 2026-12-16 at the founder's request (one server for the app and the w
   privacy law expect it).
 
 ### The startup game (built 2026-12-20, not released yet)
-- "Seven calls every founder has to make", on `/` between the cards and "Starting made easy." (`pages/public/Game.jsx`): seven
+- "Think you can run a startup?", on `/` between the cards and "Starting made easy." (`pages/public/Game.jsx`): seven
   situations for any industry (testing an idea, first customers, pricing, money per sale, runway, keeping customers, sharing
-  ownership), four options each, no account needed. Dot stands on a path of seven squares and hops on with each call; at the end he
-  walks it again and the squares turn green or red. Tapping a square shows what your call would have done, the right
-  call, how it works and one line to remember. `DotGuide` and the phone Join bar step aside while the game is on screen.
+  ownership), four options each, no account needed. Dot stands on a path of seven squares and hops on with each answer; at the end he
+  walks it again and the squares turn green or red. Tapping a square shows what your answer would have done, the right
+  answer, how it works and one line to remember. `DotGuide` and the phone Join bar step aside while the game is on screen.
 - The situations and answers are in `web-backend/src/config/game.js` (edit them there; keep 7, four options, `right` counted
   from 0). The server marks the game, so answers are never in the page. Routes: `routes/game.js`; records: `models/GamePlay.js`.
-- People played = first finished game per browser. Ranking = named players only, most right calls, then fastest; top 10 (5 on
+- People played = first finished game per browser. Ranking = most right answers, then fastest; top 10 (5 on
   phones) plus your own row. Later games are practice. A first game under 15 s (`GAME_MIN_MS`) can't be ranked. Someone
   who clears their browser can still play again as new; only accounts would stop that.
-- Names are typed by the player, 2 to 20 letters, no links, phone numbers or rude words; they can take it off again, and an
+- A name is required before playing (founder, 2026-12-20): 2 to 20 letters, no links, phone numbers or rude words. It goes on the
+  public ranking by itself; the player can take it off after the game, and an
   admin signed in on `/` sees a small x beside each name. Deleting an account clears its name too.
 - Insights counts `game_play`, `game_again`, `game_join` and the section "Game".
 
