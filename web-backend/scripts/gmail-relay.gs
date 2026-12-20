@@ -4,10 +4,16 @@
 //
 // Set up once, signed in as teamstartsy@gmail.com:
 // 1. script.google.com -> New project -> paste this file.
-// 2. Project Settings -> Script properties -> add SECRET with a long random value (30+ characters).
+// 2. Choose setUp and press Run once: it makes the secret (Project Settings -> Script properties -> SECRET).
 // 3. Deploy -> New deployment -> Web app. Execute as: Me. Who has access: Anyone. Allow the permission.
-// 4. On Render (startsy-web): GMAIL_RELAY_URL = the web app address, GMAIL_RELAY_SECRET = the same SECRET.
+// 4. On Render (startsy-web): GMAIL_RELAY_URL = the web app address, GMAIL_RELAY_SECRET = that SECRET.
 // Gmail allows about 100 of these a day; the server sends at most 80.
+
+function setUp() {
+  var p = PropertiesService.getScriptProperties();
+  if (!p.getProperty('SECRET')) p.setProperty('SECRET', (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, ''));
+  Logger.log('Secret is ready. Emails left today: ' + MailApp.getRemainingDailyQuota());
+}
 
 function doPost(e) {
   var out = function (o) {
