@@ -19,6 +19,7 @@ import hq from "./routes/hq.js";
 import events from "./routes/events.js";
 import feedback from "./routes/feedback.js";
 import push from "./routes/push.js";
+import game from "./routes/game.js";
 
 export const allowedOrigins = [
   "https://startsy.in",
@@ -44,6 +45,7 @@ app.use("/web/v1", generalLimit);
 app.use("/web/v1/auth", auth);
 app.use("/web/v1", push); // phone notifications for the startsy app
 app.use("/web/v1", events); // the site's own visit counter (admin Insights)
+app.use("/web/v1", game); // the home-page game
 app.use("/web/v1", discover); // before users and posts: /users/suggested and /posts/pinned are not a username or post id
 app.use("/web/v1", users);
 app.use("/web/v1", posts);

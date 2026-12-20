@@ -34,6 +34,9 @@ function whereNow(visited) {
   const el = (k) => document.querySelector(`[data-dot="${k}"]`)
   const end = el('end')?.getBoundingClientRect()
   if (end && end.top < h * 0.8) return ['end', end]
+  // the game has its own Dot on it, so the guide steps aside there
+  const game = el('game')?.getBoundingClientRect()
+  if (game && game.top < h * 0.7 && game.bottom > h * 0.3) return ['game', null]
   let best = null
   for (const k of CARDS) {
     const r = el(k)?.getBoundingClientRect()
@@ -60,6 +63,7 @@ export default function DotGuide({ from, onClose }) {
 
   const say = (l, ms = 9000) => { // long enough to read twice (founder: hold them longer)
     const s = st.current
+    if (s.key === 'game') return
     s.pose = l[2]
     s.poseUntil = performance.now() + ms
     setLine({ l, until: ms })
@@ -219,6 +223,10 @@ export default function DotGuide({ from, onClose }) {
         if (s.key === 'top') s.said.top = false // going back up can be teased again next time
         s.key = key
         s.keyAt = now
+        const away = key === 'game'
+        cv.style.opacity = away ? 0 : 1
+        cv.style.pointerEvents = away ? 'none' : ''
+        if (away) setLine(null)
       } else if (now - s.keyAt > 350 && !s.said[key] && key !== 'start' && key !== 'gap' && now > s.busyUntil) {
         // (a behaviour remark still showing goes first; the part of the page waits its turn)
         s.said[key] = true
@@ -280,7 +288,7 @@ export default function DotGuide({ from, onClose }) {
     <div className={`transition-opacity duration-200 ${gone ? 'opacity-0' : ''}`}>
       <canvas ref={canvasRef} width={DOT.W} height={DOT.H} onClick={poke} aria-label="Dot, the startsy mascot. Poke him." role="img"
         style={{ width: DOT.W * GUIDE_PX, height: DOT.H * GUIDE_PX, imageRendering: 'pixelated', transformOrigin: `${DOT.CX * GUIDE_PX}px 100%` }}
-        className="fixed left-0 top-0 z-50 cursor-pointer" />
+        className="fixed left-0 top-0 z-50 cursor-pointer transition-opacity duration-200" />
       {line && (
         // outer box: placed every frame next to Dot; inner box: the entrance animation (it uses transform too)
         <div ref={bubbleRef} aria-live="polite" className="pointer-events-none fixed left-0 top-0 z-50 w-max max-w-[min(17rem,calc(100vw-24px))]">

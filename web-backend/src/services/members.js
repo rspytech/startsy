@@ -13,6 +13,7 @@ import { Chat } from "../models/Chat.js";
 import { Message } from "../models/Message.js";
 import { Notification } from "../models/Notification.js";
 import { Feedback } from "../models/Feedback.js";
+import { GamePlay } from "../models/GamePlay.js";
 import { Event } from "../models/Event.js";
 import { Startup } from "../models/Startup.js";
 import { Membership } from "../models/Membership.js";
@@ -77,6 +78,7 @@ export async function deleteMember(user) {
     Notification.deleteMany({ $or: [{ userId: id }, { actorId: id }] }),
     Feedback.deleteMany({ userId: id }),
     Event.updateMany({ userId: id }, { userId: null }),
+    GamePlay.updateMany({ userId: id }, { userId: null, name: "" }),
   ]);
 
   // Last: empty the account. The email is freed, so they can join again.
