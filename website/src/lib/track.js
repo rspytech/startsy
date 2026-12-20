@@ -25,23 +25,31 @@ function visitor() {
   return v
 }
 
-// A visit ends after 30 quiet minutes. Where it came from is read once, when it starts.
+// Read the moment the page loads: batches go out seconds later, when the address may already have changed.
+const landed = (() => {
+  try {
+    const q = new URLSearchParams(location.search)
+    let ref = ''
+    try { const h = new URL(document.referrer).hostname; if (h && h !== location.hostname) ref = h } catch { /* no referrer */ }
+    return { source: q.get('utm_source') || q.get('ref') || ref, medium: q.get('utm_medium') || '', campaign: q.get('utm_campaign') || '' }
+  } catch { return { source: '', medium: '', campaign: '' } }
+})()
+let checkedLanding = false
+
+// A visit ends after 30 quiet minutes, or when the person comes in through another tagged link.
 function session() {
   let s = null
   try { s = JSON.parse(localStorage.getItem(SESSION)) } catch { /* broken value: start again */ }
   const now = Date.now()
-  if (!s || now - s.last > 30 * 60e3) {
-    const q = new URLSearchParams(location.search)
-    let ref = ''
-    try { const h = new URL(document.referrer).hostname; if (h && h !== location.hostname) ref = h } catch { /* no referrer */ }
-    s = { id: rid(), source: q.get('utm_source') || q.get('ref') || ref, medium: q.get('utm_medium') || '', campaign: q.get('utm_campaign') || '' }
-  }
+  const newLink = !checkedLanding && landed.campaign && s?.campaign !== landed.campaign
+  checkedLanding = true
+  if (!s || now - s.last > 30 * 60e3 || newLink) s = { id: rid(), ...landed }
   s.last = now
   localStorage.setItem(SESSION, JSON.stringify(s))
   return s
 }
 
-function device() {
+export function device() {
   const touch = matchMedia('(pointer: coarse)').matches
   if (!touch) return 'desktop'
   return Math.min(screen.width, screen.height) < 600 ? 'phone' : 'tablet'

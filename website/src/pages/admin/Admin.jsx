@@ -1,38 +1,51 @@
-// /admin: for the emails on the server's admin list only. Numbers, Insights (visitor and member behaviour),
-// moderation queue, users, pinned posts, topics, articles.
+// /admin: for admins only (the server decides). Numbers, Insights (visitor and member behaviour), trackable links,
+// feedback, moderation queue, users, emails (owner only), pinned posts, topics, articles.
 import { lazy, Suspense, useState } from 'react'
 import { Link, NavLink, Route, Routes } from 'react-router-dom'
 import { BadgeCheck, Pin } from 'lucide-react'
 import { api } from '../../lib/api'
-import { fullDate, roleLabel, timeAgo, TYPE_LABEL } from '../../lib/format'
-import { Avatar, Empty, ErrorState, Field, FormError, PostSkeleton, Spinner, useLoad, useTitle } from '../../components/ui'
+import { useAuth } from '../../lib/auth'
+import { fullDate, timeAgo, TYPE_LABEL } from '../../lib/format'
+import { Empty, ErrorState, Field, FormError, PostSkeleton, Spinner, useLoad, useTitle } from '../../components/ui'
+
+import FeedbackInbox from './FeedbackInbox'
+import { UserDetail, Users } from './Users'
 
 const Insights = lazy(() => import('./Insights'))
+const Links = lazy(() => import('./Links'))
+const Emails = lazy(() => import('./Emails'))
 
-const TABS = [['', 'Overview'], ['insights', 'Insights'], ['queue', 'Moderation'], ['users', 'Users'], ['pinned', 'Pinned'], ['articles', 'Articles'], ['topics', 'Topics']]
+const TABS = [['', 'Overview'], ['insights', 'Insights'], ['links', 'Links'], ['users', 'Users'], ['feedback', 'Feedback'], ['emails', 'Emails'], ['queue', 'Moderation'], ['pinned', 'Pinned'], ['articles', 'Articles'], ['topics', 'Topics']]
 
 export default function Admin() {
   useTitle('Admin')
+  const { user } = useAuth()
+  const tabs = TABS.filter(([to]) => to !== 'emails' || user.isOwner)
   return (
     <>
       <div className="border-b border-line px-4 pt-4">
         <h1 className="font-display text-2xl">Admin</h1>
         <nav aria-label="Admin" className="-mb-px mt-3 flex gap-1 overflow-x-auto">
-          {TABS.map(([to, l]) => (
-            <NavLink key={l} to={`/admin${to ? `/${to}` : ''}`} end className={({ isActive }) => `shrink-0 border-b-2 px-3 py-2.5 text-sm ${isActive ? 'border-go text-ink' : 'border-transparent text-muted hover:text-ink'}`}>{l}</NavLink>
+          {tabs.map(([to, l]) => (
+            <NavLink key={l} to={`/admin${to ? `/${to}` : ''}`} end={!to} className={({ isActive }) => `shrink-0 border-b-2 px-3 py-2.5 text-sm ${isActive ? 'border-go text-ink' : 'border-transparent text-muted hover:text-ink'}`}>{l}</NavLink>
           ))}
         </nav>
       </div>
+      <Suspense fallback={<div className="flex justify-center py-16"><Spinner /></div>}>
       <Routes>
         <Route index element={<Overview />} />
-        <Route path="insights" element={<Suspense fallback={<div className="flex justify-center py-16"><Spinner /></div>}><Insights /></Suspense>} />
+        <Route path="insights" element={<Insights />} />
+        <Route path="links" element={<Links />} />
+        <Route path="feedback" element={<FeedbackInbox />} />
+        {user.isOwner && <Route path="emails" element={<Emails />} />}
         <Route path="queue" element={<Queue />} />
         <Route path="users" element={<Users />} />
+        <Route path="users/:id" element={<UserDetail />} />
         <Route path="pinned" element={<PinnedPosts />} />
         <Route path="articles" element={<Articles />} />
         <Route path="topics" element={<Topics />} />
       </Routes>
-      <p className="px-4 py-6 text-sm text-muted">The Android app's old admin panel is no longer on startsy.in (2026-12-06 audit). Run it on a PC from the admin/ folder if you need it.</p>
+      </Suspense>
     </>
   )
 }
@@ -65,6 +78,7 @@ function Overview() {
       </dl>
       <div className="mt-6 flex flex-wrap gap-3">
         {data.reports.open > 0 && <Link to="/admin/queue" className="btn btn-go">Review {data.reports.open} report{data.reports.open === 1 ? '' : 's'}</Link>}
+        {data.openFeedback > 0 && <Link to="/admin/feedback" className="btn btn-quiet">Read {data.openFeedback} open feedback note{data.openFeedback === 1 ? '' : 's'}</Link>}
         <Link to="/admin/insights" className="btn btn-quiet">See how people use the site</Link>
       </div>
     </div>
@@ -106,39 +120,6 @@ function Queue() {
     </li>
   )
   return <ul>{data.posts.map((x) => <Item key={x.id} x={x} kind="posts" />)}{data.comments.map((x) => <Item key={x.id} x={x} kind="comments" />)}{messages.map((x) => <Item key={x.id} x={x} kind="messages" />)}</ul>
-}
-
-function Users() {
-  const [q, setQ] = useState('')
-  const [query, setQuery] = useState('')
-  const { data, error, loading, retry, set } = useLoad(() => api(`/admin/users?q=${encodeURIComponent(query)}`), [query])
-  const ban = async (u, banned) => {
-    if (banned && !window.confirm(`Suspend @${u.username || u.email}? They will be signed out and can't log in.`)) return
-    const r = await api(`/admin/users/${u.id}/ban`, { method: 'POST', body: { banned } })
-    set({ users: data.users.map((x) => (x.id === u.id ? { ...x, status: r.status } : x)) })
-  }
-  return (
-    <div>
-      <form className="flex gap-2 border-b border-line px-4 py-3" onSubmit={(e) => { e.preventDefault(); setQuery(q) }}>
-        <input aria-label="Search users" className="field" placeholder="Name, username or email" value={q} onChange={(e) => setQ(e.target.value)} />
-        <button className="btn btn-quiet">Search</button>
-      </form>
-      {loading ? <PostSkeleton count={3} /> : error ? <ErrorState error={error} onRetry={retry} /> : data.users.length === 0 ? <Empty title="No one found" /> : (
-        <ul>
-          {data.users.map((u) => (
-            <li key={u.id} className="flex items-center gap-3 border-b border-line px-4 py-3">
-              <Avatar user={u} size={36} />
-              <div className="min-w-0 flex-1 text-sm">
-                <p className="truncate text-ink">{u.name || '(no profile yet)'} {u.username && <Link to={`/u/${u.username}`} className="text-muted hover:underline">@{u.username}</Link>}</p>
-                <p className="truncate text-muted">{u.email} · {roleLabel(u.roles) || 'no role'} · joined {fullDate(u.createdAt)}</p>
-              </div>
-              {u.status === 'banned' ? <button className="btn btn-quiet" onClick={() => ban(u, false)}>Restore</button> : <button className="btn btn-danger" onClick={() => ban(u, true)}>Suspend</button>}
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  )
 }
 
 // Pin up to 3 posts above everyone's feed: the weekly prompt threads ("What are you building this week?").

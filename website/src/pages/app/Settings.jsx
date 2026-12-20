@@ -110,6 +110,7 @@ export default function Settings() {
       <EmailSettings />
       <section className="mt-10 flex flex-col items-start gap-3 border-t border-line pt-6">
         <h2 className="font-display text-lg">Account</h2>
+        <Link to="/feedback" className="text-soft underline">Report an issue or suggest something</Link>
         <Link to="/forgot" className="text-soft underline">Change password (we email you a code)</Link>
         <Link to="/privacy" className="text-soft underline">Privacy policy</Link>
         <p className="text-sm text-muted">To delete your account, email teamstartsy@gmail.com from {user.email}.</p>
@@ -125,6 +126,7 @@ const EMAIL_ROWS = [
   ['activity', 'Comments and replies on your posts'],
   ['messages', 'Messages unread for 15 minutes'],
   ['upvotes', 'Upvotes on your posts'],
+  ['away', "What you missed, when you haven't visited for a few days"],
   ['weekly', 'Weekly digest (Mondays): top posts and new people near you'],
 ]
 const CHOICE_LABEL = { instant: 'Right away', daily: 'Daily summary', off: 'Off', on: 'On' }
@@ -149,7 +151,7 @@ function EmailSettings() {
       <h2 className="font-display text-lg">Emails</h2>
       {!data ? (error ? <p className="mt-2 text-sm text-muted">Email settings could not load.</p> : null) : (
         <>
-          <p className="mt-1 text-sm text-muted">{data.enabled ? 'At most 5 a day. Every email has an unsubscribe link.' : 'Notification emails are not switched on yet. Your choices are saved for when they are.'}</p>
+          <p className="mt-1 text-sm text-muted">{data.enabled ? 'At most 5 a day. Every email has an unsubscribe link.' : 'Some of these emails are not switched on yet. Your choices are saved for when they are.'}</p>
           <ul className="mt-4 flex flex-col gap-3">
             {EMAIL_ROWS.map(([k, label]) => (
               <li key={k} className="flex flex-wrap items-center justify-between gap-2">

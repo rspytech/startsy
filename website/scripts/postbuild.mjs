@@ -45,7 +45,7 @@ const PAGES = {
   forgot: { title: 'Reset your password · startsy', noindex: true },
   unsubscribe: { title: 'Unsubscribe · startsy', noindex: true },
 }
-for (const r of ['home', 'hq', 'messages', 'notifications', 'settings', 'admin']) PAGES[r] = { title: 'startsy', noindex: true }
+for (const r of ['home', 'hq', 'messages', 'notifications', 'settings', 'feedback', 'admin']) PAGES[r] = { title: 'startsy', noindex: true }
 for (const [r, meta] of Object.entries(PAGES)) write(r, withMeta(html, { ...meta, route: r }))
 fs.writeFileSync(path.join(dist, '404.html'), html)
 

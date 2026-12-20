@@ -265,6 +265,49 @@ for (const screen of Object.keys(screens)) {
     await page.getByText('notadmin@example.com').waitFor()
   }))
 
+  test(`${screen}: member sends feedback; admin resolves it, makes a link and an admin, filters Insights`, () => withPage(screen, async (page) => {
+    const who = screen === 'phone' ? 'builder5' : 'builder6'
+    await uiLogin(page, `${who}@example.com`)
+    await page.goto('/feedback')
+    await page.getByRole('button', { name: /An issue/ }).click()
+    await page.getByRole('button', { name: 'Home and posts' }).click()
+    await page.getByRole('button', { name: "I can't post" }).click()
+    await page.getByLabel('Anything else? (optional)').fill(`Broken ${tag}`)
+    await page.getByRole('button', { name: 'Send feedback' }).click()
+    await page.getByRole('heading', { name: 'Thank you, we got it' }).waitFor()
+    await page.goto('/settings')
+    await page.getByRole('button', { name: 'Log out' }).click()
+    await page.waitForURL(WEB + '/')
+
+    page.on('dialog', (d) => d.accept())
+    await uiLogin(page, ADMIN)
+    await page.goto('/admin/feedback')
+    const note = page.locator('li', { hasText: `Broken ${tag}` })
+    await note.getByRole('button', { name: 'Mark resolved' }).click()
+    await note.waitFor({ state: 'detached' })
+
+    await page.goto('/admin/links')
+    await page.getByLabel('Name', { exact: true }).fill(`Bio ${tag}`)
+    await page.getByRole('button', { name: 'Make link' }).click()
+    await page.getByText(/utm_source=instagram&utm_campaign=bio-/).first().waitFor()
+
+    await page.goto(`/admin/users`)
+    await page.getByLabel('Search users').fill(who)
+    await page.getByRole('button', { name: 'Search' }).click()
+    await page.getByRole('link', { name: new RegExp(`@${who}`) }).click()
+    await page.getByRole('button', { name: 'Make admin' }).click()
+    await page.getByText(/is now an admin/).waitFor()
+    await page.getByRole('button', { name: 'Remove admin' }).click()
+    await page.getByText(/is no longer an admin/).waitFor()
+
+    await page.goto('/admin/insights')
+    await page.getByRole('button', { name: 'Today' }).click()
+    await page.getByRole('heading', { name: 'Hour by hour' }).waitFor()
+    await page.getByRole('button', { name: 'Day before' }).click()
+    await page.getByRole('button', { name: 'Yesterday', pressed: true }).waitFor()
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'no sideways scroll')
+  }))
+
   test(`${screen}: follow from a profile, Following feed, message live, delete and report`, () => withPage(screen, async (page) => {
     const [a, b] = screen === 'phone' ? ['founder8', 'founder0'] : ['founder9', 'founder1']
     const bName = `Test Founder ${b.at(-1)}`

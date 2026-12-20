@@ -2,13 +2,15 @@
 // the end, pressed Join or Log in, how many members there are and how many of them did something.
 // Numbers come from GET /admin/insights (`dash` in web-backend/src/services/insights.js). Plain SVG, site colours.
 import { useEffect, useRef, useState } from 'react'
-import { ArrowDownRight, ArrowUpRight } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { ArrowDownRight, ArrowUpRight, ChevronLeft, ChevronRight } from 'lucide-react'
 import { api } from '../../lib/api'
-import { ErrorState, Spinner, useLoad } from '../../components/ui'
+import { Avatar, ErrorState, Field, FormError, Spinner, useLoad } from '../../components/ui'
 
-const RANGES = [7, 30, 90]
 const fmt = (x) => (x == null ? '–' : Number(x).toLocaleString('en-IN'))
-const shortDate = (d) => new Date(`${d}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
+// A day (2026-12-20) or, when one day is shown, an hour ("14").
+const hourOf = (h) => `${h % 12 || 12} ${h < 12 ? 'am' : 'pm'}`
+const shortDate = (d) => d.length === 2 ? hourOf(Number(d)) : new Date(`${d}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
 
 function Section({ title, children, className = '' }) {
   return (
@@ -20,16 +22,17 @@ function Section({ title, children, className = '' }) {
 }
 
 // ---------- headline numbers ----------
+const before = (days) => (days === 1 ? 'the day before' : `the previous ${days} days`)
 function Delta({ n, prev, days, points = false }) {
-  if (n == null || prev == null || (!points && !prev)) return <p className="mt-1 text-xs text-muted">No earlier period to compare</p>
+  if (n == null || prev == null || (!points && !prev)) return <p className="mt-1 text-xs text-muted">Nothing before to compare</p>
   const diff = points ? Math.round((n - prev) * 10) / 10 : Math.round(((n - prev) / prev) * 100)
-  if (!diff) return <p className="mt-1 text-xs text-muted">Same as the previous {days} days</p>
+  if (!diff) return <p className="mt-1 text-xs text-muted">Same as {before(days)}</p>
   const up = diff > 0
   const Icon = up ? ArrowUpRight : ArrowDownRight
   return (
     <p className="mt-1 text-xs text-muted">
       <span className={`inline-flex items-center gap-0.5 ${up ? 'text-go' : 'text-alert'}`}><Icon size={14} aria-hidden="true" />{up ? '+' : '−'}{Math.abs(diff)}{points ? ' pts' : '%'}</span>{' '}
-      vs previous {days} days
+      vs {before(days)}
     </p>
   )
 }
@@ -53,7 +56,8 @@ function niceMax(v) {
   return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p
 }
 
-function DailyChart({ daily }) {
+function DailyChart({ daily, hourly }) {
+  const each = hourly ? 'hour' : 'day'
   const [metric, setMetric] = useState('opened')
   const [at, setAt] = useState(null)
   const box = useRef(null)
@@ -92,13 +96,15 @@ function DailyChart({ daily }) {
         {METRICS.map(([k, l]) => <button key={k} className="chip !min-h-9" aria-pressed={metric === k} onClick={() => { setMetric(k); setAt(null) }}>{l}</button>)}
       </div>
       <p className="mt-4 text-sm text-muted">
-        {label} per day ·{' '}
-        {/* the same person on two days counts twice, so each metric gets a daily average, not a total */}
-        about <span className="tnum text-soft">{fmt(Math.round(total / (values.length || 1)))}</span> a day
+        {label} per {each} ·{' '}
+        {/* the same person on two days counts twice, so this is an average or a peak, not a total */}
+        {hourly
+          ? <>busiest at <span className="text-soft">{total ? shortDate(daily[values.indexOf(Math.max(...values))].date) : '–'}</span></>
+          : <>about <span className="tnum text-soft">{fmt(Math.round(total / (values.length || 1)))}</span> a day</>}
       </p>
       <div ref={box} className="relative mt-2 touch-pan-y" onPointerMove={(e) => pick(e.clientX)} onPointerDown={(e) => pick(e.clientX)} onPointerLeave={() => setAt(null)}>
         <svg width={w} height={H + AXIS} role="group" tabIndex={0} onKeyDown={key} onBlur={() => setAt(null)}
-          aria-label={`${label} per day. Use the left and right arrow keys to read each day.`} className="block overflow-visible focus-visible:outline-none">
+          aria-label={`${label} per ${each}. Use the left and right arrow keys to read each ${each}.`} className="block overflow-visible focus-visible:outline-none">
           {ticks.map((t) => (
             <g key={t}>
               <line x1={L} x2={w - R} y1={y(t)} y2={y(t)} stroke="rgb(255 255 255 / 0.08)" />
@@ -134,7 +140,7 @@ function DailyChart({ daily }) {
         <summary className="cursor-pointer text-muted hover:text-ink">Show the numbers as a table</summary>
         <div className="mt-3 max-h-72 overflow-auto rounded-lg border border-line">
           <table className="tnum w-full text-left text-sm">
-            <thead className="sticky top-0 bg-surface text-muted"><tr><th className="px-3 py-2 font-normal">Day</th>{METRICS.map(([k, l]) => <th key={k} className="px-3 py-2 text-right font-normal">{l}</th>)}</tr></thead>
+            <thead className="sticky top-0 bg-surface text-muted"><tr><th className="px-3 py-2 font-normal">{hourly ? 'Hour' : 'Day'}</th>{METRICS.map(([k, l]) => <th key={k} className="px-3 py-2 text-right font-normal">{l}</th>)}</tr></thead>
             <tbody>{[...daily].reverse().map((r) => <tr key={r.date} className="border-t border-line"><td className="px-3 py-1.5 text-soft">{shortDate(r.date)}</td>{METRICS.map(([k]) => <td key={k} className="px-3 py-1.5 text-right text-ink">{fmt(r[k])}</td>)}</tr>)}</tbody>
           </table>
         </div>
@@ -217,34 +223,103 @@ const pctOf = (a, b) => (b ? `${Math.round((a / b) * 100)}%` : '–')
 const WAY_LABEL = { founder: 'Join as a Founder', builder: 'Join as a Builder', join: 'Join (top menu, phone bar, blog)', login: 'Log in' }
 const ACTION_LABEL = { posted: 'Posted', commented: 'Commented', upvoted: 'Upvoted', followed: 'Followed someone', messaged: 'Sent a message', hq: 'Handed in HQ work' }
 
+// ---------- which days ----------
+const iso = (ms) => new Date(ms + 5.5 * 36e5).toISOString().slice(0, 10) // India's calendar day
+const shift = (d, n) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10)
+const longDate = (d) => new Date(`${d}T00:00:00`).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })
+
+function Period({ range, setRange, live }) {
+  const today = iso(Date.now())
+  const oldest = shift(today, -89) // visit records are kept for 90 days
+  const [custom, setCustom] = useState(false)
+  const [from, setFrom] = useState(shift(today, -6))
+  const [to, setTo] = useState(today)
+  const one = range.from && range.from === range.to
+  const preset = (r) => { setCustom(false); setRange(r) }
+  const day = (d) => preset({ from: d, to: d })
+  const is = (r) => !custom && range.days === r.days && range.from === r.from && range.to === r.to
+  const bad = !from || !to || from > to
+  const presets = [['Today', { from: today, to: today }], ['Yesterday', { from: shift(today, -1), to: shift(today, -1) }], ...[7, 30, 90].map((days) => [`Last ${days} days`, { days }])]
+  return (
+    <div className="border-b border-line px-4 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Period">
+          {presets.map(([l, r]) => <button key={l} className="chip !min-h-9" aria-pressed={is(r)} onClick={() => preset(r)}>{l}</button>)}
+          <button className="chip !min-h-9" aria-pressed={custom} aria-expanded={custom} onClick={() => setCustom(!custom)}>Pick dates</button>
+        </div>
+        <p className="flex items-center gap-2 text-sm text-muted">
+          <span className={`size-2 rounded-full ${live ? 'bg-go' : 'bg-raised'}`} aria-hidden="true" />
+          <span className="tnum text-soft">{fmt(live)}</span> on the site now
+        </p>
+      </div>
+      {custom && (
+        <form className="rise mt-4 flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); if (!bad) setRange({ from, to }) }}>
+          <Field label="From" type="date" min={oldest} max={today} value={from} onChange={(e) => setFrom(e.target.value)} className="w-40" />
+          <Field label="To" type="date" min={oldest} max={today} value={to} onChange={(e) => setTo(e.target.value)} className="w-40" />
+          <button className="btn btn-go" disabled={bad}>Show</button>
+          <p className="w-full text-sm text-muted">{from && to && from > to ? 'The first day must be before the last day.' : 'Pick the same day twice to see that day hour by hour.'}</p>
+        </form>
+      )}
+      <div className="mt-3 flex items-center gap-1 text-soft">
+        {one && <button className="grid size-9 place-items-center rounded-full hover:bg-surface disabled:opacity-30" aria-label="Day before" disabled={range.from <= oldest} onClick={() => day(shift(range.from, -1))}><ChevronLeft size={18} aria-hidden="true" /></button>}
+        <p aria-live="polite">{range.days ? `The last ${range.days} days` : one ? longDate(range.from) : `${longDate(range.from)} to ${longDate(range.to)}`}</p>
+        {one && <button className="grid size-9 place-items-center rounded-full hover:bg-surface disabled:opacity-30" aria-label="Day after" disabled={range.from >= today} onClick={() => day(shift(range.from, 1))}><ChevronRight size={18} aria-hidden="true" /></button>}
+      </div>
+    </div>
+  )
+}
+
+// Who did something, busiest first, with what they did.
+const DID = { posted: ['post', 'posts'], commented: ['comment', 'comments'], upvoted: ['upvote', 'upvotes'], followed: ['follow', 'follows'], messaged: ['message', 'messages'], hq: ['hand-in', 'hand-ins'] }
+function Who({ people }) {
+  const [all, setAll] = useState(false)
+  if (!people.length) return <p className="text-sm text-muted">Nobody did anything in this period.</p>
+  return (
+    <>
+      <ul>
+        {(all ? people : people.slice(0, 8)).map((p) => (
+          <li key={p.id} className="border-b border-line last:border-b-0">
+            <Link to={`/admin/users/${p.id}`} className="flex items-center gap-3 py-2.5 hover:text-ink">
+              <Avatar user={p} size={32} />
+              <span className="min-w-0 flex-1 sm:flex sm:items-baseline sm:justify-between sm:gap-4">
+                <span className="block truncate text-soft">{p.name || p.username}</span>
+                <span className="tnum block text-sm text-muted">{Object.entries(DID).filter(([k]) => p.did[k]).map(([k, w]) => `${fmt(p.did[k])} ${w[p.did[k] === 1 ? 0 : 1]}`).join(', ')}</span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {people.length > 8 && <button className="btn btn-quiet mt-3" onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${people.length}`}</button>}
+    </>
+  )
+}
+
 export default function Insights() {
-  const [days, setDays] = useState(30)
-  const { data, error, loading, retry } = useLoad(() => api(`/admin/insights?days=${days}`), [days])
+  const [range, setRange] = useState({ days: 30 })
+  const { data: fresh, error, loading, retry } = useLoad(() => api(`/admin/insights?${new URLSearchParams(range)}`), [range])
+  // Keep the last numbers on screen (dimmed) while another period loads, or if it fails.
+  const shown = useRef(null)
+  if (fresh) shown.current = fresh
+  const data = shown.current
   if (!data && loading) return <div className="flex justify-center py-16"><Spinner label="Loading insights" /></div>
   if (!data && error) return <ErrorState error={error} onRetry={retry} />
   const d = data.dash
   const m = d.members
+  const { days, hourly } = data.range
   return (
     <div className={`transition-opacity duration-200 ${loading ? 'opacity-60' : ''}`} aria-busy={loading}>
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-4">
-        <div className="flex gap-1.5" role="group" aria-label="Period">
-          {RANGES.map((n) => <button key={n} className="chip !min-h-9" aria-pressed={days === n} onClick={() => setDays(n)}>Last {n} days</button>)}
-        </div>
-        <p className="flex items-center gap-2 text-sm text-muted">
-          <span className={`size-2 rounded-full ${data.headline.liveNow ? 'bg-go' : 'bg-raised'}`} aria-hidden="true" />
-          <span className="tnum text-soft">{fmt(data.headline.liveNow)}</span> on the site now
-        </p>
-      </div>
+      <Period range={range} setRange={setRange} live={data.headline.liveNow} />
+      {error && <div className="px-4 pt-4"><FormError>{error.message}</FormError></div>}
 
       <div className="grid grid-cols-2 gap-3 border-b border-line px-4 py-6 md:grid-cols-3 2xl:grid-cols-5">
         <StatCard label="Opened the home page" value={fmt(d.opened.n)}><Delta {...d.opened} days={days} /></StatCard>
         <StatCard label="Scrolled to the end" value={fmt(d.bottom.n)}><p className="tnum mt-1 text-xs text-muted">{pctOf(d.bottom.n, d.opened.n)} of those who opened it</p></StatCard>
         <StatCard label="Pressed Join or Log in" value={fmt(d.pressed.n)}><Delta {...d.pressed} days={days} /></StatCard>
-        <StatCard label="Members" value={fmt(m.n)}><p className="tnum mt-1 text-xs text-muted">+{fmt(d.joined.n)} in the last {days} days</p></StatCard>
+        <StatCard label="Members" value={fmt(m.n)}><p className="tnum mt-1 text-xs text-muted">+{fmt(d.joined.n)} in {days === 1 ? 'this day' : `these ${days} days`}</p></StatCard>
         <StatCard label="Active members" value={fmt(d.active.n)} className="max-md:col-span-2"><p className="tnum mt-1 text-xs text-muted">{pctOf(d.active.n, m.n)} of all members</p><Delta {...d.active} days={days} /></StatCard>
       </div>
 
-      <Section title="Day by day"><DailyChart daily={d.daily} /></Section>
+      <Section title={hourly ? 'Hour by hour' : 'Day by day'}><DailyChart key={String(hourly)} daily={d.daily} hourly={hourly} /></Section>
 
       <Section title="From visit to member">
         <Steps rows={[
@@ -279,6 +354,13 @@ export default function Insights() {
         </Section>
       </div>
 
+      <Section title="Who was active"><Who people={d.who} /></Section>
+
+      <div className="grid md:grid-cols-2 md:divide-x md:divide-line">
+      <Section title="Your links">
+        <Ranked rows={data.links.map((l) => ({ key: l.id, label: l.name, value: l.visitors, extra: `${fmt(l.joined)} joined` }))} empty="None of your links was opened in this period." />
+        <Link to="/admin/links" className="btn btn-quiet mt-5">Make or see links</Link>
+      </Section>
       <Section title="Devices">
         <Split empty="No visits yet." parts={[
           { key: 'phone', label: 'Phone', n: data.devices.phone },
@@ -286,6 +368,7 @@ export default function Insights() {
           { key: 'desktop', label: 'Computer', n: data.devices.desktop },
         ]} />
       </Section>
+      </div>
     </div>
   )
 }
