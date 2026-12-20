@@ -70,7 +70,7 @@ r.get("/queue", h(async (req, res) => {
   ]);
   // Reported chat messages: the admin sees the message, who sent it and which chat (not the whole chat).
   const chats = new Map((await Chat.find({ _id: { $in: messages.map((m) => m.chatId) } }).select("type name").lean()).map((c) => [String(c._id), c]));
-  const senders = new Map((await WebUser.find({ _id: { $in: messages.map((m) => m.senderId) } }).select("username name avatarUrl roles").lean()).map((u) => [String(u._id), u]));
+  const senders = new Map((await WebUser.find({ _id: { $in: messages.map((m) => m.senderId) } }).select("username name avatarUrl roles levels").lean()).map((u) => [String(u._id), u]));
   const allPosts = [...new Map([...posts, ...hiddenPosts].map((p) => [String(p._id), p])).values()];
   const reasons = (id) => reports.filter((x) => String(x.targetId) === id).map((x) => x.reason).filter(Boolean);
   const viewer = { ...req.user, isAdmin: true };

@@ -41,7 +41,7 @@ async function loadHq(req, res, { manage = false } = {}) {
 }
 
 async function usersById(ids) {
-  const users = await WebUser.find({ _id: { $in: [...new Set(ids.map(String))] } }).select("username name avatarUrl roles lastActiveAt").lean();
+  const users = await WebUser.find({ _id: { $in: [...new Set(ids.map(String))] } }).select("username name avatarUrl roles levels lastActiveAt").lean();
   return new Map(users.map((u) => [String(u._id), u]));
 }
 
@@ -251,7 +251,7 @@ r.get("/hq/invites/:token", requireUser, h(async (req, res) => {
   const inv = await Invite.findOne({ tokenHash: sha256(String(req.params.token)), expiresAt: { $gt: new Date() }, usesLeft: { $gt: 0 } }).lean();
   const s = inv && (await Startup.findById(inv.startupId).lean());
   if (!s) return res.status(404).json({ error: "This invite link has expired. Ask for a new one." });
-  const owner = await WebUser.findById(s.ownerId).select("username name avatarUrl roles").lean();
+  const owner = await WebUser.findById(s.ownerId).select("username name avatarUrl roles levels").lean();
   const member = await Membership.exists({ startupId: s._id, userId: req.user._id, status: "active" });
   res.json({ hq: { id: String(s._id), name: s.name, logoUrl: s.logoUrl, oneLiner: s.oneLiner, stage: s.stage }, owner: authorCard(owner), alreadyMember: !!member });
 }));

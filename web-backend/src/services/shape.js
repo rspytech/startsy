@@ -12,6 +12,7 @@ export const publicUser = (u) =>
     name: u.name,
     avatarUrl: u.avatarUrl,
     roles: u.roles,
+    levels: u.levels,
     college: u.college,
     city: u.city,
     bio: u.bio,
@@ -21,7 +22,7 @@ export const publicUser = (u) =>
     createdAt: u.createdAt,
   };
 
-export const authorCard = (u) => u && { id: String(u._id), username: u.username, name: u.name, avatarUrl: u.avatarUrl, roles: u.roles };
+export const authorCard = (u) => u && { id: String(u._id), username: u.username, name: u.name, avatarUrl: u.avatarUrl, roles: u.roles, levels: u.levels };
 
 export const meUser = (u) => ({ ...publicUser(u), email: u.email, isAdmin: !!u.isAdmin, isOwner: isOwnerEmail(u.email), profileComplete: !!(u.username && u.roles?.length) });
 
@@ -30,10 +31,10 @@ export async function cardsById(ids) {
   const list = [...new Set(ids.filter(Boolean).map(String))];
   const unknown = list.filter((id) => !cardCache.has(id));
   if (unknown.length) {
-    const load = WebUser.find({ _id: { $in: unknown } }).select("username name avatarUrl roles status").lean().then((us) => new Map(us.map((u) => [String(u._id), u])));
+    const load = WebUser.find({ _id: { $in: unknown } }).select("username name avatarUrl roles levels status").lean().then((us) => new Map(us.map((u) => [String(u._id), u])));
     for (const id of unknown) cardCache.put(id, load.then((m) => m.get(id)));
   }
-  const cards = await Promise.all(list.map((id) => cardCache.get(id, () => WebUser.findById(id).select("username name avatarUrl roles status").lean())));
+  const cards = await Promise.all(list.map((id) => cardCache.get(id, () => WebUser.findById(id).select("username name avatarUrl roles levels status").lean())));
   return new Map(list.map((id, i) => [id, cards[i]]).filter(([, u]) => u));
 }
 

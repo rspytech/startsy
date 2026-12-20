@@ -405,7 +405,7 @@ async function buildDashboard({ inRange, inPrev, to, uniqDays, hourly, adminIds,
     perMember.set(String(r._id.u), m);
   }));
   const busiest = [...perMember].sort((a, b) => b[1].total - a[1].total).slice(0, 50);
-  const cards = new Map((await WebUser.find({ _id: { $in: busiest.map(([id]) => id) } }).select("username name avatarUrl roles").lean()).map((u) => [String(u._id), authorCard(u)]));
+  const cards = new Map((await WebUser.find({ _id: { $in: busiest.map(([id]) => id) } }).select("username name avatarUrl roles levels").lean()).map((u) => [String(u._id), authorCard(u)]));
   const who = busiest.filter(([id]) => cards.has(id)).map(([id, m]) => ({ ...cards.get(id), ...m }));
   const role = (f, b) => roleRows.find((r) => r._id.f === f && r._id.b === b)?.n || 0;
   const vd = Object.fromEntries(byDay.map((r) => [r._id, r]));

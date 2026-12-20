@@ -2,13 +2,15 @@
 // - GET /public/preview: a peek at the Community for visitors on startsy.in (no sign-in).
 // - GET /posts/pinned: the posts an admin pinned above the feed (weekly prompt threads).
 // - GET /users/suggested: people to follow (same college or city, or the other role).
+// - GET /users/search?q=: finding people by name, place, startup or skill.
 // - GET /me/checklist: the first-login steps and which are done.
 import { Router } from "express";
 import { WebUser } from "../models/WebUser.js";
 import { Post } from "../models/Post.js";
 import { Follow } from "../models/Follow.js";
 import { requireUser } from "../middleware/auth.js";
-import { h } from "../middleware/validate.js";
+import { z } from "zod";
+import { h, query } from "../middleware/validate.js";
 import { feedCache, peopleCache } from "../services/cache.js";
 import { blockedIds } from "../services/social.js";
 import { shapePosts } from "../services/shape.js";
@@ -118,7 +120,7 @@ export async function suggestedFor(me) {
       WebUser.find({ status: "active", username: { $exists: true, $ne: "" }, "roles.0": { $exists: true } })
         .sort({ lastActiveAt: -1 })
         .limit(300)
-        .select("username name avatarUrl roles college city bio founder.oneLiner founder.startupName builder.skills lastActiveAt")
+        .select("username name avatarUrl roles levels college city bio founder.oneLiner founder.startupName builder.skills lastActiveAt")
         .lean()
     ),
   ]);
@@ -134,12 +136,41 @@ export async function suggestedFor(me) {
       name: u.name,
       avatarUrl: u.avatarUrl,
       roles: u.roles,
+      levels: u.levels,
       place: u.college || u.city || "",
       line: u.founder?.oneLiner || u.founder?.startupName || (u.builder?.skills || []).slice(0, 3).join(", "),
     }));
   return { people };
 }
 r.get("/users/suggested", requireUser, h(async (req, res) => res.json(await suggestedFor(req.user))));
+
+// ---------- finding people (the Search page) ----------
+// By name, username, college, city, startup or skill; at most 20, most recently active first. Your own account,
+// anyone blocked either way and unfinished profiles are left out. following = you already follow them.
+const escape = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+r.get("/users/search", requireUser, query(z.object({ q: z.string().trim().min(2, "Type at least 2 letters.").max(60) })), h(async (req, res) => {
+  const me = req.user;
+  const words = req.q.q.split(/\s+/).slice(0, 4).map((w) => new RegExp(escape(w), "i"));
+  const blocked = await blockedIds(me._id);
+  const found = await WebUser.find({
+    status: "active", username: { $exists: true, $ne: "" }, "roles.0": { $exists: true },
+    _id: { $nin: [me._id, ...blocked] },
+    $and: words.map((w) => ({ $or: [{ name: w }, { username: w }, { college: w }, { city: w }, { "founder.startupName": w }, { "builder.skills": w }] })),
+  })
+    .sort({ lastActiveAt: -1 })
+    .limit(20)
+    .select("username name avatarUrl roles levels college city founder.oneLiner founder.startupName builder.skills")
+    .lean();
+  const follows = new Set((await Follow.find({ followerId: me._id, followingId: { $in: found.map((u) => u._id) } }).select("followingId").lean()).map((f) => String(f.followingId)));
+  res.json({
+    people: found.map((u) => ({
+      id: String(u._id), username: u.username, name: u.name, avatarUrl: u.avatarUrl, roles: u.roles, levels: u.levels,
+      place: u.college || u.city || "",
+      line: u.founder?.oneLiner || u.founder?.startupName || (u.builder?.skills || []).slice(0, 3).join(", "),
+      following: follows.has(String(u._id)),
+    })),
+  });
+}));
 
 // ---------- first-login checklist ----------
 export async function checklistFor(me) {

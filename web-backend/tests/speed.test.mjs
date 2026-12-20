@@ -75,10 +75,11 @@ test("one busy person does not use up the limit of others on the same network", 
 
 test("the Community page in one answer says the same as its parts", async () => {
   const home = await get("/home?checklist=1", a);
-  const [feed, pinned, topics, waiting, suggested, checklist, notes, chats] = await Promise.all(
-    ["/posts", "/posts/pinned", "/topics", "/posts/waiting", "/users/suggested", "/me/checklist", "/notifications/unread", "/chats/unread"].map((p) => get(p, a))
+  const [feed, pinned, topics, waiting, suggested, checklist, notes, chats, fBoard, bBoard] = await Promise.all(
+    ["/posts", "/posts/pinned", "/topics", "/posts/waiting", "/users/suggested", "/me/checklist", "/notifications/unread", "/chats/unread", "/play/board?track=founder", "/play/board?track=builder"].map((p) => get(p, a))
   );
-  assert.deepEqual(home, { feed, pinned, topics, waiting, suggested, checklist, unread: { notifications: notes.unread, chats: chats.unread } });
+  const leaders = { founder: fBoard.top.slice(0, 3), builder: bBoard.top.slice(0, 3) };
+  assert.deepEqual(home, { feed, pinned, topics, waiting, suggested, checklist, leaders, unread: { notifications: notes.unread, chats: chats.unread } });
   assert.deepEqual(await get("/me/unread", a), home.unread);
   const questions = await get("/home?type=question", a);
   assert.ok(questions.feed.posts.length && questions.feed.posts.every((p) => p.type === "question"));
