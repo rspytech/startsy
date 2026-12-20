@@ -101,8 +101,8 @@ As of **2026-12-18** (one server for the app and the website):
 |---|---|---|
 | App `frontend/` | `production-app` @ ee643fa (PR #24, 2026-12-16): the new app, unused files removed; APK build 2592cfe3 | `development-app` @ same app code |
 | Old app server `backend/` | removed from `production-app` (PR #22); Render `startsy` **suspended** 2026-12-16 (Render → startsy → Resume brings it back) | removed |
-| Website `website/` | `production-web` @ 0dbfb8c (PR #28, 2026-12-18: landing paragraph "India's most accessible startup community"; #27 Dot's 308 warmer lines; #26 his three-step hello; #25 Dot, search engines) | `development-web` @ same |
-| Server `web-backend/` (website and app) | Render `startsy-web` runs 627bdef (PR #25 only added Insights labels for Dot) | `development-web` @ same |
+| Website `website/` | `production-web` @ 0dbfb8c (PR #28, 2026-12-18: landing paragraph "India's most accessible startup community"; #27 Dot's 308 warmer lines; #26 his three-step hello; #25 Dot, search engines) | `development-web`: 2026-12-20 admin controls, Insights dates, feedback, links, "While you were away" email (**not released**) |
+| Server `web-backend/` (website and app) | Render `startsy-web` runs 627bdef (PR #25 only added Insights labels for Dot) | `development-web`: the server side of the same five pieces (**not released**) |
 | Notification emails | **off** (`EMAIL_NOTIFICATIONS` not set) | built and tested |
 
 Release history (all merged in the browser at the founder's request):
@@ -184,7 +184,7 @@ cd website && npm install && VITE_API_URL=http://localhost:5300 npm run dev    #
   `rajaschaudhari9@gmail.com` (admin, test copy only).
 - `DEMO=1` (set for `r1-web-api` in the main checkout's `.claude/launch.json`) adds 40 made-up demo members and 60 days
   of made-up visits, so Admin → Insights has something to show on a PC. The automated tests leave it off.
-- Checks: `npm test` in `web-backend/` (58 tests, incl. `tests/security.test.mjs` and `tests/push.test.mjs`), `npm run test:e2e` (22 browser tests, phone 360 px and desktop
+- Checks: `npm test` in `web-backend/` (69 tests, incl. `tests/security.test.mjs` and `tests/push.test.mjs`), `npm run test:e2e` (24 browser tests, phone 360 px and desktop
   1280 px, start their own test server) and `npm run lint` in `website/`. One e2e run can be flaky; rerun once.
 - The test server returns the same placeholder URL for every upload, so lists of images need index-based React keys.
 - `VITE_API_URL` empty means `https://startsy-web.onrender.com`. The page's CSP (added in `vite.config.js`) only allows
@@ -276,8 +276,9 @@ Removed on 2026-12-16 at the founder's request (one server for the app and the w
   of replies, "Following" filter, pinned posts, first-login checklist, "People you may want to know" after the 3rd post),
   `/post/<id>`, `/u/<username>` (+ followers/following), `/messages` (instant chat, groups), `/notifications`,
   `/settings` (profile, photo, email preferences), `/hq` (My Startup).
-- Admin `/admin` (only emails in `web-backend/src/config/admins.js`: rajaschaudhari9@gmail.com): numbers, **Insights**,
-  moderation queue (3 reports hide a post), users and bans, official articles, topics, up to 3 pinned posts.
+- Admin `/admin` (the owner, whose email is in `web-backend/src/config/admins.js`, and the members the owner makes admins):
+  numbers, **Insights**, **Links**, **Users**, **Feedback**, **Emails** (owner only), moderation queue (3 reports hide a
+  post), official articles, topics, up to 3 pinned posts.
 - Conversion (released 2026-12-10): landing top bar turns solid on scroll; phones get a Join bar after the first
   screen (hidden while the page's own Join buttons show); preview posts open; a closing "Find the people to build it
   with" section. Community: "Write intro" scrolls to the composer and offers one-tap endings ("I'm here to …"); a
@@ -305,6 +306,27 @@ Removed on 2026-12-16 at the founder's request (one server for the app and the w
   (people who posted, commented, upvoted, followed, messaged or handed in HQ work), a day-by-day chart, visit-to-member
   bars, sources and devices. Plain SVG, no chart library.
 - Counting started on 2026-12-10 (release day); numbers from before are only the member records.
+
+### Admin controls, feedback, links and the away email (built 2026-12-20, not released)
+- **Users** (`routes/admin-users.js`, `pages/admin/Users.jsx`): search, filters, one page per member with their numbers;
+  edit profile, suspend, sign out everywhere; owner only: make/remove admin (`adminRole` on the member) and delete an
+  account for good (`services/members.js`: posts, comments, votes, follows, messages; an HQ passes to a teammate or is
+  deleted). Admins can't act on other admins; nobody can change the owner here. Admins see members' emails and who wrote
+  anonymous posts.
+- **Insights dates**: Today, Yesterday, 7/30/90 days or any dates in the last 90 (`from`/`to`; `parseRange`), one day is
+  shown hour by hour; plus "Who was active" and "Your links".
+- **Feedback**: `/feedback` (left rail, phone top bar, Settings): issue or suggestion, where, what exactly, one optional
+  paragraph. Choices in `config/feedback.js`. Admin → Feedback: Open / Resolved. At most 10 an hour per person.
+- **Links** (`models/Link.js`, `services/links.js`): name a link, pick the place and page, get an address with `utm_source`
+  and a unique `utm_campaign`; people, visits, Join / Log in presses, new members, day by day. Counted from `Event`, so
+  the last 90 days only and never in a browser where an admin signed in.
+- **"While you were away" email** (`services/email/away.js`, `away-template.js`): to members not seen for 3 days when
+  something happened (followers, upvotes, comments, new posts); at most one a week, stops after 4 in a row without a
+  visit, 80 a day in total, 9:00 to 21:00 IST, only while the server is awake. Own switch in Admin → Emails (off by
+  default, kept in `Setting`), separate from `EMAIL_NOTIFICATIONS`; members opt out in Settings or by the unsubscribe link.
+  Sent from teamstartsy@gmail.com through a Google Apps Script in that account (`web-backend/scripts/gmail-relay.gs`,
+  settings `GMAIL_RELAY_URL`, `GMAIL_RELAY_SECRET`, optional `TEAM_EMAIL`), because Render free blocks Gmail and Brevo
+  swaps gmail.com senders for its own address. Without the script it goes from `NOTIFY_SENDER` with replies to the team.
 
 ### Dot and search engines (released 2026-12-17, PR #25, #26 and #27)
 - **Dot**, the founder's pixel mascot (square full stop of the logo; the founder's `DOT.md` and `dot.js` on the Desktop;
@@ -401,7 +423,7 @@ labels, purple, uppercase tracked labels or exclamation marks.
 | # | Decision |
 |---|---|
 | D1 | Website users get separate accounts in `startsy_web`; app accounts do not log in on the web (until the new app is released: see 2026-12-15) |
-| D2 | Website admin: rajaschaudhari9@gmail.com only |
+| D2 | Website owner: rajaschaudhari9@gmail.com; since 2026-12-20 the owner can make other members admins |
 | D3 | (R1 release only) Claude could merge the R1 PRs once every check was green |
 | D4 | Two Render servers: app `startsy` (Oregon) and website `startsy-web` (Singapore) |
 | D6 | The web server has its own secrets; the founder pastes private values, Claude never handles them |
@@ -468,6 +490,9 @@ Still open:
 3. Render hours: pay for an always-on `startsy-web` if the 50-second wake-up hurts (the app now uses it too).
 4. To switch on notification emails: in Brevo add the sender `notifications@startsy.in`; on Render `startsy-web` set
    `NOTIFY_SENDER=notifications@startsy.in` and `EMAIL_NOTIFICATIONS=on`.
+   **"While you were away" email (founder):** signed in to Google as teamstartsy@gmail.com, follow the steps at the top of
+   `web-backend/scripts/gmail-relay.gs`, put `GMAIL_RELAY_URL` and `GMAIL_RELAY_SECRET` on Render `startsy-web`, then
+   Admin → Emails: Send me a test, then Switch on. Not tried yet with the real Google account.
 5. Cloudinary: if a PDF link fails in HQ, turn on "Allow delivery of PDF and ZIP files" in its security settings.
 6. Cloudflare in front of startsy.in for security headers; optional Turnstile CAPTCHA and "Continue with Google"
    (need accounts and keys only the founder can create).
@@ -480,8 +505,8 @@ Still open:
     **Search engines (free, founder):** add startsy.in to Google Search Console (search.google.com/search-console)
     and Bing Webmaster Tools, verify with a DNS TXT record in GoDaddy (or send Claude the meta-tag code), and submit
     `https://www.startsy.in/sitemap.xml`. Without that, Google still finds the site, only more slowly.
-12. Admin → Insights is live since 2026-12-10. Share every marketing link with `?utm_source=<channel>` so Insights
-    can say which channel brings members, and check Insights weekly.
+12. Admin → Insights is live since 2026-12-10. Once the 2026-12-20 work is released, make every marketing
+    link in Admin → Links; until then add `?utm_source=<channel>` by hand.
 13. Marketing ideas from the 2026-12-10 review, not built: a short line under the first screen of the landing page is
     off the table (the founder keeps the old first screen); worth trying next are a "Continue with Google" sign-up
     (item 6), an invite-a-friend link, and emailing members whose intro got its first reply (needs item 4).
