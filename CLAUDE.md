@@ -101,8 +101,8 @@ As of **2026-12-18** (one server for the app and the website):
 |---|---|---|
 | App `frontend/` | `production-app` @ ee643fa (PR #24, 2026-12-16): the new app, unused files removed; APK build 2592cfe3 | `development-app` @ same app code |
 | Old app server `backend/` | removed from `production-app` (PR #22); Render `startsy` **suspended** 2026-12-16 (Render → startsy → Resume brings it back) | removed |
-| Website `website/` | `production-web` @ 0dbfb8c (PR #28, 2026-12-18: landing paragraph "India's most accessible startup community"; #27 Dot's 308 warmer lines; #26 his three-step hello; #25 Dot, search engines) | `development-web`: 2026-12-20 admin controls, Insights dates, feedback, links, "While you were away" email (**not released**) |
-| Server `web-backend/` (website and app) | Render `startsy-web` runs 627bdef (PR #25 only added Insights labels for Dot) | `development-web`: the server side of the same five pieces (**not released**) |
+| Website `website/` | `production-web` @ 0dbfb8c (PR #28, 2026-12-18: landing paragraph "India's most accessible startup community"; #27 Dot's 308 warmer lines; #26 his three-step hello; #25 Dot, search engines) | `development-web`: 2026-12-20 admin controls, Insights dates, feedback, links, activity summary email, no email muting, Dot's one-page hello by source (**not released**) |
+| Server `web-backend/` (website and app) | Render `startsy-web` runs 627bdef (PR #25 only added Insights labels for Dot) | `development-web`: the server side of the same (**not released**) |
 | Notification emails | **off** (`EMAIL_NOTIFICATIONS` not set) | built and tested |
 
 Release history (all merged in the browser at the founder's request):
@@ -184,7 +184,7 @@ cd website && npm install && VITE_API_URL=http://localhost:5300 npm run dev    #
   `rajaschaudhari9@gmail.com` (admin, test copy only).
 - `DEMO=1` (set for `r1-web-api` in the main checkout's `.claude/launch.json`) adds 40 made-up demo members and 60 days
   of made-up visits, so Admin → Insights has something to show on a PC. The automated tests leave it off.
-- Checks: `npm test` in `web-backend/` (69 tests, incl. `tests/security.test.mjs` and `tests/push.test.mjs`), `npm run test:e2e` (24 browser tests, phone 360 px and desktop
+- Checks: `npm test` in `web-backend/` (70 tests, incl. `tests/security.test.mjs` and `tests/push.test.mjs`), `npm run test:e2e` (27 browser tests, phone 360 px and desktop
   1280 px, start their own test server) and `npm run lint` in `website/`. One e2e run can be flaky; rerun once.
 - The test server returns the same placeholder URL for every upload, so lists of images need index-based React keys.
 - `VITE_API_URL` empty means `https://startsy-web.onrender.com`. The page's CSP (added in `vite.config.js`) only allows
@@ -275,7 +275,7 @@ Removed on 2026-12-16 at the founder's request (one server for the app and the w
 - Members: `/home` Community feed (posts, questions incl. anonymous, articles, topics, upvotes, comments with one level
   of replies, "Following" filter, pinned posts, first-login checklist, "People you may want to know" after the 3rd post),
   `/post/<id>`, `/u/<username>` (+ followers/following), `/messages` (instant chat, groups), `/notifications`,
-  `/settings` (profile, photo, email preferences), `/hq` (My Startup).
+  `/settings` (profile, photo), `/hq` (My Startup).
 - Admin `/admin` (the owner, whose email is in `web-backend/src/config/admins.js`, and the members the owner makes admins):
   numbers, **Insights**, **Links**, **Users**, **Feedback**, **Emails** (owner only), moderation queue (3 reports hide a
   post), official articles, topics, up to 3 pinned posts.
@@ -307,7 +307,7 @@ Removed on 2026-12-16 at the founder's request (one server for the app and the w
   bars, sources and devices. Plain SVG, no chart library.
 - Counting started on 2026-12-10 (release day); numbers from before are only the member records.
 
-### Admin controls, feedback, links and the away email (built 2026-12-20, not released)
+### Admin controls, feedback, links and the summary email (built 2026-12-20, not released)
 - **Users** (`routes/admin-users.js`, `pages/admin/Users.jsx`): search, filters, one page per member with their numbers;
   edit profile, suspend, sign out everywhere; owner only: make/remove admin (`adminRole` on the member) and delete an
   account for good (`services/members.js`: posts, comments, votes, follows, messages; an HQ passes to a teammate or is
@@ -320,15 +320,24 @@ Removed on 2026-12-16 at the founder's request (one server for the app and the w
 - **Links** (`models/Link.js`, `services/links.js`): name a link, pick the place and page, get an address with `utm_source`
   and a unique `utm_campaign`; people, visits, Join / Log in presses, new members, day by day. Counted from `Event`, so
   the last 90 days only and never in a browser where an admin signed in.
-- **"While you were away" email** (`services/email/away.js`, `away-template.js`): to members not seen for 3 days when
-  something happened (followers, upvotes, comments, new posts); at most one a week, stops after 4 in a row without a
-  visit, 80 a day in total, 9:00 to 21:00 IST, only while the server is awake. Own switch in Admin → Emails (off by
-  default, kept in `Setting`), separate from `EMAIL_NOTIFICATIONS`; members opt out in Settings or by the unsubscribe link.
+- **Activity summary email** (`services/email/away.js`, `away-template.js`): what happened on a member's profile since
+  their last summary (followers, upvotes, comments; at most 30 days back) and new posts. **The owner decides when**: Admin →
+  Emails → Send now, to everyone or to members not here for 3 days (founder, 2026-12-20; replaced an automatic version
+  before release). Nobody gets an empty one; 80 a day in total (`SUMMARY_PER_DAY`), the rest carry on the next day while
+  the server is awake; Stop ends a send. Separate from `EMAIL_NOTIFICATIONS`.
   Sent from teamstartsy@gmail.com through a Google Apps Script in that account (`web-backend/scripts/gmail-relay.gs`,
   settings `GMAIL_RELAY_URL`, `GMAIL_RELAY_SECRET`, optional `TEAM_EMAIL`), because Render free blocks Gmail and Brevo
   swaps gmail.com senders for its own address. Without the script it goes from `NOTIFY_SENDER` with replies to the team.
+- **No muting** (founder, 2026-12-20): Settings has no email choices and the server refuses "off"; the Android app's list
+  comes from the server, so "Off" is gone there too. The unsubscribe link in each email stays (mail providers and
+  privacy law expect it).
 
 ### Dot and search engines (released 2026-12-17, PR #25, #26 and #27)
+- **Changed 2026-12-20 (not released):** the hello is **one page** for everyone (it was three steps, described below), with
+  Join / Just looking at once. `hello()` in `dotLines.js` opens with where the visitor came from (`cameFrom`: utm_source,
+  else the sending site, else the app's built-in browser; Instagram, WhatsApp, LinkedIn, X, YouTube, Facebook, Reddit, email,
+  poster, search, other), and the line under it changes every time: `pick` goes through a whole list before repeating.
+  WhatsApp often hides itself, so use links from Admin → Links there.
 - **Dot**, the founder's pixel mascot (square full stop of the logo; the founder's `DOT.md` and `dot.js` on the Desktop;
   copy in `website/src/lib/dot.js`), greets visitors on `/`: `pages/public/DotIntro.jsx` (the hello), `DotGuide.jsx`
   (after "Just looking" he waits in the bottom corner, asks you to scroll, rides the top edges of the three cards
@@ -438,6 +447,7 @@ labels, purple, uppercase tracked labels or exclamation marks.
 | 2026-12-06 | Keep the old landing design; dark (not white) HQ cards; Instagram-style photo crop |
 | 2026-12-07 | This file is the single doc; only the marketing handover is kept besides it |
 | 2026-12-15 | New app = a real Android app copying the startsy.in web app, on the website's server and database (`startsy_web`, shared accounts). Once it is good to go, the old app database is deleted and the app starts fresh |
+| 2026-12-20 | The owner can make members admins; the owner sends the activity summary by hand; members can't mute emails in Settings; Dot's hello is one page, by source |
 | 2026-12-16 | One server for the app and the website (`web-backend/`); the old app server, its admin panel and code removed; old app server suspended the same day; old app database `startsy` kept for now |
 
 ---
@@ -490,9 +500,9 @@ Still open:
 3. Render hours: pay for an always-on `startsy-web` if the 50-second wake-up hurts (the app now uses it too).
 4. To switch on notification emails: in Brevo add the sender `notifications@startsy.in`; on Render `startsy-web` set
    `NOTIFY_SENDER=notifications@startsy.in` and `EMAIL_NOTIFICATIONS=on`.
-   **"While you were away" email (founder):** signed in to Google as teamstartsy@gmail.com, follow the steps at the top of
+   **Activity summary email (founder):** signed in to Google as teamstartsy@gmail.com, follow the steps at the top of
    `web-backend/scripts/gmail-relay.gs`, put `GMAIL_RELAY_URL` and `GMAIL_RELAY_SECRET` on Render `startsy-web`, then
-   Admin → Emails: Send me a test, then Switch on. Not tried yet with the real Google account.
+   Admin → Emails: Send me a test, then Send now. Not tried yet with the real Google account.
 5. Cloudinary: if a PDF link fails in HQ, turn on "Allow delivery of PDF and ZIP files" in its security settings.
 6. Cloudflare in front of startsy.in for security headers; optional Turnstile CAPTCHA and "Continue with Google"
    (need accounts and keys only the founder can create).
