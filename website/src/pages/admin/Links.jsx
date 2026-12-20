@@ -78,7 +78,7 @@ function Days({ id }) {
   const devices = [['phone', 'Phone'], ['tablet', 'Tablet'], ['desktop', 'Computer']].filter(([k]) => data.devices[k])
   return (
     <div className="mt-4">
-      <p className="text-sm text-muted">People per day, last 30 days (most in a day: <span className="tnum text-soft">{fmt(max === 1 && !data.daily.some((d) => d.visitors) ? 0 : max)}</span>)</p>
+      <p className="text-sm text-muted">Unique people per day, last 30 days (most in a day: <span className="tnum text-soft">{fmt(max === 1 && !data.daily.some((d) => d.visitors) ? 0 : max)}</span>)</p>
       <div className="mt-2 flex h-24 items-end gap-0.5 border-b border-line-strong" role="img" aria-label={`People per day: ${data.daily.filter((d) => d.visitors).map((d) => `${day(d.date)} ${d.visitors}`).join(', ') || 'none yet'}`}>
         {data.daily.map((d) => (
           <div key={d.date} title={`${day(d.date)}: ${d.visitors}`} className="group flex h-full flex-1 items-end hover:bg-white/5">
@@ -109,7 +109,7 @@ function Row({ l, onRemove }) {
         <CopyButton text={l.url} />
       </div>
       <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-4">
-        {[['People', l.visitors], ['Visits', l.visits], ['Pressed Join or Log in', l.pressed], ['New members', l.joined]].map(([label, n]) => (
+        {[['Unique people', l.visitors], ['Visits in total', l.visits], ['Pressed Join or Log in', l.pressed], ['New members', l.joined]].map(([label, n]) => (
           <div key={label}><dt className="text-sm text-muted">{label}</dt><dd className="tnum text-xl font-medium text-ink">{fmt(n)}</dd></div>
         ))}
       </dl>
@@ -133,7 +133,12 @@ export default function Links() {
       <NewLink onMade={(link) => set({ ...data, links: [link, ...data.links] })} />
       {data.links.length === 0 ? <Empty title="No links yet">Make one for each place you post, so you know which one brings people.</Empty> : (
         <>
-          <p className="border-b border-line px-4 py-3 text-sm text-muted">Numbers cover the last {data.keepDays} days. Your own presses aren't counted: browsers where an admin signed in are left out.</p>
+          <div className="border-b border-line px-4 py-5">
+            <p className="text-sm text-muted">Unique people from all your links</p>
+            <p className="tnum text-3xl font-medium text-ink">{fmt(data.uniquePeople)}</p>
+            <p className="mt-1 text-sm text-muted">Someone who opens two links, or one link twice, counts once here.</p>
+          </div>
+          <p className="border-b border-line px-4 py-3 text-sm text-muted">Numbers cover the last {data.keepDays} days. A person is counted per browser, so opening a link in Instagram and later in Chrome counts as two. Your own presses aren't counted: browsers where an admin signed in are left out.</p>
           <ul>{data.links.map((l) => <Row key={l.id} l={l} onRemove={(id) => set({ ...data, links: data.links.filter((x) => x.id !== id) })} />)}</ul>
         </>
       )}
