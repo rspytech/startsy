@@ -101,8 +101,8 @@ As of **2026-12-20** (one server for the app and the website):
 |---|---|---|
 | App `frontend/` | `production-app` @ ee643fa (PR #24, 2026-12-16): the new app, unused files removed; APK build 2592cfe3 | `development-app` @ same app code |
 | Old app server `backend/` | removed from `production-app` (PR #22); Render `startsy` **suspended** 2026-12-16 (Render → startsy → Resume brings it back) | removed |
-| Website `website/` | `production-web` @ c3c5e3b (PR #32, 2026-12-20: unique people on Links; #30 pictures for the summary email; #29 admin controls, Insights dates, feedback, links, Emails page, no email muting, Dot's one-page hello) | `development-web` @ same |
-| Server `web-backend/` (website and app) | Render `startsy-web` runs c3c5e3b (PR #32) | `development-web` @ same |
+| Website `website/` | `production-web` @ c3c5e3b (PR #32, 2026-12-20: unique people on Links; #30 pictures for the summary email; #29 admin controls, Insights dates, feedback, links, Emails page, no email muting, Dot's one-page hello) | `development-web`: the startup game, and a chat fix (**not released**) |
+| Server `web-backend/` (website and app) | Render `startsy-web` runs c3c5e3b (PR #32) | `development-web`: the game's server side (**not released**) |
 | Notification emails | **off** (`EMAIL_NOTIFICATIONS` not set) | built and tested |
 
 Release history (all merged in the browser at the founder's request):
@@ -188,7 +188,7 @@ cd website && npm install && VITE_API_URL=http://localhost:5300 npm run dev    #
   `rajaschaudhari9@gmail.com` (admin, test copy only).
 - `DEMO=1` (set for `r1-web-api` in the main checkout's `.claude/launch.json`) adds 40 made-up demo members and 60 days
   of made-up visits, so Admin → Insights has something to show on a PC. The automated tests leave it off.
-- Checks: `npm test` in `web-backend/` (71 tests, incl. `tests/security.test.mjs` and `tests/push.test.mjs`), `npm run test:e2e` (27 browser tests, phone 360 px and desktop
+- Checks: `npm test` in `web-backend/` (77 tests, incl. `tests/security.test.mjs` and `tests/push.test.mjs`), `npm run test:e2e` (29 browser tests, phone 360 px and desktop
   1280 px, start their own test server) and `npm run lint` in `website/`. One e2e run can be flaky; rerun once.
 - The test server returns the same placeholder URL for every upload, so lists of images need index-based React keys.
 - `VITE_API_URL` empty means `https://startsy-web.onrender.com`. The page's CSP (added in `vite.config.js`) only allows
@@ -339,6 +339,21 @@ Removed on 2026-12-16 at the founder's request (one server for the app and the w
 - **No muting** (founder, 2026-12-20): Settings has no email choices and the server refuses "off"; the Android app's list
   comes from the server, so "Off" is gone there too. The unsubscribe link in each email stays (mail providers and
   privacy law expect it).
+
+### The startup game (built 2026-12-20, not released yet)
+- "Seven calls every founder has to make", on `/` between the cards and "Starting made easy." (`pages/public/Game.jsx`): seven
+  situations for any industry (testing an idea, first customers, pricing, money per sale, runway, keeping customers, sharing
+  ownership), four options each, no account needed. Dot stands on a path of seven squares and hops on with each call; at the end he
+  walks it again and the squares turn green or red. Tapping a square shows what your call would have done, the right
+  call, how it works and one line to remember. `DotGuide` and the phone Join bar step aside while the game is on screen.
+- The situations and answers are in `web-backend/src/config/game.js` (edit them there; keep 7, four options, `right` counted
+  from 0). The server marks the game, so answers are never in the page. Routes: `routes/game.js`; records: `models/GamePlay.js`.
+- People played = first finished game per browser. Ranking = named players only, most right calls, then fastest; top 10 (5 on
+  phones) plus your own row. Later games are practice. A first game under 15 s (`GAME_MIN_MS`) can't be ranked. Someone
+  who clears their browser can still play again as new; only accounts would stop that.
+- Names are typed by the player, 2 to 20 letters, no links, phone numbers or rude words; they can take it off again, and an
+  admin signed in on `/` sees a small x beside each name. Deleting an account clears its name too.
+- Insights counts `game_play`, `game_again`, `game_join` and the section "Game".
 
 ### Dot and search engines (released 2026-12-17, PR #25, #26 and #27)
 - **Changed 2026-12-20 (PR #29):** the hello is **one page** for everyone (it was three steps, described below), with
