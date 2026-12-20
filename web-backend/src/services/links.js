@@ -4,9 +4,14 @@ import env from "../config/env.js";
 import { Event } from "../models/Event.js";
 import { WebUser } from "../models/WebUser.js";
 
+// The address GitHub Pages ends up at (www, and a "/" after the page): no redirects on the way, which some apps'
+// built-in browsers handle badly.
+const SITE = env.siteUrl.replace(/^https:\/\/startsy\.in$/, "https://www.startsy.in");
+const finalPath = (p) => (/\/$|\.[a-z0-9]+$/i.test(p) ? p : `${p}/`);
+
 export const linkUrl = (l) => {
   const q = new URLSearchParams({ utm_source: l.source, ...(l.medium ? { utm_medium: l.medium } : {}), utm_campaign: l.campaign });
-  return `${env.siteUrl}${l.path}?${q}`;
+  return `${SITE}${finalPath(l.path)}?${q}`;
 };
 
 const none = () => ({ visitors: 0, visits: 0, pressed: 0, joined: 0, lastAt: null });

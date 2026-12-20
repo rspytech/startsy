@@ -22,6 +22,7 @@ test("links: make one, tidy the tags, refuse other sites, admins only", async ()
   assert.match(a.data.link.url, /\/\?utm_source=instagram&utm_medium=bio-link&utm_campaign=insta-bio-december$/);
   const b = await call("/links", "POST", { name: "Insta bio, December", source: "instagram", path: "/signup" });
   assert.equal(b.data.link.campaign, "insta-bio-december-2", "same name, still its own link");
+  assert.match(b.data.link.url, /\/signup\/\?utm_source/, "the final address, so no redirect");
   for (const path of ["//evil.com", "https://evil.com", "/a?b=c"]) assert.equal((await call("/links", "POST", { name: "Bad", source: "x", path })).status, 400, path);
   assert.equal((await call("/links", "POST", { name: "No source", source: "!!" })).status, 400);
   assert.notEqual((await call("/links", "POST", { name: "Away", source: "x" })).data.link.campaign, "away");
@@ -44,14 +45,19 @@ test("links: people, visits, Join presses and new members are counted per link",
   assert.equal(joined.status, 201, JSON.stringify(joined.data));
   await visit("visitor-link-0001", "s6", "", [{ name: "view", path: "/home" }], joined.data.accessToken);
 
-  const l = (await call("/links")).data.links.find((x) => x.id === link.id);
+  const second = (await call("/links", "POST", { name: "Second poster", source: "poster" })).data.link;
+  await visit("visitor-link-0002", "s7", second.campaign, open); // someone who used the first link too
+  await visit("visitor-link-0005", "s8", second.campaign, open);
+  const list = (await call("/links")).data;
+  assert.equal(list.uniquePeople, 4, "each person once over all links");
+  const l = list.links.find((x) => x.id === link.id);
   assert.deepEqual([l.visitors, l.visits, l.pressed, l.joined], [3, 4, 1, 1]);
   const one = (await call(`/links/${link.id}`)).data;
   assert.equal(one.daily.length, 30);
   assert.equal(one.daily.at(-1).visitors, 3);
   assert.equal(one.devices.phone, 3);
   const ins = (await call("/insights?days=7")).data.links;
-  assert.deepEqual(ins.map((x) => [x.name, x.visitors, x.joined]), [["Campus poster", 3, 1]]);
+  assert.deepEqual(ins.map((x) => [x.name, x.visitors, x.joined]), [["Campus poster", 3, 1], ["Second poster", 2, 0]]);
 
   assert.equal((await call(`/links/${link.id}`, "PATCH", { name: "Poster, gate 2" })).data.name, "Poster, gate 2");
   assert.equal((await call(`/links/${link.id}`, "DELETE")).status, 200);

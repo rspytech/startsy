@@ -18,8 +18,12 @@ const shape = (l, stats) => ({ id: String(l._id), name: l.name, source: l.source
 r.get("/links", h(async (req, res) => {
   const links = await Link.find().sort({ createdAt: -1 }).limit(200).lean();
   const range = { $gte: new Date(Date.now() - KEEP_DAYS * DAY), $lt: new Date() };
-  const stats = await linkStats(links.map((l) => l.campaign), range, Object.values(WAY_IN).flat(), await adminIds());
-  res.json({ links: links.map((l) => shape(l, stats.get(l.campaign))), keepDays: KEEP_DAYS });
+  const campaigns = links.map((l) => l.campaign), admins = await adminIds();
+  const [stats, everyone] = await Promise.all([
+    linkStats(campaigns, range, Object.values(WAY_IN).flat(), admins),
+    Event.distinct("visitorId", { campaign: { $in: campaigns }, at: range, userId: { $nin: admins } }),
+  ]);
+  res.json({ links: links.map((l) => shape(l, stats.get(l.campaign))), keepDays: KEEP_DAYS, uniquePeople: everyone.length });
 }));
 
 // utm values: lowercase letters, numbers, - _ and . (what people type is tidied, not refused).
