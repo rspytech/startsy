@@ -11,7 +11,7 @@ export default function HqHome() {
   useTitle('HQ')
   const { user } = useAuth()
   const navigate = useNavigate()
-  const { data, error, loading, retry } = useLoad(() => api('/hq/mine'), [])
+  const { data, error, loading, retry } = useLoad('/hq/mine')
   const [err, setErr] = useState('')
   const answer = async (id, yes) => {
     setErr('')

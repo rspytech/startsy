@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowBigUp, Briefcase, Info, MessageCircle, Reply, Rocket, Sparkles, UserPlus } from 'lucide-react'
 import { api } from '../../lib/api'
+import { keep } from '../../lib/seen'
 import { timeAgo } from '../../lib/format'
 import { Avatar, Empty, ErrorState, PostSkeleton, useLoad, useTitle } from '../../components/ui'
 
@@ -23,9 +24,11 @@ function sentence(n) {
 
 export default function Notifications() {
   useTitle('Notifications')
-  const { data, error, loading, retry } = useLoad(() => api('/notifications'), [])
+  const { data, error, loading, retry } = useLoad('/notifications')
   useEffect(() => {
-    if (data?.unread) api('/notifications/read', { method: 'POST', body: {} }).catch(() => {})
+    if (!data?.unread) return
+    const read = { unread: 0, notifications: data.notifications.map((n) => ({ ...n, read: true })) }
+    api('/notifications/read', { method: 'POST', body: {} }).then(() => keep('/notifications', read, 1)).catch(() => {}) // next time without the dots
   }, [data])
   return (
     <>

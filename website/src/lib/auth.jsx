@@ -1,8 +1,11 @@
 // Who is signed in, for the whole site. status: 'loading' | 'in' | 'out'.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
-import { api, onAuthLost, refresh, tokens } from './api'
+import { api, onAuthLost, onSent, refresh, tokens } from './api'
+import { changed, forgetAll } from './seen'
 import { setLiveWanted } from './live'
 import { stopTrackingThisBrowser } from './track'
+
+onSent(changed)
 
 const AuthContext = createContext(null)
 
@@ -10,30 +13,31 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [status, setStatus] = useState(tokens.hasRefresh ? 'loading' : 'out')
 
-  const loadMe = useCallback(async () => {
-    const { user } = await api('/me')
+  const enter = useCallback((user) => {
     if (user.isAdmin) stopTrackingThisBrowser() // the founder's own visits would skew Insights
     setUser(user)
     setStatus('in')
     return user
   }, [])
+  const loadMe = useCallback(async () => enter((await api('/me')).user), [enter])
 
   useEffect(() => {
     if (!tokens.hasRefresh) return
     refresh()
-      .then((ok) => (ok ? loadMe() : setStatus('out')))
+      .then((ok) => (!ok ? setStatus('out') : tokens.user ? enter(tokens.user) : loadMe()))
       .catch(() => setStatus('out'))
-  }, [loadMe])
+  }, [enter, loadMe])
 
   // Live chat updates run while someone is signed in.
   useEffect(() => { setLiveWanted(status === 'in') }, [status])
 
-  useEffect(() => onAuthLost(() => { tokens.clear(); setUser(null); setStatus('out') }), [])
+  useEffect(() => onAuthLost(() => { tokens.clear(); forgetAll(); setUser(null); setStatus('out') }), [])
 
-  const signIn = useCallback(async (session) => { tokens.set(session); return loadMe() }, [loadMe])
+  const signIn = useCallback(async (session) => { forgetAll(); tokens.set(session); return tokens.user ? enter(tokens.user) : loadMe() }, [enter, loadMe])
   const signOut = useCallback(async () => {
     const refreshToken = tokens.refreshToken()
     tokens.clear()
+    forgetAll()
     setUser(null)
     setStatus('out')
     await api('/auth/logout', { method: 'POST', body: { refreshToken }, auth: false }).catch(() => {})

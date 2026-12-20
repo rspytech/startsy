@@ -1,5 +1,6 @@
 // Small pieces shared by the HQ pages: status names, an action-item row, and a preview card for submitted links/files.
 import { Link } from 'react-router-dom'
+import { sized } from '../../../lib/format'
 import { FileText, Link2 } from 'lucide-react'
 
 export const STATUS = { todo: 'To do', doing: 'Doing', in_review: 'In review', shipped: 'Shipped' }
@@ -39,7 +40,7 @@ export function AttachmentCard({ a }) {
   return (
     <a href={a.url} target="_blank" rel="noopener noreferrer nofollow" className="flex items-center gap-3 overflow-hidden rounded-xl border border-line-strong p-2.5 hover:bg-surface">
       {image
-        ? <img src={image} alt="" loading="lazy" className="size-12 shrink-0 rounded-lg object-cover" />
+        ? <img {...sized(image, 48)} alt="" loading="lazy" className="size-12 shrink-0 rounded-lg object-cover" />
         : <span className="grid size-12 shrink-0 place-items-center rounded-lg bg-surface text-soft"><Icon size={20} aria-hidden="true" /></span>}
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-medium text-ink">{title || a.url}</span>

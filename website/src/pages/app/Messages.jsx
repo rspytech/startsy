@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowLeft, PenSquare, Users } from 'lucide-react'
 import { api } from '../../lib/api'
+import { get } from '../../lib/seen'
 import { useLive } from '../../lib/live'
 import { timeAgo } from '../../lib/format'
 import ContactPicker from '../../components/ContactPicker'
@@ -21,12 +22,12 @@ function preview(m, group) {
 export default function Messages() {
   useTitle('Messages')
   const navigate = useNavigate()
-  const { data, error, loading, retry, set } = useLoad(() => api('/chats'), [])
+  const { data, error, loading, retry, set } = useLoad('/chats')
   const [picking, setPicking] = useState(false)
   const [busy, setBusy] = useState(false)
   const [startError, setStartError] = useState('')
   // Any change to any of your chats: load the list again (quietly, keeping what is on screen).
-  useLive(['message', 'message:update', 'chat', 'chat:removed', 'read', 'resync'], () => api('/chats').then(set).catch(() => {}))
+  useLive(['message', 'message:update', 'chat', 'chat:removed', 'read', 'resync'], () => get('/chats').then(set).catch(() => {}))
 
   async function start(u) {
     setBusy(true)

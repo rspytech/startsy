@@ -1,12 +1,14 @@
 // Every address on startsy.in. Public pages load first; the signed-in area and admin load when opened.
 import { lazy, Suspense, useEffect } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
-import { AuthProvider } from './lib/auth'
+import { tokens } from './lib/api'
+import { AuthProvider, useAuth } from './lib/auth'
 import { AppLayout, PublicLayout } from './components/Shell'
 import { Spinner, StatusBar } from './components/ui'
 import { PageTracker } from './lib/track'
 
 // The entry page carries the scroll animations; it loads on its own so the member pages stay light.
+const page = (load) => Object.assign(lazy(load), { load })
 const Landing = lazy(() => import('./pages/public/Landing'))
 const Blog = lazy(() => import('./pages/public/Blog'))
 const Article = lazy(() => import('./pages/public/Article'))
@@ -15,22 +17,37 @@ const Signup = lazy(() => import('./pages/public/Signup'))
 const Forgot = lazy(() => import('./pages/public/Forgot'))
 const Legal = lazy(() => import('./pages/public/Legal'))
 const Unsubscribe = lazy(() => import('./pages/public/Unsubscribe'))
-const Home = lazy(() => import('./pages/app/Home'))
-const PostPage = lazy(() => import('./pages/app/PostPage'))
-const Profile = lazy(() => import('./pages/app/Profile'))
-const Notifications = lazy(() => import('./pages/app/Notifications'))
-const Settings = lazy(() => import('./pages/app/Settings'))
+const Home = page(() => import('./pages/app/Home'))
+const PostPage = page(() => import('./pages/app/PostPage'))
+const Profile = page(() => import('./pages/app/Profile'))
+const Notifications = page(() => import('./pages/app/Notifications'))
+const Settings = page(() => import('./pages/app/Settings'))
 const Feedback = lazy(() => import('./pages/app/Feedback'))
 const People = lazy(() => import('./pages/app/People'))
-const Messages = lazy(() => import('./pages/app/Messages'))
+const Messages = page(() => import('./pages/app/Messages'))
 const NewGroup = lazy(() => import('./pages/app/NewGroup'))
-const Chat = lazy(() => import('./pages/app/Chat'))
+const Chat = page(() => import('./pages/app/Chat'))
 const Admin = lazy(() => import('./pages/admin/Admin'))
 const HqHome = lazy(() => import('./pages/app/hq/HqHome'))
 const HqSetup = lazy(() => import('./pages/app/hq/HqSetup'))
 const HqJoin = lazy(() => import('./pages/app/hq/HqJoin'))
 const Hq = lazy(() => import('./pages/app/hq/Hq'))
 const HqItem = lazy(() => import('./pages/app/hq/HqItem'))
+
+// The code of the page you open starts loading at once, while the sign-in is being checked; the other main pages
+// follow when nothing else is going on, so moving between them never waits for code.
+const MAIN = { home: Home, messages: Messages, notifications: Notifications, u: Profile, post: PostPage, settings: Settings }
+const ahead = (p) => p?.load().catch(() => {})
+if (tokens.hasRefresh) ahead(MAIN[window.location.pathname.split('/')[1]])
+function LoadAhead() {
+  const { status } = useAuth()
+  useEffect(() => {
+    if (status !== 'in') return
+    const t = setTimeout(() => [...Object.values(MAIN), Chat].forEach(ahead), 1500)
+    return () => clearTimeout(t)
+  }, [status])
+  return null
+}
 
 const Loading = () => <div className="grid min-h-[50dvh] place-items-center"><Spinner /></div>
 
@@ -46,6 +63,7 @@ export default function App() {
       <AuthProvider>
         <ScrollToTop />
         <PageTracker />
+        <LoadAhead />
         <StatusBar />
         <Suspense fallback={<Loading />}>
           <Routes>

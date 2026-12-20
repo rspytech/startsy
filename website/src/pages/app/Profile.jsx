@@ -47,7 +47,7 @@ export default function Profile() {
   const { username } = useParams()
   const { user: me } = useAuth()
   const topics = useTopics()
-  const { data, error, loading, retry } = useLoad(() => api(`/users/${encodeURIComponent(username)}`), [username])
+  const { data, error, loading, retry } = useLoad(`/users/${encodeURIComponent(username)}`)
   const [type, setType] = useState('')
   const query = useMemo(() => `author=${encodeURIComponent(username)}${type ? `&type=${type}` : ''}`, [username, type])
   const feed = useFeed(query)

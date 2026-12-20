@@ -14,7 +14,7 @@ import { ItemRow, STATUS } from './parts'
 export default function Hq() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const { data, error, loading, retry } = useLoad(() => api(`/hq/${id}`), [id])
+  const { data, error, loading, retry } = useLoad(`/hq/${id}`)
   useTitle(data?.hq.name || 'HQ')
   useLive('hq:removed', (d) => { if (d.hqId === id) navigate('/hq', { replace: true }) })
   if (loading && !data) return <PostSkeleton count={3} />
@@ -105,7 +105,7 @@ function Items({ data }) {
   const [status, setStatus] = useState('')
   const [adding, setAdding] = useState(false)
   const q = new URLSearchParams({ ...(mine ? { mine: '1' } : {}), ...(status ? { status } : {}) })
-  const list = useLoad(() => api(`/hq/${hq.id}/items?${q}`), [hq.id, mine, status])
+  const list = useLoad(`/hq/${hq.id}/items?${q}`)
   return (
     <>
       <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3">
@@ -230,7 +230,7 @@ function Team({ data, reload }) {
 }
 
 function ShipLog({ hqId }) {
-  const { data, error, loading, retry } = useLoad(() => api(`/hq/${hqId}/shipped`), [hqId])
+  const { data, error, loading, retry } = useLoad(`/hq/${hqId}/shipped`)
   if (loading) return <PostSkeleton count={2} />
   if (error) return <ErrorState error={error} onRetry={retry} />
   if (!data.items.length) return <Empty title="Nothing shipped yet">Work the founder approves with Ship it lands here, newest first.</Empty>
@@ -252,7 +252,7 @@ function ShipLog({ hqId }) {
 }
 
 function Reports({ hqId }) {
-  const { data, error, loading, retry, set } = useLoad(() => api(`/hq/${hqId}/reports`), [hqId])
+  const { data, error, loading, retry, set } = useLoad(`/hq/${hqId}/reports`)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const make = async () => {

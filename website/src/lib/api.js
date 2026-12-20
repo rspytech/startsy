@@ -5,6 +5,8 @@ export const API = (import.meta.env.VITE_API_URL || __API__).replace(/\/$/, '') 
 const REFRESH_KEY = 'startsy.web.refresh'
 
 let accessToken = null
+let onChange = () => {}
+export const onSent = (fn) => { onChange = fn } // told the address after anything but a read (lib/auth.jsx)
 let refreshing = null
 const listeners = new Set()
 export const getAccessToken = () => accessToken
@@ -18,9 +20,11 @@ export class ApiError extends Error {
 }
 
 export const tokens = {
+  user: null, // your own profile, when the server sent it along with the tokens
   get hasRefresh() { return !!localStorage.getItem(REFRESH_KEY) },
-  set({ accessToken: a, refreshToken: r }) {
+  set({ accessToken: a, refreshToken: r, user = null }) {
     accessToken = a
+    tokens.user = user
     if (r) localStorage.setItem(REFRESH_KEY, r)
   },
   clear() {
@@ -65,6 +69,7 @@ export async function api(path, opts = {}) {
   let data = null
   try { data = await res.json() } catch { /* empty body */ }
   if (res.status === 401 && opts.auth !== false) listeners.forEach((fn) => fn())
+  if (opts.method && opts.method !== 'GET') onChange(path)
   if (!res.ok) throw new ApiError(res.status, data?.error || 'Something went wrong. Please try again.')
   return data
 }

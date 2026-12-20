@@ -4,6 +4,7 @@ import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } f
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Flag, Info, Send, Trash2 } from 'lucide-react'
 import { api } from '../../lib/api'
+import { get, peek } from '../../lib/seen'
 import { useAuth } from '../../lib/auth'
 import { useLive } from '../../lib/live'
 import { roleLabel } from '../../lib/format'
@@ -23,9 +24,11 @@ export default function Chat() {
   const { id } = useParams()
   const navigate = useNavigate()
   const { user: me } = useAuth()
-  const [chat, setChat] = useState(null)
-  const [messages, setMessages] = useState([])
-  const [hasMore, setHasMore] = useState(false)
+  // What this chat showed last, until the newest messages are here (every chat opens as a new page, see Shell.jsx).
+  const [last] = useState(() => peek(`/chats/${id}`) && peek(`/chats/${id}/messages`)?.data)
+  const [chat, setChat] = useState(() => (last ? peek(`/chats/${id}`).data.chat : null))
+  const [messages, setMessages] = useState(last?.messages || [])
+  const [hasMore, setHasMore] = useState(!!last?.hasMore)
   const [error, setError] = useState(null)
   const [panel, setPanel] = useState(false)
   const [selected, setSelected] = useState(null)
@@ -39,7 +42,7 @@ export default function Chat() {
   const load = useCallback(async () => {
     setError(null)
     try {
-      const [c, m] = await Promise.all([api(`/chats/${id}`), api(`/chats/${id}/messages`)])
+      const [c, m] = await Promise.all([get(`/chats/${id}`), get(`/chats/${id}/messages`)])
       if (current.current !== id) return // moved on to another chat meanwhile
       setChat(c.chat)
       setMessages((list) => merge(list, m.messages)) // not replace: a live message may have arrived meanwhile
@@ -50,7 +53,7 @@ export default function Chat() {
       setError(e)
     }
   }, [id, markRead])
-  useEffect(() => { current.current = id; setChat(null); setMessages([]); setPanel(false); load() }, [id, load])
+  useEffect(() => { current.current = id; load() }, [id, load])
 
   // Fetch whatever arrived while the live connection was down.
   const catchUp = useCallback(async () => {

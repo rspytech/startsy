@@ -3,7 +3,8 @@
 // view, and closes after the tab has been hidden for 5 minutes, so the free server can sleep when nobody looks.
 // Every time it (re)connects, listeners get a "resync" event so pages can fetch what they missed.
 import { useEffect, useRef, useState } from 'react'
-import { API, api, getAccessToken, refresh } from './api'
+import { API, getAccessToken, refresh } from './api'
+import { age, get, isFresh, peek } from './seen'
 
 const HIDDEN_CLOSE_MS = 5 * 60_000
 const handlers = new Map() // event name -> Set of functions
@@ -12,6 +13,7 @@ let hiddenTimer = null
 let wanted = false
 
 function fire(name, data) {
+  if (name !== 'resync') age() // pages shown before may be out of date now
   handlers.get(name)?.forEach((fn) => fn(data))
 }
 
@@ -85,15 +87,22 @@ export function useLive(names, fn) {
   }, [key])
 }
 
-// How many chats have unread messages (for the Messages tab), kept current by live events.
-export function useChatUnread() {
-  const [n, setN] = useState(0)
+// The numbers on the Messages and Notifications tabs: one request when the site opens, then only when live news
+// arrives. Going to another page asks again only if the numbers are over a minute old.
+export function useUnread(on, page) {
+  const [n, setN] = useState({ notifications: 0, chats: 0 })
   const timer = useRef(null)
-  const load = () => {
+  const load = (ms) => {
     clearTimeout(timer.current)
-    timer.current = setTimeout(() => api('/chats/unread').then((d) => setN(d.unread)).catch(() => {}), 300)
+    timer.current = setTimeout(() => {
+      if (isFresh('/me/unread', ms)) setN(peek('/me/unread').data)
+      else get('/me/unread').then(setN).catch(() => {})
+    }, 300)
   }
-  useEffect(() => { load(); return () => clearTimeout(timer.current) }, [])
-  useLive(['message', 'read', 'chat', 'chat:removed', 'resync'], load)
+  useEffect(() => {
+    if (on) load(60_000)
+    return () => clearTimeout(timer.current)
+  }, [on, page])
+  useLive(['message', 'read', 'chat', 'chat:removed', 'notification', 'resync'], () => load(0))
   return n
 }

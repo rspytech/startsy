@@ -2,12 +2,11 @@
 // multiple: checkboxes (for groups); otherwise each person is a button (for a new one-to-one chat).
 import { useState } from 'react'
 import { Check } from 'lucide-react'
-import { api } from '../lib/api'
 import { roleLabel } from '../lib/format'
 import { Avatar, Empty, ErrorState, Spinner, useLoad } from './ui'
 
 export default function ContactPicker({ multiple = false, selected = [], onToggle, onPick, exclude = [], busy = false }) {
-  const { data, error, loading, retry } = useLoad(() => api('/me/contacts'), [])
+  const { data, error, loading, retry } = useLoad('/me/contacts')
   const [q, setQ] = useState('')
   if (loading) return <div className="grid place-items-center py-10"><Spinner /></div>
   if (error) return <ErrorState error={error} onRetry={retry} />

@@ -3,6 +3,8 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AlertCircle, Check, ChevronDown, RefreshCw, WifiOff } from 'lucide-react'
 import { wake } from '../lib/api'
+import { get, isFresh, keep, peek } from '../lib/seen'
+import { sized } from '../lib/format'
 import { trackError } from '../lib/track'
 
 export const Logo = ({ to = '/', className = '' }) => (
@@ -16,7 +18,7 @@ export function Avatar({ user, size = 40 }) {
   const initial = (user?.name || user?.username || '?').trim()[0]?.toUpperCase() || '?'
   const style = { width: size, height: size }
   if (user?.avatarUrl)
-    return <img src={user.avatarUrl} alt="" width={size} height={size} style={style} className="shrink-0 rounded-full object-cover bg-raised" loading="lazy" />
+    return <img {...sized(user.avatarUrl, size)} alt="" width={size} height={size} style={style} className="shrink-0 rounded-full object-cover bg-raised" loading="lazy" />
   return (
     <span aria-hidden="true" style={{ ...style, fontSize: size * 0.42 }} className="inline-grid shrink-0 place-items-center rounded-full bg-raised font-display text-soft">
       {user ? initial : '?'}
@@ -120,17 +122,35 @@ export function StatusBar() {
   return null
 }
 
-export function useLoad(fn, deps) {
-  const [state, setState] = useState({ loading: true, data: null, error: null })
+// source: an address ('/chats'), a list of addresses, or a function that loads. With addresses, what was shown last
+// appears at once and is brought up to date quietly (lib/seen.js).
+export function useLoad(source, deps = [String(source)]) {
+  const paths = typeof source === 'function' ? null : [].concat(source)
+  const one = (list) => (Array.isArray(source) ? list : list[0])
+  const known = () => (paths?.every(peek) ? { loading: false, data: one(paths.map((p) => peek(p).data)), error: null } : null)
+  const [state, setState] = useState(() => known() || { loading: true, data: null, error: null })
   const [n, setN] = useState(0)
+  const tried = useRef(0)
   useEffect(() => {
     let live = true
-    setState((s) => ({ ...s, loading: true, error: null }))
-    fn().then((data) => live && setState({ loading: false, data, error: null }), (error) => live && setState({ loading: false, data: null, error }))
+    const again = tried.current !== n
+    tried.current = n
+    const last = known()
+    setState((s) => last || { ...s, loading: true, error: null })
+    if (last && !again && paths.every((p) => isFresh(p))) return
+    ;(paths ? Promise.all(paths.map(get)).then(one) : source()).then(
+      (data) => live && setState({ loading: false, data, error: null }),
+      // No connection for a moment: keep showing what we have. Gone (404) or not allowed: say so.
+      (error) => live && !(last && !(error.status >= 400 && error.status < 500)) && setState({ loading: false, data: null, error }),
+    )
     return () => { live = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [...deps, n])
-  return { ...state, retry: () => setN((x) => x + 1), set: (data) => setState((s) => ({ ...s, data })) }
+  const set = (data) => {
+    if (paths?.length === 1) keep(paths[0], data)
+    setState((s) => ({ ...s, data }))
+  }
+  return { ...state, retry: () => setN((x) => x + 1), set }
 }
 
 export function useTitle(title) {

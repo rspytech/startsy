@@ -26,7 +26,7 @@ export default defineConfig(({ mode }) => {
       {
         name: 'csp',
         apply: 'build', // the dev server needs inline scripts for hot reload
-        transformIndexHtml: (html) => html.replace('<head>', `<head>\n    <meta http-equiv="Content-Security-Policy" content="${csp}" />`),
+        transformIndexHtml: (html) => html.replace('<head>', `<head>\n    <meta http-equiv="Content-Security-Policy" content="${csp}" />\n    <link rel="preconnect" href="${api}" crossorigin />`), // the connection to the server starts before the code is here
       },
     ],
     build: { sourcemap: false }, // never publish source maps
