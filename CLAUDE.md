@@ -101,8 +101,8 @@ As of **2026-12-20** (one server for the app and the website):
 |---|---|---|
 | App `frontend/` | `production-app` @ ee643fa (PR #24, 2026-12-16): the new app, unused files removed; APK build 2592cfe3 | `development-app` @ same app code |
 | Old app server `backend/` | removed from `production-app` (PR #22); Render `startsy` **suspended** 2026-12-16 (Render → startsy → Resume brings it back) | removed |
-| Website `website/` | `production-web` @ b1c9a51 (PR #30, 2026-12-20: pictures for the summary email; #29 admin controls, Insights dates, feedback, links, Emails page, no email muting, Dot's one-page hello) | `development-web` @ same |
-| Server `web-backend/` (website and app) | Render `startsy-web` runs b1c9a51 (PR #30) | `development-web` @ same |
+| Website `website/` | `production-web` @ b1c9a51 (PR #30, 2026-12-20: pictures for the summary email; #29 admin controls, Insights dates, feedback, links, Emails page, no email muting, Dot's one-page hello) | `development-web`: one line of text on Admin → Emails (**not released**) |
+| Server `web-backend/` (website and app) | Render `startsy-web` runs b1c9a51 (PR #30) | `development-web`: unread direct messages in the summary email (**not released**) |
 | Notification emails | **off** (`EMAIL_NOTIFICATIONS` not set) | built and tested |
 
 Release history (all merged in the browser at the founder's request):
@@ -186,7 +186,7 @@ cd website && npm install && VITE_API_URL=http://localhost:5300 npm run dev    #
   `rajaschaudhari9@gmail.com` (admin, test copy only).
 - `DEMO=1` (set for `r1-web-api` in the main checkout's `.claude/launch.json`) adds 40 made-up demo members and 60 days
   of made-up visits, so Admin → Insights has something to show on a PC. The automated tests leave it off.
-- Checks: `npm test` in `web-backend/` (70 tests, incl. `tests/security.test.mjs` and `tests/push.test.mjs`), `npm run test:e2e` (27 browser tests, phone 360 px and desktop
+- Checks: `npm test` in `web-backend/` (71 tests, incl. `tests/security.test.mjs` and `tests/push.test.mjs`), `npm run test:e2e` (27 browser tests, phone 360 px and desktop
   1280 px, start their own test server) and `npm run lint` in `website/`. One e2e run can be flaky; rerun once.
 - The test server returns the same placeholder URL for every upload, so lists of images need index-based React keys.
 - `VITE_API_URL` empty means `https://startsy-web.onrender.com`. The page's CSP (added in `vite.config.js`) only allows
@@ -323,14 +323,15 @@ Removed on 2026-12-16 at the founder's request (one server for the app and the w
   and a unique `utm_campaign`; people, visits, Join / Log in presses, new members, day by day. Counted from `Event`, so
   the last 90 days only and never in a browser where an admin signed in.
 - **Activity summary email** (`services/email/away.js`, `away-template.js`): what happened on a member's profile since
-  their last summary (followers, upvotes, comments; at most 30 days back) and new posts. **The owner decides when**: Admin →
+  their last summary (unread direct messages: who and how many, never the words, no groups; followers, upvotes, comments;
+  at most 30 days back) and new posts. **The owner decides when**: Admin →
   Emails → Send now, to everyone or to members not here for 3 days (founder, 2026-12-20; replaced an automatic version
   before release). Nobody gets an empty one; 80 a day in total (`SUMMARY_PER_DAY`), the rest carry on the next day while
   the server is awake; Stop ends a send. Separate from `EMAIL_NOTIFICATIONS`.
   Sent from teamstartsy@gmail.com through a Google Apps Script in that account (`web-backend/scripts/gmail-relay.gs`,
   settings `GMAIL_RELAY_URL`, `GMAIL_RELAY_SECRET`, optional `TEAM_EMAIL`), because Render free blocks Gmail and Brevo
   swaps gmail.com senders for its own address. Without the script it goes from `NOTIFY_SENDER` with replies to the team.
-  Look (founder, 2026-12-20): "Open startsy" at the top, four numbers in a row on a laptop and two by two on a phone, and
+  Look (founder, 2026-12-20): "Open startsy" at the top, the numbers in one row on a laptop and two rows on a phone, and
   everything green is a picture from `website/public/email/` (drawn by `website/scripts/email-art.mjs`), because Gmail's
   dark mode on Android turns green text dull. The emails in `templates.js` still use green text.
 - **No muting** (founder, 2026-12-20): Settings has no email choices and the server refuses "off"; the Android app's list
