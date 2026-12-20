@@ -7,6 +7,7 @@ import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import path from 'node:path'
 import { chromium } from '@playwright/test'
+import { cameFrom } from '../src/pages/public/dotLines.js'
 
 const API_PORT = 5320
 const WEB = 'http://localhost:4173'
@@ -121,6 +122,15 @@ async function signup(page, { email, roles }) {
   await page.getByRole('heading', { name: /Welcome, E2E/ }).waitFor()
   return username
 }
+
+test('Dot knows where a visitor came from', () => {
+  globalThis.window ??= { location: { hostname: 'www.startsy.in' } }
+  const from = (search, referrer = '', agent = '') => cameFrom(search, referrer, agent)
+  for (const [tag, want] of [['instagram', 'instagram'], ['ig', 'instagram'], ['WhatsApp', 'whatsapp'], ['x', 'x'], ['linkedin', 'linkedin'], ['poster', 'poster'], ['college-newsletter', 'email'], ['campus-fest', 'other']]) assert.equal(from(`?utm_source=${tag}`), want, tag)
+  for (const [ref, want] of [['https://l.instagram.com/', 'instagram'], ['android-app://com.whatsapp/', 'whatsapp'], ['https://t.co/abc', 'x'], ['https://www.google.com/', 'google'], ['https://mail.google.com/', 'email'], ['https://www.reddit.com/', 'reddit'], ['https://netflix.com/', 'other'], ['https://www.startsy.in/blog/', null], ['', null]]) assert.equal(from('', ref), want, ref)
+  assert.equal(from('?utm_source=whatsapp', 'https://l.instagram.com/'), 'whatsapp', 'the link decides')
+  assert.equal(from('', '', 'Mozilla/5.0 (Linux; Android 14) Instagram 300.0'), 'instagram')
+})
 
 for (const screen of Object.keys(screens)) {
   const tag = `${screen}${Date.now() % 100000}`
@@ -306,6 +316,22 @@ for (const screen of Object.keys(screens)) {
     await page.getByRole('button', { name: 'Day before' }).click()
     await page.getByRole('button', { name: 'Yesterday', pressed: true }).waitFor()
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'no sideways scroll')
+  }))
+
+  test(`${screen}: Dot says hello on one page, by source, different each time`, () => withPage(screen, async (page) => {
+    const box = page.getByRole('dialog', { name: /Dot/ })
+    const said = []
+    for (let i = 0; i < 3; i++) { // the dev copy draws two lines a visit (StrictMode), and there are six greetings
+      await page.goto('/?intro=first&utm_source=instagram')
+      await box.getByRole('button', { name: 'Join startsy' }).waitFor()
+      await box.getByRole('button', { name: 'Just looking' }).waitFor()
+      const [title, line] = await box.locator('[aria-live] p').allInnerTexts()
+      assert.match(title, /Instagram/)
+      said.push(title, line)
+    }
+    assert.equal(new Set(said).size, 6, 'never the same')
+    await box.getByRole('button', { name: 'Just looking' }).click()
+    await box.waitFor({ state: 'detached' })
   }))
 
   test(`${screen}: follow from a profile, Following feed, message live, delete and report`, () => withPage(screen, async (page) => {

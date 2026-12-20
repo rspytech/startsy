@@ -1,6 +1,6 @@
 // Everything Dot says on startsy.in (2026-12-17). The founder asked for an obviously witty, sarcastic Dot with his
 // own personality, about 300 lines in all, who draws people in and never pushes them away. Each moment has several
-// lines and `pick` chooses one at random, never the one this browser saw last time. Each line is [what he says,
+// lines and `pick` chooses one this browser has not heard yet. Each line is [what he says,
 // a smaller second line, his pose] (poses: `lib/dot.js`, the founder's DOT.md).
 // Rules for new lines: he teases himself, founder life and the situation, never the visitor; every line should leave
 // them smiling and feeling welcome; no exclamation marks; keep each under ~90 characters so it fits on a phone.
@@ -21,164 +21,137 @@ const SAD = { eyes: 'sad', tear: true }
 const WORRY = { eyes: 'worried', sweat: true }
 const DIZZY = { eyes: 'dizzy', sweat: true }
 const SLEEP = { eyes: 'shut', mark: 'zz' }
-const HAPPY = { eyes: 'happy', mouth: 'grin', blush: true, arms: 'up', mark: 'heart' }
 // dancing: DotIntro moves his arms and bounces him to the beat while a pose has `dance`
 const DANCE = { eyes: 'star', mouth: 'grin', blush: true, mark: 'spark', dance: true }
 
-// The hello, one list of choices per step.
+// The hello is one page (founder, 2026-12-20): one line that is different every time (`pick` goes through the whole
+// list before any line comes back), and `hello` below opens it with where the visitor came from when we know.
 export const SCRIPTS = {
-  // The founder (2026-12-17): three steps. 1) something new about startsy, witty, 50+ choices so it is rarely the
-  // same; 2) a happier Dot, pleased the visitor clicked; 3) the happiest Dot, dancing, with Join / Just looking.
+  // a first visit: something about startsy
   first: [
-    [
-      ["Hi, I'm Dot. Here's a thing about startsy.", 'You can only message people who follow you back. No cold-DM spam. You are welcome.', IDEA],
-      ["Hi, I'm Dot. Fun fact.", 'You can ask questions anonymously here. Even the dumb ones. Especially the dumb ones.', SLY],
-      ["Hi, I'm Dot. Did you know?", 'startsy is free. I checked twice. I am a dot, I have time.', THUMB],
-      ["Hi, I'm Dot. Quick tip.", 'Builders and founders sign up here. Your future co-founder might be scrolling right now.', IDEA],
-      ["Hi, I'm Dot. Something new.", 'Your startup gets its own HQ: tasks, team, reviews, a ship log. WhatsApp groups can retire.', WIN],
-      ["Hi, I'm Dot. Little secret.", 'HQ has a Ship log. Proof you did things. Show it to investors. Or your mum.', SLY],
-      ["Hi, I'm Dot. Insider info.", 'In HQ the founder presses "Ship it" or "Request changes". Like a boss. Because you are one.', BOSS],
-      ["Hi, I'm Dot. Here's one.", 'HQ writes you a 7-day report on demand. Finally, a report you did not have to write.', IDEA],
-      ["Hi, I'm Dot. Did you know?", 'Your HQ team can be up to 15 people. Bigger than most startups. Smaller than your family WhatsApp.', SMUG],
-      ["Hi, I'm Dot. Fact of the day.", 'Invite your team to HQ with one link. No forms. No "please fill this Google Sheet".', THUMB],
-      ["Hi, I'm Dot. Here's a thing.", 'Every HQ comes with its own team chat. Remove someone from the team and they leave the chat. Clean.', SLY],
-      ["Hi, I'm Dot. Fun fact.", 'Paste a link in HQ and it shows a proper preview card. Fancy, I know.', OOH],
-      ["Hi, I'm Dot. Quick one.", 'Hand in work in HQ with text, links, photos or PDFs. "I sent it on WhatsApp" is over.', BOSS],
-      ["Hi, I'm Dot. Something new.", 'Every HQ task gets a due date. "I\'ll do it tomorrow" now has a deadline.', BOSS],
-      ["Hi, I'm Dot. Did you know?", 'Tasks go To do, Doing, In review, Shipped. Most startups skip straight to "Doing" forever.', SMUG],
-      ["Hi, I'm Dot. Here's one.", 'Group chats here hold up to 50 people. Enough for a team. Not enough for a wedding.', SMUG],
-      ["Hi, I'm Dot. Fact.", 'Chat here is instant. Messages arrive while you are still regretting sending them.', SLY],
-      ["Hi, I'm Dot. Small thing.", 'You can delete your own messages. Typos, second thoughts, 3 am ideas. Gone.', SLY],
-      ["Hi, I'm Dot. Good to know.", 'Someone being weird? Block them. It removes the follows both ways. Peace restored.', BOSS],
-      ["Hi, I'm Dot. Here's a thing.", 'Three reports and a post hides itself until a human checks it. The internet, but polite.', IDEA],
-      ["Hi, I'm Dot. Did you know?", 'You can sign up as a Founder, a Builder, or both. Indecisive is also a role. Unofficially.', SLY],
-      ["Hi, I'm Dot. Fun fact.", 'Signing up is an email and a 6-digit code. Less effort than ordering chai.', THUMB],
-      ["Hi, I'm Dot. New here?", 'Newcomers\' intros get a "Waiting for a reply" spot, so you are not left on read.', LOVE],
-      ["Hi, I'm Dot. Here's one.", 'Your first post can be an intro. We even give you endings. "I\'m here to find a co-founder."', IDEA],
-      ["Hi, I'm Dot. Something new.", 'After your third post we suggest people you may want to know. Networking, without the awkward samosa.', SLY],
-      ["Hi, I'm Dot. Fact of the day.", 'Posts can be questions, articles or plain posts. Rants are posts. We checked.', SMUG],
-      ["Hi, I'm Dot. Did you know?", 'Upvote the posts you like. It is free and it makes someone\'s day. Cheaper than coffee.', LOVE],
-      ["Hi, I'm Dot. Quick tip.", 'Comments have replies. One level. Enough for a debate, not enough for a war.', SLY],
-      ["Hi, I'm Dot. Here's a thing.", 'The Following filter shows only people you follow. The rest of the internet can wait.', IDEA],
-      ["Hi, I'm Dot. Fun fact.", 'Posts have topics, so equity questions do not get lost under memes. Mostly.', SMUG],
-      ["Hi, I'm Dot. Something new.", 'Add up to 4 photos to a post and crop them right here. Square, portrait, wide. Very Instagram.', OOH],
-      ["Hi, I'm Dot. Did you know?", 'Founders write long reads here. Real lessons, fewer "10 habits of billionaires".', READ],
-      ["Hi, I'm Dot. Insider info.", 'Pinned posts sit at the top of the feed. The good stuff, first. No algorithm drama.', IDEA],
-      ["Hi, I'm Dot. Here's one.", 'Your profile shows what you are building. "Building at…" beats "Open to work" any day.', BOSS],
-      ["Hi, I'm Dot. Good to know.", 'Builders can join up to 3 startup teams. Commitment issues, but organised.', SLY],
-      ["Hi, I'm Dot. Fact.", 'startsy has an Android app too. Same account, same people, smaller screen.', THUMB],
-      ["Hi, I'm Dot. Fun fact.", 'Notifications tell you who followed, commented or replied. Your ego, served fresh.', SMUG],
-      ["Hi, I'm Dot. Here's a thing.", 'You choose which emails we send. All, some, or none. Your inbox, your rules.', THUMB],
-      ["Hi, I'm Dot. Did you know?", 'Nobody here sells you a course. Rare on the internet. Treasure it.', SMUG],
-      ["Hi, I'm Dot. Quick one.", 'Follow someone, they follow back, now you can talk. Like Instagram, but with business plans.', SLY],
-      ["Hi, I'm Dot. Something new.", 'Made for India\'s first-time founders. Second-timers welcome. They just act humble.', IDEA],
-      ["Hi, I'm Dot. Here's one.", 'Ask "how do I split equity" anonymously. Your best friend never has to know. Yet.', SLY],
-      ["Hi, I'm Dot. Fact of the day.", 'Your team sees the tasks, you see the progress bar. Everyone sees who shipped.', WIN],
-      ["Hi, I'm Dot. Did you know?", 'You can follow people without them following you. Admiring from a distance is allowed.', LOVE],
-      ["Hi, I'm Dot. Good to know.", 'A group owner who leaves hands the group to its longest member. Succession planning, done.', BOSS],
-      ["Hi, I'm Dot. Fun fact.", 'There is no premium plan. There is no "unlock". There is just startsy.', THUMB],
-      ["Hi, I'm Dot. Here's a thing.", 'Builders here want real projects. Not "equity only, vision unlimited". Probably.', SMUG],
-      ["Hi, I'm Dot. Insider info.", 'Your photo gets cropped before upload, so no more half a forehead on your profile.', OOH],
-      ["Hi, I'm Dot. Something new.", 'Report a weird message and a human reads it. Not a bot. Well, me sometimes.', SLY],
-      ["Hi, I'm Dot. Quick tip.", 'Hiring a builder? Post what you need. People here actually reply.', IDEA],
-      ["Hi, I'm Dot. Here's one.", 'I live in the logo. The full stop. Small, like every big idea once was.', WAVE],
-      ["Hi, I'm Dot. Fun fact.", 'Your startup idea is safe here. Nobody steals ideas. Doing them is the hard part.', SMUG],
-      ["Hi, I'm Dot. Fact.", 'The whole site is dark mode. Built for 2 am founders. Your eyes say thanks.', IDEA],
-    ],
-    [
-      ['Oh. You clicked.', 'You actually clicked. Most people just stare at me.', HAPPY],
-      ['You clicked. I am delighted.', 'Curiosity. The first sign of a founder.', HAPPY],
-      ['Ooh, a clicker.', 'I like you already. Do not let it go to your head.', HAPPY],
-      ['You pressed it. On purpose.', "That's more commitment than most co-founders show.", HAPPY],
-      ['Another click. Look at you.', 'Engaged, curious, decisive. Basically investor-ready.', HAPPY],
-      ['You want more? Really?', 'Nobody ever wants more of me. I might cry. Happy tears.', { ...HAPPY, tear: true }],
-      ['Clicked. Noted. Loved.', 'You stayed for part two. We are basically friends now.', HAPPY],
-      ['That click made my day.', 'My day is mostly standing in a logo, but still.', HAPPY],
-      ['A click. For me?', "I'd blush, but I'm already green.", HAPPY],
-      ['You kept going.', 'That is the whole secret of startups, by the way. You are a natural.', HAPPY],
-      ['Yes. More of me.', 'Excellent taste. You will clearly build something good.', HAPPY],
-      ['You clicked faster than most founders reply to email.', 'I am impressed. Genuinely.', HAPPY],
-    ],
-    [
-      ['This calls for a dance.', 'Join startsy and I dance every day. Okay, I dance anyway.', DANCE],
-      ["I'm so happy I'm dancing.", "Don't look. Okay, look. Then press Join.", DANCE],
-      ['Victory dance.', "You haven't joined yet. I'm just very optimistic.", DANCE],
-      ['Look at me go.', 'This is what shipping your first feature feels like.', DANCE],
-      ['Dance break.', 'Four pixels of rhythm. Join, and I add a fifth.', DANCE],
-      ['I only dance for future founders.', 'So. Join, or "just look" at my moves?', DANCE],
-      ['My happy dance.', 'Usually saved for funding news. You get it free.', DANCE],
-      ['Party in the logo.', 'Everyone is invited. The door is the green button.', DANCE],
-      ['Okay, full dance mode.', 'Every new member gets this. It never gets old. I asked myself.', DANCE],
-      ['You unlocked the dance.', "There's no badge for it. Just me, wiggling.", DANCE],
-      ['Dancing like my startup just got its first user.', 'Want to be that user? The green button.', DANCE],
-      ['Pixel party.', 'Join and I teach you the moves. There are four. I made them up.', DANCE],
-    ],
+    ["Hi, I'm Dot. Here's a thing about startsy.", 'You can only message people who follow you back. No cold-DM spam. You are welcome.', IDEA],
+    ["Hi, I'm Dot. Fun fact.", 'You can ask questions anonymously here. Even the dumb ones. Especially the dumb ones.', SLY],
+    ["Hi, I'm Dot. Did you know?", 'startsy is free. I checked twice. I am a dot, I have time.', THUMB],
+    ["Hi, I'm Dot. Quick tip.", 'Builders and founders sign up here. Your future co-founder might be scrolling right now.', IDEA],
+    ["Hi, I'm Dot. Something new.", 'Your startup gets its own HQ: tasks, team, reviews, a ship log. WhatsApp groups can retire.', WIN],
+    ["Hi, I'm Dot. Little secret.", 'HQ has a Ship log. Proof you did things. Show it to investors. Or your mum.', SLY],
+    ["Hi, I'm Dot. Insider info.", 'In HQ the founder presses "Ship it" or "Request changes". Like a boss. Because you are one.', BOSS],
+    ["Hi, I'm Dot. Here's one.", 'HQ writes you a 7-day report on demand. Finally, a report you did not have to write.', IDEA],
+    ["Hi, I'm Dot. Did you know?", 'Your HQ team can be up to 15 people. Bigger than most startups. Smaller than your family WhatsApp.', SMUG],
+    ["Hi, I'm Dot. Fact of the day.", 'Invite your team to HQ with one link. No forms. No "please fill this Google Sheet".', THUMB],
+    ["Hi, I'm Dot. Here's a thing.", 'Every HQ comes with its own team chat. Remove someone from the team and they leave the chat. Clean.', SLY],
+    ["Hi, I'm Dot. Fun fact.", 'Paste a link in HQ and it shows a proper preview card. Fancy, I know.', OOH],
+    ["Hi, I'm Dot. Quick one.", 'Hand in work in HQ with text, links, photos or PDFs. "I sent it on WhatsApp" is over.', BOSS],
+    ["Hi, I'm Dot. Something new.", 'Every HQ task gets a due date. "I\'ll do it tomorrow" now has a deadline.', BOSS],
+    ["Hi, I'm Dot. Did you know?", 'Tasks go To do, Doing, In review, Shipped. Most startups skip straight to "Doing" forever.', SMUG],
+    ["Hi, I'm Dot. Here's one.", 'Group chats here hold up to 50 people. Enough for a team. Not enough for a wedding.', SMUG],
+    ["Hi, I'm Dot. Fact.", 'Chat here is instant. Messages arrive while you are still regretting sending them.', SLY],
+    ["Hi, I'm Dot. Small thing.", 'You can delete your own messages. Typos, second thoughts, 3 am ideas. Gone.', SLY],
+    ["Hi, I'm Dot. Good to know.", 'Someone being weird? Block them. It removes the follows both ways. Peace restored.', BOSS],
+    ["Hi, I'm Dot. Here's a thing.", 'Three reports and a post hides itself until a human checks it. The internet, but polite.', IDEA],
+    ["Hi, I'm Dot. Did you know?", 'You can sign up as a Founder, a Builder, or both. Indecisive is also a role. Unofficially.', SLY],
+    ["Hi, I'm Dot. Fun fact.", 'Signing up is an email and a 6-digit code. Less effort than ordering chai.', THUMB],
+    ["Hi, I'm Dot. New here?", 'Newcomers\' intros get a "Waiting for a reply" spot, so you are not left on read.', LOVE],
+    ["Hi, I'm Dot. Here's one.", 'Your first post can be an intro. We even give you endings. "I\'m here to find a co-founder."', IDEA],
+    ["Hi, I'm Dot. Something new.", 'After your third post we suggest people you may want to know. Networking, without the awkward samosa.', SLY],
+    ["Hi, I'm Dot. Fact of the day.", 'Posts can be questions, articles or plain posts. Rants are posts. We checked.', SMUG],
+    ["Hi, I'm Dot. Did you know?", 'Upvote the posts you like. It is free and it makes someone\'s day. Cheaper than coffee.', LOVE],
+    ["Hi, I'm Dot. Quick tip.", 'Comments have replies. One level. Enough for a debate, not enough for a war.', SLY],
+    ["Hi, I'm Dot. Here's a thing.", 'The Following filter shows only people you follow. The rest of the internet can wait.', IDEA],
+    ["Hi, I'm Dot. Fun fact.", 'Posts have topics, so equity questions do not get lost under memes. Mostly.', SMUG],
+    ["Hi, I'm Dot. Something new.", 'Add up to 4 photos to a post and crop them right here. Square, portrait, wide. Very Instagram.', OOH],
+    ["Hi, I'm Dot. Did you know?", 'Founders write long reads here. Real lessons, fewer "10 habits of billionaires".', READ],
+    ["Hi, I'm Dot. Insider info.", 'Pinned posts sit at the top of the feed. The good stuff, first. No algorithm drama.', IDEA],
+    ["Hi, I'm Dot. Here's one.", 'Your profile shows what you are building. "Building at…" beats "Open to work" any day.', BOSS],
+    ["Hi, I'm Dot. Good to know.", 'Builders can join up to 3 startup teams. Commitment issues, but organised.', SLY],
+    ["Hi, I'm Dot. Fact.", 'startsy has an Android app too. Same account, same people, smaller screen.', THUMB],
+    ["Hi, I'm Dot. Fun fact.", 'Notifications tell you who followed, commented or replied. Your ego, served fresh.', SMUG],
+    ["Hi, I'm Dot. Here's a thing.", 'Founders, builders, students, night owls. All in one feed. It works, somehow.', THUMB],
+    ["Hi, I'm Dot. Did you know?", 'Nobody here sells you a course. Rare on the internet. Treasure it.', SMUG],
+    ["Hi, I'm Dot. Quick one.", 'Follow someone, they follow back, now you can talk. Like Instagram, but with business plans.', SLY],
+    ["Hi, I'm Dot. Something new.", 'Made for India\'s first-time founders. Second-timers welcome. They just act humble.', IDEA],
+    ["Hi, I'm Dot. Here's one.", 'Ask "how do I split equity" anonymously. Your best friend never has to know. Yet.', SLY],
+    ["Hi, I'm Dot. Fact of the day.", 'Your team sees the tasks, you see the progress bar. Everyone sees who shipped.', WIN],
+    ["Hi, I'm Dot. Did you know?", 'You can follow people without them following you. Admiring from a distance is allowed.', LOVE],
+    ["Hi, I'm Dot. Good to know.", 'A group owner who leaves hands the group to its longest member. Succession planning, done.', BOSS],
+    ["Hi, I'm Dot. Fun fact.", 'There is no premium plan. There is no "unlock". There is just startsy.', THUMB],
+    ["Hi, I'm Dot. Here's a thing.", 'Builders here want real projects. Not "equity only, vision unlimited". Probably.', SMUG],
+    ["Hi, I'm Dot. Insider info.", 'Your photo gets cropped before upload, so no more half a forehead on your profile.', OOH],
+    ["Hi, I'm Dot. Something new.", 'Report a weird message and a human reads it. Not a bot. Well, me sometimes.', SLY],
+    ["Hi, I'm Dot. Quick tip.", 'Hiring a builder? Post what you need. People here actually reply.', IDEA],
+    ["Hi, I'm Dot. Here's one.", 'I live in the logo. The full stop. Small, like every big idea once was.', WAVE],
+    ["Hi, I'm Dot. Fun fact.", 'Your startup idea is safe here. Nobody steals ideas. Doing them is the hard part.', SMUG],
+    ["Hi, I'm Dot. Fact.", 'The whole site is dark mode. Built for 2 am founders. Your eyes say thanks.', IDEA],
   ],
+  // been here before, not a member yet
   back: [
-    [
-      ['Oh, you came back.', 'I was hoping you would. I saved you a pixel.', WAVE],
-      ['Welcome back.', 'Your idea has missed you. So have I, a little.', WAVE],
-      ['Back so soon?', 'I knew you would miss me. Everyone does, eventually.', SLY],
-      ['Hello again, regular.', 'Next time I am getting you a chair.', WAVE],
-      ['You again. My favourite.', 'Do not tell the other visitors.', LOVE],
-      ['Look who is back.', 'The good ones always come back.', SLY],
-      ['Oh hi. Again.', 'At this point we should get matching hoodies.', SLY],
-      ['Welcome back to the shop.', 'Same great startsy, same small manager.', WAVE],
-      ['You returned.', 'A second look. Investors call that due diligence.', SMUG],
-      ['Ah, the thinker is back.', 'Thinking is good. Joining is better. Both are free.', IDEA],
-      ['Back for more?', 'The shelves are fully stocked. With people.', WAVE],
-      ['Hey, I remember you.', 'I remember everyone. It is my only skill. Well, that and dancing.', WAVE],
-    ],
-    [
-      ['Joining takes a minute.', 'Your idea has been waiting longer than that.', BOSS],
-      ['One email, one code, done.', 'Less effort than this visit, honestly.', THUMB],
-      ['Fancy joining this time?', 'No pressure. I will dance either way. Better if you join.', SLY],
-      ['Join and say hi in the feed.', 'Founders here reply to intros. Sometimes within minutes.', IDEA],
-      ['Your seat is still free.', 'I have been keeping it warm. Pixels run hot.', LOVE],
-      ['Maybe today is the day.', 'Fun fact: every startup started on a "maybe today".', IDEA],
-      ['You keep coming back. That means something.', 'Probably that you should join. I am not a doctor though.', SLY],
-      ['Ready when you are.', 'Join startsy, or keep browsing. I will be here either way.', THUMB],
-      ['Somebody here is looking for exactly you.', 'They just do not know your name yet. Join and fix that.', IDEA],
-      ['The first post is the scariest one.', 'After that it is just fun. Dot promise.', LOVE],
-    ],
+    ['Oh, you came back.', 'I was hoping you would. I saved you a pixel.', WAVE],
+    ['Welcome back.', 'Your idea has missed you. So have I, a little.', WAVE],
+    ['Back so soon?', 'I knew you would miss me. Everyone does, eventually.', SLY],
+    ['Hello again, regular.', 'Next time I am getting you a chair.', WAVE],
+    ['You again. My favourite.', 'Do not tell the other visitors.', LOVE],
+    ['Look who is back.', 'The good ones always come back.', SLY],
+    ['Oh hi. Again.', 'At this point we should get matching hoodies.', SLY],
+    ['Welcome back to the shop.', 'Same great startsy, same small manager.', WAVE],
+    ['You returned.', 'A second look. Investors call that due diligence.', SMUG],
+    ['Ah, the thinker is back.', 'Thinking is good. Joining is better. Both are free.', IDEA],
+    ['Back for more?', 'The shelves are fully stocked. With people.', WAVE],
+    ['Hey, I remember you.', 'I remember everyone. It is my only skill. Well, that and dancing.', WAVE],
+    ['Joining takes a minute.', 'Your idea has been waiting longer than that.', BOSS],
+    ['One email, one code, done.', 'Less effort than this visit, honestly.', THUMB],
+    ['Fancy joining this time?', 'No pressure. I will dance either way. Better if you join.', SLY],
+    ['Join and say hi in the feed.', 'Founders here reply to intros. Sometimes within minutes.', IDEA],
+    ['Your seat is still free.', 'I have been keeping it warm. Pixels run hot.', LOVE],
+    ['Maybe today is the day.', 'Fun fact: every startup started on a "maybe today".', IDEA],
+    ['You keep coming back. That means something.', 'Probably that you should join. I am not a doctor though.', SLY],
+    ['Ready when you are.', 'Join startsy, or keep browsing. I will be here either way.', THUMB],
+    ['Somebody here is looking for exactly you.', 'They just do not know your name yet. Join and fix that.', IDEA],
+    ['The first post is the scariest one.', 'After that it is just fun. Dot promise.', LOVE],
+    ['This calls for a dance.', 'Join startsy and I dance every day. Okay, I dance anyway.', DANCE],
+    ["I'm so happy I'm dancing.", "Don't look. Okay, look. Then press Join.", DANCE],
+    ['Victory dance.', "You haven't joined yet. I'm just very optimistic.", DANCE],
+    ['Look at me go.', 'This is what shipping your first feature feels like.', DANCE],
+    ['Dance break.', 'Four pixels of rhythm. Join, and I add a fifth.', DANCE],
+    ['I only dance for future founders.', 'So. Join, or "just look" at my moves?', DANCE],
+    ['My happy dance.', 'Usually saved for funding news. You get it free.', DANCE],
+    ['Party in the logo.', 'Everyone is invited. The door is the green button.', DANCE],
+    ['Okay, full dance mode.', 'Every new member gets this. It never gets old. I asked myself.', DANCE],
+    ['You unlocked the dance.', "There's no badge for it. Just me, wiggling.", DANCE],
+    ['Dancing like my startup just got its first user.', 'Want to be that user? The green button.', DANCE],
+    ['Pixel party.', 'Join and I teach you the moves. There are four. I made them up.', DANCE],
   ],
+  // signed in on this browser: no need to read the home page again
   member: [
-    [
-      ["Oh, it's you. Welcome back.", 'The regulars always get a wave.', WAVE],
-      ["Look who's back.", 'Did you ship yet? Kidding. Mostly.', SLY],
-      ['Hey, member.', 'Yes, I recognise you. I recognise everyone. It is a lot.', WAVE],
-      ['A member. In my shop.', 'Act natural. Nobody will notice the VIP.', SLY],
-      ['Welcome back, builder of things.', 'Or founder of things. Either way, things.', WAVE],
-      ['Oh good, a familiar face.', 'Strangers are nice, but you are nicer.', LOVE],
-      ['Hello again, insider.', 'You know the secret handshake. It is the Open startsy button.', SLY],
-      ['The member has arrived.', 'Please hold your applause. Actually, go ahead.', WIN],
-      ['You are signed in.', 'Which makes you family. The good kind.', LOVE],
-      ['Back on the home page?', 'Feeling nostalgic? It is a nice page. I helped.', SLY],
-    ],
-    [
-      ['Why scroll this whole page again?', "You've seen it. I was there. It was lovely.", SMUG],
-      ['This page is for new people.', "You're past that. You're family now.", SLY],
-      ['Re-reading the home page?', 'Founders will do anything to avoid their to-do list. I get it.', SMUG],
-      ['You already know the tour.', 'You could probably give it. Better than me? No. Close.', SLY],
-      ['Nothing new down here.', 'All the action is inside. Your feed, your chats, your HQ.', IDEA],
-      ['Scrolling the landing page as a member.', 'Like window-shopping in a shop you already own a key to.', SMUG],
-      ['Your people are inside.', 'Messages, posts, maybe a new follower. Who knows.', IDEA],
-      ['I could do the whole speech again.', "But you'd rather be inside. I respect that.", SLY],
-    ],
-    [
-      ['Just press Open startsy.', 'The big green button right under me.', DOWN],
-      ['Open startsy is right there.', 'Your team might be waiting. Probably with questions.', DOWN],
-      ['Go on, press Open startsy.', "Your notifications aren't going to read themselves.", DOWN],
-      ['Green button. Under me.', 'The fastest way back to your people.', DOWN],
-      ['Shortcut, just for you.', 'Open startsy. Skip the tour. Members get perks.', DOWN],
-      ['One click to the good stuff.', 'Open startsy. I will hold the door.', DOWN],
-      ['Your feed missed you.', 'Open startsy and go say something smart.', DOWN],
-      ['Off you go.', 'Open startsy. I will be here, guarding the logo.', DOWN],
-    ],
+    ["Oh, it's you. Welcome back.", 'The regulars always get a wave.', WAVE],
+    ["Look who's back.", 'Did you ship yet? Kidding. Mostly.', SLY],
+    ['Hey, member.', 'Yes, I recognise you. I recognise everyone. It is a lot.', WAVE],
+    ['A member. In my shop.', 'Act natural. Nobody will notice the VIP.', SLY],
+    ['Welcome back, builder of things.', 'Or founder of things. Either way, things.', WAVE],
+    ['Oh good, a familiar face.', 'Strangers are nice, but you are nicer.', LOVE],
+    ['Hello again, insider.', 'You know the secret handshake. It is the Open startsy button.', SLY],
+    ['The member has arrived.', 'Please hold your applause. Actually, go ahead.', WIN],
+    ['You are signed in.', 'Which makes you family. The good kind.', LOVE],
+    ['Back on the home page?', 'Feeling nostalgic? It is a nice page. I helped.', SLY],
+    ['Why scroll this whole page again?', "You've seen it. I was there. It was lovely.", SMUG],
+    ['This page is for new people.', "You're past that. You're family now.", SLY],
+    ['Re-reading the home page?', 'Founders will do anything to avoid their to-do list. I get it.', SMUG],
+    ['You already know the tour.', 'You could probably give it. Better than me? No. Close.', SLY],
+    ['Nothing new down here.', 'All the action is inside. Your feed, your chats, your HQ.', IDEA],
+    ['Scrolling the landing page as a member.', 'Like window-shopping in a shop you already own a key to.', SMUG],
+    ['Your people are inside.', 'Messages, posts, maybe a new follower. Who knows.', IDEA],
+    ['I could do the whole speech again.', "But you'd rather be inside. I respect that.", SLY],
+    ['Just press Open startsy.', 'The big green button right under me.', DOWN],
+    ['Open startsy is right there.', 'Your team might be waiting. Probably with questions.', DOWN],
+    ['Go on, press Open startsy.', "Your notifications aren't going to read themselves.", DOWN],
+    ['Green button. Under me.', 'The fastest way back to your people.', DOWN],
+    ['Shortcut, just for you.', 'Open startsy. Skip the tour. Members get perks.', DOWN],
+    ['One click to the good stuff.', 'Open startsy. I will hold the door.', DOWN],
+    ['Your feed missed you.', 'Open startsy and go say something smart.', DOWN],
+    ['Off you go.', 'Open startsy. I will be here, guarding the logo.', DOWN],
   ],
 }
 
-// The buttons on the hello's last step.
+// The hello's buttons.
 export const LAST = {
   first: { go: ['Join startsy', '/signup', 'intro_join'], stay: 'Just looking' },
   back: { go: ['Join startsy', '/signup', 'intro_join'], stay: 'Still just looking' },
@@ -226,12 +199,12 @@ export const POKES = [
 ]
 
 export const SCROLLED = [
-  ['Scrolling will not make me talk faster.', 'Tap anywhere instead. Or Skip, if you must.', WORRY],
+  ['Ooh, straight to the shop.', 'Press "Just looking" and I will come along.', WORRY],
   ['Hey. Eyes up here.', "The page isn't going anywhere. Neither am I.", WORRY],
   ['Patience. I am mid-sentence.', 'Which, for a full stop, is impressive.', WORRY],
-  ['Ooh, eager.', 'I like it. Tap to move on, the page is waiting under me.', OOH],
-  ['Wait for me.', 'I have tiny legs. Tap and I will hurry.', WORRY],
-  ['The page is on pause.', 'Just for a moment. Tap to keep going, or Skip.', WORRY],
+  ['Ooh, eager.', 'I like it. Pick a button, the page is waiting under me.', OOH],
+  ['Wait for me.', 'I have tiny legs. Press a button and I will hurry.', WORRY],
+  ['The page is on pause.', 'Just for a moment. Any button gets it moving, even Skip.', WORRY],
 ]
 
 export const ASLEEP = [
@@ -321,13 +294,18 @@ export const GUIDE = {
   ],
 }
 
-// One line from a list, never the one this browser got last time for the same `key`.
+// One line from a list. This browser hears every line of a list once before any of them comes back.
 export function pick(key, list) {
-  let last = {}
-  try { last = JSON.parse(localStorage.getItem('startsy.dot') || '{}') } catch { /* fresh start */ }
-  let i = Math.floor(Math.random() * list.length)
-  if (list.length > 1 && i === last[key]) i = (i + 1 + Math.floor(Math.random() * (list.length - 1))) % list.length
-  try { localStorage.setItem('startsy.dot', JSON.stringify({ ...last, [key]: i })) } catch { /* private mode */ }
+  let all = {}
+  try { all = JSON.parse(localStorage.getItem('startsy.dot')) || {} } catch { /* fresh start */ }
+  let said = Array.isArray(all[key]) ? all[key] : []
+  let left = list.map((_, i) => i).filter((i) => !said.includes(i))
+  if (!left.length) {
+    said = list.length > 1 ? said.slice(-1) : [] // start over, but not with the one just said
+    left = list.map((_, i) => i).filter((i) => !said.includes(i))
+  }
+  const i = left[Math.floor(Math.random() * left.length)]
+  try { localStorage.setItem('startsy.dot', JSON.stringify({ ...all, [key]: [...said, i] })) } catch { /* private mode */ }
   return list[i]
 }
 
@@ -432,44 +410,99 @@ export const BEHAVIOUR = {
   ],
 }
 
-// Where this visitor came from (a ?utm_source= tag, else the site that sent them).
-function source() {
-  try {
-    const tag = new URLSearchParams(window.location.search).get('utm_source') || ''
-    const ref = document.referrer ? new URL(document.referrer).hostname : ''
-    const s = `${tag} ${ref}`.toLowerCase()
-    for (const [k, words] of [['linkedin', ['linkedin', 'lnkd']], ['instagram', ['instagram', 'ig']], ['whatsapp', ['whatsapp', 'wa.me']], ['google', ['google']], ['x', ['twitter', 't.co', 'x.com']], ['youtube', ['youtube', 'youtu.be']]]) {
-      if (words.some((w) => s.split(/[\s.]/).includes(w) || s.includes(w + '.'))) return k
-    }
-  } catch { /* no source */ }
-  return null
+// ---------- where the visitor came from ----------
+// A link's utm_source first (Admin -> Links makes these), then the site that sent them, then the app whose built-in
+// browser this is. WhatsApp usually tells us nothing by itself, so only a tagged link gets its greeting.
+const WORDS = {
+  instagram: 'instagram|insta|ig',
+  linkedin: 'linkedin|linkedinapp|lnkd',
+  whatsapp: 'whatsapp|wa|wa\\.me',
+  x: 'x|twitter|t\\.co',
+  youtube: 'youtube|youtu\\.be',
+  facebook: 'facebook|fb|fban|fbav',
+  reddit: 'reddit',
+  email: 'email|mail|gmail|newsletter|android\\.gm',
+  poster: 'poster|flyer|qr|qrcode',
+  google: 'google|googlequicksearchbox|bing|duckduckgo',
 }
+const named = (text) => Object.keys(WORDS).find((k) => new RegExp(`(^|[^a-z])(${WORDS[k]})([^a-z]|$)`, 'i').test(text))
+export function cameFrom(search = window.location.search, referrer = document.referrer, agent = navigator.userAgent) {
+  const q = new URLSearchParams(search)
+  const tag = q.get('utm_source') || q.get('ref') || ''
+  let host = ''
+  try { host = new URL(referrer).hostname } catch { /* no referrer */ }
+  if (/(^|\.)startsy\.in$/.test(host) || host === window.location.hostname) host = ''
+  const app = /Instagram|LinkedInApp|FBAN|FBAV/i.exec(agent)?.[0] || ''
+  return named(tag) || (tag ? 'other' : named(host) || named(app) || (host ? 'other' : null))
+}
+// How he opens for each place; the line under it changes every time.
 const FROM = {
-  linkedin: [
-    ['Oh, someone from LinkedIn.', 'Relax. Nobody here is "humbled to announce" anything.', WAVE],
-    ['A LinkedIn visitor.', 'You can drop the corporate voice. We talk normally here.', WAVE],
-    ['From LinkedIn. Welcome.', 'Here you can share a win without "thrilled to share". Try it.', WAVE],
-  ],
   instagram: [
-    ['From Instagram? Welcome.', "It's like reels, except here you build things.", WAVE],
-    ['Came from Instagram.', 'Same scrolling, better outcome. Probably.', WAVE],
-    ['Hi, Instagram friend.', 'No filters here. Well, one. The Following filter.', WAVE],
+    'From Instagram? Like reels, but you build things.',
+    "Hi, Instagram friend. I'm Dot.",
+    'You left Instagram for me. I am touched.',
+    'Straight from Instagram. No filters here.',
+    'Instagram sent you. I owe it a like.',
+    "Hello from the other side of your Instagram feed.",
   ],
   whatsapp: [
-    ['Someone sent you here on WhatsApp.', 'Good friend. Keep them.', WAVE],
-    ['A WhatsApp forward that is actually useful.', 'A first, honestly.', WAVE],
+    'Someone sent you here on WhatsApp. Good friend.',
+    'A WhatsApp forward that is actually useful.',
+    "Hi, WhatsApp visitor. I'm Dot. No good morning images here.",
+    'From WhatsApp? I left you on one tick, sorry.',
+    'WhatsApp sent you. The group chat has taste.',
+    'You opened a WhatsApp link. Brave. Worth it.',
   ],
-  google: [
-    ['You googled your way here.', 'Smart. I like a founder who looks things up.', WAVE],
-    ['Google sent you. Good search.', 'You found the right place. I would say that, but it is true.', WAVE],
+  linkedin: [
+    'From LinkedIn? You can drop the corporate voice.',
+    'A LinkedIn visitor. Nobody is "humbled" here.',
+    "Hi, LinkedIn friend. I'm Dot. No title, just a dot.",
+    'LinkedIn sent you. I am thrilled to announce it.',
+    'Welcome from LinkedIn. Let us connect, for real.',
   ],
   x: [
-    ['From X? Welcome.', 'Here people reply without starting a fight.', WAVE],
-    ['Hello, X visitor.', 'Calmer here. The loudest thing is me.', WAVE],
+    'From X? People reply here without a fight.',
+    'Hello, X visitor. It is calmer here.',
+    "X sent you. I'm Dot. Also one character long.",
+    'Welcome from X. No character limit on ideas here.',
   ],
   youtube: [
-    ['From YouTube? Welcome.', 'No ads here. Just me. Slightly cuter.', WAVE],
-    ['A YouTube visitor.', 'Think of me as the one interruption you will actually enjoy.', WAVE],
+    'From YouTube? No ads here. Just me.',
+    'A YouTube visitor. You cannot skip me in 5 seconds. Okay, you can.',
+    "YouTube sent you. I'm Dot. Like and subscribe to nothing.",
+    'Welcome from YouTube. This part is interactive.',
+  ],
+  facebook: [
+    'From Facebook? No birthday reminders here.',
+    "Hi, Facebook friend. I'm Dot. Poking still works here.",
+    'Facebook sent you. Say thanks to your uncle.',
+  ],
+  reddit: [
+    'From Reddit? You read the comments first. Respect.',
+    "Hi, Redditor. I'm Dot. Please upvote responsibly.",
+    'Reddit sent you. Finally, a kind thread.',
+  ],
+  email: [
+    'You opened an email. And clicked. A rare one.',
+    'From your inbox to me. Good route.',
+    'You came from an email. I am better than the next one.',
+  ],
+  poster: [
+    'You scanned something in the real world. Wow.',
+    'From a poster to a pixel. Welcome.',
+    "You found me offline. I'm Dot, the online part.",
+  ],
+  google: [
+    'You searched your way here. Smart.',
+    'The search engine sent you. Good search.',
+    "You looked it up. Founders do that. I'm Dot.",
+    'Out of all the results, you picked mine.',
+  ],
+  other: [
+    'Someone pointed you here. Good of them.',
+    'You followed a link to me. Great instincts.',
+    "Hello, traveller from another site. I'm Dot.",
+    'You came a long way. Well, one click.',
   ],
 }
 const NIGHT = [
@@ -489,23 +522,24 @@ const MEMBER_NIGHT = [
   ["Late, isn't it?", 'Open startsy, do one thing, then sleep. Deal?', IDEA],
 ]
 
-// The first thing he says, fitted to this visitor: where they came from, how often they have been here, the time.
-// null keeps the usual first line.
-export function opener(kind, visits) {
-  if (kind === 'first') return null // the first step is always something new about startsy (founder)
+// What he says this time: [title, line, pose]. He opens with where they came from, when known; then the hour or the
+// visit count now and then; otherwise the line's own opening.
+export function hello(kind, visits) {
+  const from = cameFrom()
+  if (from) {
+    const [, line, pose] = pick(kind === 'member' ? 'member' : 'first', SCRIPTS[kind === 'member' ? 'member' : 'first'])
+    return [pick(`from-${from}`, FROM[from]), line, pose]
+  }
   const h = new Date().getHours()
-  if (kind === 'member') return h < 5 ? pick('member-night', MEMBER_NIGHT) : null
-  const from = source()
-  if (from) return pick(`from-${from}`, FROM[from])
-  if (kind === 'back' && visits >= 3) {
-    return pick('visits', [
+  if (Math.random() < 0.3) {
+    if (h < 5) return kind === 'member' ? pick('member-night', MEMBER_NIGHT) : pick('night', NIGHT)
+    if (h < 9 && kind !== 'member') return pick('morning', MORNING)
+    if (kind === 'back' && visits >= 3) return pick('visits', [
       [`Visit number ${visits}.`, 'At this point you live here. Might as well join.', SMUG],
       [`This is visit ${visits}.`, "I'm starting to think you like it here.", SLY],
-      [`Visit ${visits}.`, 'You are basically a regular. Regulars get the dance.', LOVE],
+      [`Visit ${visits}.`, 'You are basically a regular. Regulars get the dance.', DANCE],
       [`Visit number ${visits}. Welcome back.`, 'I keep count because I care. And because I am nosy.', SLY],
     ])
   }
-  if (h < 5) return pick('night', NIGHT)
-  if (h < 9) return pick('morning', MORNING)
-  return null
+  return pick(kind, SCRIPTS[kind])
 }
