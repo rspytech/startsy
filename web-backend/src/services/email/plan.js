@@ -25,6 +25,7 @@ export const PREF_CHOICES = {
   messages: ["instant", "off"],
   upvotes: ["daily", "off"],
   weekly: ["on", "off"],
+  away: ["on", "off"], // "While you were away" (away.js)
 };
 export const DEFAULT_PREFS = Object.fromEntries(Object.entries(PREF_CHOICES).map(([k, v]) => [k, v[0]]));
 

@@ -24,6 +24,11 @@ const env = {
   // "brevo" sends for real; anything else prints instead. Default: brevo only when a key is set (not on tests).
   emailDriver: process.env.EMAIL_DRIVER || (process.env.BREVO_API_KEY && process.env.NODE_ENV !== "test" ? "brevo" : "console"),
   notifySender: process.env.NOTIFY_SENDER || process.env.BREVO_SENDER || process.env.EMAIL_USER, // e.g. notifications@startsy.in
+  // "While you were away" emails come from the team's Gmail through a small Google script (scripts/gmail-relay.gs).
+  // Without it they go through Brevo from notifySender, and replies still reach teamEmail.
+  teamEmail: process.env.TEAM_EMAIL || "teamstartsy@gmail.com",
+  gmailRelayUrl: process.env.GMAIL_RELAY_URL,
+  gmailRelaySecret: process.env.GMAIL_RELAY_SECRET,
   emailDailyLimit: Number(process.env.EMAIL_DAILY_LIMIT) || 200, // Brevo free = 300 a day, shared with the code emails
   siteUrl: (process.env.SITE_URL || "https://startsy.in").replace(/\/$/, ""),
   publicApiUrl: (process.env.PUBLIC_API_URL || process.env.RENDER_EXTERNAL_URL || "https://startsy-web.onrender.com").replace(/\/$/, ""),

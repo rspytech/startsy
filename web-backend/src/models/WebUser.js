@@ -26,7 +26,8 @@ const webUserSchema = new mongoose.Schema(
       proofLink: { type: String, default: "" },
       openToJoin: { type: Boolean, default: true },
     },
-    status: { type: String, enum: ["active", "banned"], default: "active" },
+    status: { type: String, enum: ["active", "banned", "deleted"], default: "active" }, // deleted: emptied by services/members.js
+    adminRole: { type: Boolean, default: false }, // made an admin by the owner (config/admins.js)
     // Notification email settings (choices and defaults: services/email/plan.js). Empty = the defaults.
     emailPrefs: {
       follow: { type: String, enum: ["instant", "off"] },
@@ -34,9 +35,12 @@ const webUserSchema = new mongoose.Schema(
       messages: { type: String, enum: ["instant", "off"] },
       upvotes: { type: String, enum: ["daily", "off"] },
       weekly: { type: String, enum: ["on", "off"] },
+      away: { type: String, enum: ["on", "off"] },
     },
     lastDailyDigestAt: { type: Date, default: null },
     lastWeeklyDigestAt: { type: Date, default: null },
+    lastAwayEmailAt: { type: Date, default: null }, // "While you were away" (services/email/away.js)
+    awayEmails: { type: Number, default: 0 }, // how many in a row without a visit
     lastActiveAt: { type: Date, default: Date.now },
     // The phones that get notifications from the startsy app (services/push.js, routes/push.js). Never sent out.
     pushTokens: { type: [{ _id: false, token: String, addedAt: Date }], default: [], select: false },

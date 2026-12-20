@@ -1,0 +1,7 @@
+// A switch the owner can change in Admin, kept in the database (so no change on Render is needed).
+// "away": { enabled, lastError, lastErrorAt } for the "While you were away" emails.
+import mongoose from "mongoose";
+
+const settingSchema = new mongoose.Schema({ _id: String, value: { type: mongoose.Schema.Types.Mixed, default: {} } });
+
+export const Setting = mongoose.model("Setting", settingSchema);

@@ -34,6 +34,7 @@ const perUser = (limit, windowMs) =>
   rateLimit({ ...base, windowMs, limit, keyGenerator: (req) => String(req.user?._id || ipKey(req)) });
 export const postLimit = perUser(10, 60 * 60_000); // 10 posts an hour
 export const commentLimit = perUser(50, 60 * 60_000); // 50 comments an hour
+export const feedbackLimit = perUser(10, 60 * 60_000); // 10 feedback notes an hour
 export const uploadLimit = perUser(30, 60 * 60_000);
 export const followLimit = perUser(200, 60 * 60_000); // 200 follows an hour
 export const messageLimit = perUser(60, 60_000); // 60 chat messages a minute

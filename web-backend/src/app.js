@@ -17,6 +17,7 @@ import discover from "./routes/discover.js";
 import email from "./routes/email.js";
 import hq from "./routes/hq.js";
 import events from "./routes/events.js";
+import feedback from "./routes/feedback.js";
 import push from "./routes/push.js";
 
 export const allowedOrigins = [
@@ -51,6 +52,7 @@ app.use("/web/v1", social);
 app.use("/web/v1", chats);
 app.use("/web/v1", email);
 app.use("/web/v1", hq);
+app.use("/web/v1", feedback);
 app.use("/web/v1/admin", admin);
 
 app.use((req, res) => res.status(404).json({ error: "Not found." }));

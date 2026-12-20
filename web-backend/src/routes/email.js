@@ -22,7 +22,7 @@ r.patch("/me/email-prefs", requireUser, body(prefsSchema), h(async (req, res) =>
   res.json({ prefs: prefsOf(user) });
 }));
 
-const LABEL = { follow: "new follower emails", activity: "comment and reply emails", messages: "message emails", upvotes: "upvote digests", weekly: "the weekly digest", daily: "the daily digest", all: "all notification emails" };
+const LABEL = { follow: "new follower emails", activity: "comment and reply emails", messages: "message emails", upvotes: "upvote digests", weekly: "the weekly digest", away: "“While you were away” emails", daily: "the daily digest", all: "all notification emails" };
 
 r.post("/email/unsubscribe", h(async (req, res) => {
   let t;

@@ -17,7 +17,7 @@ const RESERVED = new Set(["admin", "startsy", "support", "help", "settings", "ho
 const text = (max) => z.string().max(max, `Keep it under ${max} characters.`).transform(clean);
 const url = z.string().trim().max(300).url("Use a full link starting with https://").refine((u) => /^https?:\/\//.test(u), "Use a link starting with https://");
 
-const profile = z
+export const profile = z
   .object({
     name: text(60).optional(),
     username: z.string().trim().toLowerCase().regex(USERNAME, "3 to 24 lowercase letters, numbers, . or _ (not at the start or end).").optional(),
@@ -40,21 +40,23 @@ const profile = z
   })
   .strict();
 
-r.get("/me", requireUser, (req, res) => res.json({ user: meUser(req.user) }));
-
-r.patch("/me", requireUser, body(profile), h(async (req, res) => {
+// Saves checked profile fields (also used by Admin -> Users). null = that username is taken.
+export async function saveProfile(userId, fields) {
   const set = {};
-  for (const [k, v] of Object.entries(req.body)) {
+  for (const [k, v] of Object.entries(fields)) {
     if (k === "founder" || k === "builder") for (const [k2, v2] of Object.entries(v)) set[`${k}.${k2}`] = v2;
     else set[k] = v;
   }
-  if (set.username) {
-    if (RESERVED.has(set.username)) return res.status(409).json({ error: "That username is taken." });
-    if (await WebUser.exists({ username: set.username, _id: { $ne: req.user._id } }))
-      return res.status(409).json({ error: "That username is taken." });
-  }
+  if (set.username && (RESERVED.has(set.username) || (await WebUser.exists({ username: set.username, _id: { $ne: userId } })))) return null;
   if (set.roles) set.roles = [...new Set(set.roles)];
-  const user = await WebUser.findByIdAndUpdate(req.user._id, { $set: set }, { new: true }).lean();
+  return WebUser.findByIdAndUpdate(userId, { $set: set }, { new: true }).lean();
+}
+
+r.get("/me", requireUser, (req, res) => res.json({ user: meUser(req.user) }));
+
+r.patch("/me", requireUser, body(profile), h(async (req, res) => {
+  const user = await saveProfile(req.user._id, req.body);
+  if (!user) return res.status(409).json({ error: "That username is taken." });
   user.isAdmin = req.user.isAdmin;
   res.json({ user: meUser(user) });
 }));

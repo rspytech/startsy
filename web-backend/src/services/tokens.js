@@ -6,7 +6,7 @@ import crypto from "node:crypto";
 import jwt from "jsonwebtoken";
 import env from "../config/env.js";
 import { RefreshToken } from "../models/RefreshToken.js";
-import { isAdminEmail } from "../config/admins.js";
+import { isAdminUser } from "../config/admins.js";
 
 const AUD = "startsy-web";
 const ACCESS_TTL = "15m";
@@ -15,7 +15,7 @@ const REFRESH_DAYS = 30;
 export const sha256 = (s) => crypto.createHash("sha256").update(s).digest("hex");
 
 export const signAccess = (user) =>
-  jwt.sign({ sub: String(user._id), adm: isAdminEmail(user.email) || undefined }, env.jwtSecret, {
+  jwt.sign({ sub: String(user._id), adm: isAdminUser(user) || undefined }, env.jwtSecret, {
     audience: AUD,
     expiresIn: ACCESS_TTL,
   });

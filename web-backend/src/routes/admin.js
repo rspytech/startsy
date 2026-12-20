@@ -1,5 +1,7 @@
-// /web/v1/admin: moderation queue, users (ban), hide/restore content, official articles, topics, numbers.
-// Every route checks the admin list (config/admins.js) on the server.
+// /web/v1/admin: moderation queue, hide/restore content, official articles, topics, numbers.
+// Users, emails, feedback and trackable links have their own files (admin-users.js, admin-emails.js, feedback.js,
+// admin-links.js).
+// Every route checks who is an admin (config/admins.js) on the server.
 import { Router } from "express";
 import { z } from "zod";
 import { WebUser } from "../models/WebUser.js";
@@ -13,33 +15,43 @@ import { Chat } from "../models/Chat.js";
 import { requireAdmin } from "../middleware/auth.js";
 import { body, h, isId } from "../middleware/validate.js";
 import { clean, slugify } from "../services/text.js";
-import { shapePosts, shapeComments, publicUser, authorCard } from "../services/shape.js";
-import { revokeAll } from "../services/tokens.js";
-import { disconnectUser } from "../services/live.js";
-import { buildInsights } from "../services/insights.js";
+import { shapePosts, shapeComments, authorCard } from "../services/shape.js";
+import { buildInsights, parseRange } from "../services/insights.js";
+import adminUsers from "./admin-users.js";
+import adminEmails from "./admin-emails.js";
+import adminLinks from "./admin-links.js";
+import { adminFeedback } from "./feedback.js";
+import { Feedback } from "../models/Feedback.js";
 
 const r = Router();
 r.use(requireAdmin);
+r.use(adminUsers); // /users
+r.use(adminEmails); // /emails
+r.use(adminFeedback); // /feedback
+r.use(adminLinks); // /links
 
 // The Insights page: visitors, the sign-up funnel, sources, first steps, features, retention, problems.
 r.get("/insights", h(async (req, res) => {
-  const days = [7, 30, 90].includes(Number(req.query.days)) ? Number(req.query.days) : 30;
-  res.json(await buildInsights({ days }));
+  const range = parseRange(req.query);
+  if (range.error) return res.status(400).json({ error: range.error });
+  res.json(await buildInsights(range));
 }));
 
 r.get("/metrics", h(async (req, res) => {
+  const there = { status: { $ne: "deleted" } };
   const weekAgo = new Date(Date.now() - 7 * 864e5);
-  const [byRole, total, wau, newThisWeek, byType, openReports, hidden] = await Promise.all([
-    WebUser.aggregate([{ $unwind: "$roles" }, { $group: { _id: "$roles", n: { $sum: 1 } } }]),
-    WebUser.countDocuments(),
-    WebUser.countDocuments({ lastActiveAt: { $gte: weekAgo } }),
-    WebUser.countDocuments({ createdAt: { $gte: weekAgo } }),
+  const [byRole, total, wau, newThisWeek, byType, openReports, hidden, openFeedback] = await Promise.all([
+    WebUser.aggregate([{ $match: there }, { $unwind: "$roles" }, { $group: { _id: "$roles", n: { $sum: 1 } } }]),
+    WebUser.countDocuments(there),
+    WebUser.countDocuments({ ...there, lastActiveAt: { $gte: weekAgo } }),
+    WebUser.countDocuments({ ...there, createdAt: { $gte: weekAgo } }),
     Post.aggregate([{ $match: { status: { $ne: "removed" } } }, { $group: { _id: "$type", n: { $sum: 1 } } }]),
     Report.countDocuments({ status: "open" }),
     Post.countDocuments({ status: "hidden" }),
+    Feedback.countDocuments({ status: "open" }),
   ]);
   const toObj = (rows) => Object.fromEntries(rows.map((x) => [x._id, x.n]));
-  res.json({ users: { total, newThisWeek, weeklyActive: wau, byRole: toObj(byRole) }, posts: toObj(byType), reports: { open: openReports }, hiddenPosts: hidden });
+  res.json({ users: { total, newThisWeek, weeklyActive: wau, byRole: toObj(byRole) }, posts: toObj(byType), reports: { open: openReports }, hiddenPosts: hidden, openFeedback });
 }));
 
 // Moderation queue: everything with open reports, plus anything auto-hidden.
@@ -118,26 +130,6 @@ r.post("/posts/:id/pin", body(z.object({ pinned: z.boolean() }).strict()), h(asy
   const p = await Post.findOneAndUpdate({ _id: req.params.id, status: "visible" }, { pinned: req.body.pinned }, { new: true });
   if (!p) return res.status(404).json({ error: "Not found." });
   res.json({ ok: true, pinned: p.pinned });
-}));
-
-r.get("/users", h(async (req, res) => {
-  const q = String(req.query.q || "").trim().slice(0, 60);
-  const re = q ? new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i") : null;
-  const filter = re ? { $or: [{ username: re }, { name: re }, { email: re }] } : {};
-  const users = await WebUser.find(filter).sort({ createdAt: -1 }).limit(100).lean();
-  res.json({ users: users.map((u) => ({ ...publicUser(u), email: u.email, status: u.status, lastActiveAt: u.lastActiveAt })) });
-}));
-
-r.post("/users/:id/ban", body(z.object({ banned: z.boolean() }).strict()), h(async (req, res) => {
-  if (!isId(req.params.id)) return res.status(404).json({ error: "Not found." });
-  if (String(req.params.id) === String(req.user._id)) return res.status(400).json({ error: "You can't ban yourself." });
-  const u = await WebUser.findByIdAndUpdate(req.params.id, { status: req.body.banned ? "banned" : "active" }, { new: true });
-  if (!u) return res.status(404).json({ error: "Not found." });
-  if (req.body.banned) {
-    await revokeAll(u._id);
-    disconnectUser(u._id);
-  }
-  res.json({ ok: true, status: u.status });
 }));
 
 r.get("/topics", h(async (req, res) => res.json({ topics: await Topic.find().sort({ order: 1 }).lean() })));
