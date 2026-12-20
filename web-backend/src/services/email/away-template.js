@@ -9,7 +9,11 @@ const names = (list) => {
   return rest > 0 ? `${shown.join(", ")} and ${plural(rest, "other")}` : shown.join(" and ");
 };
 const FONT = "font-family:Roboto,'Segoe UI',Arial,Helvetica,sans-serif";
-const INK = "#ffffff", SOFT = "#cccccc", MUTED = "#a1a1aa", GO = "#00DE62", CARD = "#141515", LINE = "#2a2c2c", NIGHT = "#0A0A0A";
+const INK = "#ffffff", SOFT = "#cccccc", MUTED = "#a1a1aa", CARD = "#141515", LINE = "#2a2c2c", NIGHT = "#0A0A0A";
+// Green is always a picture: Gmail's dark mode on Android turns green text and buttons dull, but leaves pictures alone.
+// Made by website/scripts/email-art.mjs.
+const art = (file, w, h, alt, style = "") => `<img src="https://www.startsy.in/email/${file}.png" width="${w}" height="${h}" alt="${alt}" style="display:inline-block;border:0;width:${w}px;height:${h}px;vertical-align:middle;${FONT};font-size:16px;color:${INK};${style}">`;
+const bigNumber = (n) => [...String(n)].map((c, i) => art(c, 18, 32, i ? "" : n)).join("");
 const KIND = { post: "Post", question: "Question", article: "Article" };
 
 function subjectOf({ counts: c, followers, onPosts }) {
@@ -28,11 +32,12 @@ export function awayEmail(d) {
   const subject = subjectOf(d);
 
   const stats = [[counts.followers, "new follower"], [counts.upvotes, "upvote"], [counts.comments, "comment"], [counts.posts, "new post"]].filter(([n]) => n);
-  const statRow = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>${stats
-    .map(([n, label]) => `<td width="${Math.floor(100 / stats.length)}%" valign="top" style="${FONT};padding:0 8px 0 0"><div style="font-size:28px;line-height:32px;color:${GO}">${n}</div><div style="font-size:13px;line-height:18px;color:${MUTED}">${n === 1 ? label : label + "s"}</div></td>`)
-    .join("")}</tr></table>`;
+  // Four in a row on a laptop, two by two on a phone, without media queries (some mail apps drop those)
+  const statRow = `<div style="font-size:0">${stats
+    .map(([n, label]) => `<div style="display:inline-block;width:140px;vertical-align:top;padding-bottom:16px;${FONT}">${bigNumber(n)}<div style="font-size:14px;line-height:20px;color:${MUTED};padding-top:4px">${n === 1 ? label : label + "s"}</div></div>`)
+    .join("")}</div>`;
 
-  const section = (title, rows) => `<tr><td style="${FONT};padding:28px 0 12px;font-size:17px;line-height:24px;color:${INK}">${title}</td></tr>
+  const section = (title, rows) => `<tr><td style="${FONT};padding:20px 0 12px;font-size:18px;line-height:24px;color:${INK}">${title}</td></tr>
 <tr><td style="background:${CARD};border:1px solid ${LINE};border-radius:12px;padding:0 16px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${rows
     .map((r, i) => `<tr><td style="${FONT};padding:14px 0;${i ? `border-top:1px solid ${LINE}` : ""}">${r}</td></tr>`)
     .join("")}</table></td></tr>`;
@@ -40,15 +45,15 @@ export function awayEmail(d) {
   const avatar = (u) =>
     /^https:\/\//.test(u.avatarUrl || "")
       ? `<img src="${esc(u.avatarUrl)}" width="40" height="40" alt="" style="display:block;width:40px;height:40px;border-radius:20px;object-fit:cover">`
-      : `<div style="width:40px;height:40px;line-height:40px;border-radius:20px;background:#1E2020;color:${SOFT};text-align:center;font-size:17px">${esc(u.name.slice(0, 1).toUpperCase())}</div>`;
+      : `<table role="presentation" cellpadding="0" cellspacing="0"><tr><td width="40" height="40" align="center" valign="middle" style="${FONT};width:40px;height:40px;border-radius:20px;background:#2a2c2c;color:${INK};font-size:17px;line-height:20px">${esc(u.name.slice(0, 1).toUpperCase())}</td></tr></table>`;
 
   const parts = [];
   if (followers.length) {
     const rows = followers.slice(0, 4).map((u) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
 <td width="52" valign="middle">${avatar(u)}</td>
 <td valign="middle" style="${FONT};font-size:15px;line-height:20px">${a(`/u/${u.username}`, esc(u.name))}${u.line ? `<br><span style="font-size:13px;color:${MUTED}">${esc(cut(u.line, 60))}</span>` : ""}</td>
-<td valign="middle" align="right" style="${FONT};font-size:14px;white-space:nowrap;padding-left:12px">${a(`/u/${u.username}`, "See profile", `color:${GO}`)}</td></tr></table>`);
-    if (followers.length > 4) rows.push(a("/notifications", `And ${plural(followers.length - 4, "other")}`, `font-size:14px;color:${GO}`));
+<td width="32" valign="middle" align="right">${a(`/u/${u.username}`, art("see", 20, 20, "See profile"))}</td></tr></table>`);
+    if (followers.length > 4) rows.push(a("/notifications", `And ${plural(followers.length - 4, "other")}`, "font-size:14px;text-decoration:underline"));
     parts.push(section("They followed you", rows));
   }
   if (onPosts.length)
@@ -70,13 +75,13 @@ export function awayEmail(d) {
 <div style="display:none;max-height:0;overflow:hidden;color:${NIGHT}">${esc(inbox)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${NIGHT}" style="background:${NIGHT}"><tr><td align="center" style="padding:32px 16px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;text-align:left">
-<tr><td style="${FONT};font-size:22px;line-height:28px;color:${INK};padding-bottom:28px">${a("/", `startsy<span style="color:${GO}">.</span>`)}</td></tr>
+<tr><td style="${FONT};font-size:22px;line-height:28px;color:${INK};padding-bottom:28px">${a("/", art("logo", 83, 34, "startsy", "font-size:22px"))}</td></tr>
 <tr><td style="${FONT};font-size:26px;line-height:34px;color:${INK}">${esc(hello)}</td></tr>
-<tr><td style="${FONT};font-size:15px;line-height:22px;color:${SOFT};padding:6px 0 24px">What happened on your profile and on startsy since ${date}.</td></tr>
+<tr><td style="${FONT};font-size:15px;line-height:22px;color:${SOFT};padding:8px 0 20px">What happened on your profile and on startsy since ${date}.</td></tr>
+<tr><td style="padding:0 0 28px"><a href="${esc(url("/home"))}" style="color:${INK}">${art("open", 152, 48, "Open startsy")}</a></td></tr>
 <tr><td>${statRow}</td></tr>
 ${parts.join("\n")}
-<tr><td style="padding:32px 0 8px"><a href="${esc(url("/home"))}" style="${FONT};display:inline-block;background:${GO};color:${NIGHT};text-decoration:none;font-size:16px;font-weight:500;line-height:24px;padding:12px 28px;border-radius:24px">Open startsy</a></td></tr>
-<tr><td style="${FONT};font-size:14px;line-height:21px;color:${SOFT};padding:16px 0 28px">Is something not working, or do you have an idea? Just reply to this email.</td></tr>
+<tr><td style="${FONT};font-size:14px;line-height:21px;color:${SOFT};padding:28px 0">Is something not working, or do you have an idea? Just reply to this email.</td></tr>
 <tr><td style="${FONT};border-top:1px solid ${LINE};padding-top:20px;font-size:12px;line-height:19px;color:${MUTED}">You get this because you have a startsy account.<br><a href="${esc(links.unsubscribe)}" style="color:${MUTED}">Unsubscribe from these</a></td></tr>
 </table></td></tr></table></body></html>`;
 
