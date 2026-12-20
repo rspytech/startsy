@@ -44,7 +44,7 @@ export default function Emails() {
   return (
     <div className="px-4 py-5">
       <h2 className="font-display text-lg">Activity summary</h2>
-      <p className="mt-1 max-w-prose text-soft">Tells each member what happened on their profile since their last summary: new followers, upvotes and comments, plus new posts on startsy. It goes out only when you press Send.</p>
+      <p className="mt-1 max-w-prose text-soft">Tells each member what happened on their profile since their last summary: unread direct messages (who wrote, not what), new followers, upvotes and comments, plus new posts on startsy. It goes out only when you press Send.</p>
       {send ? (
         <div role="status" className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-go/50 bg-surface p-4">
           <div className="min-w-0 flex-1 basis-60">

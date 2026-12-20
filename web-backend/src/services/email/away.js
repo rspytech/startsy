@@ -1,4 +1,4 @@
-// The activity summary email: what happened on a member's profile (new followers, upvotes and comments on their posts)
+// The activity summary email: what happened on a member's profile (unread direct messages, new followers, upvotes and comments on their posts)
 // and the new posts, since their last summary (at most 30 days back). The owner sends it by hand from Admin -> Emails
 // (founder, 2026-12-20), to everyone or only to members who have been away. Nobody gets an empty one. Gmail allows
 // about 100 emails a day, so a bigger send carries on the next day by itself. On Render's free plan that runs only
@@ -9,6 +9,8 @@ import { Post } from "../../models/Post.js";
 import { Comment } from "../../models/Comment.js";
 import { Vote } from "../../models/Vote.js";
 import { Follow } from "../../models/Follow.js";
+import { Chat } from "../../models/Chat.js";
+import { Message } from "../../models/Message.js";
 import { Block } from "../../models/Block.js";
 import { EmailLog } from "../../models/EmailLog.js";
 import { Setting } from "../../models/Setting.js";
@@ -50,6 +52,19 @@ export async function endSend(send, extra = {}) {
 
 const plain = (p) => String(p.title || p.body || "A photo").replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[#>*`_~]/g, "").replace(/\s+/g, " ").trim();
 
+// Unread direct messages by sender, newest first: [{ chatId, senderId, count }]. Names and counts only, never the words: chats are private.
+async function unreadDms(user, since, now, hide) {
+  const chats = await Chat.find({ type: "direct", "members.userId": user._id, lastMessageAt: { $gt: since } }).select("members").lean();
+  const readAt = (c) => c.members.find((m) => String(m.userId) === String(user._id))?.lastReadAt || 0;
+  if (!chats.length) return [];
+  const rows = await Message.aggregate([
+    { $match: { kind: "text", status: "visible", senderId: { $nin: hide }, $or: chats.map((c) => ({ chatId: c._id, createdAt: { $gt: new Date(Math.max(+since, +readAt(c))), $lte: now } })) } },
+    { $group: { _id: "$chatId", senderId: { $first: "$senderId" }, count: { $sum: 1 }, last: { $max: "$createdAt" } } },
+    { $sort: { last: -1 } },
+  ]);
+  return rows.map((r) => ({ chatId: String(r._id), senderId: r.senderId, count: r.count }));
+}
+
 // What happened for this person since `since`, or null when nothing did.
 export async function digestFor(user, since, now = new Date()) {
   const at = { $gt: since, $lte: now };
@@ -58,20 +73,22 @@ export async function digestFor(user, since, now = new Date()) {
   const mine = await Post.find({ authorId: user._id, status: "visible" }).select("title body").lean();
   const ids = mine.map((p) => p._id);
   const fresh = { status: "visible", authorId: { $nin: hide }, createdAt: at };
-  const [follows, votes, comments, posts, postCount] = await Promise.all([
+  const [follows, votes, comments, posts, postCount, dms] = await Promise.all([
     Follow.find({ followingId: user._id, followerId: { $nin: hide }, createdAt: at }).sort({ createdAt: -1 }).lean(),
     Vote.find({ targetId: { $in: ids }, userId: { $nin: hide }, createdAt: at }).sort({ createdAt: -1 }).lean(),
     Comment.find({ postId: { $in: ids }, ...fresh }).sort({ createdAt: -1 }).lean(),
     Post.find(fresh).sort({ upvoteCount: -1, commentCount: -1, createdAt: -1 }).limit(4).lean(),
     Post.countDocuments(fresh),
+    unreadDms(user, since, now, hide),
   ]);
-  const actorIds = [...follows.map((f) => f.followerId), ...votes.map((v) => v.userId), ...comments.map((c) => c.authorId), ...posts.map((p) => p.authorId)];
+  const actorIds = [...follows.map((f) => f.followerId), ...votes.map((v) => v.userId), ...comments.map((c) => c.authorId), ...posts.map((p) => p.authorId), ...dms.map((d) => d.senderId)];
   const people = new Map((await WebUser.find({ _id: { $in: actorIds }, status: "active" })
     .select("name username avatarUrl founder.oneLiner builder.skills college city").lean()).map((u) => [String(u._id), u]));
   const who = (id) => people.get(String(id));
   const nameOf = (id) => who(id)?.name || who(id)?.username;
 
   const followers = follows.map((f) => who(f.followerId)).filter(Boolean);
+  const messages = dms.filter((d) => who(d.senderId)).map((d) => ({ chatId: d.chatId, count: d.count, name: nameOf(d.senderId), avatarUrl: who(d.senderId).avatarUrl }));
   const onPosts = mine
     .map((p) => {
       const v = votes.filter((x) => String(x.targetId) === String(p._id) && who(x.userId));
@@ -84,12 +101,13 @@ export async function digestFor(user, since, now = new Date()) {
     })
     .filter((p) => p.upvotes || p.comments)
     .sort((a, b) => b.upvotes + b.comments - (a.upvotes + a.comments));
-  if (!followers.length && !onPosts.length && !posts.length) return null;
+  if (!messages.length && !followers.length && !onPosts.length && !posts.length) return null;
   const sum = (k) => onPosts.reduce((s, p) => s + p[k], 0);
   return {
     name: (user.name || "").trim().split(/\s+/)[0],
     since,
-    counts: { followers: followers.length, upvotes: sum("upvotes"), comments: sum("comments"), posts: postCount },
+    counts: { messages: messages.reduce((s, m) => s + m.count, 0), followers: followers.length, upvotes: sum("upvotes"), comments: sum("comments"), posts: postCount },
+    messages,
     followers: followers.map((u) => ({ name: u.name || u.username, username: u.username, avatarUrl: u.avatarUrl, line: u.founder?.oneLiner || (u.builder?.skills || []).slice(0, 3).join(", ") || u.college || u.city || "" })),
     onPosts,
     posts: posts.map((p) => ({ id: String(p._id), type: p.type, title: plain(p), by: p.anonymous ? "Asked anonymously" : nameOf(p.authorId) || "A member", upvotes: p.upvoteCount, comments: p.commentCount })),

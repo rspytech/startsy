@@ -58,13 +58,38 @@ test("the email: followers, upvotes, comments and new posts; anonymous stays ano
   assert.equal((await call("/me/email-prefs", "GET", undefined, (await s.login("builder5@example.com")).accessToken)).data.prefs.away, "off");
 });
 
+test("unread direct messages: who and how many, never the words; read ones are left out", async () => {
+  const [a, b, c] = await Promise.all(["builder8", "founder8", "founder7"].map((n) => s.login(`${n}@example.com`)));
+  const ids = {};
+  for (const [n, x] of [["founder8", b], ["founder7", c]]) {
+    await call(`/users/${n}/follow`, "POST", undefined, a.accessToken);
+    await call("/users/builder8/follow", "POST", undefined, x.accessToken);
+    const r = await call("/chats/direct", "POST", { username: "builder8" }, x.accessToken);
+    ids[n] = r.data.chat?.id;
+    assert.ok(ids[n], JSON.stringify(r.data));
+  }
+  for (const body of ["secret plan", "second one"]) await call(`/chats/${ids.founder8}/messages`, "POST", { body }, b.accessToken);
+  await call(`/chats/${ids.founder7}/messages`, "POST", { body: "already seen" }, c.accessToken);
+  await call(`/chats/${ids.founder7}/read`, "POST", undefined, a.accessToken);
+  await last("builder8@example.com", new Date(Date.now() - 4 * DAY));
+  assert.equal((await call("/admin/emails/send", "POST", { to: "away" })).status, 200);
+  await until((x) => !x.send);
+  const [mail] = await mailsTo("builder8@example.com");
+  assert.match(mail.subject, /sent you 2 messages on startsy/);
+  assert.match(mail.html, /They messaged you/);
+  assert.match(mail.html, /2 unread messages/);
+  assert.ok(mail.html.includes(`/messages/${ids.founder8}?`) && !mail.html.includes(ids.founder7));
+  assert.ok(!/secret plan|second one|already seen/.test(mail.html + mail.text + mail.subject));
+});
+
 test("to everyone: at most so many a day, the rest the next day, one each, nobody who unsubscribed", async () => {
-  const sent = async () => (await side("/emails")).emails.filter((m) => m.to !== "builder5@example.com").map((m) => m.to);
+  const earlier = (await side("/emails")).emails.length;
+  const sent = async () => (await side("/emails")).emails.slice(earlier).map((m) => m.to);
   assert.equal((await call("/admin/emails/send", "POST", { to: "all" })).status, 200);
   await until((d) => d.sentToday >= 4);
   assert.equal((await call("/admin/emails/send", "POST", { to: "all" })).status, 409, "one send at a time");
   assert.equal((await run()).waiting, true);
-  assert.equal((await sent()).length, 3, "4 a day, and builder5 had one");
+  assert.equal((await sent()).length, 2, "4 a day, and builder5 and builder8 had one");
   let r;
   for (let day = 2; day < 40 && !r?.done; day += 2) r = await run(new Date(Date.now() + day * 0.6 * DAY));
   assert.ok(r.done, JSON.stringify(r));

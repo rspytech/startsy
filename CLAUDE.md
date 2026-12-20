@@ -101,8 +101,8 @@ As of **2026-12-20** (one server for the app and the website):
 |---|---|---|
 | App `frontend/` | `production-app` @ ee643fa (PR #24, 2026-12-16): the new app, unused files removed; APK build 2592cfe3 | `development-app` @ same app code |
 | Old app server `backend/` | removed from `production-app` (PR #22); Render `startsy` **suspended** 2026-12-16 (Render → startsy → Resume brings it back) | removed |
-| Website `website/` | `production-web` @ b755754 (PR #29, 2026-12-20: admin controls, Insights dates, feedback, links, Emails page, no email muting, Dot's one-page hello) | `development-web`: pictures for the summary email (`website/public/email/`, **not released**) |
-| Server `web-backend/` (website and app) | Render `startsy-web` runs b755754 (PR #29) | `development-web`: new look of the summary email (**not released**; release it together with the pictures) |
+| Website `website/` | `production-web` @ b1c9a51 (PR #30, 2026-12-20: pictures for the summary email; #29 admin controls, Insights dates, feedback, links, Emails page, no email muting, Dot's one-page hello) | `development-web`: one line of text on Admin → Emails (**not released**) |
+| Server `web-backend/` (website and app) | Render `startsy-web` runs b1c9a51 (PR #30) | `development-web`: unread direct messages in the summary email (**not released**) |
 | Notification emails | **off** (`EMAIL_NOTIFICATIONS` not set) | built and tested |
 
 Release history (all merged in the browser at the founder's request):
@@ -134,12 +134,13 @@ Release history (all merged in the browser at the founder's request):
 | #27 | production-web | Dot's lines rewritten warmer, 308 in all (he teases himself, never the visitor); server unchanged | c7e40b0 |
 | #28 | production-web | shorter landing paragraph under "Starting made easy.", "startsy is India's most accessible startup community" in green (founder's wording); same words in the search-engine copy; server unchanged | 0dbfb8c |
 | #29 | production-web | admin: members and admins, Insights dates, trackable links, feedback inbox, Emails page (activity summary sent by hand through the team Gmail script); Feedback form; no email muting; Dot's one-page hello by source | b755754 |
+| #30 | production-web | summary email: fits phones, green parts are pictures (bright in Gmail's dark mode), Open startsy on top | b1c9a51 |
 
 Rollback tags (local only, never pushed): `pre-r1-20261203-1759-web` / `-app`, `pre-chat-20261203-web`,
 `pre-qafix-20261203-web`, `pre-hq-20261206-web` (851c1b2), `pre-crop-20261206-web` (4fac1f9),
 `pre-insights-20261210-web` (5162e4c), `pre-security-20261211-web` (069b99d),
 `pre-security-20261211-app` (e183202), `pre-cards-20261215-web` (b30bb2f), `pre-dashboard-20261215-web` (717f60b), `pre-oneserver-20261216-web` (12c9c21),
-`pre-oneserver-20261216-app` (e6ba615), `pre-phonecards-20261216-web` (3b501c9), `pre-dot-20261217-web` (3cb5037), `pre-dot3-20261217-web` (627bdef), `pre-dotlines-20261217-web` (f6ad621), `pre-paragraph-20261218-web` (c7e40b0), `pre-admin-20261220-web` (0dbfb8c). To undo a release,
+`pre-oneserver-20261216-app` (e6ba615), `pre-phonecards-20261216-web` (3b501c9), `pre-dot-20261217-web` (3cb5037), `pre-dot3-20261217-web` (627bdef), `pre-dotlines-20261217-web` (f6ad621), `pre-paragraph-20261218-web` (c7e40b0), `pre-admin-20261220-web` (0dbfb8c), `pre-emaillook-20261220-web` (b755754). To undo a release,
 revert its PR on GitHub (with the founder's OK); for the app server, Render → startsy → Events → Rollback.
 
 Older snapshot tags: `production-snapshot-2026-11-07` (old back end 0b9f871), `production-snapshot-2026-11-10-frontend`
@@ -185,7 +186,7 @@ cd website && npm install && VITE_API_URL=http://localhost:5300 npm run dev    #
   `rajaschaudhari9@gmail.com` (admin, test copy only).
 - `DEMO=1` (set for `r1-web-api` in the main checkout's `.claude/launch.json`) adds 40 made-up demo members and 60 days
   of made-up visits, so Admin → Insights has something to show on a PC. The automated tests leave it off.
-- Checks: `npm test` in `web-backend/` (70 tests, incl. `tests/security.test.mjs` and `tests/push.test.mjs`), `npm run test:e2e` (27 browser tests, phone 360 px and desktop
+- Checks: `npm test` in `web-backend/` (71 tests, incl. `tests/security.test.mjs` and `tests/push.test.mjs`), `npm run test:e2e` (27 browser tests, phone 360 px and desktop
   1280 px, start their own test server) and `npm run lint` in `website/`. One e2e run can be flaky; rerun once.
 - The test server returns the same placeholder URL for every upload, so lists of images need index-based React keys.
 - `VITE_API_URL` empty means `https://startsy-web.onrender.com`. The page's CSP (added in `vite.config.js`) only allows
@@ -322,14 +323,15 @@ Removed on 2026-12-16 at the founder's request (one server for the app and the w
   and a unique `utm_campaign`; people, visits, Join / Log in presses, new members, day by day. Counted from `Event`, so
   the last 90 days only and never in a browser where an admin signed in.
 - **Activity summary email** (`services/email/away.js`, `away-template.js`): what happened on a member's profile since
-  their last summary (followers, upvotes, comments; at most 30 days back) and new posts. **The owner decides when**: Admin →
+  their last summary (unread direct messages: who and how many, never the words, no groups; followers, upvotes, comments;
+  at most 30 days back) and new posts. **The owner decides when**: Admin →
   Emails → Send now, to everyone or to members not here for 3 days (founder, 2026-12-20; replaced an automatic version
   before release). Nobody gets an empty one; 80 a day in total (`SUMMARY_PER_DAY`), the rest carry on the next day while
   the server is awake; Stop ends a send. Separate from `EMAIL_NOTIFICATIONS`.
   Sent from teamstartsy@gmail.com through a Google Apps Script in that account (`web-backend/scripts/gmail-relay.gs`,
   settings `GMAIL_RELAY_URL`, `GMAIL_RELAY_SECRET`, optional `TEAM_EMAIL`), because Render free blocks Gmail and Brevo
   swaps gmail.com senders for its own address. Without the script it goes from `NOTIFY_SENDER` with replies to the team.
-  Look (founder, 2026-12-20): "Open startsy" at the top, four numbers in a row on a laptop and two by two on a phone, and
+  Look (founder, 2026-12-20): "Open startsy" at the top, the numbers in one row on a laptop and two rows on a phone, and
   everything green is a picture from `website/public/email/` (drawn by `website/scripts/email-art.mjs`), because Gmail's
   dark mode on Android turns green text dull. The emails in `templates.js` still use green text.
 - **No muting** (founder, 2026-12-20): Settings has no email choices and the server refuses "off"; the Android app's list
@@ -504,11 +506,10 @@ Still open:
 3. Render hours: pay for an always-on `startsy-web` if the 50-second wake-up hurts (the app now uses it too).
 4. To switch on notification emails: in Brevo add the sender `notifications@startsy.in`; on Render `startsy-web` set
    `NOTIFY_SENDER=notifications@startsy.in` and `EMAIL_NOTIFICATIONS=on`.
-   **Activity summary email:** the Gmail script is set up and published in the teamstartsy@gmail.com account
-   (script.google.com, "Untitled project", 2026-12-20); one test email with made-up activity went out from it and it
-   refuses calls without its secret. **Founder, still to do:** on Render `startsy-web-secrets` set `GMAIL_RELAY_URL` (the script's
-   Deploy → Manage deployments → Web app URL) and `GMAIL_RELAY_SECRET` (its Project settings → Script properties →
-   SECRET); then Admin → Emails: Send me a test, then Send now. The server has not sent through it yet.
+   **Activity summary email: working since 2026-12-20.** The Gmail script lives in the teamstartsy@gmail.com account
+   (script.google.com, "Untitled project"); its address and key are on Render `startsy-web-secrets` (`GMAIL_RELAY_URL`,
+   `GMAIL_RELAY_SECRET`). The founder sent the test from Admin → Emails and it looked right in Gmail on the phone.
+   Nothing had been sent to members at that point.
 5. Cloudinary: if a PDF link fails in HQ, turn on "Allow delivery of PDF and ZIP files" in its security settings.
 6. Cloudflare in front of startsy.in for security headers; optional Turnstile CAPTCHA and "Continue with Google"
    (need accounts and keys only the founder can create).
