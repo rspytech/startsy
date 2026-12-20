@@ -341,7 +341,7 @@ Removed on 2026-12-16 at the founder's request (one server for the app and the w
   privacy law expect it).
 
 ### The startup game (built 2026-12-20, not released yet)
-- "Think you can run a startup?", on `/` between the cards and "Starting made easy." (`pages/public/Game.jsx`): seven
+- "Put your business sense to the test", on `/` between the cards and "Starting made easy." (`pages/public/Game.jsx`): seven
   situations for any industry (testing an idea, first customers, pricing, money per sale, runway, keeping customers, sharing
   ownership), four options each, no account needed. Dot stands on a path of seven squares and hops on with each answer; at the end he
   walks it again and the squares turn green or red. Tapping a square shows what your answer would have done, the right

@@ -1,4 +1,4 @@
-// "Think you can run a startup?" (2026-12-20): the startup game on the home page, just before "Starting made easy.". Seven situations that
+// "Put your business sense to the test" (2026-12-20): the startup game on the home page, just before "Starting made easy.". Seven situations that
 // fit any industry (customers, pricing, money, people), one decision each. The player types a name first. The path along the top is the game's map: seven
 // squares with Dot standing on the one you are at. Pick, and he hops on. At the end he runs back to the start and walks
 // the path again, and each square turns green (right) or red; tapping a square makes him hop there and explain it.
@@ -454,7 +454,7 @@ export default function Game({ sectionRef }) {
 
   return (
     <section ref={(el) => { sectionRef.current = el; return seen(el) }} data-dot="game" aria-labelledby="game-title" className="relative z-10 mx-auto max-w-5xl px-4 text-white">
-      <h2 id="game-title" className="font-alata text-3xl text-zinc-50 sm:text-4xl">Think you can run a startup?</h2>
+      <h2 id="game-title" className="font-alata text-3xl text-zinc-50 sm:text-4xl">Put your business sense to the test</h2>
       <p className="mt-3 max-w-[62ch] font-roboto text-lg text-[#ccc]">
         Seven situations about customers, pricing, money and people, in any industry. Decide on each one, then see what it would have done to your startup.
       </p>
