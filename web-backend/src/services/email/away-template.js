@@ -16,8 +16,9 @@ const art = (file, w, h, alt, style = "") => `<img src="https://www.startsy.in/e
 const bigNumber = (n) => [...String(n)].map((c, i) => art(c, 18, 32, i ? "" : n)).join("");
 const KIND = { post: "Post", question: "Question", article: "Article" };
 
-function subjectOf({ counts: c, followers, onPosts }) {
+function subjectOf({ counts: c, messages, followers, onPosts }) {
   const post = (list) => (list.length === 1 ? "post" : "posts");
+  if (c.messages) return messages.length === 1 ? `${cut(messages[0].name, 30)} sent you ${c.messages === 1 ? "a message" : `${c.messages} messages`} on startsy` : `${names(messages.map((m) => cut(m.name, 30)))} messaged you on startsy`;
   if (c.followers) return `${names(followers.map((f) => cut(f.name, 30)))} followed you on startsy`;
   if (c.comments) return `${plural(c.comments, "new comment")} on your ${post(onPosts.filter((p) => p.comments))}`;
   if (c.upvotes) return `Your ${post(onPosts)} got ${plural(c.upvotes, "upvote")} on startsy`;
@@ -25,16 +26,16 @@ function subjectOf({ counts: c, followers, onPosts }) {
 }
 
 export function awayEmail(d) {
-  const { name, since, counts, followers, onPosts, posts, site, links } = d;
+  const { name, since, counts, messages, followers, onPosts, posts, site, links } = d;
   const url = (path) => `${site}${path}?utm_source=email&utm_medium=email&utm_campaign=away`;
   const a = (path, inner, style = "") => `<a href="${esc(url(path))}" style="color:${INK};text-decoration:none;${style}">${inner}</a>`;
   const date = new Date(since).toLocaleDateString("en-IN", { day: "numeric", month: "long", timeZone: "Asia/Kolkata" });
   const subject = subjectOf(d);
 
-  const stats = [[counts.followers, "new follower"], [counts.upvotes, "upvote"], [counts.comments, "comment"], [counts.posts, "new post"]].filter(([n]) => n);
-  // Four in a row on a laptop, two by two on a phone, without media queries (some mail apps drop those)
+  const stats = [[counts.messages, "new message"], [counts.followers, "new follower"], [counts.upvotes, "upvote"], [counts.comments, "comment"], [counts.posts, "new post"]].filter(([n]) => n);
+  // All in a row on a laptop, two or three in a row on a phone, without media queries (some mail apps drop those)
   const statRow = `<div style="font-size:0">${stats
-    .map(([n, label]) => `<div style="display:inline-block;width:140px;vertical-align:top;padding-bottom:16px;${FONT}">${bigNumber(n)}<div style="font-size:14px;line-height:20px;color:${MUTED};padding-top:4px">${n === 1 ? label : label + "s"}</div></div>`)
+    .map(([n, label]) => `<div style="display:inline-block;width:${stats.length > 4 ? 96 : 140}px;vertical-align:top;padding-bottom:16px;${FONT}">${bigNumber(n)}<div style="font-size:14px;line-height:20px;color:${MUTED};padding-top:4px">${(n === 1 ? label : label + "s").replace("new ", "")}</div></div>`)
     .join("")}</div>`;
 
   const section = (title, rows) => `<tr><td style="${FONT};padding:20px 0 12px;font-size:18px;line-height:24px;color:${INK}">${title}</td></tr>
@@ -47,13 +48,21 @@ export function awayEmail(d) {
       ? `<img src="${esc(u.avatarUrl)}" width="40" height="40" alt="" style="display:block;width:40px;height:40px;border-radius:20px;object-fit:cover">`
       : `<table role="presentation" cellpadding="0" cellspacing="0"><tr><td width="40" height="40" align="center" valign="middle" style="${FONT};width:40px;height:40px;border-radius:20px;background:#2a2c2c;color:${INK};font-size:17px;line-height:20px">${esc(u.name.slice(0, 1).toUpperCase())}</td></tr></table>`;
 
-  const parts = [];
-  if (followers.length) {
-    const rows = followers.slice(0, 4).map((u) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+  const person = (path, u, line, alt) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
 <td width="52" valign="middle">${avatar(u)}</td>
-<td valign="middle" style="${FONT};font-size:15px;line-height:20px">${a(`/u/${u.username}`, esc(u.name))}${u.line ? `<br><span style="font-size:13px;color:${MUTED}">${esc(cut(u.line, 60))}</span>` : ""}</td>
-<td width="32" valign="middle" align="right">${a(`/u/${u.username}`, art("see", 20, 20, "See profile"))}</td></tr></table>`);
-    if (followers.length > 4) rows.push(a("/notifications", `And ${plural(followers.length - 4, "other")}`, "font-size:14px;text-decoration:underline"));
+<td valign="middle" style="${FONT};font-size:15px;line-height:20px">${a(path, esc(u.name))}${line ? `<br><span style="font-size:13px;color:${MUTED}">${esc(cut(line, 60))}</span>` : ""}</td>
+<td width="32" valign="middle" align="right">${a(path, art("see", 20, 20, alt))}</td></tr></table>`;
+  const more = (path, n) => a(path, `And ${plural(n, "other")}`, "font-size:14px;text-decoration:underline");
+
+  const parts = [];
+  if (messages.length) {
+    const rows = messages.slice(0, 4).map((m) => person(`/messages/${m.chatId}`, m, plural(m.count, "unread message"), "Open chat"));
+    if (messages.length > 4) rows.push(more("/messages", messages.length - 4));
+    parts.push(section("They messaged you", rows));
+  }
+  if (followers.length) {
+    const rows = followers.slice(0, 4).map((u) => person(`/u/${u.username}`, u, u.line, "See profile"));
+    if (followers.length > 4) rows.push(more("/notifications", followers.length - 4));
     parts.push(section("They followed you", rows));
   }
   if (onPosts.length)
@@ -89,6 +98,7 @@ ${parts.join("\n")}
   const text = [
     hello,
     inbox,
+    ...(messages.length ? ["", "They messaged you:", ...messages.slice(0, 4).map((m) => `- ${m.name} (${plural(m.count, "unread message")}): ${url(`/messages/${m.chatId}`)}`)] : []),
     ...(followers.length ? ["", "They followed you:", ...followers.slice(0, 4).map((u) => `- ${u.name}: ${url(`/u/${u.username}`)}`)] : []),
     ...(onPosts.length ? ["", "On your posts:", ...onPosts.slice(0, 4).map((p) => `- ${cut(p.title, 90)} (${facts(p)}): ${url(`/post/${p.id}`)}`)] : []),
     ...(posts.length ? ["", "New on startsy:", ...posts.map((p) => `- ${cut(p.title, 110)} (${p.by}): ${url(`/post/${p.id}`)}`)] : []),
