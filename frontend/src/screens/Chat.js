@@ -10,7 +10,7 @@ import { useLive } from "../lib/live";
 import { setOpenChat } from "../lib/push";
 import * as haptics from "../lib/haptics";
 import { useFocusEffect } from "@react-navigation/native";
-import { roleLabel } from "../lib/format";
+import RoleTag, { roleParts } from "../components/RoleTag";
 import { colors, type } from "../lib/theme";
 import ContactPicker, { GroupIcon } from "../components/ContactPicker";
 import TopBar from "../components/TopBar";
@@ -196,7 +196,7 @@ function GroupPanel({ chat, me, onClose, onChange, navigation }) {
                         <T numberOfLines={1}>{u.name || u.username}{u.id === me.id ? " (you)" : ""}</T>
                         <T muted style={type.small} numberOfLines={1}>
                             {u.id === chat.ownerId ? "Owner" : `@${u.username}`}
-                            {roleLabel(u.roles) ? ` · ${roleLabel(u.roles)}` : ""}
+                            {roleParts(u).length ? " · " : ""}<RoleTag user={u} />
                         </T>
                     </Pressable>
                     {chat.isOwner && !chat.startupId && u.id !== me.id && <Chip label="Remove" onPress={() => !busy && removeMember(u)} />}

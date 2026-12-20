@@ -168,7 +168,7 @@ export default function Settings({ navigation }) {
 
     const open = (path) => Linking.openURL(SITE + path).catch(() => {});
     return (
-        <Screen scroll header={<TopBar title="Settings" />} keyboardBottom={56 + insets.bottom /* the tab bar */} contentStyle={{ paddingHorizontal: 16 }}>
+        <Screen scroll header={<TopBar back title="Settings" />} contentStyle={{ paddingHorizontal: 16 }}>
             <View style={{ gap: 16, paddingTop: 20 }}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 16 }}>
                     <Avatar user={user} size={64} />

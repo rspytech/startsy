@@ -46,3 +46,8 @@ export { default as User } from "lucide-react-native/icons/user";
 export { default as UserPlus } from "lucide-react-native/icons/user-plus";
 export { default as Users } from "lucide-react-native/icons/users";
 export { default as X } from "lucide-react-native/icons/x";
+export { default as Crown } from "lucide-react-native/icons/crown";
+export { default as Flame } from "lucide-react-native/icons/flame";
+export { default as Lock } from "lucide-react-native/icons/lock";
+export { default as Trophy } from "lucide-react-native/icons/trophy";
+export { default as Search } from "lucide-react-native/icons/search";

@@ -7,7 +7,9 @@ import { useNavigation } from "@react-navigation/native";
 import { api } from "../lib/api";
 import * as haptics from "../lib/haptics";
 import { useAuth } from "../lib/auth";
-import { roleLabel, timeAgo } from "../lib/format";
+import { timeAgo } from "../lib/format";
+import { TagLine } from "../components/RoleTag";
+import Leaders from "../components/Leaders";
 import { useFeed, useTopics } from "../lib/useFeed";
 import { colors, type } from "../lib/theme";
 import Composer from "../components/Composer";
@@ -104,8 +106,7 @@ function Suggested() {
                             <Avatar user={u} size={44} />
                             <T style={{ fontWeight: "500" }} numberOfLines={1}>{u.name || u.username}</T>
                             <T muted style={{ fontSize: 12, lineHeight: 16 }} numberOfLines={1}>
-                                {roleLabel(u.roles)}
-                                {u.place ? ` · ${u.place}` : ""}
+                                <TagLine user={u} parts={[u.place]} />
                             </T>
                             {!!u.line && <T soft style={type.small} numberOfLines={2}>{u.line}</T>}
                         </Pressable>
@@ -241,6 +242,7 @@ export default function Home() {
     );
 
     const header = [
+        <Leaders key={`l${round}`} />,
         ...(welcome
             ? [
                   <Checklist key={`c${posted}${round}`} user={user} onIntro={intro} onAsk={() => setPreset({ type: "question", title: "" })} onFollow={() => {}} onClose={closeWelcome} />,

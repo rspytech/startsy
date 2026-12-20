@@ -2,7 +2,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { FlatList, Pressable, View } from "react-native";
 import { api } from "../lib/api";
-import { roleLabel } from "../lib/format";
+import RoleTag, { roleParts } from "../components/RoleTag";
 import { colors, type } from "../lib/theme";
 import TopBar from "../components/TopBar";
 import { Avatar, Button, Chip, Empty, ErrorState, Loading, Screen, T } from "../components/ui";
@@ -52,7 +52,7 @@ export default function People({ route, navigation }) {
                             <Avatar user={u} size={40} />
                             <View style={{ flex: 1, minWidth: 0 }}>
                                 <T numberOfLines={1}>{u.name || u.username}</T>
-                                <T muted style={type.small} numberOfLines={1}>@{u.username}{roleLabel(u.roles) ? ` · ${roleLabel(u.roles)}` : ""}</T>
+                                <T muted style={type.small} numberOfLines={1}>@{u.username}{roleParts(u).length ? " · " : ""}<RoleTag user={u} /></T>
                             </View>
                         </Pressable>
                     )}

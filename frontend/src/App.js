@@ -2,7 +2,7 @@
 //   signed out          -> Log in (the first screen), Sign up, Reset password
 //   signed in, profile  -> the profile steps of sign-up (step 2 and 3)
 //   unfinished
-//   signed in           -> the bottom tabs (Home, Messages, Notifications, Profile, Settings) and the screens
+//   signed in           -> the bottom tabs (Home, Search, Messages, Notifications, Profile; Settings from the gear at the top right) and the screens
 //                          opened from them
 // Same rules as the website's AppLayout (website/src/components/Shell.jsx).
 import React, { useEffect, useState } from "react";
@@ -13,7 +13,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { DarkTheme, NavigationContainer, createNavigationContainerRef } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
-import { Bell, Home as HomeIcon, MessageCircle, Settings as SettingsIcon, User } from "./components/icons";
+import { Bell, Home as HomeIcon, MessageCircle, Search as SearchIcon, User } from "./components/icons";
 import { AuthProvider, useAuth } from "./lib/auth";
 import { api } from "./lib/api";
 import { useChatUnread } from "./lib/live";
@@ -32,6 +32,7 @@ import Chat from "./screens/Chat";
 import NewGroup from "./screens/NewGroup";
 import Notifications from "./screens/Notifications";
 import Settings from "./screens/Settings";
+import Search from "./screens/Search";
 import Hq from "./screens/hq/Hq";
 import HqHome from "./screens/hq/HqHome";
 import HqItem from "./screens/hq/HqItem";
@@ -76,10 +77,10 @@ function MainTabs() {
             screenListeners={{ state: loadUnread }}
         >
             <Tabs.Screen name="Home" component={Home} options={{ title: "Home", icon: HomeIcon }} />
+            <Tabs.Screen name="Search" component={Search} options={{ title: "Search", icon: SearchIcon }} />
             <Tabs.Screen name="Messages" component={Messages} options={{ title: "Messages", icon: MessageCircle, badge: unreadChats }} />
             <Tabs.Screen name="Notifications" component={Notifications} options={{ title: "Notifications", icon: Bell, badge: unread }} />
             <Tabs.Screen name="Me" component={Profile} initialParams={{ username: user.username }} options={{ title: "Profile", icon: User }} />
-            <Tabs.Screen name="Settings" component={Settings} options={{ title: "Settings", icon: SettingsIcon }} />
         </Tabs.Navigator>
     );
 }
@@ -144,6 +145,7 @@ function Root() {
             <Stack.Screen name="HqJoin" component={HqJoin} />
             <Stack.Screen name="HqItem" component={HqItem} />
             <Stack.Screen name="ChangePassword" component={Forgot} />
+            <Stack.Screen name="Settings" component={Settings} />
         </Stack.Navigator>
     );
 }

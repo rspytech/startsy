@@ -5,7 +5,7 @@ import React, { useState } from "react";
 import { Pressable, View } from "react-native";
 import { Users } from "./icons";
 import { api } from "../lib/api";
-import { roleLabel } from "../lib/format";
+import RoleTag, { roleParts } from "./RoleTag";
 import { colors, type } from "../lib/theme";
 import { Check } from "./icons";
 import { Avatar, Empty, ErrorState, Field, Loading, T, useLoad } from "./ui";
@@ -28,7 +28,7 @@ export function PersonRow({ u, right, onPress, disabled }) {
             <Avatar user={u} size={40} />
             <View style={{ flex: 1, minWidth: 0 }}>
                 <T numberOfLines={1}>{u.name || u.username}</T>
-                <T muted style={type.small} numberOfLines={1}>@{u.username}{roleLabel(u.roles) ? ` · ${roleLabel(u.roles)}` : ""}</T>
+                <T muted style={type.small} numberOfLines={1}>@{u.username}{roleParts(u).length ? " · " : ""}<RoleTag user={u} /></T>
             </View>
             {right}
         </Pressable>

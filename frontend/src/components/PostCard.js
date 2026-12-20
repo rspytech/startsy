@@ -6,7 +6,8 @@ import { useNavigation } from "@react-navigation/native";
 import { api } from "../lib/api";
 import * as haptics from "../lib/haptics";
 import { Markdown, plain } from "../lib/markdown";
-import { roleLabel, sized, timeAgo, TYPE_LABEL } from "../lib/format";
+import { TagLine } from "./RoleTag";
+import { sized, timeAgo, TYPE_LABEL } from "../lib/format";
 import { colors, type } from "../lib/theme";
 import { ArrowBigUp, BadgeCheck, EyeOff, Flag, MessageCircle, MoreHorizontal, Pin, Trash2 } from "./icons";
 import { confirm, notice, Sheet, SheetItem, useAsk } from "./sheets";
@@ -30,7 +31,7 @@ export function AuthorLine({ author, anonymous, createdAt, extra }) {
                     {author ? author.name || author.username : anonymous ? "Anonymous" : "Deleted account"}
                 </T>
                 <T muted style={type.small} numberOfLines={1}>
-                    {[author && roleLabel(author.roles), timeAgo(createdAt), extra].filter(Boolean).join(" · ")}
+                    <TagLine user={author} parts={[timeAgo(createdAt), extra]} />
                 </T>
             </View>
         </Pressable>

@@ -14,6 +14,9 @@ export const colors = {
     goPressed: "#00c457",
     onGo: "#0a0a0a",
     alert: "#f26d6d",
+    gold: "#f0bf45", // level 3 and number one in the levels game
+    silver: "#cfd4d8",
+    bronze: "#d9a273",
 };
 
 // Alata for titles, the wordmark and primary buttons; Roboto (Android's own font) for reading and tapping.

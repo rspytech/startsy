@@ -6,10 +6,11 @@ import { api } from "../lib/api";
 import * as haptics from "../lib/haptics";
 import { useAuth } from "../lib/auth";
 import { useFeed, useTopics } from "../lib/useFeed";
-import { fullDate, roleLabel, STAGES } from "../lib/format";
+import { fullDate, STAGES } from "../lib/format";
 import { colors, type } from "../lib/theme";
 import FeedList from "../components/FeedList";
 import HqCards from "../components/HqCard";
+import RoleTag, { roleParts } from "../components/RoleTag";
 import TopBar from "../components/TopBar";
 import { Clock, ExternalLink, MapPin, MessageCircle, MoreHorizontal } from "../components/icons";
 import { confirm, notice, Sheet, SheetItem } from "../components/sheets";
@@ -88,7 +89,7 @@ function Header({ u, counts, isMe, setSocial, navigation }) {
             </View>
             <T display style={{ marginTop: 16, fontSize: 20, lineHeight: 26 }} accessibilityRole="header">{u.name || u.username}</T>
             <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
-                <T muted>@{u.username}{roleLabel(u.roles) ? ` · ${roleLabel(u.roles)}` : ""}</T>
+                <T muted>@{u.username}{roleParts(u).length ? " · " : ""}<RoleTag user={u} /></T>
                 {counts?.followsViewer && (
                     <View style={{ borderRadius: 4, backgroundColor: colors.raised, paddingHorizontal: 8, paddingVertical: 2 }}>
                         <T soft style={{ fontSize: 12, lineHeight: 16 }}>Follows you</T>
