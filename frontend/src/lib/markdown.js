@@ -98,7 +98,7 @@ function blocksOf(text) {
 
 // big: the long-form article style (.prose-startsy on the website). lines: cut the text after this many lines.
 export function Markdown({ text = "", big = false, lines, style }) {
-    const base = big ? { fontSize: 17, lineHeight: 29, color: colors.soft } : { fontSize: 15, lineHeight: 23, color: colors.soft };
+    const base = big ? { fontSize: 16, lineHeight: 24, color: colors.soft } : { fontSize: 14, lineHeight: 20, color: colors.soft };
     const blocks = blocksOf(text);
     if (lines) {
         // A preview: one block of text, cut after `lines` lines (like line-clamp on the website).

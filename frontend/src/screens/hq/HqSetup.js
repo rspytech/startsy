@@ -39,12 +39,12 @@ export default function HqSetup({ navigation }) {
         );
     return (
         <Screen scroll header={<TopBar back title="Set up HQ" />} contentStyle={{ paddingHorizontal: 16, paddingTop: 20 }}>
-            <T display style={{ fontSize: 24, lineHeight: 30 }} accessibilityRole="header">Set up HQ</T>
+            <T display style={{ fontSize: 20, lineHeight: 26 }} accessibilityRole="header">Set up HQ</T>
             <T soft style={{ marginTop: 4 }}>Your startup's home on startsy: your team, their work, a weekly report. A team chat comes with it.</T>
             <View style={{ marginTop: 24, gap: 16 }}>
                 <Field label="Startup name" value={f.name} maxLength={60} onChangeText={(name) => setF({ ...f, name })} />
                 <Field label="One line on what it does (optional)" value={f.oneLiner} maxLength={140} onChangeText={(oneLiner) => setF({ ...f, oneLiner })} />
-                <View style={{ gap: 6 }} accessibilityRole="radiogroup" accessibilityLabel="Stage">
+                <View style={{ gap: 8 }} accessibilityRole="radiogroup" accessibilityLabel="Stage">
                     <T style={type.label}>Stage</T>
                     <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
                         {[["idea", "Idea"], ["prototype", "Prototype"], ["launched", "Launched"]].map(([v, l]) => (
@@ -52,7 +52,7 @@ export default function HqSetup({ navigation }) {
                         ))}
                     </View>
                 </View>
-                <View style={{ gap: 6 }}>
+                <View style={{ gap: 8 }}>
                     <T style={type.label}>Logo (optional)</T>
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
                         {logo && <Image source={{ uri: logo.uri }} style={{ width: 44, height: 44, borderRadius: 12 }} />}

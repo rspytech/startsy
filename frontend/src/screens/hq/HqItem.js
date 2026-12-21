@@ -39,7 +39,7 @@ function Review({ hqId, itemId, onDone }) {
     };
     return (
         <View style={{ borderBottomWidth: 1, borderBottomColor: colors.line, backgroundColor: colors.surface, padding: 16 }} accessibilityLabel="Review">
-            <T display style={{ fontSize: 18 }}>Waiting for your review</T>
+            <T display style={{ fontSize: 16, lineHeight: 22 }}>Waiting for your review</T>
             {changes === null ? (
                 <View style={{ marginTop: 12, flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
                     <Button title="Ship it" busy={busy} onPress={() => send("ship")} />
@@ -160,9 +160,9 @@ function Submit({ hqId, itemId, onDone }) {
     const fileCount = atts.length - linkCount;
     return (
         <View style={{ borderBottomWidth: 1, borderBottomColor: colors.line, padding: 16 }}>
-            <T display style={{ fontSize: 18 }} accessibilityRole="header">Submit your work</T>
+            <T display style={{ fontSize: 16, lineHeight: 22 }} accessibilityRole="header">Submit your work</T>
             <View style={{ marginTop: 12, borderRadius: 12, borderWidth: 1, borderColor: colors.lineStrong, overflow: "hidden" }}>
-                <View style={{ flexDirection: "row", gap: 4, borderBottomWidth: 1, borderBottomColor: colors.line, paddingHorizontal: 6, paddingVertical: 4 }} accessibilityRole="toolbar" accessibilityLabel="Formatting">
+                <View style={{ flexDirection: "row", gap: 4, borderBottomWidth: 1, borderBottomColor: colors.line, paddingHorizontal: 8, paddingVertical: 4 }} accessibilityRole="toolbar" accessibilityLabel="Formatting">
                     {tools.map(([Icon, label, fn]) => (
                         <Pressable key={label} onPress={fn} accessibilityRole="button" accessibilityLabel={label} style={{ width: 36, height: 36, alignItems: "center", justifyContent: "center", borderRadius: 8 }}>
                             <Icon size={17} color={colors.soft} />
@@ -180,9 +180,9 @@ function Submit({ hqId, itemId, onDone }) {
                     value={body}
                     onChangeText={setBody}
                     onSelectionChange={(e) => setSel(e.nativeEvent.selection)}
-                    style={{ minHeight: 120, textAlignVertical: "top", paddingHorizontal: 12, paddingVertical: 10, color: colors.ink, fontSize: 15 }}
+                    style={{ minHeight: 120, textAlignVertical: "top", paddingHorizontal: 12, paddingVertical: 8, color: colors.ink, fontSize: 14 }}
                 />
-                <T muted style={{ fontSize: 12, textAlign: "right", paddingHorizontal: 12, paddingBottom: 8 }}>
+                <T muted style={{ fontSize: 12, lineHeight: 16, textAlign: "right", paddingHorizontal: 12, paddingBottom: 8 }}>
                     {body.length > MAX - 500 ? `${MAX - body.length} characters left` : body ? "Draft saved on this phone" : ""}
                 </T>
             </View>
@@ -261,8 +261,8 @@ export default function HqItem({ route, navigation }) {
         <Screen scroll header={<TopBar back title={hq.name} />}>
             <View style={{ borderBottomWidth: 1, borderBottomColor: colors.line, padding: 16 }}>
                 <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
-                    <T display style={{ flex: 1, fontSize: 24, lineHeight: 30 }} accessibilityRole="header">{item.title}</T>
-                    <View style={{ marginTop: 3 }}><StatusPill status={item.status} /></View>
+                    <T display style={{ flex: 1, fontSize: 20, lineHeight: 26 }} accessibilityRole="header">{item.title}</T>
+                    <View style={{ marginTop: 4 }}><StatusPill status={item.status} /></View>
                 </View>
                 <T muted style={[type.small, { marginTop: 8 }]}>
                     {item.assignees.map((a) => a.name || a.username).join(", ") || "Unassigned"}
@@ -296,7 +296,7 @@ export default function HqItem({ route, navigation }) {
             )}
             {canWork && ["todo", "doing"].includes(item.status) && <Submit hqId={id} itemId={itemId} onDone={retry} />}
             <View style={{ paddingVertical: 16 }}>
-                <T display style={{ fontSize: 18, paddingHorizontal: 16 }} accessibilityRole="header">Handed in</T>
+                <T display style={{ fontSize: 16, lineHeight: 22, paddingHorizontal: 16 }} accessibilityRole="header">Handed in</T>
                 {submissions.length ? (
                     submissions.map((s) => (
                         <View key={s.id} style={{ borderBottomWidth: 1, borderBottomColor: colors.line, padding: 16 }}>
@@ -306,7 +306,7 @@ export default function HqItem({ route, navigation }) {
                                     <T style={[type.small, { fontWeight: "500" }]}>{s.author?.name || s.author?.username}</T> <T muted style={type.small}>{timeAgo(s.createdAt)}</T>
                                 </T>
                                 {s.status !== "submitted" && (
-                                    <T style={{ fontSize: 12, fontWeight: "500", color: s.status === "approved" ? colors.go : "#F5B83D" }}>{s.status === "approved" ? "Shipped" : "Changes asked"}</T>
+                                    <T style={{ fontSize: 12, lineHeight: 16, fontWeight: "500", color: s.status === "approved" ? colors.go : "#F5B83D" }}>{s.status === "approved" ? "Shipped" : "Changes asked"}</T>
                                 )}
                             </View>
                             {!!s.body && <Markdown text={s.body} style={{ marginTop: 8 }} />}

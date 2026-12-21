@@ -68,10 +68,16 @@ export async function refresh() {
 export async function api(path, opts = {}) {
     let res;
     try {
-        if (opts.auth !== false && !accessToken && tokens.hasRefresh) await refresh();
+        // A refresh that fails while the saved login is still good (no signal, server waking up) is a connection
+        // problem, never a reason to log someone out.
+        const renew = async () => {
+            if (!(await refresh()) && tokens.hasRefresh) throw new Error("offline");
+        };
+        if (opts.auth !== false && !accessToken && tokens.hasRefresh) await renew();
         res = await send(path, opts);
         if (res.status === 401 && opts.auth !== false && tokens.hasRefresh) {
-            if (await refresh()) res = await send(path, opts);
+            await renew();
+            if (accessToken) res = await send(path, opts);
         }
     } catch {
         throw new ApiError(0, "We could not reach startsy. Check your connection and try again.");

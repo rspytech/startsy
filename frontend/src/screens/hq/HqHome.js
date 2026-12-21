@@ -38,7 +38,7 @@ export default function HqHome({ navigation }) {
                 <View style={{ paddingHorizontal: 16 }}><FormError>{err}</FormError></View>
                 {data.invites.length > 0 && (
                     <View style={{ borderBottomWidth: 1, borderBottomColor: colors.line, padding: 16 }}>
-                        <T display style={{ fontSize: 18 }} accessibilityRole="header">Invitations</T>
+                        <T display style={{ fontSize: 16, lineHeight: 22 }} accessibilityRole="header">Invitations</T>
                         <View style={{ marginTop: 12, gap: 12 }}>
                             {data.invites.map(({ hq, title }) => (
                                 <View key={hq.id} style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 12, borderRadius: 12, borderWidth: 1, borderColor: colors.lineStrong, padding: 12 }}>
@@ -65,7 +65,7 @@ export default function HqHome({ navigation }) {
                           >
                               <HqLogo hq={hq} size={44} />
                               <View style={{ flex: 1, minWidth: 0 }}>
-                                  <T display style={{ fontSize: 18 }} numberOfLines={1}>{hq.name}</T>
+                                  <T display style={{ fontSize: 16, lineHeight: 22 }} numberOfLines={1}>{hq.name}</T>
                                   <T muted style={type.small}>{[title, hq.stage && STAGES[hq.stage], `Build Week ${hq.week}`].filter(Boolean).join(" · ")}</T>
                               </View>
                           </Pressable>

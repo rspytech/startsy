@@ -6,7 +6,8 @@ import { useNavigation } from "@react-navigation/native";
 import { api } from "../lib/api";
 import * as haptics from "../lib/haptics";
 import { Markdown, plain } from "../lib/markdown";
-import { roleLabel, timeAgo, TYPE_LABEL } from "../lib/format";
+import { TagLine } from "./RoleTag";
+import { sized, timeAgo, TYPE_LABEL } from "../lib/format";
 import { colors, type } from "../lib/theme";
 import { ArrowBigUp, BadgeCheck, EyeOff, Flag, MessageCircle, MoreHorizontal, Pin, Trash2 } from "./icons";
 import { confirm, notice, Sheet, SheetItem, useAsk } from "./sheets";
@@ -29,8 +30,8 @@ export function AuthorLine({ author, anonymous, createdAt, extra }) {
                 <T style={[type.small, { fontWeight: "500" }]} numberOfLines={1}>
                     {author ? author.name || author.username : anonymous ? "Anonymous" : "Deleted account"}
                 </T>
-                <T muted style={[type.small, { marginTop: 1 }]} numberOfLines={1}>
-                    {[author && roleLabel(author.roles), timeAgo(createdAt), extra].filter(Boolean).join(" · ")}
+                <T muted style={type.small} numberOfLines={1}>
+                    <TagLine user={author} parts={[timeAgo(createdAt), extra]} />
                 </T>
             </View>
         </Pressable>
@@ -67,7 +68,7 @@ export function UpvoteButton({ post, onChange }) {
             accessibilityRole="button"
             accessibilityState={{ selected: !!post.viewerVoted }}
             accessibilityLabel={`${post.viewerVoted ? "Remove upvote" : "Upvote"}, ${post.upvoteCount}`}
-            style={{ minHeight: 40, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 8 }}
+            style={{ minHeight: 40, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 8 }}
         >
             <Animated.View style={{ transform: [{ scale: pop }] }}>
                 <ArrowBigUp size={21} strokeWidth={1.75} color={color} fill={post.viewerVoted ? colors.go : "none"} />
@@ -103,7 +104,7 @@ export function MoreMenu({ isMine, onDelete, onReport, label = "More actions" })
     );
 }
 
-export default function PostCard({ post, onChange, onRemoved, full = false, topics = {} }) {
+function PostCard({ post, onChange, onRemoved, full = false, topics = {} }) {
     const navigation = useNavigation();
     const ask = useAsk();
     const [flash, setFlash] = useState("");
@@ -131,7 +132,7 @@ export default function PostCard({ post, onChange, onRemoved, full = false, topi
     const many = post.images?.length > 1;
 
     return (
-        <View style={{ borderBottomWidth: 1, borderBottomColor: colors.line, paddingHorizontal: 16, paddingVertical: 20 }}>
+        <View style={{ borderBottomWidth: 1, borderBottomColor: colors.line, paddingHorizontal: 16, paddingVertical: 16 }}>
             {photo !== null && <PhotoViewer photos={post.images} start={photo} onClose={() => setPhoto(null)} />}
             <View style={{ flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 8 }}>
                 <AuthorLine author={post.author} anonymous={post.anonymous} createdAt={post.createdAt} />
@@ -158,7 +159,7 @@ export default function PostCard({ post, onChange, onRemoved, full = false, topi
             )}
             <Pressable onPress={full ? undefined : open} disabled={full}>
                 {!!post.title && (
-                    <T display style={full ? { marginTop: 8, fontSize: 24, lineHeight: 31 } : { marginTop: 8, fontSize: 18, lineHeight: 24 }} accessibilityRole="header">
+                    <T display style={full ? { marginTop: 8, fontSize: 20, lineHeight: 26 } : { marginTop: 8, fontSize: 16, lineHeight: 22 }} accessibilityRole="header">
                         {post.title}
                     </T>
                 )}
@@ -173,7 +174,7 @@ export default function PostCard({ post, onChange, onRemoved, full = false, topi
                         {post.images.map((src, i) => (
                             <Pressable key={`${i}-${src}`} onPress={() => setPhoto(i)} accessibilityRole="imagebutton" accessibilityLabel="Open photo" style={{ width: many ? "48.5%" : "100%" }}>
                             <Image
-                                source={{ uri: src }}
+                                source={{ uri: sized(src, many ? 600 : 1080) }}
                                 resizeMode={many ? "cover" : "contain"}
                                 style={{
                                     width: "100%",
@@ -194,7 +195,7 @@ export default function PostCard({ post, onChange, onRemoved, full = false, topi
                         numberOfLines={1}
                         onPress={() => Linking.openURL(post.link).catch(() => {})}
                         accessibilityRole="link"
-                        style={[type.small, { marginTop: 12, color: colors.go, borderWidth: 1, borderColor: colors.line, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10 }]}
+                        style={[type.small, { marginTop: 12, color: colors.go, borderWidth: 1, borderColor: colors.line, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 8 }]}
                     >
                         {post.link.replace(/^https?:\/\//, "")}
                     </T>
@@ -212,7 +213,7 @@ export default function PostCard({ post, onChange, onRemoved, full = false, topi
                     disabled={full}
                     accessibilityRole="button"
                     accessibilityLabel={`${post.commentCount} comments`}
-                    style={{ minHeight: 40, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 8 }}
+                    style={{ minHeight: 40, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 8 }}
                 >
                     <MessageCircle size={18} strokeWidth={1.75} color={colors.muted} />
                     <T muted style={type.small}>{post.commentCount}</T>
@@ -223,3 +224,5 @@ export default function PostCard({ post, onChange, onRemoved, full = false, topi
         </View>
     );
 }
+
+export default React.memo(PostCard);
