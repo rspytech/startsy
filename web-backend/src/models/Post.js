@@ -1,5 +1,6 @@
 // Everything in the Community: a post, a question (can be anonymous) or an article (long form, public page).
 import mongoose from "mongoose";
+import { feedCache, onWrite } from "../services/cache.js";
 
 const postSchema = new mongoose.Schema(
   {
@@ -26,5 +27,6 @@ postSchema.index({ topic: 1, createdAt: -1 });
 postSchema.index({ type: 1, createdAt: -1 });
 postSchema.index({ authorId: 1, createdAt: -1 });
 postSchema.index({ pinned: 1, createdAt: -1 }, { partialFilterExpression: { pinned: true } });
+onWrite(postSchema, () => feedCache.clear());
 
 export const Post = mongoose.model("Post", postSchema);

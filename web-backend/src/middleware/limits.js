@@ -1,5 +1,6 @@
 // Rate limits. Render sits behind Cloudflare, so the visitor's real address is in cf-connecting-ip
 // (Cloudflare sets it and overwrites any value a visitor sends); req.ip is the fallback on a PC.
+import { signedInAs } from "../services/tokens.js";
 import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 
 export const clientIp = (req) => req.headers["cf-connecting-ip"] || req.ip;
@@ -7,7 +8,15 @@ const ipKey = (req) => ipKeyGenerator(clientIp(req));
 const message = { error: "Too many attempts. Please wait a little and try again." };
 const base = { standardHeaders: "draft-7", legacyHeaders: false, message };
 
-export const generalLimit = rateLimit({ ...base, windowMs: 60_000, limit: Number(process.env.RATE_LIMIT_PER_MIN) || 300, keyGenerator: ipKey });
+// Signed-in people are counted one by one: a whole college or phone network can share one address. Visitors share
+// their address's count, so it is four times as high.
+const PER_MIN = Number(process.env.RATE_LIMIT_PER_MIN) || 300;
+export const generalLimit = rateLimit({
+  ...base,
+  windowMs: 60_000,
+  limit: (req) => PER_MIN * (signedInAs(req) ? 1 : 4),
+  keyGenerator: (req) => (signedInAs(req) ? `user|${signedInAs(req)}` : ipKey(req)),
+});
 
 // Sign-up codes, login, password reset: per address + email.
 export const authLimit = rateLimit({
@@ -39,6 +48,7 @@ export const uploadLimit = perUser(30, 60 * 60_000);
 export const followLimit = perUser(200, 60 * 60_000); // 200 follows an hour
 export const messageLimit = perUser(60, 60_000); // 60 chat messages a minute
 export const chatLimit = perUser(60, 60 * 60_000); // 60 new chats / group changes an hour
+export const playLimit = perUser(240, 60 * 60_000); // levels game: 40 rounds an hour (a start and five answers each)
 
 // Sending a 6-digit code (sign-up, forgot password) costs an email, so it has its own, tighter limits:
 // - per email address: 3 codes an hour, and at most one every 30 seconds (the "Resend in 30 s" button);

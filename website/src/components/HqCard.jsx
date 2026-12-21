@@ -3,13 +3,12 @@
 // Visitors see the public part only (no goal, progress or open/review numbers; the server leaves them out).
 import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
-import { api } from '../lib/api'
-import { STAGES } from '../lib/format'
+import { sized, STAGES } from '../lib/format'
 import { useLoad } from './ui'
 
 export function HqLogo({ hq, size = 44 }) {
   const style = { width: size, height: size }
-  if (hq.logoUrl) return <img src={hq.logoUrl} alt="" style={style} className="shrink-0 rounded-xl object-cover" />
+  if (hq.logoUrl) return <img {...sized(hq.logoUrl, size)} alt="" style={style} className="shrink-0 rounded-xl object-cover" />
   return <span aria-hidden="true" style={style} className="grid shrink-0 place-items-center rounded-xl bg-[#0A0A0A] ring-1 ring-inset ring-white/15 font-display text-xl text-[#1FD65C]">{hq.name.trim()[0]?.toUpperCase()}</span>
 }
 
@@ -30,7 +29,7 @@ function Faces({ team }) {
         <li key={m.id}>
           <Link to={`/u/${m.username}`} title={`${m.name || m.username}${m.title ? `, ${m.title}` : ''}`} className="block rounded-full ring-2 ring-surface">
             {m.avatarUrl
-              ? <img src={m.avatarUrl} alt="" className="size-8 rounded-full object-cover" />
+              ? <img {...sized(m.avatarUrl, 32)} alt="" className="size-8 rounded-full object-cover" />
               : <span className="grid size-8 place-items-center rounded-full bg-raised text-xs font-medium text-ink">{(m.name || m.username)[0].toUpperCase()}</span>}
             <span className="sr-only">{m.name || m.username}{m.title ? `, ${m.title}` : ''}</span>
           </Link>
@@ -101,7 +100,7 @@ function SetUp() {
 }
 
 export default function HqCards({ username, isMe, isFounder }) {
-  const { data } = useLoad(() => api(`/users/${encodeURIComponent(username)}/hq`), [username])
+  const { data } = useLoad(`/users/${encodeURIComponent(username)}/hq`)
   if (!data) return null
   const own = data.cards.find((c) => c.isOwner)
   const others = data.cards.filter((c) => !c.isOwner)

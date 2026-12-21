@@ -13,6 +13,15 @@ export const fullDate = (d) => new Date(d).toLocaleDateString('en-IN', { day: 'n
 export const roleLabel = (roles = []) =>
   roles.length === 2 ? 'Founder · Builder' : roles[0] === 'founder' ? 'Founder' : roles[0] === 'builder' ? 'Builder' : ''
 
+// Props for an <img>: the picture in the size it is shown (sharp on phone screens) instead of the full upload, as the
+// lightest format the browser knows. If Cloudinary can't make it, the original. Without a width: a photo in the feed.
+export function sized(url = '', size = 0) {
+  if (!/^https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/v\d+\//.test(url) || /\.gif$/i.test(url)) return { src: url }
+  const px = size <= 48 ? 96 : 240 // two sizes only, so each picture is made once or twice
+  const to = size ? `c_fill,w_${px},h_${px}` : 'c_limit,w_1280'
+  return { src: url.replace('/upload/', `/upload/${to},f_auto,q_auto/`), onError: (e) => { if (e.currentTarget.src !== url) e.currentTarget.src = url } }
+}
+
 export const STAGES = { idea: 'Idea', prototype: 'Prototype', launched: 'Launched' }
 export const TYPE_LABEL = { post: 'Post', question: 'Question', article: 'Article' }
 

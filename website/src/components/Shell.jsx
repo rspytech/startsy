@@ -1,11 +1,10 @@
 // Layouts. PublicLayout: header + footer for the landing, blog and legal pages.
-// AppLayout: signed-in pages; bottom tabs on phones, a left rail from 1024px.
-import { useEffect, useState } from 'react'
+// AppLayout: signed-in pages; bottom tabs on phones, a left rail from 1024px. Feedback and Settings sit in the top right
+// corner (founder, 2026-12-21), so Search gets the place in the tabs.
 import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router-dom'
-import { Bell, Home, MessageCircle, MessageSquarePlus, Settings, Shield, User } from 'lucide-react'
+import { Bell, Home, MessageCircle, MessageSquarePlus, Search, Settings, Shield, User } from 'lucide-react'
 import { useAuth } from '../lib/auth'
-import { api } from '../lib/api'
-import { useChatUnread } from '../lib/live'
+import { useUnread } from '../lib/live'
 import { Logo, Spinner } from './ui'
 
 export function PublicHeader() {
@@ -54,21 +53,23 @@ export function PublicLayout() {
   )
 }
 
-function useUnread(path) {
-  const [n, setN] = useState(0)
-  useEffect(() => {
-    let live = true
-    api('/notifications').then((d) => live && setN(d.unread)).catch(() => {})
-    return () => { live = false }
-  }, [path])
-  return n
+// Feedback and Settings, top right on every signed-in page.
+function Corner() {
+  const icon = ({ isActive }) => `grid size-11 place-items-center rounded-full transition-colors ${isActive ? 'bg-surface text-ink' : 'text-muted hover:bg-surface hover:text-ink'}`
+  return (
+    <nav aria-label="Account" className="flex items-center gap-1">
+      <NavLink to="/feedback" className={({ isActive }) => `flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm transition-colors ${isActive ? 'bg-surface text-ink' : 'text-muted hover:bg-surface hover:text-ink'}`}>
+        <MessageSquarePlus size={18} strokeWidth={1.75} aria-hidden="true" />Feedback
+      </NavLink>
+      <NavLink to="/settings" aria-label="Settings" title="Settings" className={icon}><Settings size={19} strokeWidth={1.75} aria-hidden="true" /></NavLink>
+    </nav>
+  )
 }
 
 export function AppLayout({ admin = false }) {
   const { user, status } = useAuth()
   const location = useLocation()
-  const unread = useUnread(location.pathname)
-  const unreadChats = useChatUnread()
+  const unread = useUnread(status === 'in' && user.profileComplete, location.pathname)
   if (status === 'loading') return <div className="grid min-h-dvh place-items-center"><Spinner /></div>
   if (status === 'out') return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
   if (!user.profileComplete && location.pathname !== '/signup') return <Navigate to="/signup" replace />
@@ -76,10 +77,10 @@ export function AppLayout({ admin = false }) {
 
   const tabs = [
     { to: '/home', label: 'Home', Icon: Home },
-    { to: '/messages', label: 'Messages', Icon: MessageCircle, badge: unreadChats },
-    { to: '/notifications', label: 'Notifications', Icon: Bell, badge: unread },
+    { to: '/search', label: 'Search', Icon: Search },
+    { to: '/messages', label: 'Messages', Icon: MessageCircle, badge: unread.chats },
+    { to: '/notifications', label: 'Notifications', Icon: Bell, badge: unread.notifications },
     { to: `/u/${user.username}`, label: 'Profile', Icon: User },
-    { to: '/settings', label: 'Settings', Icon: Settings },
     ...(user.isAdmin ? [{ to: '/admin', label: 'Admin', Icon: Shield }] : []),
   ]
   const tab = ({ isActive }) =>
@@ -96,14 +97,16 @@ export function AppLayout({ admin = false }) {
             <Icon size={18} strokeWidth={1.75} aria-hidden="true" />{label}<Badge n={badge} />
           </NavLink>
         ))}
-        <NavLink to="/feedback" className={(s) => `${tab(s)} mt-auto`}><MessageSquarePlus size={18} strokeWidth={1.75} aria-hidden="true" />Send feedback</NavLink>
       </nav>
       <div className="flex min-w-0 flex-1 flex-col pb-20 lg:pb-0">
         <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-line bg-night/95 px-4 lg:hidden">
           <Logo to="/home" />
-          <Link to="/feedback" className="flex min-h-11 items-center gap-1.5 text-sm text-muted hover:text-ink"><MessageSquarePlus size={18} strokeWidth={1.75} aria-hidden="true" />Feedback</Link>
+          <Corner />
         </header>
-        <main id="main" key={location.pathname} className={`page-in w-full flex-1 lg:border-r lg:border-line ${admin ? '' : 'max-w-2xl'}`}><Outlet /></main>
+        <div className="flex min-w-0 flex-1">
+          <main id="main" key={location.pathname} className={`page-in w-full min-w-0 flex-1 lg:border-r lg:border-line ${admin ? '' : 'max-w-2xl'}`}><Outlet /></main>
+          <div className="sticky top-0 hidden h-min shrink-0 px-3 py-3 lg:ml-auto lg:block"><Corner /></div>
+        </div>
       </div>
       <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 flex justify-around border-t border-line bg-night pb-[env(safe-area-inset-bottom)] lg:hidden">
         {tabs.map(({ to, label, Icon, badge }) => (

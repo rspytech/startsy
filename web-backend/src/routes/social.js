@@ -51,7 +51,7 @@ for (const [path, mine, theirs] of [["followers", "followingId", "followerId"], 
     if (!u) return;
     const skip = Math.max(0, Number(req.query.cursor) || 0);
     const rows = await Follow.find({ [mine]: u._id }).sort({ createdAt: -1 }).skip(skip).limit(PAGE + 1).lean();
-    const users = await WebUser.find({ _id: { $in: rows.slice(0, PAGE).map((x) => x[theirs]) }, status: "active" }).select("username name avatarUrl roles").lean();
+    const users = await WebUser.find({ _id: { $in: rows.slice(0, PAGE).map((x) => x[theirs]) }, status: "active" }).select("username name avatarUrl roles levels").lean();
     const byId = new Map(users.map((x) => [String(x._id), x]));
     res.json({
       users: rows.slice(0, PAGE).map((x) => byId.get(String(x[theirs]))).filter(Boolean).map(authorCard),
@@ -80,7 +80,7 @@ r.delete("/users/:username/block", requireUser, h(async (req, res) => {
 // People you can message: everyone you follow who follows you back (for "New message" and "New group").
 r.get("/me/contacts", requireUser, h(async (req, res) => {
   const ids = await mutualIds(req.user._id);
-  const users = await WebUser.find({ _id: { $in: ids }, status: "active" }).select("username name avatarUrl roles").sort({ name: 1 }).limit(500).lean();
+  const users = await WebUser.find({ _id: { $in: ids }, status: "active" }).select("username name avatarUrl roles levels").sort({ name: 1 }).limit(500).lean();
   res.json({ users: users.map(authorCard) });
 }));
 

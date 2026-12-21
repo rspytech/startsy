@@ -1,9 +1,13 @@
 // Made-up data for the test server: 2 admins (1 on the admin list), 10 founders, 10 builders, 40 posts.
 // Every test account's password is Test@12345.
-import bcrypt from "bcryptjs";
+import bcrypt from "bcrypt";
 import { WebUser } from "../src/models/WebUser.js";
 import { Post } from "../src/models/Post.js";
 import { Comment } from "../src/models/Comment.js";
+import { Follow } from "../src/models/Follow.js";
+import { Vote } from "../src/models/Vote.js";
+import { Chat } from "../src/models/Chat.js";
+import { Notification } from "../src/models/Notification.js";
 import { Topic } from "../src/models/Topic.js";
 
 const TOPICS = ["building", "tech", "design", "marketing", "fundraising", "hiring", "campus"];
@@ -52,4 +56,22 @@ export async function seed() {
   await Comment.insertMany(savedPosts.slice(0, 10).map((p, i) => ({ postId: p._id, authorId: created[12 + i]._id, body: `Great point! Comment ${i}` })));
   await Post.updateMany({ _id: { $in: savedPosts.slice(0, 10).map((p) => p._id) } }, { $inc: { commentCount: 1 } });
   console.warn(`[seed] ${created.length} users, ${savedPosts.length} posts, ${await Topic.countDocuments()} topics`);
+}
+
+// For scripts/load.mjs: n more members, each following a few others, with chats, upvotes and notifications.
+export async function seedLoad(n) {
+  const passwordHash = await bcrypt.hash("Test@12345", 11); // as strong as the real ones
+  const people = await WebUser.insertMany(Array.from({ length: n }, (_, i) => ({
+    email: `load${i}@example.com`, passwordHash, emailVerified: true, username: `load${i}`, name: `Load Person ${i}`,
+    roles: [i % 2 ? "founder" : "builder"], college: COLLEGES[i % 7], city: CITIES[i % 7],
+  })));
+  const posts = await Post.find().select("_id").lean();
+  const at = (i) => people[i % n]._id;
+  const all = people.map((_, i) => i);
+  await Follow.insertMany(all.flatMap((i) => [1, 2, 3, n - 1, n - 2].map((d) => ({ followerId: at(i), followingId: at(i + d) }))), { ordered: false });
+  await Vote.insertMany(all.flatMap((i) => [0, 1, 2].map((k) => ({ userId: at(i), targetId: posts[(i + k * 7) % posts.length]._id }))), { ordered: false });
+  await Notification.insertMany(all.flatMap((i) => Array.from({ length: 20 }, (_, k) => ({ userId: at(i), actorId: at(i + k + 1), type: "upvote", postId: posts[k]._id, email: "skipped" }))));
+  await Chat.insertMany(all.flatMap((i) => [1, 2, 3].map((d) => ({
+    type: "direct", directKey: `load:${i}:${d}`, members: [{ userId: at(i) }, { userId: at(i + d) }], lastMessage: { body: "Hello there", senderId: at(i), kind: "text" },
+  }))));
 }

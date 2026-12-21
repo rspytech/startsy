@@ -4,13 +4,30 @@
 //                                           DEMO=1 adds 40 demo members and 60 days of made-up visits)
 import { MongoMemoryServer } from "mongodb-memory-server-core";
 import http from "node:http";
+import { monitorEventLoopDelay } from "node:perf_hooks";
+import mongoose from "mongoose";
+import net from "node:net";
 import crypto from "node:crypto";
 
 const port = Number(process.env.PORT || 5300);
 const mongod = await MongoMemoryServer.create();
+// DB_DELAY=ms (load tests): every answer from the database takes that much longer, like the live one in another city.
+let mongoUri = mongod.getUri();
+const dbDelay = Number(process.env.DB_DELAY) || 0;
+if (dbDelay) {
+  const target = new URL(mongoUri).port;
+  const proxy = net.createServer((client) => {
+    const db = net.connect(target, "127.0.0.1");
+    client.pipe(db);
+    db.on("data", (d) => setTimeout(() => client.writable && client.write(d), dbDelay));
+    for (const [a, b] of [[client, db], [db, client]]) a.on("error", () => b.destroy()).on("close", () => b.destroy());
+  });
+  await new Promise((r) => proxy.listen(0, "127.0.0.1", r));
+  mongoUri = `mongodb://127.0.0.1:${proxy.address().port}/?directConnection=true`;
+}
 Object.assign(process.env, {
   NODE_ENV: "test",
-  MONGODB_URI: mongod.getUri(),
+  MONGODB_URI: mongoUri,
   WEB_DB_NAME: "startsy_web_test",
   WEB_JWT_SECRET: crypto.randomBytes(32).toString("hex"),
   PORT: String(port),
@@ -27,12 +44,26 @@ const { sentPushes } = await import("../src/services/push.js");
 if (process.env.SEED !== "0") await (await import("./seed.mjs")).seed();
 if (process.env.DEMO === "1") await (await import("./demo.mjs")).seedDemo(); // made-up visits for the Insights page
 
+if (process.env.LOAD_PEOPLE) await (await import("./seed.mjs")).seedLoad(Number(process.env.LOAD_PEOPLE)); // scripts/load.mjs
+
+// What the server has used so far, for scripts/load.mjs: database calls, processor time, longest pause since last asked.
+let queries = 0;
+mongoose.set("debug", process.env.LOAD_PEOPLE ? () => queries++ : false);
+const pauses = monitorEventLoopDelay({ resolution: 10 });
+pauses.enable();
+
 // Side door for tests: the last code emailed to an address (/code?email=), the notification emails the console
 // driver kept (/emails), and one run of the email worker at a chosen time (/run-emails?now=ISO date),
 // the same for the activity summary emails (/run-away?now=), and /last-active?email=&at= to move a last visit.
 http.createServer(async (req, res) => {
   const url = new URL(req.url, "http://x");
   res.setHeader("Access-Control-Allow-Origin", "*");
+  if (url.pathname === "/stats") {
+    const cpu = process.cpuUsage();
+    const maxPause = pauses.max / 1e6;
+    pauses.reset();
+    return res.end(JSON.stringify({ queries, cpuMs: (cpu.user + cpu.system) / 1000, maxPause }));
+  }
   if (url.pathname === "/emails") return res.end(JSON.stringify({ emails: sentEmails }));
   if (url.pathname === "/pushes") return res.end(JSON.stringify({ pushes: sentPushes }));
   if (url.pathname === "/run-emails") {

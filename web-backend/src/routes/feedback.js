@@ -42,7 +42,7 @@ adminFeedback.get("/feedback", h(async (req, res) => {
     Feedback.countDocuments({ status: "resolved" }),
   ]);
   const ids = rows.flatMap((f) => [f.userId, f.resolvedBy]).filter(Boolean);
-  const users = new Map((await WebUser.find({ _id: { $in: ids } }).select("username name avatarUrl roles email").lean()).map((u) => [String(u._id), u]));
+  const users = new Map((await WebUser.find({ _id: { $in: ids } }).select("username name avatarUrl roles levels email").lean()).map((u) => [String(u._id), u]));
   res.json({
     counts: { open, resolved },
     feedback: rows.map((f) => {

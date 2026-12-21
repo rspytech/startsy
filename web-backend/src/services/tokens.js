@@ -22,6 +22,19 @@ export const signAccess = (user) =>
 
 export const verifyAccess = (token) => jwt.verify(token, env.jwtSecret, { audience: AUD, algorithms: ["HS256"] });
 
+// The id of the person a request is signed in as ("" = nobody, or a login that is wrong or ran out).
+export function signedInAs(req) {
+  if (req.signedInAs === undefined) {
+    const h = req.headers.authorization || "";
+    try {
+      req.signedInAs = h.startsWith("Bearer ") ? verifyAccess(h.slice(7)).sub : "";
+    } catch {
+      req.signedInAs = "";
+    }
+  }
+  return req.signedInAs;
+}
+
 // Short token proving an email passed the sign-up code (used for the "set password" step).
 export const signEmailProof = (email) =>
   jwt.sign({ email, p: "signup" }, env.jwtSecret, { audience: AUD + "-signup", expiresIn: "30m" });

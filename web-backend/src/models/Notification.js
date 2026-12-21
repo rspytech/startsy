@@ -19,6 +19,7 @@ const notificationSchema = new mongoose.Schema(
   { timestamps: true }
 );
 notificationSchema.index({ userId: 1, createdAt: -1 });
+notificationSchema.index({ userId: 1 }, { partialFilterExpression: { read: false } }); // the unread number
 // Each new notification also goes to the person's phones (services/push.js). Loaded late to avoid an import loop.
 // Only when it is first saved, not when it is saved again later (for example when its email is sent).
 notificationSchema.pre("save", function () {
@@ -26,6 +27,7 @@ notificationSchema.pre("save", function () {
 });
 notificationSchema.post("save", function (doc) {
   if (!this.$locals.isNew) return;
+  import("../services/live.js").then((m) => m.emitTo([doc.userId], "notification", {})).catch(() => {}); // open tabs update their number
   import("../services/push.js").then((m) => m.pushForNotification(doc)).catch(() => {});
 });
 notificationSchema.index({ email: 1, createdAt: 1 }, { partialFilterExpression: { email: "pending" } });

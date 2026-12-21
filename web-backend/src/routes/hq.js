@@ -31,16 +31,17 @@ const text = (min, max, msg) => z.string().trim().min(min, msg).max(max, `Keep i
 // ---------- loading and shaping ----------
 // The HQ and the caller's membership, or answers 404/403 itself. manage: owner or admin only.
 async function loadHq(req, res, { manage = false } = {}) {
-  const startup = isId(req.params.id) ? await Startup.findById(req.params.id).lean() : null;
+  const [startup, me] = isId(req.params.id)
+    ? await Promise.all([Startup.findById(req.params.id).lean(), Membership.findOne({ startupId: req.params.id, userId: req.user._id }).lean()])
+    : [];
   if (!startup) return res.status(404).json({ error: "HQ not found." }), null;
-  const me = await Membership.findOne({ startupId: startup._id, userId: req.user._id }).lean();
   if (me?.status !== "active") return res.status(403).json({ error: NOT_MEMBER }), null;
   if (manage && !canManage(me)) return res.status(403).json({ error: "Only the founder can do this." }), null;
   return { startup, me };
 }
 
 async function usersById(ids) {
-  const users = await WebUser.find({ _id: { $in: [...new Set(ids.map(String))] } }).select("username name avatarUrl roles lastActiveAt").lean();
+  const users = await WebUser.find({ _id: { $in: [...new Set(ids.map(String))] } }).select("username name avatarUrl roles levels lastActiveAt").lean();
   return new Map(users.map((u) => [String(u._id), u]));
 }
 
@@ -153,13 +154,11 @@ r.get("/hq/:id", requireUser, h(async (req, res) => {
     ActionItem.find({ startupId: startup._id, status: "in_review" }).sort({ updatedAt: -1 }).limit(5).lean(),
     ActionItem.find({ startupId: startup._id, status: "shipped" }).sort({ shippedAt: -1 }).limit(5).lean(),
   ]);
+  const [soon, waiting, shipped] = await Promise.all([dueSoon, review, latest].map((items) => shapeItems(items, req.user._id)));
   res.json({
     hq: shapeStartup(startup),
     me: { title: me.title, permission: me.permission, canManage: canManage(me) },
-    team, stats,
-    dueSoon: await shapeItems(dueSoon, req.user._id),
-    waitingReview: await shapeItems(review, req.user._id),
-    latestShipped: await shapeItems(latest, req.user._id),
+    team, stats, dueSoon: soon, waitingReview: waiting, latestShipped: shipped,
   });
 }));
 
@@ -252,7 +251,7 @@ r.get("/hq/invites/:token", requireUser, h(async (req, res) => {
   const inv = await Invite.findOne({ tokenHash: sha256(String(req.params.token)), expiresAt: { $gt: new Date() }, usesLeft: { $gt: 0 } }).lean();
   const s = inv && (await Startup.findById(inv.startupId).lean());
   if (!s) return res.status(404).json({ error: "This invite link has expired. Ask for a new one." });
-  const owner = await WebUser.findById(s.ownerId).select("username name avatarUrl roles").lean();
+  const owner = await WebUser.findById(s.ownerId).select("username name avatarUrl roles levels").lean();
   const member = await Membership.exists({ startupId: s._id, userId: req.user._id, status: "active" });
   res.json({ hq: { id: String(s._id), name: s.name, logoUrl: s.logoUrl, oneLiner: s.oneLiner, stage: s.stage }, owner: authorCard(owner), alreadyMember: !!member });
 }));

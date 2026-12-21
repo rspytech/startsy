@@ -4,19 +4,22 @@ import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Check, X } from 'lucide-react'
 import { api } from '../../lib/api'
+import { getHome } from '../../lib/seen'
 import { useAuth } from '../../lib/auth'
-import { roleLabel, timeAgo } from '../../lib/format'
+import { timeAgo } from '../../lib/format'
+import RoleTag from '../../components/RoleTag'
 import { useFeed, useTopics } from '../../lib/useFeed'
 import Composer from '../../components/Composer'
 import FeedList from '../../components/FeedList'
 import PostCard from '../../components/PostCard'
+import Leaders from '../../components/Leaders'
 import { Avatar, Empty, Select, useLoad, useTitle } from '../../components/ui'
 
 const FILTERS = [['', 'All'], ['post', 'Posts'], ['question', 'Questions'], ['article', 'Articles']]
 
 // The four first steps, ticked off as they are done (checked on the server). Hidden once all are done or closed.
 function Checklist({ user, onIntro, onAsk, onClose }) {
-  const list = useLoad(() => api('/me/checklist'), [])
+  const list = useLoad('/me/checklist')
   const steps = list.data?.steps
   if (!steps || list.data.done) return null
   const items = [
@@ -48,7 +51,7 @@ function Checklist({ user, onIntro, onAsk, onClose }) {
 
 // People to follow: same college or city, or the other role. Follow right here.
 function Suggested() {
-  const list = useLoad(() => api('/users/suggested'), [])
+  const list = useLoad('/users/suggested')
   const [followed, setFollowed] = useState({})
   const people = list.data?.people || []
   if (!people.length) return null
@@ -65,7 +68,7 @@ function Suggested() {
             <Link to={`/u/${u.username}`} className="flex flex-1 flex-col gap-2">
               <Avatar user={u} size={44} />
               <span className="truncate font-medium text-ink">{u.name || u.username}</span>
-              <span className="truncate text-xs text-muted">{roleLabel(u.roles)}{u.place ? ` · ${u.place}` : ''}</span>
+              <span className="truncate text-xs text-muted"><RoleTag user={u} />{u.place ? ` · ${u.place}` : ''}</span>
               {u.line && <span className="line-clamp-2 text-sm text-soft">{u.line}</span>}
             </Link>
             <button className={`btn mt-3 !min-h-9 text-sm ${followed[u.username] ? 'btn-quiet' : 'btn-go'}`} disabled={followed[u.username]} onClick={() => follow(u)}>
@@ -80,7 +83,7 @@ function Suggested() {
 
 // New members' first posts and questions nobody has answered yet. A first reply is what makes a newcomer stay.
 function Waiting() {
-  const list = useLoad(() => api('/posts/waiting'), [])
+  const list = useLoad('/posts/waiting')
   const posts = list.data?.posts || []
   if (!posts.length) return null
   return (
@@ -108,7 +111,7 @@ function Waiting() {
 
 // Posts an admin pinned (at most 3), above the feed when no filter is on.
 function Pinned({ topics }) {
-  const list = useLoad(() => api('/posts/pinned'), [])
+  const list = useLoad('/posts/pinned')
   const names = Object.fromEntries(topics.map((t) => [t.slug, t.name]))
   const posts = list.data?.posts || []
   if (!posts.length) return null
@@ -129,6 +132,7 @@ export default function Home() {
   const [preset, setPreset] = useState(null)
   const [posted, setPosted] = useState(0) // re-checks the checklist after a post
   const query = useMemo(() => new URLSearchParams(Object.entries({ type, topic, sort, following }).filter(([, v]) => v)).toString(), [type, topic, sort, following])
+  useState(() => getHome(query, welcome)) // once, before the parts below ask for their own piece
   const feed = useFeed(query)
 
   const setFilter = (k, v) => {
@@ -158,6 +162,7 @@ export default function Home() {
   return (
     <>
       <h1 className="sr-only">Community</h1>
+      <Leaders />
       {welcome && <Checklist key={posted} user={user} onIntro={intro} onAsk={() => setPreset({ type: 'question', title: '' })} onClose={closeWelcome} />}
       {welcome && <Suggested />}
       <Composer topics={topics} preset={preset} onPosted={(p) => { setPosted((n) => n + 1); if (!following && (!type || type === p.type)) feed.prepend(p) }} />

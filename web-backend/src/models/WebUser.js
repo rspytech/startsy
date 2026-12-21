@@ -1,5 +1,6 @@
 // A person with a website account. Lives only in the startsy_web database.
 import mongoose from "mongoose";
+import { memberChanged, onWrite } from "../services/cache.js";
 
 const webUserSchema = new mongoose.Schema(
   {
@@ -28,6 +29,10 @@ const webUserSchema = new mongoose.Schema(
     },
     status: { type: String, enum: ["active", "banned", "deleted"], default: "active" }, // deleted: emptied by services/members.js
     adminRole: { type: Boolean, default: false }, // made an admin by the owner (config/admins.js)
+    // The levels game on /search (routes/play.js): highest level finished (0-3) and points, for each role.
+    levels: { founder: { type: Number, default: 0 }, builder: { type: Number, default: 0 } },
+    xp: { founder: { type: Number, default: 0 }, builder: { type: Number, default: 0 } },
+    xpAt: { founder: { type: Date, default: null }, builder: { type: Date, default: null } }, // when the points last went up (earlier wins a tie)
     // Notification email settings (choices and defaults: services/email/plan.js). Empty = the defaults.
     emailPrefs: {
       follow: { type: String, enum: ["instant", "off"] },
@@ -49,5 +54,8 @@ const webUserSchema = new mongoose.Schema(
 
 webUserSchema.index({ roles: 1, createdAt: -1 });
 webUserSchema.index({ lastActiveAt: -1 });
+webUserSchema.index({ "xp.founder": -1, "xpAt.founder": 1 }, { partialFilterExpression: { "xp.founder": { $gt: 0 } } });
+webUserSchema.index({ "xp.builder": -1, "xpAt.builder": 1 }, { partialFilterExpression: { "xp.builder": { $gt: 0 } } });
+onWrite(webUserSchema, memberChanged);
 
 export const WebUser = mongoose.model("WebUser", webUserSchema);

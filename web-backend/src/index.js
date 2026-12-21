@@ -17,14 +17,18 @@ export async function seedTopics() {
   await Topic.insertMany(DEFAULT_TOPICS.map((t, i) => ({ ...t, order: i })));
 }
 
-await mongoose.connect(env.mongoUri, { dbName: env.dbName, maxPoolSize: 20, serverSelectionTimeoutMS: 10000, socketTimeoutMS: 45000 });
-await mongoose.syncIndexes().catch((e) => console.error("Index sync:", e.message));
-await seedTopics();
+await mongoose.connect(env.mongoUri, { dbName: env.dbName, maxPoolSize: 50, minPoolSize: 5, serverSelectionTimeoutMS: 10000, socketTimeoutMS: 45000 });
 const server = app.listen(env.port, "0.0.0.0", () => console.warn(`startsy web server on port ${env.port}, database ${env.dbName}`));
+server.keepAliveTimeout = 120_000; // longer than the proxy in front, so a connection is never closed while in use
+server.headersTimeout = 125_000;
 startLive(server, allowedOrigins); // live chat updates at /web/v1/live
 startEmailWorker(); // notification emails, only when EMAIL_NOTIFICATIONS=on
 startAwayWorker(); // carries on with an activity summary send from Admin -> Emails
 startDueChecks(); // HQ "due tomorrow" notifications, every hour
+
+// After opening the doors: this takes seconds with a far-away database, and people wait for a waking server.
+await mongoose.syncIndexes().catch((e) => console.error("Index sync:", e.message));
+await seedTopics();
 
 process.on("SIGTERM", () => {
   server.close(() => mongoose.disconnect().finally(() => process.exit(0)));

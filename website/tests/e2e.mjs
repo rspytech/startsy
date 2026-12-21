@@ -356,6 +356,30 @@ for (const screen of Object.keys(screens)) {
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'no sideways scroll')
   }))
 
+  test(`${screen}: Search: Settings in the corner, a level of the game round, the ranking, finding and following people`, () => withPage(screen, async (page) => {
+    const me = screen === 'phone' ? 'builder5@example.com' : 'founder6@example.com'
+    await uiLogin(page, me)
+    await page.getByRole('link', { name: 'Settings' }).first().click()
+    await page.waitForURL(WEB + '/settings')
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Search' }).last().click()
+    await page.waitForURL(WEB + '/search')
+    await page.getByRole('heading', { name: 'Level up' }).waitFor()
+    await page.getByRole('button', { name: /^Level 2, Medium, locked$/ }).waitFor()
+    await page.getByRole('button', { name: 'Play level 1' }).click()
+    for (let i = 0; i < 5; i++) {
+      await page.getByText(`Situation ${i + 1} of 5`).waitFor()
+      await page.locator('ul button[aria-pressed]').first().click()
+      await page.getByRole('button', { name: i < 4 ? 'Next' : 'See result', exact: true }).click()
+    }
+    await page.getByText(/passes the level|passed/).first().waitFor()
+    await page.getByRole('button', { name: 'All levels' }).click()
+    await page.getByRole('heading', { name: 'Ranking' }).waitFor()
+    await page.getByLabel('Search people').fill('test founder 3')
+    await page.getByText('1 person').waitFor()
+    await page.getByRole('button', { name: 'Follow' }).first().click()
+    await page.getByRole('button', { name: 'Following' }).first().waitFor()
+  }))
+
   test(`${screen}: Dot says hello on one page, by source, different each time`, () => withPage(screen, async (page) => {
     const box = page.getByRole('dialog', { name: /Dot/ })
     const said = []

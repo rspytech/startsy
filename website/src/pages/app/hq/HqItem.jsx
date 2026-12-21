@@ -15,7 +15,7 @@ const MAX = 5000
 export default function HqItem() {
   const { id, itemId } = useParams()
   const navigate = useNavigate()
-  const { data, error, loading, retry } = useLoad(() => Promise.all([api(`/hq/${id}`), api(`/hq/${id}/items/${itemId}`)]), [id, itemId])
+  const { data, error, loading, retry } = useLoad([`/hq/${id}`, `/hq/${id}/items/${itemId}`])
   const [err, setErr] = useState('')
   const [shipped, setShipped] = useState(false)
   useTitle(data?.[1].item.title || 'Action item')

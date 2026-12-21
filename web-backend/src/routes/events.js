@@ -12,8 +12,8 @@ import { body, h } from "../middleware/validate.js";
 
 const r = Router();
 
-// One tab sends a batch every few seconds at most; 60 batches a minute per visitor address is plenty.
-const eventLimit = rateLimit({ windowMs: 60_000, limit: 60, standardHeaders: "draft-7", legacyHeaders: false, keyGenerator: (req) => ipKeyGenerator(clientIp(req)), message: { error: "Too many." } });
+// One tab sends a batch every few seconds at most. 600 a minute leaves room for a whole college behind one address.
+const eventLimit = rateLimit({ windowMs: 60_000, limit: 600, standardHeaders: "draft-7", legacyHeaders: false, keyGenerator: (req) => ipKeyGenerator(clientIp(req)), message: { error: "Too many." } });
 
 // Page addresses are stored as patterns, never with a username, post id or chat id in them.
 export function pagePattern(path) {

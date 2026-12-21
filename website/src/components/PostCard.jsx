@@ -4,7 +4,8 @@ import { Link, useNavigate } from 'react-router-dom'
 import { ArrowBigUp, BadgeCheck, EyeOff, Flag, MessageCircle, MoreHorizontal, Trash2, Pin } from 'lucide-react'
 import { api } from '../lib/api'
 import { Markdown, plain } from '../lib/markdown'
-import { roleLabel, timeAgo, TYPE_LABEL } from '../lib/format'
+import { sized, timeAgo, TYPE_LABEL } from '../lib/format'
+import RoleTag from './RoleTag'
 import { Avatar } from './ui'
 
 export function AuthorLine({ author, anonymous, createdAt, extra }) {
@@ -22,7 +23,7 @@ export function AuthorLine({ author, anonymous, createdAt, extra }) {
           <span className="font-medium text-ink">{anonymous ? 'Anonymous' : 'Deleted account'}</span>
         )}
         <p className="mt-0.5 truncate text-muted">
-          {[author && roleLabel(author.roles), timeAgo(createdAt), extra].filter(Boolean).join(' · ')}
+          {author?.roles?.length > 0 && <><RoleTag user={author} /> · </>}{[timeAgo(createdAt), extra].filter(Boolean).join(' · ')}
         </p>
       </div>
     </div>
@@ -126,7 +127,7 @@ export default function PostCard({ post, onChange, onRemoved, full = false, topi
         {text && (full || post.type !== 'article' ? <Markdown text={text} className={`mt-2 space-y-2 break-words text-soft ${full ? 'prose-startsy' : 'line-clamp-[8]'}`} /> : <p className="mt-2 text-soft">{text}</p>)}
         {post.images?.length > 0 && (
           <div className={`mt-3 grid gap-2 ${post.images.length > 1 ? 'grid-cols-2' : ''}`}>
-            {post.images.map((src, i) => <img key={`${i}-${src}`} src={src} alt="" loading="lazy" className={`w-full rounded-xl border border-line ${post.images.length > 1 ? 'aspect-square object-cover' : 'max-h-[36rem] bg-black object-contain'}`} />)}
+            {post.images.map((src, i) => <img key={`${i}-${src}`} {...sized(src)} alt="" loading="lazy" className={`w-full rounded-xl border border-line ${post.images.length > 1 ? 'aspect-square object-cover' : 'max-h-[36rem] bg-black object-contain'}`} />)}
           </div>
         )}
         {post.link && (

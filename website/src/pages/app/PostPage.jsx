@@ -1,7 +1,6 @@
 // /post/:id: one post with its comments.
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, ExternalLink } from 'lucide-react'
-import { api } from '../../lib/api'
 import { useTopics } from '../../lib/useFeed'
 import PostCard from '../../components/PostCard'
 import Comments from '../../components/Comments'
@@ -11,7 +10,7 @@ export default function PostPage() {
   const { id } = useParams()
   const navigate = useNavigate()
   const topics = useTopics()
-  const { data, error, loading, retry, set } = useLoad(() => api(`/posts/${id}`), [id])
+  const { data, error, loading, retry, set } = useLoad(`/posts/${id}`)
   const post = data?.post
   useTitle(post ? post.title || 'Post' : 'Post')
   return (

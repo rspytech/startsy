@@ -21,7 +21,7 @@ function Choices({ legend, options, value, onPick }) {
 
 export default function Feedback() {
   useTitle('Feedback')
-  const { data, error, loading, retry } = useLoad(() => api('/feedback/options'), [])
+  const { data, error, loading, retry } = useLoad('/feedback/options')
   const [f, setF] = useState({ kind: '', area: '', detail: '', text: '' })
   const [state, setState] = useState({ busy: false, error: '', sent: false })
 

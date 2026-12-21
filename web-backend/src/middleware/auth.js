@@ -1,24 +1,22 @@
 // Who is calling. requireUser: a valid website login and an active account. requireAdmin: also an admin.
-import { verifyAccess } from "../services/tokens.js";
+import { signedInAs } from "../services/tokens.js";
+import { userCache } from "../services/cache.js";
 import { WebUser } from "../models/WebUser.js";
 import { isAdminUser, isOwnerEmail } from "../config/admins.js";
 
 async function load(req) {
-  const h = req.headers.authorization || "";
-  if (!h.startsWith("Bearer ")) return null;
-  let payload;
-  try {
-    payload = verifyAccess(h.slice(7));
-  } catch {
-    return null;
+  const id = signedInAs(req);
+  if (!id) return null;
+  const known = await userCache.get(id, () => WebUser.findById(id).lean());
+  if (!known || known.status !== "active") return null;
+  // Weekly-active metric: remember the last visit (at most once an hour).
+  if (!known.lastActiveAt || Date.now() - new Date(known.lastActiveAt) > 36e5) {
+    known.lastActiveAt = new Date();
+    WebUser.updateOne({ _id: known._id }, { lastActiveAt: known.lastActiveAt }).catch(() => {});
   }
-  const user = await WebUser.findById(payload.sub).lean();
-  if (!user || user.status !== "active") return null;
+  const user = { ...known }; // a copy, so one request never changes what another one sees
   user.isAdmin = isAdminUser(user);
   user.isOwner = isOwnerEmail(user.email);
-  // Weekly-active metric: remember the last visit (at most once an hour).
-  if (!user.lastActiveAt || Date.now() - new Date(user.lastActiveAt) > 36e5)
-    WebUser.updateOne({ _id: user._id }, { lastActiveAt: new Date() }).catch(() => {});
   return user;
 }
 

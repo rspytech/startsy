@@ -74,7 +74,7 @@ function CommentItem({ c, replies, post, onAdded, onRemoved }) {
 }
 
 export default function Comments({ post, onCount }) {
-  const { data, error, loading, retry, set } = useLoad(() => api(`/posts/${post.id}/comments`), [post.id])
+  const { data, error, loading, retry, set } = useLoad(`/posts/${post.id}/comments`)
   const comments = data?.comments || []
   const add = (c) => { set({ comments: [...comments, c] }); onCount(1) }
   const removed = (id) => { set({ comments: comments.filter((x) => x.id !== id) }); onCount(-1) }

@@ -22,6 +22,7 @@ import adminEmails from "./admin-emails.js";
 import adminLinks from "./admin-links.js";
 import { adminFeedback } from "./feedback.js";
 import { adminGame } from "./game.js";
+import { adminApp } from "./app-update.js";
 import { Feedback } from "../models/Feedback.js";
 
 const r = Router();
@@ -31,6 +32,7 @@ r.use(adminEmails); // /emails
 r.use(adminFeedback); // /feedback
 r.use(adminLinks); // /links
 r.use(adminGame); // /game
+r.use(adminApp); // /app
 
 // The Insights page: visitors, the sign-up funnel, sources, first steps, features, retention, problems.
 r.get("/insights", h(async (req, res) => {
@@ -68,7 +70,7 @@ r.get("/queue", h(async (req, res) => {
   ]);
   // Reported chat messages: the admin sees the message, who sent it and which chat (not the whole chat).
   const chats = new Map((await Chat.find({ _id: { $in: messages.map((m) => m.chatId) } }).select("type name").lean()).map((c) => [String(c._id), c]));
-  const senders = new Map((await WebUser.find({ _id: { $in: messages.map((m) => m.senderId) } }).select("username name avatarUrl roles").lean()).map((u) => [String(u._id), u]));
+  const senders = new Map((await WebUser.find({ _id: { $in: messages.map((m) => m.senderId) } }).select("username name avatarUrl roles levels").lean()).map((u) => [String(u._id), u]));
   const allPosts = [...new Map([...posts, ...hiddenPosts].map((p) => [String(p._id), p])).values()];
   const reasons = (id) => reports.filter((x) => String(x.targetId) === id).map((x) => x.reason).filter(Boolean);
   const viewer = { ...req.user, isAdmin: true };
