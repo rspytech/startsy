@@ -99,7 +99,7 @@ As of **2026-12-21** (one server for the app and the website):
 
 | What | Live | Development |
 |---|---|---|
-| App `frontend/` | `production-app` @ ee643fa (PR #24, 2026-12-16): the new app, unused files removed; APK build 2592cfe3 | `development-app` @ same app code |
+| App `frontend/` | `production-app` @ 15c16a6 (PR #35, 2026-12-21): login first with Dot, calmer type, update popup, saved feed, Search tab with the levels game; version 1.1.0, APK build 20ff9bbc | `development-app` @ same app code |
 | Old app server `backend/` | removed from `production-app` (PR #22); Render `startsy` **suspended** 2026-12-16 (Render → startsy → Resume brings it back) | removed |
 | Website `website/` | `production-web` @ 1b8c511 (PR #34, 2026-12-21: speed work, Search page with the levels game, level tags, top 3 in the feed, Settings top right; #33 the startup game; #29 admin controls, feedback, links, Emails page) | `development-web` @ same |
 | Server `web-backend/` (website and app) | Render `startsy-web` runs 1b8c511 (PR #34) | `development-web` @ same |
@@ -139,12 +139,13 @@ Release history (all merged in the browser at the founder's request):
 | #32 | production-web | Admin → Links: unique people per link and over all links; link addresses without redirects | c3c5e3b |
 | #33 | production-web | the startup game on the home page (Dot, seven situations, lessons, players and ranking, name first); a live chat message is no longer lost while a chat loads | 25495ce |
 | #34 | production-web | speed work (server memory, `/home` in one request, pages show at once on return); Search tab: levels game (L1-L3 per role), ranking, people search; level tags (L2 green, L3 gold); top 3 podium in the feed; Settings and Feedback top right | 1b8c511 |
+| #35 | production-app | app 1.1.0: login first screen with animated Dot, calmer type and spacing, in-app dialogs, update popup, opens on the saved feed, Search tab (levels game, ranking, people search), level tags, top 3 on Home, Settings gear top right; APK build 20ff9bbc | 15c16a6 |
 
 Rollback tags (local only, never pushed): `pre-r1-20261203-1759-web` / `-app`, `pre-chat-20261203-web`,
 `pre-qafix-20261203-web`, `pre-hq-20261206-web` (851c1b2), `pre-crop-20261206-web` (4fac1f9),
 `pre-insights-20261210-web` (5162e4c), `pre-security-20261211-web` (069b99d),
 `pre-security-20261211-app` (e183202), `pre-cards-20261215-web` (b30bb2f), `pre-dashboard-20261215-web` (717f60b), `pre-oneserver-20261216-web` (12c9c21),
-`pre-oneserver-20261216-app` (e6ba615), `pre-phonecards-20261216-web` (3b501c9), `pre-dot-20261217-web` (3cb5037), `pre-dot3-20261217-web` (627bdef), `pre-dotlines-20261217-web` (f6ad621), `pre-paragraph-20261218-web` (c7e40b0), `pre-admin-20261220-web` (0dbfb8c), `pre-emaillook-20261220-web` (b755754), `pre-emaildms-20261220-web` (b1c9a51), `pre-uniquelinks-20261220-web` (0c5892a), `pre-game-20261220-web` (c3c5e3b), `pre-levels-20261221-web` (25495ce). To undo a release,
+`pre-oneserver-20261216-app` (e6ba615), `pre-phonecards-20261216-web` (3b501c9), `pre-dot-20261217-web` (3cb5037), `pre-dot3-20261217-web` (627bdef), `pre-dotlines-20261217-web` (f6ad621), `pre-paragraph-20261218-web` (c7e40b0), `pre-admin-20261220-web` (0dbfb8c), `pre-emaillook-20261220-web` (b755754), `pre-emaildms-20261220-web` (b1c9a51), `pre-uniquelinks-20261220-web` (0c5892a), `pre-game-20261220-web` (c3c5e3b), `pre-levels-20261221-web` (25495ce), `pre-search-20261221-app` (ee643fa). To undo a release,
 revert its PR on GitHub (with the founder's OK); for the app server, Render → startsy → Events → Rollback.
 
 Older snapshot tags: `production-snapshot-2026-11-07` (old back end 0b9f871), `production-snapshot-2026-11-10-frontend`
@@ -223,12 +224,12 @@ and started fresh once the new app is good to go. The founder chose a real app (
 
 - It is a screen-by-screen React Native copy of the website's member area (`website/src/pages/app`), with the same
   server calls (`web-backend`, `/web/v1/...`), wording, colours, fonts and Lucide icons. Each file's first comment names
-  the website file it copies. Not copied: the landing page (the app has a short Welcome screen with the landing's
-  opening lines), the blog, and the admin pages (admin stays on startsy.in).
+  the website file it copies. Not copied: the landing page (the app opens on Login, with an animated Dot), the blog, and the admin pages (admin stays on startsy.in).
 - Layout: `index.js` (gesture root, safe area, reports the app's height for the keyboard) -> `src/App.js` (fonts,
-  sign-in state, screens). Signed out: Welcome, Login, Signup (`AccountStep`), Forgot. Signed in with an unfinished
-  profile: the profile steps. Signed in: tabs Home, Messages, Notifications, Profile, Settings, and the screens they open
-  (Post, Profile, People, Chat, NewGroup, Hq, HqHome, HqSetup, HqJoin, HqItem, ChangePassword).
+  sign-in state, screens). Signed out: Login (first screen), Signup ("Join startsy", `AccountStep`), Forgot. Signed in with an unfinished
+  profile: the profile steps. Signed in: tabs Home, Search, Messages, Notifications, Profile, and the screens they open
+  (Post, Profile, People, Chat, NewGroup, Hq, HqHome, HqSetup, HqJoin, HqItem, ChangePassword, Settings via the gear
+  at the top right of every tab).
 - `src/lib/`: `api.js` (same as the website's; refresh token in the phone's secure storage via `expo-secure-store`),
   `auth.js`, `live.js` (Socket.IO at `/web/v1/live`; closes after 5 minutes in the background), `useFeed.js`,
   `markdown.js`, `upload.js` (gallery via expo-image-picker, upload as form data), `format.js`, `theme.js` (design tokens
@@ -251,6 +252,21 @@ and started fresh once the new app is good to go. The founder chose a real app (
 - UI (2026-12-15): page names in the top bar on the tabs (logo on Home), Messages' New group / New message as top-bar
   icons, solid sticky filter bar, grey placeholder rows while lists load (`Skeleton`), tapping the current tab scrolls
   to the top, pull to refresh on Messages, post photos open full screen (`PhotoViewer`).
+- Version 1.1.0 (released 2026-12-21, PR #35; founder: a simple, smooth login, calmer font sizes and spacing, an update
+  popup, the website's Search page, and the server fast at 100 people at once):
+  - Login is the first screen (email, password with a show/hide eye, Enter moves on; `screens/Login.js`, Dot drawn in SVG by
+    `components/Dot.js` and `DotWordmark.js` from `lib/dot.js`); "No account? Join startsy" opens Signup.
+  - Type scale in `theme.js`: body 14/20, small 13/18, xs 12/16, h3 16/22, h2 18/24, title 24/30; weights 400/500.
+    Confirmations and reports are in-app dialogs (`sheets.js`), not Android pop-ups.
+  - Opens at once: the last member and feed are kept on the phone (`lib/saved.js`, cleared at log out) and refreshed
+    behind; no internet keeps you signed in (`renew()` in `api.js`).
+  - Update popup (`lib/update.js`, `components/UpdatePopup.js`, on Home): when Admin → App on startsy.in
+    (`GET/PUT /admin/app`, public `GET /app/version`) names a newer version than the app's, members see Download / Later
+    (Later hides it for a day). Set the version and the APK link there after each new APK. `eas.json` preview has
+    `autoIncrement`, so each build gets a new version code; raise `version` in `app.json` for each release.
+  - Search tab (`screens/Search.js`): the levels game, its ranking and people search, same server calls as the website's
+    `/search`; level tags (`components/RoleTag.js`, L2 green, L3 gold); top 3 podium on Home (`components/Leaders.js`);
+    motion off with reduced motion (`lib/motion.js`).
 - `frontend/.env` and `eas.json` (all profiles) set `EXPO_PUBLIC_USE_RN_FETCH=1`: keeps React Native's own `fetch`.
   Without it every photo upload fails (E9). Do not remove.
 - Packages: `npm install` in `frontend/`. Many versions are **pinned on purpose** (navigation packages, the `overrides`
@@ -380,7 +396,7 @@ The founder: "should not load even at 100 concurrent users. Its loading really s
   yourself left out), Follow right there; without a search, the suggestions.
 - Insights counts `play_start`, `play_next`, `play_again`, `search_follow`, `leaders_play`. Deleting an account deletes
   its rounds.
-- The Android app session copies this into the app (told the addresses on 2026-12-21).
+- The Android app has the same (version 1.1.0, PR #35; section 7).
 
 ### The startup game (released 2026-12-20, PR #33)
 - "Put your business sense to the test", on `/` between the cards and "Starting made easy." (`pages/public/Game.jsx`): seven
@@ -561,7 +577,9 @@ Still open:
   owner for that one). Free-tier clusters pause after 60 days with no connections (the live server keeps it active).
 
 1. **Share the new APK**: every user of the old app must uninstall it first (new signing key) and sign up again on
-   the new app (old accounts are gone). Decide where users get it (link or Play Store).
+   the new app (old accounts are gone). Decide where users get it (link or Play Store). Version 1.1.0 (build 20ff9bbc)
+   installs over 1.0.0 without uninstalling (same signing key), but 1.0.0 has no update popup, so send 1.1.0 by hand
+   once; after that, put each new version and its APK link in Admin → App and the app asks members itself.
 2. Make the repo private (section 11).
 3. Render hours: pay for an always-on `startsy-web` if the 50-second wake-up hurts (the app now uses it too). The
    2026-12-21 speed work makes each page much lighter, but cannot stop the sleep; $7/month also gives 5x the processor.
