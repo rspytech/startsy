@@ -101,8 +101,8 @@ As of **2026-12-21** (one server for the app and the website):
 |---|---|---|
 | App `frontend/` | `production-app` @ 15c16a6 (PR #35, 2026-12-21): login first with Dot, calmer type, update popup, saved feed, Search tab with the levels game; version 1.1.0, APK build 20ff9bbc | `development-app` @ same app code |
 | Old app server `backend/` | removed from `production-app` (PR #22); Render `startsy` **suspended** 2026-12-16 (Render → startsy → Resume brings it back) | removed |
-| Website `website/` | `production-web` @ 1b8c511 (PR #34, 2026-12-21: speed work, Search page with the levels game, level tags, top 3 in the feed, Settings top right; #33 the startup game; #29 admin controls, feedback, links, Emails page) | `development-web` @ 0921bb1, **not released**: profile reminder emails (section 9) |
-| Server `web-backend/` (website and app) | Render `startsy-web` runs 1b8c511 (PR #34) | `development-web` @ 0921bb1, not released (profile reminders) |
+| Website `website/` | `production-web` @ 1b8c511 (PR #34, 2026-12-21: speed work, Search page with the levels game, level tags, top 3 in the feed, Settings top right; #33 the startup game; #29 admin controls, feedback, links, Emails page) | `development-web`, **not released**: profile reminder emails; Download the Android app button with downloads in Insights (section 9) |
+| Server `web-backend/` (website and app) | Render `startsy-web` runs 1b8c511 (PR #34) | `development-web`, not released (profile reminders, `GET /app/download`) |
 | Notification emails | **off** (`EMAIL_NOTIFICATIONS` not set) | built and tested |
 
 Release history (all merged in the browser at the founder's request):
@@ -191,7 +191,7 @@ cd website && npm install && VITE_API_URL=http://localhost:5300 npm run dev    #
   `rajaschaudhari9@gmail.com` (admin, test copy only).
 - `DEMO=1` (set for `r1-web-api` in the main checkout's `.claude/launch.json`) adds 40 made-up demo members and 60 days
   of made-up visits, so Admin → Insights has something to show on a PC. The automated tests leave it off.
-- Checks: `npm test` in `web-backend/` (92 tests, incl. `tests/security.test.mjs`, `tests/push.test.mjs`, `tests/speed.test.mjs`, `tests/play.test.mjs` and `tests/profile-reminder.test.mjs`), `npm run test:e2e` (31 browser tests, phone 360 px and desktop
+- Checks: `npm test` in `web-backend/` (96 tests, incl. `tests/app-download.test.mjs`, `tests/security.test.mjs`, `tests/push.test.mjs`, `tests/speed.test.mjs`, `tests/play.test.mjs` and `tests/profile-reminder.test.mjs`), `npm run test:e2e` (31 browser tests, phone 360 px and desktop
   1280 px, start their own test server) and `npm run lint` in `website/`. One e2e run can be flaky; rerun once.
 - The test server returns the same placeholder URL for every upload, so lists of images need index-based React keys.
 - `VITE_API_URL` empty means `https://startsy-web.onrender.com`. The page's CSP (added in `vite.config.js`) only allows
@@ -417,6 +417,22 @@ The founder: "should not load even at 100 concurrent users. Its loading really s
 - Admin shows: profile not finished, due now, sent today, reminded so far, finished after one, unsubscribed; a preview
   of each of the three and "Send me a test".
 
+### Download the Android app button (2026-12-21, not released)
+- Founder (2026-12-21): "a button on my website as download apk and it should automatically download the app on the
+  users phone, also put a metric in the insights for apk downloads".
+- "Download the Android app" (`components/AppDownload.jsx`): on `/` under the Join buttons and in the closing section,
+  and in Settings → Account. Shown only once Admin → App has a version and APK link (`GET /app/version`); hidden on
+  iPhones and iPads (they can't install an APK).
+- The button goes to `GET /web/v1/app/download` (`routes/app-update.js`), which records an `Event` "download" (visitor
+  number, page, which button `from`: intro / end / settings, source, device from the browser; no IP) and sends the
+  phone straight to the APK file, so the download starts at once. No APK set: back to startsy.in. The admin's browser
+  (`startsy.notrack`) is not counted; with Do Not Track the download counts without the visitor number. Browsers can't
+  send "download" through `POST /events`. Android still asks the person to allow the install.
+- Admin → Insights: card "Downloaded the Android app" (people, downloads in all, change vs before; `dash.downloads`).
+- The same link can be shared anywhere (`https://startsy-web.onrender.com/web/v1/app/download`); it is counted too.
+- Expo's APK links stop working after a while: after each build, put the APK link in Admin → App (a GitHub Releases
+  file lasts).
+
 ### The startup game (released 2026-12-20, PR #33)
 - "Put your business sense to the test", on `/` between the cards and "Starting made easy." (`pages/public/Game.jsx`): seven
   situations for any industry (testing an idea, first customers, pricing, money per sale, runway, keeping customers, sharing
@@ -598,7 +614,8 @@ Still open:
 1. **Share the new APK**: every user of the old app must uninstall it first (new signing key) and sign up again on
    the new app (old accounts are gone). Decide where users get it (link or Play Store). Version 1.1.0 (build 20ff9bbc)
    installs over 1.0.0 without uninstalling (same signing key), but 1.0.0 has no update popup, so send 1.1.0 by hand
-   once; after that, put each new version and its APK link in Admin → App and the app asks members itself.
+   once; after that, put each new version and its APK link in Admin → App and the app asks members itself. **Admin → App
+   is empty on the live site (2026-12-21)**: until the founder fills it in, the website's Download button stays hidden.
 2. Make the repo private (section 11).
 3. Render hours: pay for an always-on `startsy-web` if the 50-second wake-up hurts (the app now uses it too). The
    2026-12-21 speed work makes each page much lighter, but cannot stop the sleep; $7/month also gives 5x the processor.
