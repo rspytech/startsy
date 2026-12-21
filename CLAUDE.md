@@ -101,8 +101,8 @@ As of **2026-12-21** (one server for the app and the website):
 |---|---|---|
 | App `frontend/` | `production-app` @ ee643fa (PR #24, 2026-12-16): the new app, unused files removed; APK build 2592cfe3 | `development-app` @ same app code |
 | Old app server `backend/` | removed from `production-app` (PR #22); Render `startsy` **suspended** 2026-12-16 (Render → startsy → Resume brings it back) | removed |
-| Website `website/` | `production-web` @ 25495ce (PR #33, 2026-12-20: the startup game and a chat fix; #32 unique people on Links; #30 pictures for the summary email; #29 admin controls, Insights dates, feedback, links, Emails page, no email muting, Dot's one-page hello) | `development-web` @ 118bfeb, **not released**: speed work, Search page with the levels game, level tags, top 3 in the feed, Settings top right (section 9) |
-| Server `web-backend/` (website and app) | Render `startsy-web` runs 25495ce (PR #33) | `development-web` @ 118bfeb, not released (the app's new screens need it released first) |
+| Website `website/` | `production-web` @ 1b8c511 (PR #34, 2026-12-21: speed work, Search page with the levels game, level tags, top 3 in the feed, Settings top right; #33 the startup game; #29 admin controls, feedback, links, Emails page) | `development-web` @ same |
+| Server `web-backend/` (website and app) | Render `startsy-web` runs 1b8c511 (PR #34) | `development-web` @ same |
 | Notification emails | **off** (`EMAIL_NOTIFICATIONS` not set) | built and tested |
 
 Release history (all merged in the browser at the founder's request):
@@ -138,12 +138,13 @@ Release history (all merged in the browser at the founder's request):
 | #31 | production-web | unread direct messages (who and how many, never the words) in the summary email | 0c5892a |
 | #32 | production-web | Admin → Links: unique people per link and over all links; link addresses without redirects | c3c5e3b |
 | #33 | production-web | the startup game on the home page (Dot, seven situations, lessons, players and ranking, name first); a live chat message is no longer lost while a chat loads | 25495ce |
+| #34 | production-web | speed work (server memory, `/home` in one request, pages show at once on return); Search tab: levels game (L1-L3 per role), ranking, people search; level tags (L2 green, L3 gold); top 3 podium in the feed; Settings and Feedback top right | 1b8c511 |
 
 Rollback tags (local only, never pushed): `pre-r1-20261203-1759-web` / `-app`, `pre-chat-20261203-web`,
 `pre-qafix-20261203-web`, `pre-hq-20261206-web` (851c1b2), `pre-crop-20261206-web` (4fac1f9),
 `pre-insights-20261210-web` (5162e4c), `pre-security-20261211-web` (069b99d),
 `pre-security-20261211-app` (e183202), `pre-cards-20261215-web` (b30bb2f), `pre-dashboard-20261215-web` (717f60b), `pre-oneserver-20261216-web` (12c9c21),
-`pre-oneserver-20261216-app` (e6ba615), `pre-phonecards-20261216-web` (3b501c9), `pre-dot-20261217-web` (3cb5037), `pre-dot3-20261217-web` (627bdef), `pre-dotlines-20261217-web` (f6ad621), `pre-paragraph-20261218-web` (c7e40b0), `pre-admin-20261220-web` (0dbfb8c), `pre-emaillook-20261220-web` (b755754), `pre-emaildms-20261220-web` (b1c9a51), `pre-uniquelinks-20261220-web` (0c5892a), `pre-game-20261220-web` (c3c5e3b). To undo a release,
+`pre-oneserver-20261216-app` (e6ba615), `pre-phonecards-20261216-web` (3b501c9), `pre-dot-20261217-web` (3cb5037), `pre-dot3-20261217-web` (627bdef), `pre-dotlines-20261217-web` (f6ad621), `pre-paragraph-20261218-web` (c7e40b0), `pre-admin-20261220-web` (0dbfb8c), `pre-emaillook-20261220-web` (b755754), `pre-emaildms-20261220-web` (b1c9a51), `pre-uniquelinks-20261220-web` (0c5892a), `pre-game-20261220-web` (c3c5e3b), `pre-levels-20261221-web` (25495ce). To undo a release,
 revert its PR on GitHub (with the founder's OK); for the app server, Render → startsy → Events → Rollback.
 
 Older snapshot tags: `production-snapshot-2026-11-07` (old back end 0b9f871), `production-snapshot-2026-11-10-frontend`
@@ -341,7 +342,7 @@ Removed on 2026-12-16 at the founder's request (one server for the app and the w
   comes from the server, so "Off" is gone there too. The unsubscribe link in each email stays (mail providers and
   privacy law expect it).
 
-### Speed work (2026-12-21, not released)
+### Speed work (released 2026-12-21, PR #34)
 The founder: "should not load even at 100 concurrent users. Its loading really slow, every page."
 - Server: short-term memory for what many people ask at once (`services/cache.js`: members, name cards, feed, topics,
   blocks, the game; each dropped the moment its record changes), `GET /home` (the whole Community page in one answer:
@@ -357,7 +358,7 @@ The founder: "should not load even at 100 concurrent users. Its loading really s
 - Not solved by code: the free Render server sleeps after 15 quiet minutes (about a minute to wake) and has 0.1 of a
   processor. Options: $7/month plan (never sleeps, 5x the processor), and a database in Singapore next to the server.
 
-### Search page and the levels game (2026-12-21, not released)
+### Search page and the levels game (released 2026-12-21, PR #34)
 - Founder (2026-12-21): Settings moved to the top right beside Feedback (phone and laptop: `Corner` in `Shell.jsx`); a
   Search tab in the bottom bar and the rail (Home, Search, Messages, Notifications, Profile). `/search` shows, in this
   order, the game, its ranking, then people to follow (`pages/app/Search.jsx`).
