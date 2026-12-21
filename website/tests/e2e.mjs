@@ -313,6 +313,7 @@ for (const screen of Object.keys(screens)) {
     await page.goto('/admin/insights')
     await page.getByRole('button', { name: 'Today' }).click()
     await page.getByRole('heading', { name: 'Hour by hour' }).waitFor()
+    await page.getByText('Downloaded the Android app').waitFor()
     await page.getByRole('button', { name: 'Day before' }).click()
     await page.getByRole('button', { name: 'Yesterday', pressed: true }).waitFor()
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'no sideways scroll')

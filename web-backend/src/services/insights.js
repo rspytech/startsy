@@ -360,6 +360,7 @@ async function buildDashboard({ inRange, inPrev, to, uniqDays, hourly, adminIds,
     opened: { $max: { $cond: [{ $and: [{ $eq: ["$name", "view"] }, { $eq: ["$path", "/"] }] }, 1, 0] } },
     bottom: { $max: { $cond: [{ $and: [{ $eq: ["$name", "feature"] }, { $eq: ["$props.section", "page_end"] }] }, 1, 0] } },
     pressed: { $max: { $cond: [cta(ALL_WAYS_IN), 1, 0] } },
+    downloaded: { $max: { $cond: [{ $eq: ["$name", "download"] }, 1, 0] } }, // pressed "Download the Android app"
     ...Object.fromEntries(Object.entries(WAY_IN).map(([k, list]) => [k, { $max: { $cond: [cta(list), 1, 0] } }])),
   };
   const sums = Object.fromEntries(Object.keys(flags).map((k) => [k, { $sum: `$${k}` }]));
@@ -389,10 +390,12 @@ async function buildDashboard({ inRange, inPrev, to, uniqDays, hourly, adminIds,
       { $match: { ...extra, createdAt: range, [field]: { $ne: null, $nin: adminIds } } },
       { $group: { _id: { u: `$${field}`, d: { $dateToString: { format, date: "$createdAt", timezone: "Asia/Kolkata" } } }, n: { $sum: 1 } } },
     ])));
-  const [now, prev, byDay, nowDoers, prevDoers, members, roleRows] = await Promise.all([
+  const downloads = (range) => Event.countDocuments({ name: "download", at: range });
+  const [now, prev, byDay, nowDoers, prevDoers, members, roleRows, times, prevTimes] = await Promise.all([
     visits(inRange), visits(inPrev), visitsByDay, doers(inRange), doers(inPrev),
     WebUser.countDocuments({ ...people, createdAt: { $lt: to } }),
     WebUser.aggregate([{ $match: { ...people, createdAt: { $lt: to }, "roles.0": { $exists: true } } }, { $group: { _id: { f: { $in: ["founder", "$roles"] }, b: { $in: ["builder", "$roles"] } }, n: { $sum: 1 } } }]),
+    downloads(inRange), downloads(inPrev),
   ]);
   const people_ = (rows) => new Set(rows.flat().map((r) => String(r._id.u)));
   const activeDays = new Map();
@@ -419,13 +422,14 @@ async function buildDashboard({ inRange, inPrev, to, uniqDays, hourly, adminIds,
     opened: { n: now.opened, prev: prev.opened },
     bottom: { n: now.bottom, prev: prev.bottom },
     pressed: { n: now.pressed, prev: prev.pressed },
+    downloads: { n: now.downloaded, prev: prev.downloaded, times, prevTimes },
     joined: { n: joined, prev: prevJoined },
     waysIn: Object.keys(WAY_IN).map((k) => ({ key: k, n: now[k] })),
     members: { n: members, founder: role(true, false), builder: role(false, true), both: role(true, true), noRole: members - role(true, false) - role(false, true) - role(true, true) },
     active: { n: people_(nowDoers).size, prev: people_(prevDoers).size },
     activeBy: ACTIONS.map(([k], i) => ({ key: k, n: new Set(nowDoers[i].map((r) => String(r._id.u))).size })),
     who,
-    daily: slots.map((d) => ({ date: d, opened: vd[d]?.opened || 0, bottom: vd[d]?.bottom || 0, pressed: vd[d]?.pressed || 0, active: activeDays.get(d)?.size || 0 })),
+    daily: slots.map((d) => ({ date: d, opened: vd[d]?.opened || 0, bottom: vd[d]?.bottom || 0, pressed: vd[d]?.pressed || 0, downloaded: vd[d]?.downloaded || 0, active: activeDays.get(d)?.size || 0 })),
   };
 }
 

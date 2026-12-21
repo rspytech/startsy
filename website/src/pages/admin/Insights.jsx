@@ -311,12 +311,13 @@ export default function Insights() {
       <Period range={range} setRange={setRange} live={data.headline.liveNow} />
       {error && <div className="px-4 pt-4"><FormError>{error.message}</FormError></div>}
 
-      <div className="grid grid-cols-2 gap-3 border-b border-line px-4 py-6 md:grid-cols-3 2xl:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 border-b border-line px-4 py-6 md:grid-cols-3 2xl:grid-cols-6">
         <StatCard label="Opened the home page" value={fmt(d.opened.n)}><Delta {...d.opened} days={days} /></StatCard>
         <StatCard label="Scrolled to the end" value={fmt(d.bottom.n)}><p className="tnum mt-1 text-xs text-muted">{pctOf(d.bottom.n, d.opened.n)} of those who opened it</p></StatCard>
         <StatCard label="Pressed Join or Log in" value={fmt(d.pressed.n)}><Delta {...d.pressed} days={days} /></StatCard>
         <StatCard label="Members" value={fmt(m.n)}><p className="tnum mt-1 text-xs text-muted">+{fmt(d.joined.n)} in {days === 1 ? 'this day' : `these ${days} days`}</p></StatCard>
-        <StatCard label="Active members" value={fmt(d.active.n)} className="max-md:col-span-2"><p className="tnum mt-1 text-xs text-muted">{pctOf(d.active.n, m.n)} of all members</p><Delta {...d.active} days={days} /></StatCard>
+        <StatCard label="Active members" value={fmt(d.active.n)}><p className="tnum mt-1 text-xs text-muted">{pctOf(d.active.n, m.n)} of all members</p><Delta {...d.active} days={days} /></StatCard>
+        <StatCard label="Downloaded the Android app" value={fmt(d.downloads?.n ?? 0)}><p className="tnum mt-1 text-xs text-muted">{fmt(d.downloads?.times ?? 0)} download{d.downloads?.times === 1 ? '' : 's'} in all</p><Delta n={d.downloads?.n} prev={d.downloads?.prev} days={days} /></StatCard>
       </div>
 
       <Section title={hourly ? 'Hour by hour' : 'Day by day'}><DailyChart key={String(hourly)} daily={d.daily} hourly={hourly} /></Section>

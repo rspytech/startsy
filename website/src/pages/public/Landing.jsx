@@ -1,7 +1,8 @@
 // startsy.in's entry page, in the old site's design: smooth "glide" scrolling, the big "startsy." word that opens out
 // and zooms as you scroll, three cards that float past at different speeds, then "Starting made easy." with
 // its moving focus frame and sections that rise into view. What changed is only where it leads: join as a
-// Founder or a Builder, log in, see what is happening in the Community, or read its articles (no APK links since 2026-12-06).
+// Founder or a Builder, log in, see what is happening in the Community, or read its articles. Since 2026-12-21 also
+// "Download the Android app" (AppDownload.jsx), once an APK is set in Admin -> App.
 // The animation libraries load with this page only, so the member pages stay light.
 // Conversion (2026-12-10): the top bar turns solid once you scroll, a Join bar follows on phones, preview posts
 // open, and the page ends with a way to join. Each Join button and section is counted for admin Insights.
@@ -22,6 +23,7 @@ import { FloatingCards, StillCards } from './FeatureCards'
 import DotIntro, { introKind } from './DotIntro'
 import DotGuide from './DotGuide'
 import Game from './Game'
+import AppDownload from '../../components/AppDownload'
 
 const SECTION_HEIGHT = 1600 // how far you scroll while the big image opens out (same as the old site)
 const seen = { join: seenRef('join_buttons'), preview: seenRef('preview'), articles: seenRef('articles'), end: seenRef('page_end') }
@@ -121,6 +123,9 @@ function Pill({ to, children, quiet = false, cta }) {
   return <Link to={to} data-cta={cta} className={cls}>{children}</Link>
 }
 
+// The Android app button, in the look of the quiet pill.
+const APP_PILL = 'inline-flex items-center gap-2 rounded-3xl border border-zinc-600 px-5 py-3 font-alata text-white transition-colors hover:border-[#00de62]'
+
 function Intro({ buttonsRef }) {
   const { status } = useAuth()
   return (
@@ -145,6 +150,7 @@ function Intro({ buttonsRef }) {
               <Pill to="/signup?role=builder" cta="intro_builder" quiet>Join as a Builder</Pill>
             </>
           )}
+          <AppDownload from="intro" className={APP_PILL} />
         </Rise>
       </div>
       {status !== 'in' && (
@@ -248,6 +254,7 @@ function End({ endRef }) {
         <div className="mt-8 flex flex-wrap gap-3">
           <Pill to="/signup?role=founder" cta="end_founder">Join as a Founder <ArrowRight size={18} aria-hidden="true" /></Pill>
           <Pill to="/signup?role=builder" cta="end_builder" quiet>Join as a Builder</Pill>
+          <AppDownload from="end" className={APP_PILL} />
         </div>
       </Rise>
     </section>
