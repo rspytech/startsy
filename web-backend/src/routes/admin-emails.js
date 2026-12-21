@@ -1,5 +1,5 @@
-// /web/v1/admin/emails (owner only): the activity summary email. Look at it, send one to yourself, send it to the
-// members, stop a send that is still going.
+// /web/v1/admin/emails (owner only): the activity summary email (look at it, send one to yourself, send it to the
+// members, stop a send that is still going) and the automatic profile reminders (switch, preview, test).
 import { Router } from "express";
 import { z } from "zod";
 import env from "../config/env.js";
@@ -10,19 +10,29 @@ import { chatLimit } from "../middleware/limits.js";
 import { body, h } from "../middleware/validate.js";
 import { AWAY, audienceFilter, awayState, endSend, previewFor, runAwayOnce, sendTest, startSend } from "../services/email/away.js";
 import { teamSender } from "../services/email/send.js";
+import { NUDGES, TEAM_KINDS, dueFilter, notFinished, previewProfile, profileState, saveProfileState, sendProfileTest } from "../services/email/profile.js";
 
 const r = Router();
 r.use("/emails", requireOwner);
 
 r.get("/emails", h(async (req, res) => {
   const now = new Date();
-  const [state, everyone, away, sentToday, optedOut, preview] = await Promise.all([
+  const dayAgo = { $gte: new Date(now - 864e5) };
+  const [state, everyone, away, sentToday, optedOut, preview, pState, incomplete, due, nudgedToday, nudgedAll, nudgeOptOut, finishedAfter, pPreview] = await Promise.all([
     awayState(),
     WebUser.countDocuments(audienceFilter("all", now)),
     WebUser.countDocuments(audienceFilter("away", now)),
-    EmailLog.countDocuments({ kind: "away", sentAt: { $gte: new Date(now - 864e5) } }),
+    EmailLog.countDocuments({ kind: { $in: TEAM_KINDS }, sentAt: dayAgo }),
     WebUser.countDocuments({ status: "active", "emailPrefs.away": "off" }),
     previewFor(req.user),
+    profileState(),
+    WebUser.countDocuments(notFinished),
+    WebUser.countDocuments(dueFilter(now)),
+    EmailLog.countDocuments({ kind: "profile", sentAt: dayAgo }),
+    WebUser.countDocuments({ profileNudges: { $gt: 0 } }),
+    WebUser.countDocuments({ "emailPrefs.profile": "off" }),
+    WebUser.countDocuments({ profileNudges: { $gt: 0 }, username: { $exists: true, $ne: "" } }),
+    previewProfile(req.user, Number(req.query.nudge) || 1),
   ]);
   const via = teamSender();
   res.json({
@@ -30,6 +40,11 @@ r.get("/emails", h(async (req, res) => {
     via, from: via === "brevo" ? env.notifySender : env.teamEmail, teamEmail: env.teamEmail,
     people: { all: everyone, away }, sentToday, optedOut, rules: AWAY,
     preview: preview && { subject: preview.subject, html: preview.html },
+    profile: {
+      on: !!pState.on, lastError: pState.lastError || "", lastErrorAt: pState.lastErrorAt || null, rules: NUDGES,
+      incomplete, due, sentToday: nudgedToday, reminded: nudgedAll, finished: finishedAfter, optedOut: nudgeOptOut,
+      preview: { subject: pPreview.subject, html: pPreview.html },
+    },
   });
 }));
 
@@ -43,6 +58,20 @@ r.post("/emails/stop", h(async (req, res) => {
   const { send } = await awayState();
   if (send) await endSend(send, { stopped: true });
   res.json({ ok: true });
+}));
+
+r.post("/emails/profile", body(z.object({ on: z.boolean() }).strict()), h(async (req, res) => {
+  await saveProfileState({ on: req.body.on, ...(req.body.on ? { onSince: new Date() } : {}) });
+  res.json({ ok: true, on: req.body.on });
+}));
+
+r.post("/emails/profile/test", chatLimit, body(z.object({ nudge: z.number().int().min(1).max(3) }).strict()), h(async (req, res) => {
+  try {
+    await sendProfileTest(req.user, req.body.nudge);
+  } catch (e) {
+    return res.status(502).json({ error: e.message });
+  }
+  res.json({ ok: true, to: req.user.email });
 }));
 
 r.post("/emails/test", chatLimit, h(async (req, res) => {

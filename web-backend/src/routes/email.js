@@ -28,7 +28,7 @@ r.patch("/me/email-prefs", requireUser, body(prefsSchema), h(async (req, res) =>
   res.json({ prefs: prefsOf(user) });
 }));
 
-const LABEL = { follow: "new follower emails", activity: "comment and reply emails", messages: "message emails", upvotes: "upvote digests", weekly: "the weekly digest", away: "activity summary emails", daily: "the daily digest", all: "all notification emails" };
+const LABEL = { follow: "new follower emails", activity: "comment and reply emails", messages: "message emails", upvotes: "upvote digests", weekly: "the weekly digest", away: "activity summary emails", profile: "reminders to finish your profile", daily: "the daily digest", all: "all notification emails" };
 
 r.post("/email/unsubscribe", h(async (req, res) => {
   let t;
@@ -43,7 +43,7 @@ r.post("/email/unsubscribe", h(async (req, res) => {
   const set = {};
   if (t.k === "all") for (const k of Object.keys(PREF_CHOICES)) set[`emailPrefs.${k}`] = "off";
   else if (t.k === "daily") for (const k of Object.keys(PREF_CHOICES)) prefs[k] === "daily" && (set[`emailPrefs.${k}`] = "off");
-  else if (PREF_CHOICES[t.k]) set[`emailPrefs.${t.k}`] = "off";
+  else if (PREF_CHOICES[t.k] || t.k === "profile") set[`emailPrefs.${t.k}`] = "off"; // profile: not a setting, only this link
   if (Object.keys(set).length) await WebUser.updateOne({ _id: user._id }, { $set: set });
   res.json({ ok: true, kind: t.k, message: `You won't get ${LABEL[t.k] || "these emails"} any more.` });
 }));

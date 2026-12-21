@@ -17,7 +17,8 @@ import { Setting } from "../../models/Setting.js";
 import { DAY } from "./plan.js";
 import { awayEmail } from "./away-template.js";
 import { emailLinks } from "./worker.js";
-import { sendEmail, teamSender } from "./send.js";
+import { sendEmail } from "./send.js";
+import { runProfileOnce, teamBudget } from "./profile.js";
 
 export const AWAY = { awayDays: 3, perDay: env.summaryPerDay, lookBackDays: 30 };
 
@@ -139,10 +140,7 @@ export async function runAwayOnce(now = new Date()) {
   try {
     const { send } = await awayState();
     if (!send) return { off: true };
-    const dayAgo = { sentAt: { $gte: new Date(now - DAY) } };
-    const [away, all] = await Promise.all([EmailLog.countDocuments({ ...dayAgo, kind: "away" }), EmailLog.countDocuments(dayAgo)]);
-    // Through Brevo they also share the overall daily limit with the other emails.
-    let budget = Math.min(AWAY.perDay - away, teamSender() === "gmail" ? Infinity : env.emailDailyLimit - all);
+    let budget = await teamBudget(now); // shared with the profile reminders
     const waiting = { ...audienceFilter(send.audience, send.startedAt), $or: [{ lastAwayEmailAt: null }, { lastAwayEmailAt: { $lt: send.startedAt } }] };
     for await (const user of WebUser.find(waiting).sort({ lastActiveAt: -1 }).lean().cursor()) {
       const before = user.lastAwayEmailAt || null;
@@ -181,10 +179,13 @@ export async function runAwayOnce(now = new Date()) {
   }
 }
 
-// Carries on with a send that is waiting for tomorrow's emails, or that a restart interrupted.
+// Every 30 minutes: the profile reminders (when switched on), and carries on with a send that is waiting for tomorrow's emails, or that a restart interrupted.
 export function startAwayWorker() {
   if (env.isTest) return; // tests run it by hand (/run-away)
-  const tick = () => runAwayOnce().catch((e) => console.error("Summary emails:", e.message));
+  const tick = () => runAwayOnce()
+    .catch((e) => console.error("Summary emails:", e.message))
+    .then(() => runProfileOnce())
+    .catch((e) => console.error("Profile reminders:", e.message));
   setTimeout(tick, 60_000).unref();
   setInterval(tick, 30 * 60_000).unref();
 }

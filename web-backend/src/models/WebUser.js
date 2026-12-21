@@ -41,10 +41,13 @@ const webUserSchema = new mongoose.Schema(
       upvotes: { type: String, enum: ["daily", "off"] },
       weekly: { type: String, enum: ["on", "off"] },
       away: { type: String, enum: ["on", "off"] },
+      profile: { type: String, enum: ["on", "off"] }, // profile reminders (services/email/profile.js); "off" only through their unsubscribe link
     },
     lastDailyDigestAt: { type: Date, default: null },
     lastWeeklyDigestAt: { type: Date, default: null },
     lastAwayEmailAt: { type: Date, default: null }, // the activity summary (services/email/away.js)
+    profileNudges: { type: Number, default: 0 }, // profile reminders sent so far (services/email/profile.js)
+    lastProfileNudgeAt: { type: Date, default: null },
     lastActiveAt: { type: Date, default: Date.now },
     // The phones that get notifications from the startsy app (services/push.js, routes/push.js). Never sent out.
     pushTokens: { type: [{ _id: false, token: String, addedAt: Date }], default: [], select: false },
