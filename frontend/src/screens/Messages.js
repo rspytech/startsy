@@ -112,7 +112,7 @@ export default function Messages({ navigation }) {
                                 borderBottomWidth: 1,
                                 borderBottomColor: colors.line,
                                 paddingHorizontal: 16,
-                                paddingVertical: 14,
+                                paddingVertical: 12,
                                 backgroundColor: pressed || c.unread ? colors.surface : "transparent",
                             })}
                             accessibilityLabel={`${c.name}${c.unread ? ", unread" : ""}`}
@@ -121,7 +121,7 @@ export default function Messages({ navigation }) {
                             <View style={{ flex: 1, minWidth: 0 }}>
                                 <View style={{ flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: 12 }}>
                                     <T style={{ flexShrink: 1, fontWeight: c.unread ? "500" : "400" }} numberOfLines={1}>{c.name}</T>
-                                    <T muted style={{ fontSize: 12 }}>{timeAgo(c.lastMessageAt)}</T>
+                                    <T muted numberOfLines={1} style={[type.xs, { flexShrink: 0 }]}>{timeAgo(c.lastMessageAt)}</T>
                                 </View>
                                 <T style={[type.small, { color: c.unread ? colors.soft : colors.muted }]} numberOfLines={1}>{preview(c.lastMessage, c.type === "group")}</T>
                             </View>

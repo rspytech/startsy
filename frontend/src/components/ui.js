@@ -15,16 +15,17 @@ import {
     View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { AlertCircle, RefreshCw } from "./icons";
+import { AlertCircle, Eye, EyeOff, RefreshCw } from "./icons";
 import { colors, fonts, radius, type } from "../lib/theme";
 import { wake } from "../lib/api";
 import * as haptics from "../lib/haptics";
+import { sized } from "../lib/format";
 
-// Text in the app's body style. Fonts can grow with the phone's setting, up to 1.3x so layouts hold.
+// Text in the app's body style. Fonts can grow with the phone's setting, up to 1.2x so layouts hold.
 export function T({ style, display, muted, soft, ...props }) {
     return (
         <Text
-            maxFontSizeMultiplier={1.3}
+            maxFontSizeMultiplier={1.2}
             style={[type.body, display && { fontFamily: fonts.display }, soft && { color: colors.soft }, muted && { color: colors.muted }, style]}
             {...props}
         />
@@ -37,7 +38,7 @@ export function Logo({ size = 28, onPress }) {
     const body = (
         <View style={styles.logo} accessibilityRole="header" accessibilityLabel="startsy">
             <Image source={LOGO} style={{ width: size, height: size }} resizeMode="contain" />
-            <T display style={{ fontSize: 20, lineHeight: 26 }}>
+            <T display style={{ fontSize: 18, lineHeight: 24 }}>
                 startsy
             </T>
         </View>
@@ -48,7 +49,7 @@ export function Logo({ size = 28, onPress }) {
 export function Avatar({ user, size = 40 }) {
     const initial = (user?.name || user?.username || "?").trim()[0]?.toUpperCase() || "?";
     const box = { width: size, height: size, borderRadius: size / 2, backgroundColor: colors.raised };
-    if (user?.avatarUrl) return <Image source={{ uri: user.avatarUrl }} style={box} accessibilityIgnoresInvertColors />;
+    if (user?.avatarUrl) return <Image source={{ uri: sized(user.avatarUrl, 160) }} style={box} accessibilityIgnoresInvertColors />;
     return (
         <View style={[box, styles.center]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
             <T display style={{ fontSize: size * 0.42, lineHeight: size * 0.55, color: colors.soft }}>
@@ -93,33 +94,49 @@ const BUTTON = {
     go: { box: { backgroundColor: colors.go }, pressed: { backgroundColor: colors.goPressed }, text: { color: colors.onGo, fontFamily: fonts.display } },
     quiet: { box: { borderWidth: 1, borderColor: colors.lineStrong }, pressed: { backgroundColor: colors.surface }, text: { color: colors.ink } },
     danger: { box: { borderWidth: 1, borderColor: colors.alert }, pressed: { backgroundColor: colors.alert }, text: { color: colors.alert } },
-    text: { box: { paddingHorizontal: 0, minHeight: 36, alignSelf: "flex-start" }, pressed: { opacity: 0.7 }, text: { color: colors.muted, fontSize: 14 } },
+    text: { box: { paddingHorizontal: 0, minHeight: 36, alignSelf: "flex-start" }, pressed: { opacity: 0.7 }, text: { color: colors.muted, fontSize: 13, lineHeight: 18 } },
 };
 
-// A labelled text box with an optional hint or error under it.
-export function Field({ label, hint, error, style, inputStyle, multiline, ...props }) {
+// A labelled text box with an optional hint or error under it. secureTextEntry = a password, with an eye to show it.
+export function Field({ label, hint, error, style, inputStyle, multiline, secureTextEntry, onFocus, onBlur, onReveal, ref, ...props }) {
     const [focus, setFocus] = useState(false);
+    const [shown, setShown] = useState(false);
     return (
-        <View style={[{ gap: 6 }, style]}>
+        <View style={[{ gap: 8 }, style]}>
             {!!label && <T style={type.label}>{label}</T>}
+            <View>
             <TextInput
+                ref={ref}
+                secureTextEntry={!!secureTextEntry && !shown}
                 accessibilityLabel={label}
                 placeholderTextColor={colors.placeholder}
                 selectionColor={colors.go}
                 cursorColor={colors.go}
-                maxFontSizeMultiplier={1.3}
+                maxFontSizeMultiplier={1.2}
                 multiline={multiline}
-                onFocus={() => setFocus(true)}
-                onBlur={() => setFocus(false)}
+                onFocus={(e) => (setFocus(true), onFocus?.(e))}
+                onBlur={(e) => (setFocus(false), onBlur?.(e))}
                 style={[
                     styles.field,
                     multiline && { minHeight: 96, textAlignVertical: "top" },
                     focus && { borderColor: colors.go },
                     !!error && { borderColor: colors.alert },
+                    !!secureTextEntry && { paddingRight: 48 },
                     inputStyle,
                 ]}
                 {...props}
             />
+            {!!secureTextEntry && (
+                <Pressable
+                    onPress={() => (setShown(!shown), onReveal?.(!shown))}
+                    accessibilityRole="button"
+                    accessibilityLabel={shown ? "Hide password" : "Show password"}
+                    style={[styles.center, { position: "absolute", right: 0, top: 0, bottom: 0, width: 48 }]}
+                >
+                    {shown ? <EyeOff size={18} strokeWidth={1.75} color={colors.muted} /> : <Eye size={18} strokeWidth={1.75} color={colors.muted} />}
+                </Pressable>
+            )}
+            </View>
             {!!(error || hint) && (
                 <T style={[type.xs, { color: error ? colors.alert : colors.muted }]} accessibilityLiveRegion={error ? "polite" : "none"}>
                     {error || hint}
@@ -179,7 +196,7 @@ export function Skeleton({ count = 3, lines = 2 }) {
     return (
         <Animated.View style={{ opacity: pulse }} accessibilityLabel="Loading" accessibilityRole="progressbar">
             {Array.from({ length: count }, (_, i) => (
-                <View key={i} style={{ borderBottomWidth: 1, borderBottomColor: colors.line, paddingHorizontal: 16, paddingVertical: 20 }}>
+                <View key={i} style={{ borderBottomWidth: 1, borderBottomColor: colors.line, paddingHorizontal: 16, paddingVertical: 16 }}>
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
                         <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.raised }} />
                         <View style={{ flex: 1, gap: 8 }}>
@@ -207,8 +224,8 @@ export const Loading = () => (
 
 export function Empty({ title, children, action }) {
     return (
-        <View style={{ paddingHorizontal: 24, paddingVertical: 56, alignItems: "center" }}>
-            <T display style={{ fontSize: 18, textAlign: "center" }}>
+        <View style={{ paddingHorizontal: 24, paddingVertical: 48, alignItems: "center" }}>
+            <T display style={{ fontSize: 16, lineHeight: 22, textAlign: "center" }}>
                 {title}
             </T>
             {!!children && <T muted style={{ marginTop: 8, textAlign: "center", maxWidth: 360 }}>{children}</T>}
@@ -219,8 +236,8 @@ export function Empty({ title, children, action }) {
 
 export function ErrorState({ error, onRetry }) {
     return (
-        <View style={{ paddingHorizontal: 24, paddingVertical: 56, alignItems: "center" }} accessibilityRole="alert">
-            <T display style={{ fontSize: 18 }}>{error?.status === 0 ? "No connection" : "That did not load"}</T>
+        <View style={{ paddingHorizontal: 24, paddingVertical: 48, alignItems: "center" }} accessibilityRole="alert">
+            <T display style={{ fontSize: 16, lineHeight: 22 }}>{error?.status === 0 ? "No connection" : "That did not load"}</T>
             <T muted style={{ marginTop: 8, textAlign: "center", maxWidth: 360 }}>{error?.message || "Something went wrong."}</T>
             {onRetry && <Button variant="quiet" icon={RefreshCw} title="Try again" onPress={onRetry} style={{ marginTop: 20 }} />}
         </View>
@@ -330,7 +347,7 @@ export const styles = StyleSheet.create({
         justifyContent: "center",
         gap: 8,
     },
-    btnText: { fontSize: 15, fontWeight: "500" },
+    btnText: { fontSize: 14, fontWeight: "500" },
     field: {
         minHeight: 44,
         borderRadius: radius.field,
@@ -338,9 +355,9 @@ export const styles = StyleSheet.create({
         borderColor: colors.lineStrong,
         backgroundColor: colors.night,
         paddingHorizontal: 12,
-        paddingVertical: 10,
+        paddingVertical: 8,
         color: colors.ink,
-        fontSize: 15,
+        fontSize: 14,
     },
     formError: {
         flexDirection: "row",
@@ -350,23 +367,23 @@ export const styles = StyleSheet.create({
         borderColor: "rgba(242,109,109,0.4)",
         borderRadius: 8,
         paddingHorizontal: 12,
-        paddingVertical: 10,
+        paddingVertical: 8,
     },
     chip: {
         minHeight: 36,
-        paddingHorizontal: 14,
+        paddingHorizontal: 12,
         borderRadius: radius.pill,
         borderWidth: 1,
         borderColor: colors.lineStrong,
         flexDirection: "row",
         alignItems: "center",
-        gap: 6,
+        gap: 8,
     },
     wake: {
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "center",
-        gap: 10,
+        gap: 8,
         backgroundColor: colors.surface,
         paddingHorizontal: 16,
         paddingVertical: 8,

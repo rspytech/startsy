@@ -10,7 +10,7 @@ import { useLive } from "../lib/live";
 import { setOpenChat } from "../lib/push";
 import * as haptics from "../lib/haptics";
 import { useFocusEffect } from "@react-navigation/native";
-import { roleLabel } from "../lib/format";
+import RoleTag, { roleParts } from "../components/RoleTag";
 import { colors, type } from "../lib/theme";
 import ContactPicker, { GroupIcon } from "../components/ContactPicker";
 import TopBar from "../components/TopBar";
@@ -48,7 +48,7 @@ function Composer({ chatId, onSent }) {
         }
     }
     return (
-        <View style={{ borderTopWidth: 1, borderTopColor: colors.line, paddingHorizontal: 12, paddingTop: 10, paddingBottom: 10 + insets.bottom, backgroundColor: colors.night }}>
+        <View style={{ borderTopWidth: 1, borderTopColor: colors.line, paddingHorizontal: 12, paddingTop: 8, paddingBottom: 8 + insets.bottom, backgroundColor: colors.night }}>
             {!!error && <T style={[type.small, { color: colors.alert, marginBottom: 8 }]} accessibilityRole="alert">{error}</T>}
             <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 8 }}>
                 <TextInput
@@ -61,7 +61,7 @@ function Composer({ chatId, onSent }) {
                     placeholderTextColor={colors.placeholder}
                     selectionColor={colors.go}
                     cursorColor={colors.go}
-                    style={{ flex: 1, maxHeight: 128, minHeight: 44, borderRadius: 8, borderWidth: 1, borderColor: colors.lineStrong, backgroundColor: colors.night, paddingHorizontal: 12, paddingVertical: 10, color: colors.ink, fontSize: 15 }}
+                    style={{ flex: 1, maxHeight: 128, minHeight: 44, borderRadius: 8, borderWidth: 1, borderColor: colors.lineStrong, backgroundColor: colors.night, paddingHorizontal: 12, paddingVertical: 8, color: colors.ink, fontSize: 14 }}
                 />
                 <Button icon={Send} accessibilityLabel="Send" busy={busy} disabled={!text.trim()} onPress={send} style={{ width: 44, paddingHorizontal: 0 }} />
             </View>
@@ -71,22 +71,22 @@ function Composer({ chatId, onSent }) {
 
 function Bubble({ m, prev, group, selected, onSelect, onRemove, onReport }) {
     const newDay = !prev || day(prev.createdAt) !== day(m.createdAt);
-    const dayLine = newDay ? <T muted style={{ fontSize: 12, textAlign: "center", paddingVertical: 8 }}>{day(m.createdAt)}</T> : null;
+    const dayLine = newDay ? <T muted style={{ fontSize: 12, lineHeight: 16, textAlign: "center", paddingVertical: 8 }}>{day(m.createdAt)}</T> : null;
     if (m.kind === "system")
         return (
             <View>
                 {dayLine}
-                <T muted style={{ fontSize: 12, textAlign: "center", paddingHorizontal: 24, paddingVertical: 4 }}>{m.body}</T>
+                <T muted style={{ fontSize: 12, lineHeight: 16, textAlign: "center", paddingHorizontal: 24, paddingVertical: 4 }}>{m.body}</T>
             </View>
         );
     const showName = group && !m.isMine && (prev?.sender?.id !== m.sender?.id || prev?.kind === "system" || newDay);
     const gone = m.status !== "visible";
     const open = selected === m.id && !gone;
     return (
-        <View style={{ marginTop: 6 }}>
+        <View style={{ marginTop: 8 }}>
             {dayLine}
             <View style={{ alignItems: m.isMine ? "flex-end" : "flex-start" }}>
-                {showName && <T muted style={{ fontSize: 12, marginLeft: 12, marginBottom: 2 }}>{m.sender?.name || m.sender?.username || "Former member"}</T>}
+                {showName && <T muted style={{ fontSize: 12, lineHeight: 16, marginLeft: 12, marginBottom: 2 }}>{m.sender?.name || m.sender?.username || "Former member"}</T>}
                 <Pressable
                     onPress={() => !gone && onSelect(open ? null : m.id)}
                     accessibilityRole="button"
@@ -96,7 +96,7 @@ function Bubble({ m, prev, group, selected, onSelect, onRemove, onReport }) {
                         borderRadius: 16,
                         borderBottomRightRadius: m.isMine ? 6 : 16,
                         borderBottomLeftRadius: m.isMine ? 16 : 6,
-                        paddingHorizontal: 14,
+                        paddingHorizontal: 12,
                         paddingVertical: 8,
                         backgroundColor: gone ? "transparent" : m.isMine ? colors.go : colors.raised,
                         borderWidth: gone ? 1 : 0,
@@ -182,7 +182,7 @@ function GroupPanel({ chat, me, onClose, onChange, navigation }) {
                         <Button variant="quiet" title="Rename" disabled={busy || !name.trim() || name.trim() === chat.name} onPress={rename} />
                     </View>
                 ) : (
-                    <T display style={{ fontSize: 20 }}>{chat.name}</T>
+                    <T display style={{ fontSize: 18, lineHeight: 24 }}>{chat.name}</T>
                 )}
             </View>
             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingBottom: 8 }}>
@@ -190,13 +190,13 @@ function GroupPanel({ chat, me, onClose, onChange, navigation }) {
                 {chat.isOwner && !chat.startupId && <Chip label="Add people" onPress={() => setAdding(true)} />}
             </View>
             {chat.members.map((u) => (
-                <View key={u.id} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 10 }}>
+                <View key={u.id} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 8 }}>
                     <Avatar user={u} size={40} />
                     <Pressable style={{ flex: 1, minWidth: 0 }} onPress={() => navigation.push("Profile", { username: u.username })} accessibilityRole="link">
                         <T numberOfLines={1}>{u.name || u.username}{u.id === me.id ? " (you)" : ""}</T>
                         <T muted style={type.small} numberOfLines={1}>
                             {u.id === chat.ownerId ? "Owner" : `@${u.username}`}
-                            {roleLabel(u.roles) ? ` · ${roleLabel(u.roles)}` : ""}
+                            {roleParts(u).length ? " · " : ""}<RoleTag user={u} />
                         </T>
                     </Pressable>
                     {chat.isOwner && !chat.startupId && u.id !== me.id && <Chip label="Remove" onPress={() => !busy && removeMember(u)} />}

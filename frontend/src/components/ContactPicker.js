@@ -5,7 +5,7 @@ import React, { useState } from "react";
 import { Pressable, View } from "react-native";
 import { Users } from "./icons";
 import { api } from "../lib/api";
-import { roleLabel } from "../lib/format";
+import RoleTag, { roleParts } from "./RoleTag";
 import { colors, type } from "../lib/theme";
 import { Check } from "./icons";
 import { Avatar, Empty, ErrorState, Field, Loading, T, useLoad } from "./ui";
@@ -23,12 +23,12 @@ export function PersonRow({ u, right, onPress, disabled }) {
         <Pressable
             onPress={onPress}
             disabled={disabled}
-            style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 10, backgroundColor: pressed ? colors.surface : "transparent", opacity: disabled ? 0.5 : 1 })}
+            style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 8, backgroundColor: pressed ? colors.surface : "transparent", opacity: disabled ? 0.5 : 1 })}
         >
             <Avatar user={u} size={40} />
             <View style={{ flex: 1, minWidth: 0 }}>
                 <T numberOfLines={1}>{u.name || u.username}</T>
-                <T muted style={type.small} numberOfLines={1}>@{u.username}{roleLabel(u.roles) ? ` · ${roleLabel(u.roles)}` : ""}</T>
+                <T muted style={type.small} numberOfLines={1}>@{u.username}{roleParts(u).length ? " · " : ""}<RoleTag user={u} /></T>
             </View>
             {right}
         </Pressable>

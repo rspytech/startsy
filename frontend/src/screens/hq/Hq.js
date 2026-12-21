@@ -21,7 +21,7 @@ const B = ({ children }) => <T style={[type.small, { fontWeight: "700" }]}>{chil
 function Section({ title, children }) {
     return (
         <View style={{ borderBottomWidth: 1, borderBottomColor: colors.line, paddingVertical: 16 }}>
-            <T display style={{ fontSize: 18, paddingHorizontal: 16 }} accessibilityRole="header">{title}</T>
+            <T display style={{ fontSize: 16, lineHeight: 22, paddingHorizontal: 16 }} accessibilityRole="header">{title}</T>
             {children}
         </View>
     );
@@ -53,7 +53,7 @@ function Overview({ data, reload }) {
                 <T muted style={type.small}>Build Week {hq.week} goal</T>
                 {goal === null ? (
                     <View style={{ marginTop: 4, flexDirection: "row", alignItems: "center", gap: 12 }}>
-                        <T display style={{ flex: 1, fontSize: 18 }}>{hq.goal || (me.canManage ? "No goal yet. What should the team ship this week?" : "No goal set for this week.")}</T>
+                        <T display style={{ flex: 1, fontSize: 16, lineHeight: 22 }}>{hq.goal || (me.canManage ? "No goal yet. What should the team ship this week?" : "No goal set for this week.")}</T>
                         {me.canManage && <Button variant="quiet" title={hq.goal ? "Edit" : "Set goal"} onPress={() => setGoal(hq.goal || "")} />}
                     </View>
                 ) : (
@@ -130,11 +130,11 @@ function NewItem({ hqId, team, onDone }) {
                 </View>
             </View>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 16 }}>
-                <View style={{ gap: 6 }}>
+                <View style={{ gap: 8 }}>
                     <T style={type.label}>Due (optional)</T>
                     <Button variant="quiet" title={f.dueAt ? fullDate(f.dueAt) : "Pick a date"} onPress={pickDate} />
                 </View>
-                <View style={{ gap: 6, minWidth: 140 }}>
+                <View style={{ gap: 8, minWidth: 140 }}>
                     <T style={type.label}>Priority</T>
                     <Select label="Priority" value={f.priority} onChange={(priority) => setF({ ...f, priority })} options={[{ value: "normal", label: "Normal" }, { value: "high", label: "High" }]} />
                 </View>
@@ -239,14 +239,14 @@ function Team({ data, reload, isNew, navigation }) {
     return (
         <>
             {isNew && me.canManage && (
-                <T soft style={[type.small, { marginHorizontal: 16, marginTop: 16, borderRadius: 12, borderWidth: 1, borderColor: "rgba(0,222,98,0.4)", paddingHorizontal: 12, paddingVertical: 10 }]}>
+                <T soft style={[type.small, { marginHorizontal: 16, marginTop: 16, borderRadius: 12, borderWidth: 1, borderColor: "rgba(0,222,98,0.4)", paddingHorizontal: 12, paddingVertical: 8 }]}>
                     Your HQ is ready. Add your team by username, or send them an invite link.
                 </T>
             )}
             <View style={{ paddingHorizontal: 16, paddingTop: 12 }}><FormError>{err}</FormError></View>
             {me.canManage && (
                 <View style={{ borderBottomWidth: 1, borderBottomColor: colors.line, padding: 16 }}>
-                    <T display style={{ fontSize: 18 }} accessibilityRole="header">Add someone</T>
+                    <T display style={{ fontSize: 16, lineHeight: 22 }} accessibilityRole="header">Add someone</T>
                     <View style={{ marginTop: 12, gap: 12 }}>
                         <Field label="Username" value={add.username} onChangeText={(username) => setAdd({ ...add, username })} placeholder="@asha" autoCapitalize="none" autoCorrect={false} />
                         <Field label="Title (optional)" value={add.title} onChangeText={(title) => setAdd({ ...add, title })} placeholder="Designer" maxLength={40} />
@@ -261,7 +261,7 @@ function Team({ data, reload, isNew, navigation }) {
                         ) : (
                             <Button variant="quiet" title="Make an invite link" onPress={makeLink} style={{ alignSelf: "flex-start" }} />
                         )}
-                        <T muted style={{ fontSize: 12, marginTop: 8 }}>The link works 10 times and for 7 days. Anyone who has it can join the team.</T>
+                        <T muted style={{ fontSize: 12, lineHeight: 16, marginTop: 8 }}>The link works 10 times and for 7 days. Anyone who has it can join the team.</T>
                     </View>
                 </View>
             )}
@@ -304,9 +304,9 @@ function ShipLog({ hqId, navigation }) {
         <Pressable
             key={i.id}
             onPress={() => navigation.push("HqItem", { id: hqId, itemId: i.id })}
-            style={({ pressed }) => ({ flexDirection: "row", alignItems: "flex-start", gap: 12, borderBottomWidth: 1, borderBottomColor: colors.line, paddingHorizontal: 16, paddingVertical: 14, backgroundColor: pressed ? colors.surface : "transparent" })}
+            style={({ pressed }) => ({ flexDirection: "row", alignItems: "flex-start", gap: 12, borderBottomWidth: 1, borderBottomColor: colors.line, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: pressed ? colors.surface : "transparent" })}
         >
-            <View style={{ marginTop: 6, width: 10, height: 10, borderRadius: 5, backgroundColor: colors.go }} />
+            <View style={{ marginTop: 8, width: 10, height: 10, borderRadius: 5, backgroundColor: colors.go }} />
             <View style={{ flex: 1, minWidth: 0 }}>
                 <T style={{ fontWeight: "500" }}>{i.title}</T>
                 <T muted style={type.small}>{i.assignees.map((a) => a.name || a.username).join(", ") || "The team"} · Week {i.week} · {timeAgo(i.shippedAt)}</T>
@@ -324,11 +324,11 @@ function Report({ r }) {
                 <View style={{ marginTop: 4, gap: 4 }}>{rows.map((x, i) => <T key={i} style={type.small}>{render(x)}</T>)}</View>
             </View>
         );
-    const cell = { flex: 1, fontSize: 14 };
+    const cell = { flex: 1, fontSize: 13, lineHeight: 18 };
     return (
         <View style={{ borderBottomWidth: 1, borderBottomColor: colors.line, padding: 16 }}>
-            <T display style={{ fontSize: 18 }}>Build Week {r.week}</T>
-            <T muted style={{ fontSize: 12 }}>Made {fullDate(r.generatedAt)}</T>
+            <T display style={{ fontSize: 16, lineHeight: 22 }}>Build Week {r.week}</T>
+            <T muted style={{ fontSize: 12, lineHeight: 16 }}>Made {fullDate(r.generatedAt)}</T>
             {!!d.goal && (
                 <T style={[type.small, { marginTop: 8 }]}>
                     Goal: {d.goal}{" "}
@@ -343,7 +343,7 @@ function Report({ r }) {
                     {["Person", "Assigned", "Shipped", "Late"].map((h, i) => <T key={h} muted style={[cell, i === 0 && { flex: 2 }]}>{h}</T>)}
                 </View>
                 {d.members.map((m) => (
-                    <View key={m.username || m.name} style={{ flexDirection: "row", borderTopWidth: 1, borderTopColor: colors.line, paddingVertical: 6 }}>
+                    <View key={m.username || m.name} style={{ flexDirection: "row", borderTopWidth: 1, borderTopColor: colors.line, paddingVertical: 8 }}>
                         <T style={[cell, { flex: 2 }]} numberOfLines={1}>{m.name}{m.title ? <T muted style={cell}> · {m.title}</T> : null}</T>
                         <T style={cell}>{m.assigned}</T>
                         <T style={cell}>{m.shipped}</T>
@@ -410,13 +410,13 @@ export default function Hq({ route, navigation }) {
                         onPress={() => setTab(key)}
                         accessibilityRole="tab"
                         accessibilityState={{ selected: tab === key }}
-                        style={{ paddingHorizontal: 12, paddingVertical: 10, borderBottomWidth: 2, borderBottomColor: tab === key ? colors.go : "transparent" }}
+                        style={{ paddingHorizontal: 12, paddingVertical: 8, borderBottomWidth: 2, borderBottomColor: tab === key ? colors.go : "transparent" }}
                     >
                         <T style={[type.small, { color: tab === key ? colors.ink : colors.muted }]}>{label}</T>
                     </Pressable>
                 ))}
                 {!!hq.chatId && (
-                    <Pressable onPress={() => navigation.push("Chat", { id: hq.chatId })} accessibilityRole="link" style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, paddingVertical: 10 }}>
+                    <Pressable onPress={() => navigation.push("Chat", { id: hq.chatId })} accessibilityRole="link" style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, paddingVertical: 8 }}>
                         <MessageCircle size={15} color={colors.muted} />
                         <T muted style={type.small}>Chat</T>
                     </Pressable>

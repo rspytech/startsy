@@ -29,7 +29,7 @@ export default function PostPage({ route, navigation }) {
             ) : error ? (
                 error.status === 404 ? (
                     <View style={{ paddingHorizontal: 24, paddingVertical: 64, alignItems: "center" }}>
-                        <T display style={{ fontSize: 20 }}>This post isn't available</T>
+                        <T display style={{ fontSize: 18, lineHeight: 24 }}>This post isn't available</T>
                         <T muted style={{ marginTop: 8 }}>It may have been deleted or hidden.</T>
                     </View>
                 ) : (

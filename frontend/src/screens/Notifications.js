@@ -12,22 +12,7 @@ import { Avatar, Empty, ErrorState, Screen, Skeleton, T, useLoad } from "../comp
 
 const ICON = { comment: MessageCircle, reply: Reply, upvote: ArrowBigUp, moderation: Info, welcome: Sparkles, follow: UserPlus, hq_shipped: Rocket };
 
-function sentence(n) {
-    const who = n.actor ? n.actor.name || n.actor.username : "Someone";
-    const on = n.postTitle ? `: "${n.postTitle}"` : "";
-    switch (n.type) {
-        case "comment":
-            return `${who} commented on your post${on}`;
-        case "reply":
-            return `${who} replied to your comment${on}`;
-        case "upvote":
-            return `${who} upvoted your post${on}`;
-        case "follow":
-            return `${who} started following you`;
-        default:
-            return n.text;
-    }
-}
+const DID = { comment: "commented on your post", reply: "replied to your comment", upvote: "upvoted your post", follow: "started following you" };
 
 // Where tapping a notification goes (same targets as the website's links).
 function target(n) {
@@ -70,7 +55,7 @@ export default function Notifications({ navigation }) {
                             <Pressable
                                 onPress={to ? () => navigation.push(...to) : undefined}
                                 disabled={!to}
-                                style={({ pressed }) => ({ flexDirection: "row", gap: 12, borderBottomWidth: 1, borderBottomColor: colors.line, paddingHorizontal: 16, paddingVertical: 16, backgroundColor: pressed || !n.read ? colors.surface : "transparent" })}
+                                style={({ pressed }) => ({ flexDirection: "row", gap: 12, borderBottomWidth: 1, borderBottomColor: colors.line, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: pressed || !n.read ? colors.surface : "transparent" })}
                             >
                                 {n.actor ? (
                                     <Avatar user={n.actor} size={36} />
@@ -80,10 +65,19 @@ export default function Notifications({ navigation }) {
                                     </View>
                                 )}
                                 <View style={{ flex: 1, minWidth: 0 }}>
-                                    <T soft>{sentence(n)}</T>
-                                    <T muted style={[type.small, { marginTop: 2 }]}>{timeAgo(n.createdAt)}</T>
+                                    <T soft>
+                                        {DID[n.type] ? (
+                                            <>
+                                                <T style={{ fontWeight: "500" }}>{n.actor ? n.actor.name || n.actor.username : "Someone"}</T> {DID[n.type]}
+                                            </>
+                                        ) : (
+                                            n.text
+                                        )}
+                                    </T>
+                                    {!!DID[n.type] && !!n.postTitle && <T muted style={type.small} numberOfLines={1}>{n.postTitle}</T>}
+                                    <T muted style={[type.xs, { marginTop: 4 }]}>{timeAgo(n.createdAt)}</T>
                                 </View>
-                                {!n.read && <View style={{ marginTop: 8, width: 8, height: 8, borderRadius: 4, backgroundColor: colors.go }} accessibilityLabel="Unread" />}
+                                {!n.read && <View style={{ marginTop: 4, width: 8, height: 8, borderRadius: 4, backgroundColor: colors.go }} accessibilityLabel="Unread" />}
                             </Pressable>
                         );
                     }}

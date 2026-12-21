@@ -38,7 +38,7 @@ export default function Forgot({ navigation }) {
         if (signedIn) {
             notice("Password changed", "Use the new one next time you log in.");
             navigation.goBack();
-        } else navigation.replace("Login", { reset: true });
+        } else navigation.popTo("Login", { reset: true });
     });
 
     return (
@@ -47,7 +47,7 @@ export default function Forgot({ navigation }) {
             intro={stage === "email" ? "Enter your account's email and we'll send a 6-digit code." : `If ${form.email.trim()} has an account, a code is on its way. It works for 10 minutes.`}
             below={
                 signedIn ? null : (
-                    <T style={[type.small, { color: colors.ink, textDecorationLine: "underline" }]} onPress={() => navigation.navigate("Login")} accessibilityRole="link">
+                    <T style={[type.small, { color: colors.ink, textDecorationLine: "underline" }]} onPress={() => navigation.popTo("Login")} accessibilityRole="link">
                         Back to log in
                     </T>
                 )

@@ -7,13 +7,16 @@ import { useNavigation } from "@react-navigation/native";
 import { api } from "../lib/api";
 import * as haptics from "../lib/haptics";
 import { useAuth } from "../lib/auth";
-import { roleLabel, timeAgo } from "../lib/format";
+import { timeAgo } from "../lib/format";
+import { TagLine } from "../components/RoleTag";
+import Leaders from "../components/Leaders";
 import { useFeed, useTopics } from "../lib/useFeed";
 import { colors, type } from "../lib/theme";
 import Composer from "../components/Composer";
 import FeedList from "../components/FeedList";
 import PostCard from "../components/PostCard";
 import TopBar from "../components/TopBar";
+import UpdatePopup from "../components/UpdatePopup";
 import { Check, X } from "../components/icons";
 import { Select } from "../components/sheets";
 import { Avatar, Button, Chip, Empty, Screen, T, useLoad, WakeNotice } from "../components/ui";
@@ -28,7 +31,7 @@ function Checklist({ user, onIntro, onAsk, onFollow, onClose }) {
     const list = useLoad(() => api("/me/checklist"), []);
     const steps = list.data?.steps;
     if (!steps || list.data.done) return null;
-    const small = { minHeight: 36, paddingHorizontal: 14 };
+    const small = { minHeight: 36, paddingHorizontal: 12 };
     const items = [
         ["profile", "Add a photo or a short bio", <Button key="p" variant="quiet" style={small} textStyle={type.small} title="Complete profile" onPress={() => navigation.navigate("Settings")} />],
         ["introduced", "Introduce yourself", <Button key="i" style={small} textStyle={type.small} title="Write intro" onPress={onIntro} />],
@@ -37,18 +40,18 @@ function Checklist({ user, onIntro, onAsk, onFollow, onClose }) {
     ];
     const done = items.filter(([k]) => steps[k]).length;
     return (
-        <View style={{ borderBottomWidth: 1, borderBottomColor: colors.line, backgroundColor: colors.surface, paddingHorizontal: 16, paddingVertical: 20 }}>
+        <View style={{ borderBottomWidth: 1, borderBottomColor: colors.line, backgroundColor: colors.surface, paddingHorizontal: 16, paddingVertical: 16 }}>
             <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Hide the checklist" style={{ position: "absolute", right: 8, top: 8, width: 40, height: 40, alignItems: "center", justifyContent: "center", zIndex: 1 }}>
                 <X size={18} color={colors.muted} />
             </Pressable>
-            <T display style={{ fontSize: 20, lineHeight: 26 }} accessibilityRole="header">
+            <T display style={{ fontSize: 18, lineHeight: 24 }} accessibilityRole="header">
                 Welcome, {user.name.split(" ")[0]}.
             </T>
             <T soft style={{ marginTop: 4 }}>Get started: {done} of 4 done.</T>
             <View style={{ marginTop: 16, gap: 12 }}>
                 {items.map(([k, label, action]) => (
                     <View key={k} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-                        <View style={{ flexDirection: "row", alignItems: "center", gap: 10, flexShrink: 1 }}>
+                        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexShrink: 1 }}>
                             <View
                                 style={{
                                     width: 20,
@@ -92,8 +95,8 @@ function Suggested() {
         }
     };
     return (
-        <View style={{ borderBottomWidth: 1, borderBottomColor: colors.line, paddingVertical: 20 }}>
-            <T display style={{ fontSize: 18, paddingHorizontal: 16 }} accessibilityRole="header">
+        <View style={{ borderBottomWidth: 1, borderBottomColor: colors.line, paddingVertical: 16 }}>
+            <T display style={{ fontSize: 16, lineHeight: 22, paddingHorizontal: 16 }} accessibilityRole="header">
                 People you may want to know
             </T>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 12, marginTop: 12 }}>
@@ -103,8 +106,7 @@ function Suggested() {
                             <Avatar user={u} size={44} />
                             <T style={{ fontWeight: "500" }} numberOfLines={1}>{u.name || u.username}</T>
                             <T muted style={{ fontSize: 12, lineHeight: 16 }} numberOfLines={1}>
-                                {roleLabel(u.roles)}
-                                {u.place ? ` · ${u.place}` : ""}
+                                <TagLine user={u} parts={[u.place]} />
                             </T>
                             {!!u.line && <T soft style={type.small} numberOfLines={2}>{u.line}</T>}
                         </Pressable>
@@ -130,21 +132,21 @@ function Waiting() {
     const posts = list.data?.posts || [];
     if (!posts.length) return null;
     return (
-        <View style={{ borderBottomWidth: 1, borderBottomColor: colors.line, paddingHorizontal: 16, paddingVertical: 20 }}>
-            <T display style={{ fontSize: 18 }} accessibilityRole="header">Waiting for a reply</T>
+        <View style={{ borderBottomWidth: 1, borderBottomColor: colors.line, paddingHorizontal: 16, paddingVertical: 16 }}>
+            <T display style={{ fontSize: 16, lineHeight: 22 }} accessibilityRole="header">Waiting for a reply</T>
             <T muted style={[type.small, { marginTop: 4 }]}>New members and open questions. A quick reply goes a long way.</T>
             <View style={{ marginTop: 12 }}>
                 {posts.map((p) => (
                     <Pressable
                         key={p.id}
                         onPress={() => navigation.push("Post", { id: p.id })}
-                        style={({ pressed }) => ({ flexDirection: "row", alignItems: "flex-start", gap: 12, paddingVertical: 10, paddingHorizontal: 8, marginHorizontal: -8, borderRadius: 8, backgroundColor: pressed ? colors.surface : "transparent" })}
+                        style={({ pressed }) => ({ flexDirection: "row", alignItems: "flex-start", gap: 12, paddingVertical: 8, paddingHorizontal: 8, marginHorizontal: -8, borderRadius: 8, backgroundColor: pressed ? colors.surface : "transparent" })}
                     >
                         {p.author ? (
                             <Avatar user={p.author} size={32} />
                         ) : (
                             <View style={{ width: 32, height: 32, borderRadius: 16, borderWidth: 1, borderColor: colors.lineStrong, alignItems: "center", justifyContent: "center" }}>
-                                <T muted style={{ fontSize: 12 }}>?</T>
+                                <T muted style={{ fontSize: 12, lineHeight: 16 }}>?</T>
                             </View>
                         )}
                         <View style={{ flex: 1 }}>
@@ -226,12 +228,12 @@ export default function Home() {
 
     const filters = (
         <View style={{ backgroundColor: colors.night, borderBottomWidth: 1, borderBottomColor: colors.line, paddingVertical: 12 }}>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 6 }}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
                 {FILTERS.map(([v, l]) => (
                     <Chip key={l} label={l} on={f.type === v} onPress={() => setFilter("type", v)} />
                 ))}
             </ScrollView>
-            <View style={{ marginTop: 10, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <View style={{ marginTop: 8, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", gap: 8 }}>
                 <Select small label="Topic" style={{ flex: 1 }} value={f.topic} onChange={(v) => setFilter("topic", v)} options={[{ value: "", label: "All topics" }, ...topics.map((t) => ({ value: t.slug, label: t.name }))]} />
                 <Chip label="Following" on={!!f.following} onPress={() => setFilter("following", f.following ? "" : "1")} />
                 <Select small label="Sort" value={f.sort} onChange={(v) => setFilter("sort", v)} options={[{ value: "latest", label: "Latest" }, { value: "top", label: "Top this week" }]} />
@@ -240,6 +242,7 @@ export default function Home() {
     );
 
     const header = [
+        <Leaders key={`l${round}`} />,
         ...(welcome
             ? [
                   <Checklist key={`c${posted}${round}`} user={user} onIntro={intro} onAsk={() => setPreset({ type: "question", title: "" })} onFollow={() => {}} onClose={closeWelcome} />,
@@ -274,6 +277,7 @@ export default function Home() {
 
     return (
         <Screen header={<><WakeNotice /><TopBar /></>}>
+            <UpdatePopup />
             <FeedList
                 key={listKey.current}
                 feed={feed}

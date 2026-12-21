@@ -34,7 +34,7 @@ export default function HqJoin({ route, navigation }) {
         body = (
             <View style={{ paddingHorizontal: 16, paddingVertical: 40, alignItems: "center" }}>
                 <HqLogo hq={data.hq} size={64} />
-                <T display style={{ marginTop: 16, fontSize: 24, textAlign: "center" }}>Join {data.hq.name}</T>
+                <T display style={{ marginTop: 16, fontSize: 20, lineHeight: 26, textAlign: "center" }}>Join {data.hq.name}</T>
                 <T soft style={{ marginTop: 4, textAlign: "center" }}>
                     {data.owner?.name || data.owner?.username} invited you to their team{data.hq.stage ? ` (${STAGES[data.hq.stage]})` : ""}.
                 </T>
@@ -42,7 +42,7 @@ export default function HqJoin({ route, navigation }) {
                 <View style={{ marginTop: 24, alignSelf: "stretch", gap: 12 }}>
                     <FormError>{err}</FormError>
                     <Button size="lg" title={busy ? "Joining…" : "Join the team"} busy={busy} onPress={join} />
-                    <T muted style={{ fontSize: 14, textAlign: "center" }}>You'll be added to the team chat. You can leave any time.</T>
+                    <T muted style={{ fontSize: 13, lineHeight: 18, textAlign: "center" }}>You'll be added to the team chat. You can leave any time.</T>
                 </View>
             </View>
         );

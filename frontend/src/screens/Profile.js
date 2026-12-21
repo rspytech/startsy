@@ -6,10 +6,11 @@ import { api } from "../lib/api";
 import * as haptics from "../lib/haptics";
 import { useAuth } from "../lib/auth";
 import { useFeed, useTopics } from "../lib/useFeed";
-import { fullDate, roleLabel, STAGES } from "../lib/format";
+import { fullDate, STAGES } from "../lib/format";
 import { colors, type } from "../lib/theme";
 import FeedList from "../components/FeedList";
 import HqCards from "../components/HqCard";
+import RoleTag, { roleParts } from "../components/RoleTag";
 import TopBar from "../components/TopBar";
 import { Clock, ExternalLink, MapPin, MessageCircle, MoreHorizontal } from "../components/icons";
 import { confirm, notice, Sheet, SheetItem } from "../components/sheets";
@@ -49,8 +50,8 @@ function Actions({ username, name, social, onSocial, navigation }) {
     };
     if (social.viewerBlocked) return <Button variant="quiet" title="Unblock" disabled={busy} onPress={() => act("block", "DELETE")} />;
     return (
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-            {social.canMessage && <Button variant="quiet" icon={MessageCircle} accessibilityLabel="Message" disabled={busy} onPress={message} style={{ paddingHorizontal: 14 }} />}
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            {social.canMessage && <Button variant="quiet" icon={MessageCircle} accessibilityLabel="Message" disabled={busy} onPress={message} style={{ paddingHorizontal: 12 }} />}
             {social.viewerFollows ? (
                 <Button variant="quiet" title="Following" accessibilityLabel={`Unfollow ${name}`} disabled={busy} onPress={() => act("follow", "DELETE")} />
             ) : (
@@ -86,12 +87,12 @@ function Header({ u, counts, isMe, setSocial, navigation }) {
                     counts && <Actions username={u.username} name={u.name || u.username} social={counts} onSocial={setSocial} navigation={navigation} />
                 )}
             </View>
-            <T display style={{ marginTop: 16, fontSize: 24, lineHeight: 30 }} accessibilityRole="header">{u.name || u.username}</T>
+            <T display style={{ marginTop: 16, fontSize: 20, lineHeight: 26 }} accessibilityRole="header">{u.name || u.username}</T>
             <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
-                <T muted>@{u.username}{roleLabel(u.roles) ? ` · ${roleLabel(u.roles)}` : ""}</T>
+                <T muted>@{u.username}{roleParts(u).length ? " · " : ""}<RoleTag user={u} /></T>
                 {counts?.followsViewer && (
-                    <View style={{ borderRadius: 4, backgroundColor: colors.raised, paddingHorizontal: 6, paddingVertical: 2 }}>
-                        <T soft style={{ fontSize: 12 }}>Follows you</T>
+                    <View style={{ borderRadius: 4, backgroundColor: colors.raised, paddingHorizontal: 8, paddingVertical: 2 }}>
+                        <T soft style={{ fontSize: 12, lineHeight: 16 }}>Follows you</T>
                     </View>
                 )}
             </View>
@@ -108,7 +109,7 @@ function Header({ u, counts, isMe, setSocial, navigation }) {
             {!!u.bio && <T soft style={{ marginTop: 12 }}>{u.bio}</T>}
             <View style={{ marginTop: 12, flexDirection: "row", flexWrap: "wrap", columnGap: 16, rowGap: 6 }}>
                 {!!(u.college || u.city) && (
-                    <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                         <MapPin size={15} color={colors.muted} />
                         <T muted style={type.small}>{[u.college, u.city].filter(Boolean).join(", ")}</T>
                     </View>
@@ -123,10 +124,10 @@ function Header({ u, counts, isMe, setSocial, navigation }) {
             {u.roles.includes("founder") && !!u.founder?.startupName && (
                 <Section label="Building">
                     <View style={{ marginTop: 4, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
-                        <T display style={{ fontSize: 18, lineHeight: 22 }}>{u.founder.startupName}</T>
+                        <T display style={{ fontSize: 16, lineHeight: 22 }}>{u.founder.startupName}</T>
                         {!!u.founder.stage && (
-                            <View style={{ height: 24, paddingHorizontal: 10, borderRadius: 12, borderWidth: 1, borderColor: "rgba(0,222,98,0.4)", justifyContent: "center" }}>
-                                <T style={{ fontSize: 12, fontWeight: "500", color: colors.go }}>{STAGES[u.founder.stage]}</T>
+                            <View style={{ height: 24, paddingHorizontal: 8, borderRadius: 12, borderWidth: 1, borderColor: "rgba(0,222,98,0.4)", justifyContent: "center" }}>
+                                <T style={{ fontSize: 12, lineHeight: 16, fontWeight: "500", color: colors.go }}>{STAGES[u.founder.stage]}</T>
                             </View>
                         )}
                     </View>
@@ -136,7 +137,7 @@ function Header({ u, counts, isMe, setSocial, navigation }) {
             <HqCards username={u.username} isMe={isMe} isFounder={u.roles.includes("founder")} />
             {u.roles.includes("builder") && u.builder?.skills?.length > 0 && (
                 <Section label="Can help with">
-                    <View style={{ marginTop: 8, flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+                    <View style={{ marginTop: 8, flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
                         {u.builder.skills.map((s) => (
                             <View key={s} style={{ borderRadius: 999, borderWidth: 1, borderColor: colors.lineStrong, paddingHorizontal: 12, paddingVertical: 4 }}>
                                 <T soft style={type.small}>{s}</T>
@@ -145,7 +146,7 @@ function Header({ u, counts, isMe, setSocial, navigation }) {
                     </View>
                     <View style={{ marginTop: 12, flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 16, rowGap: 4 }}>
                         {u.builder.hoursPerWeek > 0 && (
-                            <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                                 <Clock size={15} color={colors.muted} />
                                 <T muted style={type.small}>{u.builder.hoursPerWeek} hours a week</T>
                             </View>
@@ -188,7 +189,7 @@ export default function Profile({ route, navigation }) {
         );
 
     const chips = (
-        <View style={{ flexDirection: "row", gap: 6, borderBottomWidth: 1, borderBottomColor: colors.line, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: colors.night }}>
+        <View style={{ flexDirection: "row", gap: 8, borderBottomWidth: 1, borderBottomColor: colors.line, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: colors.night }}>
             {[["", "All"], ["post", "Posts"], ["question", "Questions"], ["article", "Articles"]].map(([v, l]) => (
                 <Chip key={l} label={l} on={kind === v} onPress={() => setKind(v)} />
             ))}
