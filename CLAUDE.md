@@ -101,8 +101,8 @@ As of **2026-12-21** (one server for the app and the website):
 |---|---|---|
 | App `frontend/` | `production-app` @ 15c16a6 (PR #35, 2026-12-21): login first with Dot, calmer type, update popup, saved feed, Search tab with the levels game; version 1.1.0, APK build 20ff9bbc | `development-app` @ same app code |
 | Old app server `backend/` | removed from `production-app` (PR #22); Render `startsy` **suspended** 2026-12-16 (Render → startsy → Resume brings it back) | removed |
-| Website `website/` | `production-web` @ 1b8c511 (PR #34, 2026-12-21: speed work, Search page with the levels game, level tags, top 3 in the feed, Settings top right; #33 the startup game; #29 admin controls, feedback, links, Emails page) | `development-web` @ same |
-| Server `web-backend/` (website and app) | Render `startsy-web` runs 1b8c511 (PR #34) | `development-web` @ same |
+| Website `website/` | `production-web` @ 1b8c511 (PR #34, 2026-12-21: speed work, Search page with the levels game, level tags, top 3 in the feed, Settings top right; #33 the startup game; #29 admin controls, feedback, links, Emails page) | `development-web` @ 0921bb1, **not released**: profile reminder emails (section 9) |
+| Server `web-backend/` (website and app) | Render `startsy-web` runs 1b8c511 (PR #34) | `development-web` @ 0921bb1, not released (profile reminders) |
 | Notification emails | **off** (`EMAIL_NOTIFICATIONS` not set) | built and tested |
 
 Release history (all merged in the browser at the founder's request):
@@ -191,7 +191,7 @@ cd website && npm install && VITE_API_URL=http://localhost:5300 npm run dev    #
   `rajaschaudhari9@gmail.com` (admin, test copy only).
 - `DEMO=1` (set for `r1-web-api` in the main checkout's `.claude/launch.json`) adds 40 made-up demo members and 60 days
   of made-up visits, so Admin → Insights has something to show on a PC. The automated tests leave it off.
-- Checks: `npm test` in `web-backend/` (90 tests, incl. `tests/security.test.mjs`, `tests/push.test.mjs`, `tests/speed.test.mjs` and `tests/play.test.mjs`), `npm run test:e2e` (31 browser tests, phone 360 px and desktop
+- Checks: `npm test` in `web-backend/` (92 tests, incl. `tests/security.test.mjs`, `tests/push.test.mjs`, `tests/speed.test.mjs`, `tests/play.test.mjs` and `tests/profile-reminder.test.mjs`), `npm run test:e2e` (31 browser tests, phone 360 px and desktop
   1280 px, start their own test server) and `npm run lint` in `website/`. One e2e run can be flaky; rerun once.
 - The test server returns the same placeholder URL for every upload, so lists of images need index-based React keys.
 - `VITE_API_URL` empty means `https://startsy-web.onrender.com`. The page's CSP (added in `vite.config.js`) only allows
@@ -397,6 +397,25 @@ The founder: "should not load even at 100 concurrent users. Its loading really s
 - Insights counts `play_start`, `play_next`, `play_again`, `search_follow`, `leaders_play`. Deleting an account deletes
   its rounds.
 - The Android app has the same (version 1.1.0, PR #35; section 7).
+
+### Profile reminder emails (2026-12-21, not released)
+- Founder (2026-12-21): "send an automated mail to people who left their profile incomplete in a HTML template, the mail
+  should be convincing enough for them to complete their profile". For people who made an account (email, code,
+  password) but stopped before the profile step (no username), so nobody can find them.
+- **Off until the owner switches it on** in Admin -> Emails -> Profile reminders (`Setting` "profile"; switching on asks
+  first and says how many get one). Then automatic, every 30 minutes with the summary worker: up to three per person, a
+  day after sign-up, then 3 and 7 days after the one before (`NUDGES` in `services/email/profile.js`); they stop once
+  the profile is done or the person unsubscribes (`emailPrefs.profile`, only through the email's link, not a setting).
+  Oldest sign-ups first. From teamstartsy@gmail.com like the summary, sharing its daily limit (`SUMMARY_PER_DAY`, 80).
+  Member fields `profileNudges`, `lastProfileNudgeAt`; `EmailLog` kind `profile`.
+- The email (`profile-template.js`): "You're one step from startsy", why it matters (nobody can find, follow or message
+  them), the green "Finish my profile" picture (`website/public/email/finish.png`, `node scripts/email-art.mjs finish`)
+  to `/login`, "takes about a minute", what's waiting by the role they picked, real numbers (members, posts this week)
+  and the newest members with a photo, a forgot-password link, reply to the team. Three subjects: "Your startsy profile
+  is one step away", "<N> founders and builders are on startsy. Your profile isn't yet" (N from 20, else "People on
+  startsy can't find you yet"), "Last reminder: finish your startsy profile". Links carry `utm_campaign=profile1..3`.
+- Admin shows: profile not finished, due now, sent today, reminded so far, finished after one, unsubscribed; a preview
+  of each of the three and "Send me a test".
 
 ### The startup game (released 2026-12-20, PR #33)
 - "Put your business sense to the test", on `/` between the cards and "Starting made easy." (`pages/public/Game.jsx`): seven
