@@ -444,8 +444,8 @@ The founder: "should not load even at 100 concurrent users. Its loading really s
 - Logged in today = members whose `lastActiveAt` is today or who have a visit today (the Android app sends no visits to
   the counter). Online now = members with a live connection (`liveIds` in `services/live.js`).
 - The widget waits 15 s for an answer, so while the free server wakes up it keeps showing its last numbers.
-- Test: `tests/pulse.test.mjs`. Written in a cloud session that could not download the test database, so run `npm test`
-  before releasing (the page itself was checked there with made-up data).
+- Test: `tests/pulse.test.mjs`. Checked 2026-12-23 on GitHub's machines, on this branch and on the live code plus only
+  this page (release code tree 2d41423): server tests, lint, full build and browser tests passed.
 
 ### The startup game (released 2026-12-20, PR #33)
 - "Put your business sense to the test", on `/` between the cards and "Starting made easy." (`pages/public/Game.jsx`): seven
@@ -603,6 +603,9 @@ Still open:
 
 - Uploads on the website server's test copy all return one placeholder picture (test server only).
 - `app.json` `android.adaptiveIcon.resizeMode` is an old field (harmless warning).
+- Browser tests: "create a post, ..." counts the two photos without waiting for them, so it can fail by timing alone (1 of
+  4 runs on 2026-12-23): rerun. On Linux `npm run test:e2e` prints every result but never ends (the site's dev server
+  stays running): run it there with `--test-force-exit`.
 
 ## 13. Open items and founder to-dos
 
