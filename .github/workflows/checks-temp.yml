@@ -1,6 +1,7 @@
-# TEMPORARY (2026-12-23): runs the release checks from CLAUDE.md, section 5, on GitHub's machines, because the cloud
-# session that wrote the totals page cannot download the test database. Two versions: this branch, and the live code
-# (production-web) plus only the totals page. Publishes nothing, uses no secrets, only made-up data. Removed afterwards.
+# TEMPORARY (2026-12-23): reruns the browser tests on this branch, twice side by side. In the first run everything passed
+# on both versions except one photo test here (it counts the photos without waiting for them). The first run also never
+# ended, because the site's dev server stays running on Linux: hence --test-force-exit. Publishes nothing, uses no
+# secrets, only made-up data. Removed afterwards.
 name: Checks (temporary)
 
 on:
@@ -15,52 +16,28 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  checks:
-    name: ${{ matrix.code }}
+  browser-tests:
+    name: browser tests, try ${{ matrix.try }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        code: [development-web, live-plus-totals-page]
+        try: [1, 2]
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ matrix.code == 'development-web' && github.sha || 'production-web' }}
           persist-credentials: false
-
-      - name: Add only the totals page to the live code
-        if: matrix.code == 'live-plus-totals-page'
-        run: |
-          set -euo pipefail
-          git fetch -q --depth=1 https://github.com/${{ github.repository }} ${{ github.sha }}
-          git checkout -q ${{ github.sha }} -- web-backend/src/app.js web-backend/src/services/live.js web-backend/src/routes/pulse.js web-backend/tests/pulse.test.mjs
-          sed -i 's#tests/play\.test\.mjs"#tests/play.test.mjs tests/pulse.test.mjs"#' web-backend/package.json
-          git add -A
-          echo "live code: $(git rev-parse HEAD)"
-          echo "release code: $(git write-tree)"
-          git diff --cached --stat
 
       - uses: actions/setup-node@v4
         with:
           node-version: 22
 
-      - name: Server tests
-        id: server
-        working-directory: web-backend
-        run: npm ci && npm test
-
-      - name: Website lint
-        if: ${{ !cancelled() }}
-        working-directory: website
-        run: npm ci && npm run lint
-
-      - name: Full website build
-        if: ${{ !cancelled() }}
-        working-directory: website
-        run: bash build-with-admin.sh
+      - name: Install
+        run: |
+          (cd web-backend && npm ci)
+          (cd website && npm ci && npx playwright install --with-deps chromium)
 
       - name: Browser tests
-        if: ${{ !cancelled() }}
         working-directory: website
-        run: npx playwright install --with-deps chromium && npm run test:e2e
+        run: timeout -k 10 720 node --test --test-force-exit --test-concurrency=1 tests/e2e.mjs
