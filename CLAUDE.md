@@ -95,14 +95,14 @@ Repo: **rspytech/startsy** (public: free GitHub Pages needs it). The founder ask
 
 ## 4. Current state (update this section after every release)
 
-As of **2026-12-21** (one server for the app and the website):
+As of **2026-12-23** (one server for the app and the website):
 
 | What | Live | Development |
 |---|---|---|
 | App `frontend/` | `production-app` @ 15c16a6 (PR #35, 2026-12-21): login first with Dot, calmer type, update popup, saved feed, Search tab with the levels game; version 1.1.0, APK build 20ff9bbc | `development-app` @ same app code |
 | Old app server `backend/` | removed from `production-app` (PR #22); Render `startsy` **suspended** 2026-12-16 (Render → startsy → Resume brings it back) | removed |
 | Website `website/` | `production-web` @ 1b8c511 (PR #34, 2026-12-21: speed work, Search page with the levels game, level tags, top 3 in the feed, Settings top right; #33 the startup game; #29 admin controls, feedback, links, Emails page) | `development-web`, **not released**: profile reminder emails; Download the Android app button with downloads in Insights (section 9) |
-| Server `web-backend/` (website and app) | Render `startsy-web` runs 1b8c511 (PR #34) | `development-web`, not released (profile reminders, `GET /app/download`) |
+| Server `web-backend/` (website and app) | Render `startsy-web` runs 1b8c511 (PR #34) | `development-web`, not released (profile reminders, `GET /app/download`, `GET /public/pulse`) |
 | Notification emails | **off** (`EMAIL_NOTIFICATIONS` not set) | built and tested |
 
 Release history (all merged in the browser at the founder's request):
@@ -191,7 +191,7 @@ cd website && npm install && VITE_API_URL=http://localhost:5300 npm run dev    #
   `rajaschaudhari9@gmail.com` (admin, test copy only).
 - `DEMO=1` (set for `r1-web-api` in the main checkout's `.claude/launch.json`) adds 40 made-up demo members and 60 days
   of made-up visits, so Admin → Insights has something to show on a PC. The automated tests leave it off.
-- Checks: `npm test` in `web-backend/` (96 tests, incl. `tests/app-download.test.mjs`, `tests/security.test.mjs`, `tests/push.test.mjs`, `tests/speed.test.mjs`, `tests/play.test.mjs` and `tests/profile-reminder.test.mjs`), `npm run test:e2e` (31 browser tests, phone 360 px and desktop
+- Checks: `npm test` in `web-backend/` (97 tests, incl. `tests/app-download.test.mjs`, `tests/pulse.test.mjs`, `tests/security.test.mjs`, `tests/push.test.mjs`, `tests/speed.test.mjs`, `tests/play.test.mjs` and `tests/profile-reminder.test.mjs`), `npm run test:e2e` (31 browser tests, phone 360 px and desktop
   1280 px, start their own test server) and `npm run lint` in `website/`. One e2e run can be flaky; rerun once.
 - The test server returns the same placeholder URL for every upload, so lists of images need index-based React keys.
 - `VITE_API_URL` empty means `https://startsy-web.onrender.com`. The page's CSP (added in `vite.config.js`) only allows
@@ -433,6 +433,20 @@ The founder: "should not load even at 100 concurrent users. Its loading really s
 - Expo's APK links stop working after a while: after each build, put the APK link in Admin → App (a GitHub Releases
   file lasts).
 
+### Public totals for the phone widget (2026-12-23, not released)
+- For the founder's Android home-screen widget "Startsy Pulse" (made in Claude). It asked for this address before the
+  server had it, so it got a 404 and would not install.
+- `GET /web/v1/public/pulse` (`routes/pulse.js`): visitors for each of the last 7 days (India's day), logged in today,
+  online now, members, new this week, founders, builders. Admins are left out, so members can be lower than in
+  Admin → Overview. Kept for a minute.
+- **No sign-in, so anyone with the address can read these totals** (the founder agreed, 2026-12-23). Totals only: never
+  add a name, email, username or id.
+- Logged in today = members whose `lastActiveAt` is today or who have a visit today (the Android app sends no visits to
+  the counter). Online now = members with a live connection (`liveIds` in `services/live.js`).
+- The widget waits 15 s for an answer, so while the free server wakes up it keeps showing its last numbers.
+- Test: `tests/pulse.test.mjs`. Written in a cloud session that could not download the test database, so run `npm test`
+  before releasing (the page itself was checked there with made-up data).
+
 ### The startup game (released 2026-12-20, PR #33)
 - "Put your business sense to the test", on `/` between the cards and "Starting made easy." (`pages/public/Game.jsx`): seven
   situations for any industry (testing an idea, first customers, pricing, money per sale, runway, keeping customers, sharing
@@ -484,7 +498,7 @@ The founder: "should not load even at 100 concurrent users. Its loading really s
 `FeedList`, `HqCard`, `ImageCropper`, `ui`), `src/lib/` (`api`, `auth`, `live`, `format`, `markdown`), `src/styles.css`
 (design tokens), `scripts/postbuild.mjs` (one page per address for GitHub Pages, blog pages, sitemap, robots),
 `tests/e2e.mjs`. `web-backend/src/` has `config/` (`env.js`, admins, topics), `models/`, `routes/` (`auth`, `users`,
-`posts`, `notifications`, `social`, `chats`, `discover`, `email`, `hq`, `admin`, `events`, `home`, `game`, `play`), `middleware/`, `services/`
+`posts`, `notifications`, `social`, `chats`, `discover`, `email`, `hq`, `admin`, `events`, `home`, `game`, `play`, `pulse`), `middleware/`, `services/`
 (tokens, codes, uploads, text cleaning, `social`, `live`, `hq`, `linkPreview`, `insights`, `email/`), `scripts/`, `tests/`.
 
 ### Server facts
