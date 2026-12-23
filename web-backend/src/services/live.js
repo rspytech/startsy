@@ -43,6 +43,9 @@ export function emitTo(userIds, event, data) {
   if (rooms.length) io.to(rooms).emit(event, data);
 }
 
+// The ids of the members who have the app or the website open right now (for GET /public/pulse).
+export const liveIds = () => (io ? [...io.sockets.adapter.rooms.keys()].filter((room) => room.startsWith("u:")).map((room) => room.slice(2)) : []);
+
 // Closes every live connection of a person (used when an admin bans them).
 export function disconnectUser(userId) {
   io?.in(`u:${userId}`).disconnectSockets(true);
