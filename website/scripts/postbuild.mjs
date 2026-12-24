@@ -45,7 +45,7 @@ const PAGES = {
   forgot: { title: 'Reset your password · startsy', noindex: true },
   unsubscribe: { title: 'Unsubscribe · startsy', noindex: true },
 }
-for (const r of ['home', 'hq', 'messages', 'notifications', 'search', 'settings', 'feedback', 'admin']) PAGES[r] = { title: 'startsy', noindex: true }
+for (const r of ['home', 'hq', 'messages', 'notifications', 'search', 'settings', 'feedback', 'admin', 'world', 'world/india', 'world/new', 'world/team', 'world/boards']) PAGES[r] = { title: 'startsy', noindex: true }
 for (const [r, meta] of Object.entries(PAGES)) write(r, withMeta(html, { ...meta, route: r }))
 fs.writeFileSync(path.join(dist, '404.html'), html)
 
@@ -59,6 +59,7 @@ const homeText = `<div style="min-height:100vh;display:flex;align-items:center;j
         <h2>Learn from founders. Find builders for your first team.</h2><p>Follow the people you rate. Once they follow back, message them.</p>
         <h2>Post your idea. Ask anything. Anonymously, if you like.</h2><p>Straight answers from founders who've been there.</p>
         <h2>Run your startup from one HQ.</h2><p>Team, tasks, reviews and a ship log, all in one place.</p>
+        <h2>Open a startup in a living copy of India.</h2><p>startsy world is a free game. 5,000 people live there, each with a home, a budget and an opinion. Ask what they miss, build it, set a price and see who stays. Real founders and builders play in the same India.</p>
         <p><a href="/signup/">Join startsy</a> · <a href="/login/">Log in</a> · <a href="/blog/">Read the blog</a></p>
       </main>`
 fs.writeFileSync(path.join(dist, 'index.html'), html.replace('<div id="root"></div>', `<div id="root">${homeText}</div>`))
