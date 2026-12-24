@@ -72,7 +72,7 @@ export default function Job() {
       )}
       {!next && (
         <dl className="px-4 pt-3 text-sm">
-          {[['To spend on it', rupees(j.money)], ...(j.fee ? [['Fee', rupees(j.fee)]] : []), ['Time', many(j.days, 'day')], ...(j.started ? [['Started', j.started]] : [])].map(([l, v]) => <div key={l} className="flex justify-between gap-4 border-b border-line py-2.5"><dt className="text-muted">{l}</dt><dd className="tnum text-ink">{v}</dd></div>)}
+          {[[j.status === 'done' ? 'Spent on it' : 'To spend on it', rupees(j.money)], ...(j.fee ? [['Fee', rupees(j.fee)]] : []), ['Time', many(j.days, 'day')], ...(j.started ? [['Started', j.started]] : [])].map(([l, v]) => <div key={l} className="flex justify-between gap-4 border-b border-line py-2.5"><dt className="text-muted">{l}</dt><dd className="tnum text-ink">{v}</dd></div>)}
           {[['Given by', j.by], ['Done by', j.to]].filter(([, u]) => u).map(([l, u]) => <div key={l} className="flex items-center justify-between gap-4 border-b border-line py-2"><dt className="text-muted">{l}</dt><dd><Link to={`/u/${u.username}`} className="flex items-center gap-2 text-ink hover:underline"><Avatar user={u} size={24} />{u.name}</Link></dd></div>)}
         </dl>
       )}

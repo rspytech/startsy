@@ -16,6 +16,8 @@ import People from './WorldPeople'
 
 const PARTS = [['people', 'People', People], ['necessities', 'Necessities', Necessities], ['ideas', 'Ideas', Ideas], ['dials', 'Dials', Dials], ['events', 'Events', Events], ['log', 'Log', Log]]
 
+const intoView = (el) => el?.scrollIntoView({ block: 'nearest' }) // what happened shows above the long form you were in
+
 export default function AdminWorld() {
   const { data, error, loading, retry, set } = useLoad(() => api('/admin/world'), [])
   const [params, setParams] = useSearchParams()
@@ -42,7 +44,7 @@ export default function AdminWorld() {
           <p className="text-sm text-muted">Year {data.year}. {data.paused ? 'The world stands still. Nobody buys and no day passes.' : data.catchingUp ? 'The world is catching up with the days it slept.' : `The next day starts at ${new Date(data.nextAt).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}.`}{data.festivals.length > 0 && ` ${data.festivals.join(', ')}.`}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Select label="Speed of the world" value={data.pace} onChange={(pace) => act('pace', '/admin/world/pace', { pace }, `One real day is ${many(pace, 'day')} in the world now.`)} options={[...new Set([1, 2, 4, 7, 14, 24, 48, data.pace])].sort((a, b) => a - b).map((n) => ({ value: n, label: `One day is ${many(n, 'day')}` }))} />
+          <Select label="Speed of the world" value={data.pace} onChange={(pace) => act('pace', '/admin/world/pace', { pace }, `One real day is ${many(pace, 'day')} in the world now.`)} options={[...new Set([1, 2, 4, 7, 14, 24, 48, data.pace])].sort((a, b) => a - b).map((n) => ({ value: n, label: `1 real day = ${many(n, 'day')}` }))} />
           <button type="button" className="btn btn-quiet" disabled={!!state.busy} onClick={() => act('pause', '/admin/world/pause', { paused: !data.paused }, data.paused ? 'The world goes on.' : 'The world stands still until you let it go on.')}>{data.paused ? <><Play size={16} aria-hidden="true" />Let it go on</> : <><Pause size={16} aria-hidden="true" />Pause</>}</button>
         </div>
       </header>
@@ -54,7 +56,7 @@ export default function AdminWorld() {
       <div className="mt-4 flex flex-wrap gap-1.5 px-4" role="group" aria-label="What to change">
         {PARTS.map(([k, l]) => <button key={k} type="button" className="chip" aria-pressed={part === k} onClick={() => { setParams({ part: k }, { replace: true }); setState({ busy: '', error: '', ok: '' }) }}>{l}</button>)}
       </div>
-      <div className="mt-3 px-4" aria-live="polite">{state.ok && <p className="text-sm text-go">{state.ok}</p>}<FormError>{state.error}</FormError></div>
+      <div className="mt-3 px-4" aria-live="polite">{(state.ok || state.error) && <div key={state.ok || state.error} ref={intoView} className="scroll-my-20">{state.ok && <p className="text-sm text-go">{state.ok}</p>}<FormError>{state.error}</FormError></div>}</div>
       <Part key={part} data={data} busy={state.busy} act={act} show={show} onTry={(change, done) => setTrial({ change, done })} />
       <Small>Game people and game money. Players never see what a person wants or earns: only you do, here.</Small>
       {trial && <Trial change={trial.change} onClose={() => setTrial(null)} onDone={applied} />}
