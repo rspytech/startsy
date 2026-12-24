@@ -95,17 +95,17 @@ Repo: **rspytech/startsy** (public: free GitHub Pages needs it). The founder ask
 
 ## 4. Current state (update this section after every release)
 
-As of **2026-12-23** (one server for the app and the website):
+As of **2026-12-24** (one server for the app and the website):
 
 | What | Live | Development |
 |---|---|---|
 | App `frontend/` | `production-app` @ 15c16a6 (PR #35, 2026-12-21): login first with Dot, calmer type, update popup, saved feed, Search tab with the levels game; version 1.1.0, APK build 20ff9bbc | `development-app` @ same app code |
 | Old app server `backend/` | removed from `production-app` (PR #22); Render `startsy` **suspended** 2026-12-16 (Render → startsy → Resume brings it back) | removed |
-| Website `website/` | `production-web` @ 1b8c511 (PR #34, 2026-12-21: speed work, Search page with the levels game, level tags, top 3 in the feed, Settings top right; #33 the startup game; #29 admin controls, feedback, links, Emails page) | `development-web`, **not released**: profile reminder emails; Download the Android app button with downloads in Insights (section 9) |
-| Server `web-backend/` (website and app) | Render `startsy-web` runs 1b8c511 (PR #34) | `development-web`, not released (profile reminders, `GET /app/download`, `GET /public/pulse`) |
+| Website `website/` | `production-web` @ 0e4bc70 (PR #36, 2026-12-24: pages unchanged; #34 speed work, Search page with the levels game, level tags, top 3 in the feed, Settings top right; #33 the startup game; #29 admin controls, feedback, links, Emails page) | `development-web`, **not released**: profile reminder emails; Download the Android app button with downloads in Insights (section 9) |
+| Server `web-backend/` (website and app) | Render `startsy-web` runs 0e4bc70 (PR #36: `GET /public/pulse`, the totals for the phone widget) | `development-web`, not released (profile reminders, `GET /app/download`) |
 | Notification emails | **off** (`EMAIL_NOTIFICATIONS` not set) | built and tested |
 
-Release history (all merged in the browser at the founder's request):
+Release history (all merged at the founder's request: up to #35 in the browser, #36 by Claude through GitHub):
 
 | PR | Into | What | Merge |
 |---|---|---|---|
@@ -140,12 +140,13 @@ Release history (all merged in the browser at the founder's request):
 | #33 | production-web | the startup game on the home page (Dot, seven situations, lessons, players and ranking, name first); a live chat message is no longer lost while a chat loads | 25495ce |
 | #34 | production-web | speed work (server memory, `/home` in one request, pages show at once on return); Search tab: levels game (L1-L3 per role), ranking, people search; level tags (L2 green, L3 gold); top 3 podium in the feed; Settings and Feedback top right | 1b8c511 |
 | #35 | production-app | app 1.1.0: login first screen with animated Dot, calmer type and spacing, in-app dialogs, update popup, opens on the saved feed, Search tab (levels game, ranking, people search), level tags, top 3 on Home, Settings gear top right; APK build 20ff9bbc | 15c16a6 |
+| #36 | production-web | public totals for the founder's phone widget (`GET /public/pulse`), released alone from `release/web-2026-12-24`; website unchanged; the profile reminder emails and the Download the Android app button stay unreleased | 0e4bc70 |
 
 Rollback tags (local only, never pushed): `pre-r1-20261203-1759-web` / `-app`, `pre-chat-20261203-web`,
 `pre-qafix-20261203-web`, `pre-hq-20261206-web` (851c1b2), `pre-crop-20261206-web` (4fac1f9),
 `pre-insights-20261210-web` (5162e4c), `pre-security-20261211-web` (069b99d),
 `pre-security-20261211-app` (e183202), `pre-cards-20261215-web` (b30bb2f), `pre-dashboard-20261215-web` (717f60b), `pre-oneserver-20261216-web` (12c9c21),
-`pre-oneserver-20261216-app` (e6ba615), `pre-phonecards-20261216-web` (3b501c9), `pre-dot-20261217-web` (3cb5037), `pre-dot3-20261217-web` (627bdef), `pre-dotlines-20261217-web` (f6ad621), `pre-paragraph-20261218-web` (c7e40b0), `pre-admin-20261220-web` (0dbfb8c), `pre-emaillook-20261220-web` (b755754), `pre-emaildms-20261220-web` (b1c9a51), `pre-uniquelinks-20261220-web` (0c5892a), `pre-game-20261220-web` (c3c5e3b), `pre-levels-20261221-web` (25495ce), `pre-search-20261221-app` (ee643fa). To undo a release,
+`pre-oneserver-20261216-app` (e6ba615), `pre-phonecards-20261216-web` (3b501c9), `pre-dot-20261217-web` (3cb5037), `pre-dot3-20261217-web` (627bdef), `pre-dotlines-20261217-web` (f6ad621), `pre-paragraph-20261218-web` (c7e40b0), `pre-admin-20261220-web` (0dbfb8c), `pre-emaillook-20261220-web` (b755754), `pre-emaildms-20261220-web` (b1c9a51), `pre-uniquelinks-20261220-web` (0c5892a), `pre-game-20261220-web` (c3c5e3b), `pre-levels-20261221-web` (25495ce), `pre-search-20261221-app` (ee643fa). PR #36 has no tag: the live code before it was 1b8c511. To undo a release,
 revert its PR on GitHub (with the founder's OK); for the app server, Render → startsy → Events → Rollback.
 
 Older snapshot tags: `production-snapshot-2026-11-07` (old back end 0b9f871), `production-snapshot-2026-11-10-frontend`
@@ -433,9 +434,10 @@ The founder: "should not load even at 100 concurrent users. Its loading really s
 - Expo's APK links stop working after a while: after each build, put the APK link in Admin → App (a GitHub Releases
   file lasts).
 
-### Public totals for the phone widget (2026-12-23, not released)
+### Public totals for the phone widget (released 2026-12-24, PR #36)
 - For the founder's Android home-screen widget "Startsy Pulse" (made in Claude). It asked for this address before the
-  server had it, so it got a 404 and would not install.
+  server had it, so it got a 404 and would not install. Until it has its first numbers it now asks `/health` first and
+  skips this address while the server runs 1b8c511. Do not rename or remove this address: the widget would get a 404.
 - `GET /web/v1/public/pulse` (`routes/pulse.js`): visitors for each of the last 7 days (India's day), logged in today,
   online now, members, new this week, founders, builders. Admins are left out, so members can be lower than in
   Admin → Overview. Kept for a minute.
@@ -446,6 +448,9 @@ The founder: "should not load even at 100 concurrent users. Its loading really s
 - The widget waits 15 s for an answer, so while the free server wakes up it keeps showing its last numbers.
 - Test: `tests/pulse.test.mjs`. Checked 2026-12-23 on GitHub's machines, on this branch and on the live code plus only
   this page (release code tree 2d41423): server tests, lint, full build and browser tests passed.
+- Released alone on 2026-12-24 and checked live that morning: `/health` showed 0e4bc70 and this address gave real
+  totals. On `production-web` the test is not in the `npm test` list yet; the next full release adds it (adding it
+  alone would have caused a merge conflict).
 
 ### The startup game (released 2026-12-20, PR #33)
 - "Put your business sense to the test", on `/` between the cards and "Starting made easy." (`pages/public/Game.jsx`): seven
