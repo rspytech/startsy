@@ -19,8 +19,8 @@ const PLAIN = { eyes: 'n' }
 
 export default function PlayerCard({ data, onDone }) {
   const { user } = useAuth()
-  const city = (user.city || '').trim().toLowerCase()
-  const [home, setHome] = useState(() => (data.places.find((p) => p.kind !== 'V' && city && (city.includes(p.name.toLowerCase()) || (p.name === 'Bengaluru' && city.includes('bangalore')))) || data.places.find((p) => p.name === 'Kota')).id)
+  const from = `${user.city || ''} ${user.college || ''}`.replace(/bangalore/i, 'Bengaluru') // "VJTI Mumbai" lives in Mumbai
+  const [home, setHome] = useState(() => (data.places.find((p) => p.kind !== 'V' && new RegExp(`\\b${p.name}\\b`, 'i').test(from)) || data.places.find((p) => p.name === 'Kota')).id)
   const [path, setPath] = useState(user.roles?.includes('founder') ? 'found' : 'join')
   const [look, setLook] = useState('')
   const [pose, setPose] = useState(HAPPY)

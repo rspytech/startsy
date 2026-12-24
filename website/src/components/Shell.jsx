@@ -72,7 +72,7 @@ export function AppLayout({ admin = false }) {
   const unread = useUnread(status === 'in' && user.profileComplete, location.pathname)
   if (status === 'loading') return <div className="grid min-h-dvh place-items-center"><Spinner /></div>
   if (status === 'out') return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
-  if (!user.profileComplete && location.pathname !== '/signup') return <Navigate to="/signup" replace />
+  if (!user.profileComplete && location.pathname !== '/signup') return <Navigate to={location.pathname.startsWith('/world') ? '/signup?play=1' : '/signup'} replace />
   if (admin && !user.isAdmin) return <Navigate to="/home" replace />
 
   const tabs = [

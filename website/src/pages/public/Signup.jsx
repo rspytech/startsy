@@ -1,5 +1,7 @@
 // /signup in 3 steps: 1) email, code, password  2) Founder, Builder or both  3) a short profile.
 // Someone signed in with an unfinished profile lands here at step 2.
+// Whoever pressed Play (?play=1) comes the same way into startsy world: Dot goes along, the profile asks only for what other
+// players need, and the last button opens the world.
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { Check, Hammer, Rocket } from 'lucide-react'
@@ -7,6 +9,7 @@ import { api } from '../../lib/api'
 import { track } from '../../lib/track'
 import { useAuth } from '../../lib/auth'
 import AuthFrame from '../../components/AuthFrame'
+import { Says } from '../../components/Dot'
 import { Field, FormError, Spinner, useTitle } from '../../components/ui'
 
 const USERNAME = /^(?![._])[a-z0-9._]{3,24}(?<![._])$/
@@ -14,15 +17,27 @@ const USERNAME = /^(?![._])[a-z0-9._]{3,24}(?<![._])$/
 export default function Signup() {
   useTitle('Join startsy')
   const { status, user } = useAuth()
+  const [params] = useSearchParams()
+  const play = params.get('play') === '1'
   if (status === 'loading') return <div className="grid min-h-dvh place-items-center"><Spinner /></div>
-  if (status === 'in' && user.profileComplete) return <Navigate to="/home" replace />
-  return status === 'in' ? <ProfileSteps /> : <AccountStep />
+  if (status === 'in' && user.profileComplete) return <Navigate to={play ? '/world' : '/home'} replace />
+  return status === 'in' ? <ProfileSteps play={play} /> : <AccountStep play={play} />
 }
+
+// What Dot says to somebody on the way into startsy world.
+const DOT = {
+  email: [{ eyes: 'happy', arms: 'wave' }, 'Good choice. First an account, so your startup has an owner.'],
+  code: [{ eyes: 'n', arms: 'hips', lookY: -1 }, 'The code is in your inbox by now. Promotions counts as an inbox too.'],
+  password: [{ eyes: 'shut', mouth: 'smile' }, "Type away. I'm not looking."],
+  role: [{ eyes: 'determined', arms: 'hips' }, 'Founders open startups. Builders do the work with them. You can be both.'],
+  profile: [{ eyes: 'happy', arms: 'point' }, 'Nearly there. This is how other players find you.'],
+}
+const Guide = ({ at }) => <div className="-mt-4 mb-6"><Says pose={DOT[at][0]} line={DOT[at][1]} /></div>
 
 const ROLE_NAME = { founder: 'Founder', builder: 'Builder' }
 const RESEND_WAIT = 30 // seconds; the server allows one code per 30 s per email
 
-function AccountStep() {
+function AccountStep({ play }) {
   const { signIn } = useAuth()
   const [params] = useSearchParams()
   const role = ROLE_NAME[params.get('role')] ? params.get('role') : null
@@ -70,12 +85,12 @@ function AccountStep() {
   const pwOk = form.password.length >= 8 && /[A-Za-z]/.test(form.password) && /\d/.test(form.password)
 
   const intro = { email: 'Start with your email. We send a 6-digit code to check it is yours.', code: `We sent a code to ${form.email}. It works for 10 minutes.`, password: 'Email confirmed. Choose a password.' }[stage]
-  const title = role ? `Joining as a ${ROLE_NAME[role]}` : 'Create your account'
+  const title = play ? 'Your account' : role ? `Joining as a ${ROLE_NAME[role]}` : 'Create your account'
   return (
     <AuthFrame title={title} intro={<>
       {role && stage === 'email' && <span className="mb-2 block text-sm">Doing both? You can pick Founder and Builder in step 2. <Link to={`/signup?role=${other}`} replace className="text-ink underline">Change to {ROLE_NAME[other]}</Link></span>}
       {intro}
-    </>} step={[1, 3]} below={<>Already a member? <Link to="/login" className="text-ink underline">Log in</Link>. By joining you accept the <Link to="/terms" className="underline">terms</Link> and <Link to="/privacy" className="underline">privacy policy</Link>.</>}>
+    </>} step={[1, 3]} top={play && <Guide at={stage} />} below={<>Already a member? <Link to="/login" state={play ? { from: '/world' } : undefined} className="text-ink underline">Log in</Link>. By joining you accept the <Link to="/terms" className="underline">terms</Link> and <Link to="/privacy" className="underline">privacy policy</Link>.</>}>
       {stage === 'email' && (
         <form onSubmit={send} className="flex flex-col gap-4" noValidate>
           <Field label="Email" type="email" autoComplete="email" inputMode="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
@@ -126,7 +141,7 @@ function RoleOption({ on, onClick, Icon, title, text }) {
   )
 }
 
-function ProfileSteps() {
+function ProfileSteps({ play }) {
   const { user, setUser } = useAuth()
   const navigate = useNavigate()
   const [params] = useSearchParams()
@@ -151,7 +166,7 @@ function ProfileSteps() {
 
   const founder = roles.includes('founder')
   const builder = roles.includes('builder')
-  const ready = f.name.trim() && nameState === 'ok' && f.place.trim() && (!founder || (f.startupName.trim() && f.oneLiner.trim() && f.stage)) && (!builder || f.skills.trim())
+  const ready = f.name.trim() && nameState === 'ok' && f.place.trim() && (play || ((!founder || (f.startupName.trim() && f.oneLiner.trim() && f.stage)) && (!builder || f.skills.trim())))
 
   const finish = async (e) => {
     e.preventDefault()
@@ -164,7 +179,7 @@ function ProfileSteps() {
       const { user: saved } = await api('/me', { method: 'PATCH', body })
       setUser(saved)
       track('signup', { step: 'profile' })
-      navigate('/home?welcome=1', { replace: true })
+      navigate(play ? '/world' : '/home?welcome=1', { replace: true })
     } catch (err) {
       setError(err.message)
       setBusy(false)
@@ -173,10 +188,10 @@ function ProfileSteps() {
 
   if (step === 2)
     return (
-      <AuthFrame title="What brings you here?" intro="Pick one or both. You can change this later." step={[2, 3]}>
+      <AuthFrame title={play ? 'How do you want to play?' : 'What brings you here?'} intro={play ? 'Pick one or both. It is your role on startsy too, and you can change it later.' : 'Pick one or both. You can change this later.'} step={[2, 3]} top={play && <Guide at="role" />}>
         <div className="flex flex-col gap-3" role="group" aria-label="Your role">
-          <RoleOption on={founder} onClick={() => toggle('founder')} Icon={Rocket} title="Founder" text="I'm building something." />
-          <RoleOption on={builder} onClick={() => toggle('builder')} Icon={Hammer} title="Builder" text="I want to join or help a startup." />
+          <RoleOption on={founder} onClick={() => toggle('founder')} Icon={Rocket} title="Founder" text={play ? 'Open a startup and find out who wants it.' : "I'm building something."} />
+          <RoleOption on={builder} onClick={() => toggle('builder')} Icon={Hammer} title="Builder" text={play ? 'Take jobs for game money and join teams.' : 'I want to join or help a startup.'} />
         </div>
         <button className="btn btn-go mt-6 h-12 w-full" disabled={!roles.length} onClick={() => setStep(3)}>Continue</button>
       </AuthFrame>
@@ -184,13 +199,13 @@ function ProfileSteps() {
 
   const nameHint = { bad: '3 to 24 lowercase letters, numbers, . or _', taken: 'That username is taken.', checking: 'Checking…', ok: 'Available.' }[nameState]
   return (
-    <AuthFrame title="Your profile" intro="Just the basics. A photo and bio can wait." step={[3, 3]}>
+    <AuthFrame title="Your profile" intro={play ? 'Just the basics. The rest can wait in Settings.' : 'Just the basics. A photo and bio can wait.'} step={[3, 3]} top={play && <Guide at="profile" />}>
       <form onSubmit={finish} className="flex flex-col gap-4" noValidate>
         <Field label="Full name" autoComplete="name" value={f.name} onChange={set('name')} maxLength={60} />
         <Field label="Username" autoCapitalize="none" autoComplete="username" value={f.username} onChange={(e) => setF({ ...f, username: e.target.value.toLowerCase().replace(/\s/g, '') })}
           hint={nameState === 'ok' || nameState === 'checking' ? nameHint : 'startsy.in/u/your-username'} error={nameState === 'bad' || nameState === 'taken' ? nameHint : ''} maxLength={24} />
         <Field label="College or city" value={f.place} onChange={set('place')} maxLength={100} placeholder="e.g. VJTI Mumbai" />
-        {founder && (
+        {founder && !play && (
           <fieldset className="mt-2 flex flex-col gap-4 border-t border-line pt-5">
             <legend className="mb-1 font-display text-lg text-ink">Your startup</legend>
             <Field label="Startup name" value={f.startupName} onChange={set('startupName')} maxLength={80} />
@@ -205,7 +220,8 @@ function ProfileSteps() {
             </div>
           </fieldset>
         )}
-        {builder && (
+        {builder && play && <Field label="What are you good at? (optional)" value={f.skills} onChange={set('skills')} placeholder="React, Figma, sales" hint="Founders see it when they look for a team" />}
+        {builder && !play && (
           <fieldset className="mt-2 flex flex-col gap-4 border-t border-line pt-5">
             <legend className="mb-1 font-display text-lg text-ink">What you bring</legend>
             <Field label="Skills" value={f.skills} onChange={set('skills')} placeholder="React, Figma, sales" hint="Separate with commas" />
@@ -214,7 +230,7 @@ function ProfileSteps() {
           </fieldset>
         )}
         <FormError>{error}</FormError>
-        <button className="btn btn-go mt-2 h-12" disabled={busy || !ready}>{busy ? 'Saving…' : 'Finish and enter startsy'}</button>
+        <button className="btn btn-go mt-2 h-12" disabled={busy || !ready}>{busy ? 'Saving…' : play ? 'Next, my player' : 'Finish and enter startsy'}</button>
         <button type="button" className="self-start text-sm text-muted hover:text-ink" onClick={() => setStep(2)}>Back</button>
       </form>
     </AuthFrame>

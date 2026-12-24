@@ -13,7 +13,7 @@ const steps = (town) => [
   { at: 'town', pose: { eyes: 'n', arms: 'point' }, title: 'Tap somebody', colours: true, text: 'Anybody will do. Ask what is on their mind. A speech bubble means they are full of it.', done: 'You have met somebody. What they tell you is your best guide to what to build.' },
   { at: 'town', pose: { eyes: 'worried', arms: 'hips' }, title: 'Watch the prices', text: 'Petrol, power, the market, the bank. When one gets dearer or stops, every startup in town feels it. Tap a price to see who.' },
   { at: 'next', pose: { eyes: 'determined', arms: 'hips' }, title: 'How to play', text: 'Pick an idea and show it to ten people. Build it, open it, tell people. Then hear why they say no, and fix that. That is the whole game.' },
-  { at: 'team', pose: { eyes: 'heart', arms: 'thumb' }, title: 'Play it together', text: 'Hire builders, join a team, take a small paid job, or buy from another startup. Every team gets its own chat in Messages.' },
+  { at: 'team', pose: { eyes: 'heart', arms: 'thumb' }, title: 'Play it together', text: 'The other players are real people. Hire builders, join a team or take a small job here. Tap a name to follow them and write to each other. Every team gets its own chat.' },
   { at: 'today', pose: { eyes: 'wink', arms: 'wave' }, title: 'It goes on without you', text: 'Festivals come, prices move, customers stay or leave. Look in tomorrow and see what happened.' },
 ]
 
@@ -68,10 +68,10 @@ export default function Tour({ town, next, look, talked, paused, onEnd }) { // p
             </div>
           </div>
           <div className="mt-4 flex items-center gap-2">
-            <span className="tnum mr-auto text-sm text-muted">{n + 1} of {all.length}</span>
+            <span className="tnum mr-auto whitespace-nowrap text-sm text-muted">{n + 1} of {all.length}</span>
             {!last && <button type="button" className="btn btn-quiet !min-h-10 !px-4" onClick={() => onEnd('skip')}>Skip</button>}
-            {last && <button type="button" className="btn btn-quiet !min-h-10 !px-4" onClick={() => { onEnd('done'); window.scrollTo({ top: 0 }) }}>Look around</button>}
-            <button type="button" className="btn btn-go !min-h-10 !px-5" onClick={() => { if (!last) return setN(n + 1); onEnd('done'); navigate(next.to) }}>{last ? next.label : 'Next'}</button>
+            {last && <button type="button" className="btn btn-quiet !min-h-10 !px-3.5" onClick={() => { onEnd('done'); window.scrollTo({ top: 0 }) }}>Look around</button>}
+            <button type="button" className="btn btn-go !min-h-10 !px-5" onClick={() => { if (!last) return setN(n + 1); onEnd('done'); navigate(next.to, { state: next.state }) }}>{last ? next.label : 'Next'}</button>
           </div>
         </div>
       </div>

@@ -11,6 +11,7 @@ export default function Login() {
   const { status, signIn } = useAuth()
   const navigate = useNavigate()
   const from = useLocation().state?.from || '/home'
+  const join = from.startsWith('/world') ? '/signup?play=1' : '/signup' // on the way into startsy world
   const [form, setForm] = useState({ email: '', password: '' })
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -23,7 +24,7 @@ export default function Login() {
     try {
       const session = await api('/auth/login', { method: 'POST', body: form, auth: false })
       const user = await signIn(session)
-      navigate(user.profileComplete ? from : '/signup', { replace: true })
+      navigate(user.profileComplete ? from : join, { replace: true })
     } catch (err) {
       setError(err.message)
       setBusy(false)
@@ -31,7 +32,7 @@ export default function Login() {
   }
 
   return (
-    <AuthFrame title="Log in" intro="Welcome back." below={<>New to startsy? <Link to="/signup" className="text-ink underline">Create an account</Link></>}>
+    <AuthFrame title="Log in" intro="Welcome back." below={<>New to startsy? <Link to={join} className="text-ink underline">Create an account</Link></>}>
       <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
         <Field label="Email" type="email" autoComplete="email" inputMode="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
         <Field label="Password" type="password" autoComplete="current-password" required value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
