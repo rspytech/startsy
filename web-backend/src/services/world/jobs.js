@@ -357,7 +357,7 @@ export async function finish(w, c, m) {
 }
 
 // ---------- a job as its page shows it ----------
-const NAME = { aim: "What to aim for", handling: "When something goes wrong", proof: "Is it any good" };
+const NAME = { pieces: "What to aim for", trouble: "Something goes wrong", show: "Is it any good?", lead: "What to say first", channels: "Where to say it", replies: "Which question to answer", waiting: "Who needs you", stop: "What to stop", angry: "The angriest one" };
 export async function jobView(w, job, viewer) {
   const c = companyOf(w, job.startupId), m = w.moves.find((x) => x.id === String(job._id)), uid = String(viewer._id), cards = await cardsById([job.byId, job.toId]), faces = (id) => { const a = w.people.find((y) => y.id === +id); return a ? face(a) : null; };
   const doc = c ? null : await WorldStartup.findById(job.startupId).select("name industry").lean(), mine = String(job.toId) === uid;
@@ -366,7 +366,7 @@ export async function jobView(w, job, viewer) {
     startup: { id: String(job.startupId), name: c?.name || doc?.name || "", mark: c?.mark || doc?.industry || "", line: c ? c.offer.serves.map((s) => NEED[s.need][0].toLowerCase()).join(", ") : "", place: c ? (c.offer.online ? "all over India" : placeName(c.offer.places[0])) : "", placeId: c?.base ?? null }, started: job.startDay != null ? dateOf(w, job.startDay) : null,
     by: authorCard(cards.get(String(job.byId))), to: job.toId ? authorCard(cards.get(String(job.toId))) : null, isMine: mine, isBy: String(job.byId) === uid,
     moments: mine ? job.moments.filter((x) => x.type).map((x) => ({ // the answers (x.right, x.fits) stay here
-      n: job.moments.indexOf(x), name: job.kind === "tell" && x.part === "handling" ? "Where to say it" : job.kind === "serve" && x.part === "aim" ? "Who needs you" : NAME[x.part], type: x.type, text: x.text, pick: x.pick, done: x.score != null, said: x.said || "", chosen: x.chosen || [], first: x.first || [],
+      n: job.moments.indexOf(x), name: NAME[x.type], type: x.type, text: x.text, pick: x.pick, done: x.score != null, said: x.said || "", chosen: x.chosen || [], first: x.first || [],
       person: x.person != null ? faces(x.person) : null, tried: x.tried || null, heard: x.heard || null,
       choices: (x.heard ? x.then : x.choices).map((k) => ({ id: k.id, text: k.text || "", says: k.says || "", cost: k.cost || 0, person: ["show", "waiting"].includes(x.type) && !x.heard ? faces(k.id) : k.person != null ? faces(k.person) : null })),
     })) : [],

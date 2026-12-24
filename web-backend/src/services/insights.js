@@ -91,6 +91,9 @@ const CTA_LABEL = {
   world_player: ["startsy world: made their player", "member"],
   world_skip: ["startsy world: skipped the tour", "member"],
   world_toured: ["startsy world: finished the tour", "member"],
+  world_open: ["startsy world: opened a startup", "member"],
+  world_launch: ["startsy world: opened to customers", "member"],
+  world_take: ["startsy world: took a job", "member"],
 };
 const SECTION_LABEL = { world: "startsy world", join_buttons: "Join buttons", preview: "Community preview", articles: "Articles", page_end: "End of page" };
 

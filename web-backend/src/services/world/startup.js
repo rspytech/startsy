@@ -11,7 +11,7 @@ import { WorldStartup } from "../../models/WorldStartup.js";
 import { authorCard, cardsById } from "../shape.js";
 import { record } from "./run.js";
 import { closeBooks, daysLeft, free, money, openBooks, promised } from "./books.js";
-import { NEED, answerTo, because, inShort, rupees } from "./voice.js";
+import { CHANNEL, NEED, answerTo, because, inShort, rupees } from "./voice.js";
 import { companyOf, dateOf, face, foundedBy, openOnes, placeName, shuffled, step, word } from "./view.js";
 import { nameOf } from "./names.js";
 
@@ -217,7 +217,7 @@ export async function startupPage(w, doc, c, viewer) {
   const staff = employed(w, c), happy = c.customers ? c.today?.happy : null;
   Object.assign(base, {
     places: c.offer.places.map((p) => ({ id: p, name: placeName(p) })), online: c.offer.online, baseId: c.base, price: c.price, uses: c.offer.uses, launched: c.launched != null ? dateOf(w, c.launched) : null, customers: c.customers || 0, happy: happy != null ? word("happy", happy) : null,
-    needs: c.offer.serves.map((s) => ({ id: s.need, name: NEED[s.need][0] })), employs: staff.length, staff: staff.slice(0, 8).map(face), gives: gives(w, c) || null,
+    needs: c.offer.serves.map((s) => ({ id: s.need, name: NEED[s.need][0], helps: NEED[s.need][1].replace(/\bmy\b/g, "their") })), employs: staff.length, staff: staff.slice(0, 8).map(face), gives: gives(w, c) || null,
   });
   if (!isTeam && !viewer.isOwner) return base;
 
@@ -234,7 +234,7 @@ export async function startupPage(w, doc, c, viewer) {
       team: seats.map((s) => ({ userId: String(s.userId), pay: s.pay, granted: s.granted, earned: earned(s, w.day), days: w.day - s.sinceDay, real: s.real, isMe: String(s.userId) === uid })),
       money: lines.map((l) => ({ id: String(l._id), date: dateOf(w, l.day), text: l.text, amount: l.amount, balance: l.balance, parts: l.parts || null })),
       jobs: jobs.map((j) => ({ id: String(j._id), kind: j.kind, title: j.title, status: j.status, open: j.open, who: j.toId ? authorCard(people.get(String(j.toId))) : null, helper: !j.toId && !j.open, isMine: String(j.toId) === uid, money: j.money, fee: j.fee, result: j.result, ends: w.moves.find((m) => m.id === String(j._id))?.left ?? null })),
-      channels: Object.entries(CHANNELS).map(([id, [each, , , suits]]) => ({ id, each: each * w.dials.money, suits: suits || null })),
+      channels: Object.entries(CHANNELS).map(([id, [each, , , suits]]) => ({ id, name: CHANNEL[id][0], each: each * w.dials.money, suits: suits || null })),
     },
   };
 }
