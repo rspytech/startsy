@@ -106,13 +106,9 @@
 /* Dot intro captions (DotIntro.jsx): rise and fade in */
 @keyframes dotline { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
-/* The levels game (/search) and the top 3 at the top of the feed. Each plays once, never loops. */
-@keyframes podium-up { from { transform: scaleY(0); } to { transform: none; } }
-.podium-up { transform-origin: bottom; animation: podium-up 520ms var(--ease-out-quint) both; animation-delay: var(--d, 0ms); }
+/* The levels game (/search). Each plays once, never loops. */
 @keyframes drop-in { 0% { opacity: 0; transform: translateY(-14px) scale(0.85); } 70% { opacity: 1; transform: translateY(2px) scale(1.03); } 100% { opacity: 1; transform: none; } }
 .drop-in { animation: drop-in 460ms var(--ease-out-quint) both; animation-delay: var(--d, 0ms); }
-@keyframes crown-pop { 0% { opacity: 0; transform: translateY(6px) rotate(-14deg) scale(0.4); } 60% { opacity: 1; transform: translateY(-2px) rotate(6deg) scale(1.15); } 100% { opacity: 1; transform: none; } }
-.crown-pop { animation: crown-pop 520ms var(--ease-out-quint) both; animation-delay: var(--d, 0ms); }
 /* pixel bits that burst out of a passed level, like pieces of Dot */
 @keyframes bit { 0% { opacity: 1; transform: translate(0, 0) scale(1); } 100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(0.4); } }
 .bit { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; animation: bit 900ms var(--ease-out-quint) both; animation-delay: var(--d, 0ms); }

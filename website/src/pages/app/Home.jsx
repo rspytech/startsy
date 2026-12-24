@@ -12,7 +12,7 @@ import { useFeed, useTopics } from '../../lib/useFeed'
 import Composer from '../../components/Composer'
 import FeedList from '../../components/FeedList'
 import PostCard from '../../components/PostCard'
-import Leaders from '../../components/Leaders'
+import WorldCard from '../../components/WorldCard'
 import { Avatar, Empty, Select, useLoad, useTitle } from '../../components/ui'
 
 const FILTERS = [['', 'All'], ['post', 'Posts'], ['question', 'Questions'], ['article', 'Articles']]
@@ -162,7 +162,7 @@ export default function Home() {
   return (
     <>
       <h1 className="sr-only">Community</h1>
-      <Leaders />
+      <WorldCard />
       {welcome && <Checklist key={posted} user={user} onIntro={intro} onAsk={() => setPreset({ type: 'question', title: '' })} onClose={closeWelcome} />}
       {welcome && <Suggested />}
       <Composer topics={topics} preset={preset} onPosted={(p) => { setPosted((n) => n + 1); if (!following && (!type || type === p.type)) feed.prepend(p) }} />

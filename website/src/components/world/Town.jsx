@@ -1,9 +1,10 @@
 // A town of startsy world as a picture you can use: tap a person to talk, a building to see what it does, a shop to see
 // whose it is. Drawn by lib/world-art.js, again twice a second while it is on screen (still with reduced motion).
-// `slab`: the town cut out as a model on a clear background, for the Community page and the entry page.
+// `slab`: the town cut out as a model on a clear background, for the Community page and the entry page. A model is shown
+// whole, so its pixels get as big as the space allows.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ArrowDown, ArrowUp } from 'lucide-react'
-import { BUILDING, STATE, crisp, drawYou, useBeat, useWidth } from '../../lib/world'
+import { BUILDING, STATE, crisp, drawYou, fit, useBeat, useWidth } from '../../lib/world'
 import { drawTown } from '../../lib/world-art'
 
 const TAG = { fuel: 'Petrol', bank: 'Bank', phone: 'Network', mandi: 'Market', public: 'Hospital' }
@@ -18,8 +19,9 @@ export default function Town({ town, look = '', prices, onPerson, onBuilding, on
   const [tags, setTags] = useState(null)
   const [ring, setRing] = useState(null) // the person chosen with the arrow keys
   const width = useWidth(box)
-  const scale = crisp()
-  const W = slab ? Math.min(Math.floor(width / scale), 340) : Math.ceil(width / scale)
+  const model = slab ? Math.ceil((cut || slab * 2) * 32) + 8 : 0 // how wide the model is
+  const scale = model ? fit(width / model, 2.5) : crisp()
+  const W = model ? (width ? model : 0) : Math.ceil(width / scale)
   const H = artHeight || Math.max(236, Math.min(300, Math.floor((window.innerHeight * 0.6) / scale)))
   const people = useMemo(() => town?.people.map(([id, kind, talks]) => ({ id, kind, talks })) || [], [town])
   const active = Boolean(onPerson || onBuilding || onShop)

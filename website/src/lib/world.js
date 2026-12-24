@@ -67,6 +67,9 @@ export function drawYou(canvas, look = '', pose = { eyes: 'n' }) {
 // How many screen pixels one drawn pixel takes, so every square is equally big on every screen (about `want` CSS pixels).
 export const crisp = (want = 1.5) => { const r = window.devicePixelRatio || 1; return Math.max(want > 1 ? 2 : 1, Math.round(want * r)) / r }
 
+// The same for a picture that must fit: at most `room` CSS pixels each, in whole screen pixels.
+export const fit = (room, most = 1.5) => { const r = window.devicePixelRatio || 1; return Math.max(1, Math.floor(Math.min(room, most) * r + 0.02)) / r }
+
 // The width an element has right now.
 export function useWidth(ref) {
   const [w, setW] = useState(0)

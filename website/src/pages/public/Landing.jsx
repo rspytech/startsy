@@ -22,11 +22,11 @@ import TrueFocus from '../../components/TrueFocus'
 import { FloatingCards, StillCards } from './FeatureCards'
 import DotIntro, { introKind } from './DotIntro'
 import DotGuide from './DotGuide'
-import Game from './Game'
+import World from './World'
 import AppDownload from '../../components/AppDownload'
 
 const SECTION_HEIGHT = 1600 // how far you scroll while the big image opens out (same as the old site)
-const seen = { join: seenRef('join_buttons'), preview: seenRef('preview'), articles: seenRef('articles'), end: seenRef('page_end') }
+const seen = { world: seenRef('world'), join: seenRef('join_buttons'), preview: seenRef('preview'), articles: seenRef('articles'), end: seenRef('page_end') }
 
 // True once the page has scrolled past `y` pixels.
 function useScrolledPast(y) {
@@ -263,14 +263,14 @@ function End({ endRef }) {
 
 // Phones only: once the big word has opened, a Join bar stays at the bottom, except while the page's own Join
 // buttons are on screen. The first screen is left exactly as it was.
-function PhoneJoinBar({ buttonsRef, endRef, gameRef }) {
+function PhoneJoinBar({ buttonsRef, endRef, worldRef }) {
   const { status } = useAuth()
   const past = useScrolledPast(500)
   const buttonsShown = useInView(buttonsRef)
   const endShown = useInView(endRef)
-  const gameShown = useInView(gameRef, { margin: '-35% 0px -35% 0px' }) // it would cover the answers
+  const worldShown = useInView(worldRef, { margin: '-35% 0px -35% 0px' }) // it has its own button there
   if (status === 'in') return null
-  const show = past && !buttonsShown && !endShown && !gameShown
+  const show = past && !buttonsShown && !endShown && !worldShown
   return (
     <div aria-hidden={!show} inert={!show}
       className={`fixed inset-x-0 bottom-0 z-40 flex items-center gap-4 border-t border-zinc-800 bg-[#16181a] px-4 pb-[calc(12px+env(safe-area-inset-bottom))] pt-3 transition-transform duration-200 ease-out motion-reduce:transition-none sm:hidden ${show ? 'translate-y-0' : 'translate-y-full'}`}>
@@ -287,22 +287,22 @@ export default function Landing() {
   const still = useReducedMotion()
   const buttonsRef = useRef(null)
   const endRef = useRef(null)
-  const gameRef = useRef(null)
+  const worldRef = useRef(null)
   const [intro, setIntro] = useState(introKind) // Dot's hello: which one, or none (DotIntro.jsx)
   const [guide, setGuide] = useState(null) // after "Just looking", Dot follows the visitor down the page (DotGuide.jsx)
   const page = (
-    <div className="bg-zinc-950 [overflow-anchor:none]">{/* else the page jumps when the game grows or shrinks */}
+    <div className="bg-zinc-950">
       <Nav />
       <main id="main">
         {still ? <StillHero /> : <Hero />}
-        <div className="-mt-40 md:mt-0"><Game sectionRef={gameRef} /></div>
+        <World still={still} sectionRef={(el) => { worldRef.current = el; return seen.world(el) }} />
         <Intro buttonsRef={buttonsRef} />
         <CommunityPreview />
         <Articles />
         <End endRef={endRef} />
       </main>
       <div className="mt-20 pb-20 sm:pb-0"><Footer /></div>
-      <PhoneJoinBar buttonsRef={buttonsRef} endRef={endRef} gameRef={gameRef} />
+      <PhoneJoinBar buttonsRef={buttonsRef} endRef={endRef} worldRef={worldRef} />
       {intro && <DotIntro kind={intro} onDone={(then) => { setIntro(null); setGuide(then) }} />}
       {guide && <DotGuide from={guide} onClose={() => setGuide(null)} />}
     </div>
