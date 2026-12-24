@@ -29,7 +29,7 @@ const WAIT = 3 * 864e5;
 const ends = () => new Date(Date.now() + WAIT);
 const active = (doc) => doc.team.filter((t) => t.leftDay == null);
 const seatOf = (doc, userId) => active(doc).find((t) => String(t.userId) === String(userId));
-const tell = (ids, doc, text, more = {}) => notify(ids, { type: "world_offer", worldId: doc._id || doc.id, text, ...more });
+const tell = (offer, ids, doc, text, more = {}) => notify(ids, { type: "world_offer", worldId: doc._id || doc.id, itemId: offer._id, text, ...more }); // with itemId: it waits for an answer
 export const chatLine = (doc, text, card) => systemMessage(doc, text, card && { type: card.type, id: String(card.id) });
 export const ownerIds = async () => (await WebUser.find({ email: { $in: ADMIN_EMAILS } }).select("_id").lean()).map((u) => u._id);
 
@@ -62,7 +62,7 @@ export async function offerSeat(c, doc, founder, { username, title, pay, shares 
   if (active(doc).length + open.length >= TEAM) throw say(`A team has ${TEAM} people at most, open offers included.`, 409);
   const offer = await WorldOffer.create({ kind: "seat", startupId: doc._id, fromId: founder._id, toId: person._id, title, pay, shares, expiresAt: ends() });
   if (asked) await asked.set({ status: "accepted" }).save();
-  await tell([person._id], doc, `${who(founder)} offers you a seat at ${doc.name}: ${title}`, { actorId: founder._id });
+  await tell(offer, [person._id], doc, `${who(founder)} offers you a seat at ${doc.name}: ${title}`, { actorId: founder._id });
   return offer;
 }
 export async function askToJoin(w, c, doc, user, text) {
@@ -73,7 +73,7 @@ export async function askToJoin(w, c, doc, user, text) {
   if (await WorldOffer.exists({ kind: "join", startupId: doc._id, fromId: user._id, status: "open" })) throw say("They have your request. They have three days to answer.", 409);
   if ((await WorldOffer.countDocuments({ kind: "join", fromId: user._id, status: "open" })) >= 5) throw say("Five open requests at once are enough. Wait for an answer first.", 409);
   const offer = await WorldOffer.create({ kind: "join", startupId: doc._id, fromId: user._id, toId: doc.founderId, text, expiresAt: ends() });
-  await tell([doc.founderId], doc, `${who(user)} wants to join ${doc.name}${text ? `: "${text}"` : ""}`, { actorId: user._id });
+  await tell(offer, [doc.founderId], doc, `${who(user)} wants to join ${doc.name}${text ? `: "${text}"` : ""}`, { actorId: user._id });
   return offer;
 }
 async function takeSeat(w, c, doc, user, offer) {
@@ -122,7 +122,7 @@ export async function offerSupply(w, user, { buyerId, sellerId, basic }) {
   if (buyer.supply?.[basic] === seller.id) throw say("You have this deal already.", 409);
   if (await WorldOffer.exists({ kind: "supply", startupId: buyer.id, sellerId: seller.id, basic, status: "open" })) throw say("They haven't answered your last offer yet.", 409);
   const to = buyer.owner === uid ? seller : buyer, offer = await WorldOffer.create({ kind: "supply", startupId: buyer.id, sellerId: seller.id, basic, fromId: user._id, toId: to.owner, expiresAt: ends() });
-  await tell([to.owner], to, buyer.owner === uid ? `${buyer.name} wants to buy ${BASICS[basic][0].toLowerCase()} from you` : `${seller.name} offers ${buyer.name} ${BASICS[basic][0].toLowerCase()} at ${Math.round((seller.trade || 1) * 100)}% of the usual price`, { actorId: user._id });
+  await tell(offer, [to.owner], to, buyer.owner === uid ? `${buyer.name} wants to buy ${BASICS[basic][0].toLowerCase()} from you` : `${seller.name} offers ${buyer.name} ${BASICS[basic][0].toLowerCase()} at ${Math.round((seller.trade || 1) * 100)}% of the usual price`, { actorId: user._id });
   return offer;
 }
 export async function endSupply(w, user, { buyerId, basic }) {
@@ -140,7 +140,7 @@ export async function offerMoney(w, owner, c, doc, { amount, shares, later }) {
   if (await WorldOffer.exists({ kind: "money", startupId: doc._id, status: "open" })) throw say("They haven't answered your last offer yet.", 409);
   await WorldOffer.updateMany({ kind: "ask", startupId: doc._id, status: "open" }, { $set: { status: "countered" } }); // an offer answers a request
   const offer = await WorldOffer.create({ kind: "money", startupId: doc._id, fromId: owner._id, toId: doc.founderId, amount, shares, later: part(later), day: w.day, expiresAt: ends() });
-  await tell([doc.founderId], doc, `The startsy fund offers ${rupees(amount)} for ${shares}% of ${doc.name}`);
+  await tell(offer, [doc.founderId], doc, `The startsy fund offers ${rupees(amount)} for ${shares}% of ${doc.name}`);
   return offer;
 }
 export async function askFund(w, c, doc, founder, { amount, shares, text }) {
@@ -148,7 +148,7 @@ export async function askFund(w, c, doc, founder, { amount, shares, text }) {
   if (last?.status === "open") throw say("The fund has your request. It has three days to answer.", 409);
   if (last && last.day + 14 > w.day) throw say(`You can ask again on ${dateOf(w, last.day + 14)}.`, 409);
   const offer = await WorldOffer.create({ kind: "ask", startupId: doc._id, fromId: founder._id, amount, shares, text, day: w.day, expiresAt: ends() });
-  await notify(await ownerIds(), { type: "world_offer", worldId: doc._id, actorId: founder._id, text: `${doc.name} asks the fund for ${rupees(amount)} for ${shares}%` });
+  await notify(await ownerIds(), { type: "world_fund", worldId: doc._id, actorId: founder._id, text: `${doc.name} asks the fund for ${rupees(amount)} for ${shares}%` });
   return offer;
 }
 async function takeMoney(w, c, doc, offer) {
@@ -205,7 +205,7 @@ export async function counter(w, user, id, { amount, shares }) {
   await settleOffer(offer, "countered");
   const doc = await WorldStartup.findById(offer.startupId).select("name").lean();
   const next = await WorldOffer.create({ kind: "ask", startupId: offer.startupId, fromId: user._id, amount, shares, later: offer.later, counterOf: offer._id, day: w.day, expiresAt: ends() });
-  await notify(await ownerIds(), { type: "world_offer", worldId: offer.startupId, actorId: user._id, text: `${doc.name} says: ${rupees(amount)} for ${shares}%` });
+  await notify(await ownerIds(), { type: "world_fund", worldId: offer.startupId, actorId: user._id, text: `${doc.name} says: ${rupees(amount)} for ${shares}%` });
   return next;
 }
 export async function expireOffers() {

@@ -136,8 +136,8 @@ export function drawTown(canvas, { kind = "C", seed = 1, festival = false, shops
 }
 
 // India made of people, one small square each, never a border. people: [{ lat, lon, ... }]; colour(p) gives a tone, { c, top, hollow } or null.
-export function drawIndia(canvas, people, { colour, size = () => 1, scale = 3, pad = 6 }) {
-  const w = canvas.width / scale, h = canvas.height / scale, g = canvas.getContext("2d"), k = Math.min((w - 2 * pad) / 27.2, (h - 2 * pad) / 29.2), at = (p) => [(w - 27.2 * k) / 2 + (p.lon - 68.2) * 0.92 * k, (h - 29.2 * k) / 2 + (36.2 - p.lat) * k];
+export function drawIndia(canvas, people, { colour, size = () => 1, scale = 3, pad = 6, zoom = 1, dx = 0, dy = 0 }) { // zoom and dx, dy (CSS pixels): the part being looked at
+  const w = canvas.width / scale, h = canvas.height / scale, g = canvas.getContext("2d"), k = Math.min((w - 2 * pad) / 27.2, (h - 2 * pad) / 29.2) * zoom, at = (p) => [w / 2 + dx * zoom + ((p.lon - 68.2) * 0.92 - 12.51) * k, h / 2 + dy * zoom + (36.2 - p.lat - 14.6) * k];
   g.clearRect(0, 0, canvas.width, canvas.height);
   for (const top of [0, 1, 2]) for (const p of people) { const c = colour(p); if (!c || (c.top || 0) !== top) continue; const [x, y] = at(p), s = size(p) * scale; g.fillStyle = g.strokeStyle = c.c || c; g.lineWidth = scale * 0.7; if (c.hollow) g.strokeRect(x * scale - s / 2, y * scale - s / 2, s, s); else g.fillRect(Math.round(x * scale - s / 2), Math.round(y * scale - s / 2), Math.round(s), Math.round(s)); }
   return at; // where a place is, for names and taps

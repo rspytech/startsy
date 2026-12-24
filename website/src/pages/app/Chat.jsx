@@ -116,9 +116,9 @@ export default function Chat() {
         {group ? <GroupIcon size={36} /> : <Avatar user={chat.other} size={36} />}
         <div className="min-w-0 flex-1">
           <h1 className="truncate font-display text-lg leading-tight">
-            {group || !chat.other ? chat.name : <Link to={`/u/${chat.other.username}`} className="hover:underline">{chat.name}</Link>}
+            {chat.worldId ? <Link to={`/world/s/${chat.worldId}`} className="hover:underline">{chat.name}</Link> : group || !chat.other ? chat.name : <Link to={`/u/${chat.other.username}`} className="hover:underline">{chat.name}</Link>}
           </h1>
-          <p className="truncate text-xs text-muted">{group ? `${chat.members.length} members` : chat.other ? `@${chat.other.username}` : ''}</p>
+          <p className="truncate text-xs text-muted">{group ? `${chat.members.length} members${chat.worldId ? ' · startsy world' : ''}` : chat.other ? `@${chat.other.username}` : ''}</p>
         </div>
         {group && <button className="grid size-10 shrink-0 place-items-center rounded-lg text-muted hover:text-ink" aria-label="Group info" onClick={() => setPanel(true)}><Info size={20} aria-hidden="true" /></button>}
       </header>
@@ -131,7 +131,7 @@ export default function Chat() {
             const prev = messages[i - 1]
             const newDay = !prev || day(prev.createdAt) !== day(m.createdAt)
             const dayLine = newDay && <li className="py-2 text-center text-xs text-muted" aria-hidden="true">{day(m.createdAt)}</li>
-            if (m.kind === 'system') return <Fragment key={m.id}>{dayLine}<li className="px-6 py-1 text-center text-xs text-muted">{m.body}</li></Fragment>
+            if (m.kind === 'system') return <Fragment key={m.id}>{dayLine}<li className="px-6 py-1 text-center text-xs text-muted">{m.body}{m.card && <> <Link to={`/world/j/${m.card.id}`} className="inline-flex min-h-6 items-center text-go hover:underline">{m.card.type === 'job' ? 'Open the job' : 'See how it went'}</Link></>}</li></Fragment>
             const showName = group && !m.isMine && (prev?.sender?.id !== m.sender?.id || prev?.kind === 'system' || newDay)
             const gone = m.status !== 'visible'
             const open = selected === m.id && !gone
@@ -265,7 +265,7 @@ function GroupPanel({ chat, me, onClose, onChange }) {
       </div>
       <div className="flex items-center justify-between px-4 pb-2">
         <p className="text-[0.8125rem] font-medium text-soft">{chat.members.length} members</p>
-        {chat.isOwner && !chat.startupId && <button className="chip" onClick={() => setAdding(true)}>Add people</button>}
+        {chat.isOwner && !chat.startupId && !chat.worldId && <button className="chip" onClick={() => setAdding(true)}>Add people</button>}
       </div>
       <ul aria-label="Members">
         {chat.members.map((u) => (
@@ -275,14 +275,15 @@ function GroupPanel({ chat, me, onClose, onChange }) {
               <span className="block truncate text-ink">{u.name || u.username}{u.id === me.id && ' (you)'}</span>
               <span className="block truncate text-sm text-muted">{u.id === chat.ownerId ? 'Owner' : `@${u.username}`}{u.roles?.length > 0 && <> · <RoleTag user={u} /></>}</span>
             </Link>
-            {chat.isOwner && !chat.startupId && u.id !== me.id && <button className="chip" disabled={busy} onClick={() => removeMember(u)} aria-label={`Remove ${u.name || u.username}`}>Remove</button>}
+            {chat.isOwner && !chat.startupId && !chat.worldId && u.id !== me.id && <button className="chip" disabled={busy} onClick={() => removeMember(u)} aria-label={`Remove ${u.name || u.username}`}>Remove</button>}
           </li>
         ))}
       </ul>
       <div className="px-4 py-6">
-        {/* An HQ's team chat follows the team: people join and leave it through HQ. */}
+        {/* The team chat of an HQ, or of a startup in startsy world, follows the team: people join and leave it there. */}
         {chat.startupId
           ? <Link to={`/hq/${chat.startupId}/team`} className="btn btn-quiet w-full">This is your team chat. Manage the team in HQ</Link>
+          : chat.worldId ? <Link to={`/world/s/${chat.worldId}?tab=team`} className="btn btn-quiet w-full">This is your team in startsy world. Open it there</Link>
           : <button className="btn btn-danger w-full" disabled={busy} onClick={leave}>Leave group</button>}
       </div>
     </>

@@ -1,5 +1,6 @@
 // Builders to work with: search, who is free and how good their work was, and the form that offers somebody a seat.
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Search } from 'lucide-react'
 import { many, post, rupees } from '../../lib/world'
 import { Avatar, ErrorState, Field, FormError, PostSkeleton, Spinner, useLoad } from '../ui'
@@ -50,12 +51,14 @@ export default function Builders({ onPick, picked = [], skip = [] }) { // `skip`
           <ul className="mt-2">
             {list.slice(0, all ? 60 : 8).map((b) => (
               <li key={b.user.id} className="flex items-center gap-3 px-4 py-2.5">
-                <Avatar user={b.user} size={40} />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-ink">{b.user.name}</span>
-                  <span className="block truncate text-sm text-muted">{[b.city, b.skills.slice(0, 2).join(', ')].filter(Boolean).join(' · ') || 'Builder'}</span>
-                  <span className="tnum block text-sm text-soft">{[b.jobs && `${many(b.jobs, 'job')}, quality ${b.quality}%`, b.busy ? 'Busy now' : b.wants && 'Looks for a team'].filter(Boolean).join(' · ')}</span>
-                </span>
+                <Link to={`/u/${b.user.username}`} className="flex min-w-0 flex-1 items-center gap-3">
+                  <Avatar user={b.user} size={40} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-ink hover:underline">{b.user.name}</span>
+                    <span className="block truncate text-sm text-muted">{[b.city, b.skills.slice(0, 2).join(', ')].filter(Boolean).join(' · ') || 'Builder'}</span>
+                    <span className="tnum block text-sm text-soft">{[b.jobs && `${many(b.jobs, 'job')}, quality ${b.quality}%`, b.busy ? 'Busy now' : b.wants && 'Looks for a team'].filter(Boolean).join(' · ')}</span>
+                  </span>
+                </Link>
                 {onPick && <button type="button" className="btn btn-quiet !min-h-10 shrink-0 !px-4" disabled={!b.free || picked.includes(b.user.id)} aria-label={b.free && !picked.includes(b.user.id) ? `Offer ${b.user.name} a seat` : undefined} onClick={() => onPick(b.user)}>{picked.includes(b.user.id) ? 'Asked' : b.free ? 'Offer a seat' : 'In two teams'}</button>}
               </li>
             ))}
