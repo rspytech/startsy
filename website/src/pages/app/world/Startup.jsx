@@ -1,10 +1,10 @@
 // /world/s/<id> (docs/WORLD.md): one startup. Its team sees what to do next, how it goes, why people say no, the money, the
 // team and the notebook (?tab=). Everybody else sees what it does, who runs it and what people say. After it closed: its last page.
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { MessageCircle } from 'lucide-react'
 import { useLive } from '../../../lib/live'
-import { inWords, lasts, lookNow, many, post, rupees } from '../../../lib/world'
+import { forget, inWords, lasts, lookNow, many, nextMove, post, rupees } from '../../../lib/world'
 import { Avatar, ErrorState, Field, FormError, PostSkeleton, Spinner, useLoad, useTitle } from '../../../components/ui'
 import { MoreMenu, reportContent } from '../../../components/PostCard'
 import { Says } from '../../../components/Dot'
@@ -26,6 +26,7 @@ export default function Startup() {
   const [params, setParams] = useSearchParams()
   const { state: came } = useLocation()
   const [sheet, setSheet] = useState(came?.move ? { what: 'move', kind: came.move } : null)
+  useEffect(forget, [])
   if (error && !s) return <ErrorState error={error} onRetry={retry} />
   if (loading && !s) return <PostSkeleton count={3} />
   const tab = params.get('tab') || ''
@@ -76,14 +77,15 @@ function advice(s) {
   const mine = f.jobs.find((j) => j.status === 'working' && j.isMine)
   if (mine) return { pose: { eyes: 'determined', arms: 'hips' }, line: `You are on it: ${mine.title}. ${mine.ends > 0 ? `${many(mine.ends, 'day')} to go.` : 'It ends today.'}`, to: `/world/j/${mine.id}`, label: 'Go on with it' }
   if (!s.isFounder) return { pose: { eyes: 'n', arms: 'wave' }, line: 'Nothing for you right now. The founder hands out the work, and the chat is a good place to ask.', ...(s.chatId ? { to: `/messages/${s.chatId}`, label: 'Open the team chat' } : {}) }
+  const { move, why } = nextMove(s)
+  if (move === 'launch') return { pose: { eyes: 'happy', arms: 'wave' }, line: `It is ${f.made.word.toLowerCase()}. Real customers teach you more than another month of building.`, launch: true, label: 'Open to customers' }
   if (!s.launched) return f.made.step < 1
-    ? { pose: { eyes: 'determined', arms: 'hips' }, line: 'There is a sign on the door and nothing behind it. Build a first version.', move: 'build', label: 'Build a first version' }
-    : { pose: { eyes: 'happy', arms: 'wave' }, line: `It is ${f.made.word.toLowerCase()}. Real customers teach you more than another month of building.`, launch: true, label: 'Open to customers' }
-  const top = f.whys[0]
+    ? { pose: { eyes: 'determined', arms: 'hips' }, line: 'There is a sign on the door and nothing behind it. Build a first version.', move, label: 'Build a first version' }
+    : { pose: { eyes: 'determined', arms: 'hips' }, line: 'It works, and it is rough. People look once and remember what they saw, so build a little more before you open.', move, label: 'Build it better' }
   if (f.daysLeft != null && f.daysLeft < 45) return { pose: { eyes: 'worried', sweat: true }, line: `The money lasts ${many(f.daysLeft, 'more day')}. Sell more, spend less, or ask for money.`, tab: 'money', label: 'Look at the money' }
-  if (!top) return { pose: { eyes: 'n', arms: 'point' }, line: 'You are open, and hardly anybody knows. Tell people.', move: 'tell', label: 'Tell people' }
-  const m = f.moves.find((x) => x.kind === top.move)
-  return { pose: { eyes: 'n', arms: 'point' }, line: `${top.left ? 'Most who left say' : 'The most common no'}: ${top.text.toLowerCase()}. ${m?.line || 'It is either too dear for what it does, or it does too little.'}`, move: top.move, label: LABEL[top.move] || m?.name || 'What next?' }
+  if (!why) return { pose: { eyes: 'n', arms: 'point' }, move, label: LABEL[move], line: move === 'build' ? 'They heard of you, and now they think about it. Use the time and make it better.' : f.jobs.some((j) => j.kind === 'tell') ? 'People forget a new name within two weeks. Time to be heard again.' : 'You are open, and hardly anybody knows. Tell people.' }
+  const m = f.moves.find((x) => x.kind === move)
+  return { pose: { eyes: 'n', arms: 'point' }, line: `${why.left ? 'Most who left say' : 'The most common no'}: ${why.text.toLowerCase()}. ${m?.line || 'It is either too dear for what it does, or it does too little.'}`, move, label: LABEL[move] || m.name }
 }
 
 function Overview({ s, act, open, onPerson }) {
@@ -99,6 +101,9 @@ function Overview({ s, act, open, onPerson }) {
     if (a.to) return navigate(a.to)
     if (a.tab) return setParams({ tab: a.tab }, { replace: true })
     if (!a.launch) return answer(a.move)
+    launch()
+  }
+  const launch = async () => {
     setBusy(true)
     setFail('')
     try { await act('launch'); navigate(`/world?town=${s.baseId}`, { state: { opened: true } }) } catch (e) { setFail(e.message); setBusy(false) }
@@ -114,7 +119,12 @@ function Overview({ s, act, open, onPerson }) {
         <div className="mt-3 space-y-3">
           <FormError>{fail}</FormError>
           {a.label && <button type="button" className="btn btn-go w-full" disabled={busy} onClick={go} data-cta={a.launch ? 'world_launch' : undefined}>{busy ? <Spinner label="Opening" /> : a.label}</button>}
-          {s.isFounder && <button type="button" className="btn btn-quiet w-full" onClick={() => open({ what: 'move' })}>Do something else</button>}
+          {s.isFounder && (
+            <div className="flex gap-2">
+              {!s.launched && f.made.step === 1 && <button type="button" className="btn btn-quiet flex-1" disabled={busy} onClick={launch} data-cta="world_launch">Open now</button>}
+              <button type="button" className="btn btn-quiet flex-1" onClick={() => open({ what: 'move' })}>Do something else</button>
+            </div>
+          )}
         </div>
       </section>
 
@@ -149,7 +159,7 @@ function Overview({ s, act, open, onPerson }) {
                   {w.quotes[0] && (
                     <button type="button" onClick={() => onPerson(w.quotes[0].id)} className="mt-2 block w-full text-left text-sm text-soft hover:text-ink">“{w.quotes[0].says}” <span className="text-muted">{w.quotes[0].name}, {w.quotes[0].place}</span></button>
                   )}
-                  {s.isFounder && <button type="button" onClick={() => answer(w.move)} className="mt-1 min-h-9 text-sm text-go hover:underline">{w.move === 'price' ? 'Change the price' : f.moves.find((m) => m.kind === w.move)?.name}</button>}
+                  {s.isFounder && (w.move === 'price' || f.moves.some((m) => m.kind === w.move)) && <button type="button" onClick={() => answer(w.move)} className="mt-1 min-h-9 text-sm text-go hover:underline">{w.move === 'price' ? 'Change the price' : f.moves.find((m) => m.kind === w.move)?.name}</button>}
                 </li>
               ))}
             </ul>

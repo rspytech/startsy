@@ -129,6 +129,20 @@ test("days pass: work ends, the startup opens, people talk, and the money lines 
   assert.equal((await call("asha", "POST", `/world/startups/${S.asha}/price`, { price: full.priceRange[0] - 1 })).status, 409, "once a week");
 });
 
+test("work starts with what suits its founder: a length for their visits, a tenth of the money, the place used last", async () => {
+  const usual = async () => { const { full } = await page("ravi"), tell = full.moves.find((m) => m.kind === "tell"); return { full, tell }; };
+  const a = await usual();
+  assert.ok(a.full.via && a.full.channels.some((c) => c.id === a.full.via), "the place of the last telling");
+  assert.deepEqual([a.full.usualDays, a.tell.days], [6, 6], "they were here a day or two ago");
+  assert.ok(a.tell.money >= 1000 && a.tell.money <= Math.max(1000, a.full.free / 10) && a.tell.money <= 12000 && a.tell.money % 1000 === 0, `${a.tell.money} of ${a.full.free}`);
+  const { plan } = await post("ravi", `/world/startups/${S.ravi}/moves`, { kind: "tell", via: a.full.via, days: 6, who: { likes: true }, dry: true });
+  assert.ok(plan.money <= a.tell.money && plan.reach > 0, "never more than the people there can hear");
+  assert.ok(Math.abs(new Date(plan.readyAt) - Date.now() - (6 * 864e5) / 14) < 2 * 864e5 / 14, "ready in about ten hours");
+  await side("/world-days?n=9");
+  const b = await usual();
+  assert.deepEqual([b.full.usualDays, b.tell.days], [12, 12], "the work was long done: they come once a day");
+});
+
 test("talking: six people a day, true answers go into the notebook", async () => {
   const { town } = await get("asha", `/world/town/${KOTA}`), ids = town.people.map((p) => p[0]);
   assert.equal((await call("guest", "POST", `/world/people/${ids[0]}/talk`, { kind: "life" })).status, 409, "a player card first");

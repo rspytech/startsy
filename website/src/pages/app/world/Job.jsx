@@ -6,7 +6,7 @@ import { ArrowLeft, Check } from 'lucide-react'
 import { useAuth } from '../../../lib/auth'
 import { useLive } from '../../../lib/live'
 import { track } from '../../../lib/track'
-import { lookNow, many, post, rupees } from '../../../lib/world'
+import { lookNow, many, post, rupees, when } from '../../../lib/world'
 import { Avatar, ErrorState, FormError, PostSkeleton, Spinner, useLoad, useTitle } from '../../../components/ui'
 import { Says } from '../../../components/Dot'
 import Face from '../../../components/world/Face'
@@ -15,7 +15,6 @@ import { Ask } from './StartupMoney'
 
 const HOW = [[85, 'Outstanding work'], [70, 'Very good work'], [55, 'Good work'], [40, 'Average work'], [0, 'Rough work']]
 const how = (q) => HOW.find(([least]) => q >= least)[1]
-const when = (t) => { const h = (new Date(t) - Date.now()) / 36e5; return h < 1 ? 'in less than an hour' : h < 36 ? `in about ${many(Math.round(h), 'hour')}` : `in about ${many(Math.round(h / 24), 'day')}` }
 
 export default function Job() {
   const { id } = useParams()
@@ -47,7 +46,7 @@ export default function Job() {
               <Says pose={{ eyes: j.quality == null || j.quality >= 55 ? 'happy' : 'n', arms: 'thumb' }} line={j.result || 'Done.'} look={lookNow()} />
               {j.quality != null && <Quality q={j.quality} />}
             </>
-          ) : j.status === 'cancelled' ? <p className="text-soft">This work was stopped. What wasn’t spent stayed in the company.</p>
+          ) : j.status === 'cancelled' ? <p className="text-soft">This work was stopped. What wasn't spent stayed in the company.</p>
             : j.status === 'offered' ? <><p className="text-soft">{j.line}</p><p className="mt-2 text-soft">{j.startup.name} looks for somebody who does this. You decide how the {rupees(j.money)} are spent and play the work. The fee is yours when it is done.</p></>
               : (
                 <>
@@ -83,7 +82,7 @@ export default function Job() {
       {stopping && (
         <Ask title={j.status === 'offered' ? 'Take it off the board?' : j.isBy ? 'Stop this work?' : 'Give the job back?'} onClose={() => setStopping(false)} danger label={j.status === 'offered' ? 'Take it off' : j.isBy ? 'Stop it' : 'Give it back'}
           run={async () => { await post(`/world/jobs/${id}/cancel`); navigate(back, { replace: true }) }}>
-          <p className="text-soft">{j.status === 'offered' ? 'Nobody has taken it yet. The money stays in the company.' : 'The days so far keep their effect. What isn’t spent yet stays in the company.'}{j.fee && j.status === 'working' ? ' The fee is not paid.' : ''}</p>
+          <p className="text-soft">{j.status === 'offered' ? 'Nobody has taken it yet. The money stays in the company.' : "The days so far keep their effect. What isn't spent yet stays in the company."}{j.fee && j.status === 'working' ? ' The fee is not paid.' : ''}</p>
         </Ask>
       )}
     </>
@@ -145,7 +144,7 @@ function Moment({ j, m, set }) {
       <h2 ref={top} tabIndex={-1} className="mt-2 font-display text-xl leading-snug outline-none">{m.type === 'angry' ? `“${m.text}”` : m.text}</h2>
       {m.person && <div className="mt-3 flex items-center gap-3"><Face who={m.person} state="left" mood="sad" size={54} /><p className="text-sm text-muted">{m.person.name}, {m.person.age}, {m.person.work}. What do you do?</p></div>}
       {m.tried && (
-        <ul className="mt-4 space-y-2 text-sm">{m.tried.map((t) => <li key={t.id} className="rounded-xl border border-line-strong bg-surface px-3 py-2.5"><p className="text-ink">{t.name}</p><p className="tnum text-soft">{many(t.noticed, 'person', 'people')} noticed, <span className="text-ink">{t.remember} remember you</span></p><span aria-hidden="true" className="mt-2 flex h-1.5 gap-0.5 overflow-hidden rounded-full"><span className="bg-ink" style={{ width: `${(100 * t.remember) / Math.max(1, t.noticed)}%` }} /><span className="flex-1 bg-raised" /></span></li>)}</ul>
+        <ul className="mt-4 space-y-2 text-sm">{m.tried.map((t) => <li key={t.id} className="rounded-xl border border-line-strong bg-surface px-3 py-2.5"><p className="text-ink">{t.name}</p><p className="tnum text-soft">{many(t.noticed, 'person', 'people')} noticed, <span className="text-ink">{t.remember} remember you</span></p><p className="text-muted">It reaches {['few', 'some', 'most'][t.there]} of your people.</p><span aria-hidden="true" className="mt-2 flex h-1.5 gap-0.5 overflow-hidden rounded-full"><span className="bg-ink" style={{ width: `${(100 * t.remember) / Math.max(1, t.noticed)}%` }} /><span className="flex-1 bg-raised" /></span></li>)}</ul>
       )}
       {m.heard && <ul className="mt-4 space-y-3">{m.heard.map((h) => <li key={h.id} className="flex items-start gap-3"><Face who={h} state="met" size={44} /><span className="min-w-0"><span className="block text-ink">“{h.says}”</span><span className="block text-sm text-muted">{h.name}, {h.age}, {h.work}</span></span></li>)}</ul>}
 
@@ -165,7 +164,7 @@ function Moment({ j, m, set }) {
             )
         })}
       </div>
-      <div className="sticky bottom-16 -mx-4 mt-4 space-y-3 bg-night/95 px-4 py-3 lg:bottom-0">
+      <div className="sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] -mx-4 mt-4 space-y-3 border-t border-line bg-night px-4 py-3 lg:bottom-0">
         <FormError>{fail}</FormError>
         {chosen.length === m.pick
           ? <button type="button" className="btn btn-go w-full" disabled={busy} onClick={go}>{busy ? <Spinner label="One moment" /> : 'Do it'}</button>

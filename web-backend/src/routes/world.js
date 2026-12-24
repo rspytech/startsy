@@ -62,8 +62,8 @@ r.get("/world", member, query(z.object({ town: place.optional() })), run(async (
     visited(w);
     catchUp(); // in the background: nobody waits for it
     if (own) {
-      const { day, won, lost } = own.away;
-      if (w.day - day >= 7) away = { days: w.day - day, won, lost };
+      const { day, won, lost } = own.away, days = w.day - Math.max(day, own.launched ?? w.day); // only the days it was open
+      if (days >= 7) away = { days, won, lost };
       own.away = { day: w.day, won: 0, lost: 0 };
       own.seenAt = Date.now();
       own.notes = 0;
@@ -187,7 +187,7 @@ const page = async (w, doc, user) => {
   if (!data.full) return data;
   const real = await team.canBeReal(w, doc), records = doc.team.length ? await team.recordsOf(w, doc.team.map((t) => t.userId)) : new Map();
   data.full.team = data.full.team.map((t) => ({ ...t, canBeReal: real.has(t.userId), quality: records.get(t.userId)?.quality ?? null, busy: busy(w, t.userId) }));
-  return { ...data, full: { ...data.full, moves: menu(w, c), busy: busy(w, user._id) } };
+  return { ...data, full: { ...data.full, moves: menu(w, c, data.full.usualDays), busy: busy(w, user._id) } };
 };
 const startupOf = async (v) => { const doc = await WorldStartup.findById(id(v)); if (!doc) throw say("This startup isn't here any more.", 404); return doc; };
 r.get("/world/startups/:id", member, run(async (req, res) => {
@@ -223,7 +223,7 @@ founder("loan", z.object({ take: rupee(10000, 100000000).optional(), payBack: ru
 founder("trade", z.object({ percent: percent(60, 140) }).strict(), ({ c, x }) => setTrade(c, x.percent));
 founder("helper", z.object({ on: z.boolean() }).strict(), ({ w, c, doc, x }) => team.setHelper(w, c, doc, x.on));
 founder("moves", move, async ({ w, c, doc, me, x }) => { // dry: only says what it would cost, take and reach
-  if (x.dry) return { answer: { plan: planView(plan(w, c, x, me._id)) } };
+  if (x.dry) return { answer: { plan: planView(w, plan(w, c, x, me._id)) } };
   await startMove(w, c, doc, me, x);
 });
 founder("seats", z.object({ username: z.string().trim().min(1).max(30), title: name(40), pay: rupee(0, 60000), shares: percent(0, 20) }).strict(), async ({ c, doc, me, x }) => { await team.offerSeat(c, doc, me, x); });

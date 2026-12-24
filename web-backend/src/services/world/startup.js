@@ -222,14 +222,17 @@ export async function startupPage(w, doc, c, viewer) {
   if (!isTeam && !viewer.isOwner) return base;
 
   const [lines, jobs] = await Promise.all([WorldLine.find({ startupId: doc._id, kind: "money" }).sort({ _id: -1 }).limit(20).lean(), WorldJob.find({ startupId: doc._id }).sort({ createdAt: -1 }).limit(12).lean()]);
-  const people = await cardsById(jobs.flatMap((j) => [j.toId, j.byId])), t = TYPES[c.offer.type];
+  const people = await cardsById(jobs.flatMap((j) => [j.toId, j.byId])), t = TYPES[c.offer.type], last = jobs.find((j) => j.status === "done" && String(j.toId) === uid);
+  // Work that lasts until the next visit, with room for the day or two a moment can add: half a real day, or a whole one for
+  // somebody who found the last work long done (6 and 12 world days at pace 14).
+  const [half, whole] = [0.43, 0.85].map((x) => Math.min(14, Math.max(3, Math.round(x * w.pace)))), usualDays = last && (w.day - last.endDay >= whole - half - 1 || last.days >= whole - 2) ? whole : half;
   return {
     ...base, chatId: doc.chatId ? String(doc.chatId) : null, helper: doc.helper,
     full: {
       cash: Math.round(c.cash), free: free(w, c), promised: Math.round(promised(w, c)), daysLeft: daysLeft(c), usual: c.offer.usual, priceRange: priceRange(c), priceWait: c.priceDay != null && c.priceDay + 7 > w.day ? dateOf(w, c.priceDay + 7) : null,
       made: { step: step("made", c.made), word: word("made", c.made) }, service: { step: step("service", c.service), word: word("service", c.service) }, trust: { step: step("trust", c.trust), word: word("trust", c.trust) }, size: c.size || 1, load: c.today?.load || 0, claim: c.offer.claim, net: c.offer.net, upi: c.offer.upi,
       past: (c.past || []).slice(-60).map(([day, customers, income, cash]) => ({ day, date: dateOf(w, day), customers, income, cash })), sales30: Math.round(income30(c)), estimate: valueOf(c), whys: whySection(w, c), sale: saleOf(w, c), supplies: supplies(w, c),
-      week: t.week, setup: t.setup, bank: { left: Math.round(c.loan?.left || 0), daily: Math.round(c.loan?.daily || 0), most: canBorrow(w, c), rate: Math.round(BASICS.bank[2] * w.basics.bank.price * 10) / 10, open: w.basics.bank.works >= 0.5 },
+      week: t.week, setup: t.setup, usualDays, via: c.via || null, bank: { left: Math.round(c.loan?.left || 0), daily: Math.round(c.loan?.daily || 0), most: canBorrow(w, c), rate: Math.round(BASICS.bank[2] * w.basics.bank.price * 10) / 10, open: w.basics.bank.works >= 0.5 },
       shares: { total: doc.shares.total, founder: doc.shares.founder, fund: doc.shares.fund }, later: c.later ? { amount: c.later.amount, customers: c.later.customers, by: dateOf(w, c.later.byDay) } : null,
       team: seats.map((s) => ({ userId: String(s.userId), pay: s.pay, granted: s.granted, earned: earned(s, w.day), days: w.day - s.sinceDay, real: s.real, isMe: String(s.userId) === uid })),
       money: lines.map((l) => ({ id: String(l._id), date: dateOf(w, l.day), text: l.text, amount: l.amount, balance: l.balance, parts: l.parts || null })),

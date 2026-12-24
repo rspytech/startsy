@@ -41,30 +41,36 @@ const hears = (via, need) => !CHANNELS[via][3] || CHANNELS[via][3].includes(need
 const amount = (x, least, usual) => { const n = Math.round(x ?? usual); if (n < least) throw say(`This needs at least ${rupees(least)}.`); return n; };
 const between = (x, lo, hi, usual) => { const n = Math.round(x ?? usual); if (n < lo || n > hi) throw say(`This takes between ${lo} and ${hi} days.`); return n; };
 
+const gained = (o, kind) => (kind === "offline" ? !o.net && !o.upi : Object.entries(FIX[kind][1]).every(([k, v]) => (v < 0 ? o[k] <= (k === "trustAsk" ? 0.11 : 0.06) : o[k] >= 0.99))); // nothing left to gain
+const round500 = (x) => Math.max(1000, Math.round(x / 500) * 500);
+const usualWork = (t, days, share = 1) => round500((share * t.week * days) / 7);
+// What to spend on telling people unless the founder says otherwise: ₹2,000 a day, at most a tenth of the money, and never more than the people there can hear.
+const usualTell = (w, c, days, most = Infinity) => Math.max(1000, Math.floor(Math.min(2000 * days, free(w, c) / 10, most) / 1000) * 1000);
+
 export function plan(w, c, x, userId) {
   const o = c.offer, t = TYPES[o.type], { kind } = x, base = { kind, warn: "", reach: null, params: {} };
   if (FIX[kind]) {
     const [title, patch, days, cost] = FIX[kind];
-    if (kind === "offline" ? !o.net && !o.upi : Object.entries(patch).every(([k, v]) => (v < 0 ? o[k] <= (k === "trustAsk" ? 0.11 : 0.06) : o[k] >= 0.99))) throw say("There is nothing left to gain here.", 409);
+    if (gained(o, kind)) throw say("There is nothing left to gain here.", 409);
     return { ...base, title, days, money: cost, move: { kind: "fix", patch } };
   }
   if (kind === "build") {
     const days = between(x.days, 3, 21, 7);
-    return { ...base, title: "Build it better", days, money: amount(x.money, 1000, (t.week * days) / 7), move: { kind }, warn: c.made > 0.85 ? "It's already loved. More work will change little." : "" };
+    return { ...base, title: "Build it better", days, money: amount(x.money, 1000, usualWork(t, days)), move: { kind }, warn: c.made > 0.85 ? "It's already loved. More work will change little." : "" };
   }
   if (kind === "serve") {
     if (!c.customers) throw say("There are no customers to look after yet.", 409);
     const days = between(x.days, 3, 14, 7);
-    return { ...base, title: "Look after customers", days, money: amount(x.money, 1000, (t.week * days) / 14), move: { kind } };
+    return { ...base, title: "Look after customers", days, money: amount(x.money, 1000, usualWork(t, days, 0.5)), move: { kind } };
   }
   if (kind === "tell") {
     if (!CHANNELS[x.via]) throw say("Choose where people should hear about it.");
-    const days = between(x.days, 3, 14, 7), cash = amount(x.money, 1000, 5000), lead = o.serves[0].need, places = o.online ? (x.places || []).filter((p) => PLACES[p]).slice(0, 10) : o.places, kinds = o.online ? (x.kinds || []).filter((k) => KIND[k]) : [];
+    const days = between(x.days, 3, 14, 7), lead = o.serves[0].need, places = o.online ? (x.places || []).filter((p) => PLACES[p]).slice(0, 10) : o.places, kinds = o.online ? (x.kinds || []).filter((k) => KIND[k]) : [];
     const aim = x.who || {}, target = { ...(JOB[aim.job] ? { jobs: [aim.job] } : {}), ...(["M", "F"].includes(aim.gender) ? { gender: aim.gender } : {}), ...(aim.likes ? { likes: lead } : {}) };
     const crowd = w.people.filter((a) => (!places.length || places.includes(a.p)) && (!kinds.length || kinds.includes(PLACES[a.p][2])) && (!target.jobs || target.jobs.includes(a.job)) && (!target.gender || a.g === target.gender) && (!target.likes || a.need[NEEDS.indexOf(lead)] > 0.55));
     if (!crowd.length) throw say("Nobody there fits. Choose a wider group.", 409);
     const [each] = CHANNELS[x.via], cost = each * (target.likes ? 1.5 : 1) * w.dials.money, there = crowd.reduce((s, a) => s + sees(a, x.via) * (o.online ? w.dials.crowdOnline * a.w : w.dials.crowdLocal), 0), right = mean(crowd, (a) => (barred(a, o) ? 0 : 1));
-    const reach = Math.round(cash / cost), channel = channelName(x.via);
+    const cash = amount(x.money, 1000, usualTell(w, c, days, there * 4 * cost)), reach = Math.round(cash / cost), channel = channelName(x.via);
     const warn = c.launched == null ? "You aren't open for customers yet, so nobody can buy. They may forget you by then."
       : !hears(x.via, lead) ? `People at ${x.via === "campus" ? "a college" : x.via === "mandi" ? "a wholesale market" : "a place of worship"} won't care much about "${NEED[lead][1]}". Only about 3 in 10 will listen.`
       : there < 60 ? `Hardly anyone there would notice ${channel}.` : right < 0.3 ? "Most of the people there can't use what you make." : reach > there * 4 ? "That is more money than there are people to reach. Spend less, or tell more places." : "";
@@ -80,9 +86,10 @@ export function plan(w, c, x, userId) {
   const r = takeReading(x.readingId, userId), near = alike(o, r.offer); // "change": another idea, read like the first one
   return { ...base, title: `Change the idea${r.listed ? `: ${r.listed}` : ""}`, days: 5, money: 10000, params: { offer: r.offer, price: r.price, listed: r.listed, line: r.line, industry: r.industry, twist: r.twist, own: r.own, first: r.first }, move: { kind }, warn: near > 0.6 ? "" : "It is quite different, so most of the work you did so far won't count." };
 }
-export const planView = ({ kind, title, days, money: cost, reach, warn }) => ({ kind, title, line: LINES[kind], days, money: cost, reach, warn });
-// Every move the page can offer, with its usual cost.
-export const menu = (w, c) => KINDS.map((kind) => { const t = TYPES[c.offer.type]; return { kind, name: FIX[kind]?.[0] || { build: "Build it better", tell: "Tell people", serve: "Look after customers", place: "Open one more place", grow: "Grow", change: "Change the idea" }[kind], line: LINES[kind], days: FIX[kind]?.[2] || { build: 7, tell: 7, serve: 7, place: 7, grow: 7, change: 5 }[kind], range: { build: [3, 21], tell: [3, 14], serve: [3, 14] }[kind] || null, money: Math.round(FIX[kind]?.[3] || { build: t.week, tell: 5000, serve: t.week / 2, place: 0.35 * t.setup, grow: 0.6 * t.setup, change: 10000 }[kind]) }; }).filter((m) => (m.kind !== "place" || !c.offer.online) && (m.kind !== "offline" || c.offer.net || c.offer.upi) && (m.kind !== "serve" || c.customers));
+const readyAt = (w, days) => (w.paused ? null : new Date(w.nextAt + (days - 1) * stepMs(w))); // in the player's own time
+export const planView = (w, { kind, title, days, money: cost, reach, warn }) => ({ kind, title, line: LINES[kind], days, money: cost, reach, warn, readyAt: readyAt(w, days) });
+// Every move the page can offer, with its usual cost. `days`: how long this founder's work usually takes (startup.js, usualDays).
+export const menu = (w, c, days = 7) => KINDS.map((kind) => { const t = TYPES[c.offer.type]; return { kind, name: FIX[kind]?.[0] || { build: "Build it better", tell: "Tell people", serve: "Look after customers", place: "Open one more place", grow: "Grow", change: "Change the idea" }[kind], line: LINES[kind], days: FIX[kind]?.[2] || { place: 7, grow: 7, change: 5 }[kind] || days, range: { build: [3, 21], tell: [3, 14], serve: [3, 14] }[kind] || null, money: Math.round(FIX[kind]?.[3] || { build: usualWork(t, days), tell: usualTell(w, c, days), serve: usualWork(t, days, 0.5), place: 0.35 * t.setup, grow: 0.6 * t.setup, change: 10000 }[kind]) }; }).filter((m) => (m.kind !== "place" || !c.offer.online) && (!FIX[m.kind] || !gained(c.offer, m.kind)) && (m.kind !== "serve" || c.customers));
 
 // ---------- what goes into the moments ----------
 const WORK = { // a piece of work that would serve each need better, for any kind of product
@@ -214,6 +221,7 @@ export async function startMove(w, c, doc, founder, x) {
 async function begin(w, c, job, by, name) {
   const { move, ...rest } = job.params;
   if (rest.bold) c.offer.claim = "bold"; else if (job.kind === "tell") c.offer.claim = "honest";
+  if (job.kind === "tell") c.via = rest.via; // next time the form starts from here
   job.set({ status: "working", startDay: w.day, endDay: w.day + job.days, moments: by.startsWith("helper") ? [] : moments(w, c, { kind: job.kind, money: job.money, params: rest }, String(job._id)) });
   job.quality = by.startsWith("helper") ? 0.5 : job.moments.length ? qualityOf(job.moments) : 0.5;
   await job.save();
@@ -273,10 +281,10 @@ const PLAY = {
       if (each < 50) throw say("There is too little money left to try anything.", 409);
       money(w, c, -2 * each, `Tried ${chosen.map(channelName).join(" and ")}`, { what: "work" });
       spendNow(m, 2 * each);
-      return { more: { tried: chosen.map((id) => { const [price, lands] = CHANNELS[id], noticed = Math.max(1, Math.round(each / price)); return { id, name: CHANNEL[id][0], noticed, remember: Math.round(noticed * lands * (hears(id, m.promise) ? 1 : 0.3)) }; }), text: "Where does the rest of the money go?", pick: 1 } };
+      return { more: { tried: chosen.map((id) => { const [price, lands] = CHANNELS[id], noticed = Math.max(1, Math.round(each / price)); return { id, name: CHANNEL[id][0], noticed, remember: Math.round(noticed * lands * (hears(id, m.promise) ? 1 : 0.3)), there: ((x) => (x > 0.5 ? 2 : x > 0.25 ? 1 : 0))(mean(audience(w, c), (a) => sees(a, id))) }; }), text: "Where does the rest of the money go?", pick: 1 } };
     }
     const value = landing(w, c, m), score = value(chosen[0]) / best(x.choices, value);
-    m.via = chosen[0];
+    m.via = c.via = chosen[0];
     return { score, said: score > 0.95 ? "The best place there is for these people." : score > 0.6 ? "A good place. There is one that works a little better." : "It reaches some of them. Other places reach more." };
   },
   replies(w, c, m, x, [id]) {
@@ -342,7 +350,7 @@ export async function finish(w, c, m) {
     const p = job.params;
     c.made = clamp(c.made * alike(c.offer, p.offer));
     c.trust *= 0.6;
-    Object.assign(c, { offer: structuredClone(p.offer), price: p.price, mark: p.industry, listed: p.listed, idea: p.own ? p.line : "", base: p.offer.places[0] ?? c.base, trade: 1, supply: Object.fromEntries(Object.entries(c.supply || {}).filter(([k]) => uses(p.offer.type).includes(k))) });
+    Object.assign(c, { offer: structuredClone(p.offer), price: p.price, mark: p.industry, listed: p.listed, idea: p.own ? p.line : "", base: p.offer.places[0] ?? c.base, via: null, trade: 1, supply: Object.fromEntries(Object.entries(c.supply || {}).filter(([k]) => uses(p.offer.type).includes(k))) });
     for (const x of w.companies) for (const [k, seller] of Object.entries(x.supply || {})) if (seller === c.id && c.offer.gives !== k) delete x.supply[k];
     await WorldStartup.updateOne({ _id: c.id }, { $set: { industry: p.industry, listed: p.listed, twist: p.twist, idea: p.own ? p.line : "", first: p.first } });
   }
@@ -362,7 +370,7 @@ export async function jobView(w, job, viewer) {
   const c = companyOf(w, job.startupId), m = w.moves.find((x) => x.id === String(job._id)), uid = String(viewer._id), cards = await cardsById([job.byId, job.toId]), faces = (id) => { const a = w.people.find((y) => y.id === +id); return a ? face(a) : null; };
   const doc = c ? null : await WorldStartup.findById(job.startupId).select("name industry").lean(), mine = String(job.toId) === uid;
   return {
-    id: String(job._id), kind: job.kind, title: job.title, line: LINES[job.kind], status: job.status, open: job.open, fee: job.fee, money: job.money, days: job.days, daysLeft: m?.left ?? null, readyAt: m && !w.paused ? new Date(w.nextAt + (m.left - 1) * stepMs(w)) : null, result: job.result, quality: ["done", "working"].includes(job.status) && (mine || String(job.byId) === uid) ? Math.round(job.quality * 100) : null,
+    id: String(job._id), kind: job.kind, title: job.title, line: LINES[job.kind], status: job.status, open: job.open, fee: job.fee, money: job.money, days: job.days, daysLeft: m?.left ?? null, readyAt: m ? readyAt(w, m.left) : null, result: job.result, quality: ["done", "working"].includes(job.status) && (mine || String(job.byId) === uid) ? Math.round(job.quality * 100) : null,
     startup: { id: String(job.startupId), name: c?.name || doc?.name || "", mark: c?.mark || doc?.industry || "", line: c ? c.offer.serves.map((s) => NEED[s.need][0].toLowerCase()).join(", ") : "", place: c ? (c.offer.online ? "all over India" : placeName(c.offer.places[0])) : "", placeId: c?.base ?? null }, started: job.startDay != null ? dateOf(w, job.startDay) : null,
     by: authorCard(cards.get(String(job.byId))), to: job.toId ? authorCard(cards.get(String(job.toId))) : null, isMine: mine, isBy: String(job.byId) === uid,
     moments: mine ? job.moments.filter((x) => x.type).map((x) => ({ // the answers (x.right, x.fits) stay here

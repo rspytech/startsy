@@ -8,7 +8,7 @@ import { api } from '../../../lib/api'
 import { isFresh } from '../../../lib/seen'
 import { useLive } from '../../../lib/live'
 import { track } from '../../../lib/track'
-import { BUILDING, PLACE_KINDS, STATE, inWords, keepLook, lasts, many } from '../../../lib/world'
+import { BUILDING, PLACE_KINDS, STATE, forget, inWords, keepLook, lasts, many } from '../../../lib/world'
 import { Says } from '../../../components/Dot'
 import { ErrorState, useLoad, useTitle } from '../../../components/ui'
 import PersonSheet from '../../../components/world/PersonSheet'
@@ -28,6 +28,7 @@ function nextStep({ player, mine, teams, job, last }, opened) {
     const to = `/world/s/${mine.id}`
     if (!mine.launched) return mine.made === 'Not ready'
       ? { pose: 'go', line: `${mine.name} has a sign and nothing to sell yet. Build it first.`, to, label: 'Start building' }
+      : mine.made === 'Rough' ? { pose: 'go', line: `${mine.name} works, and it is still rough. A little more, then open.`, to, label: 'Go on building' }
       : { pose: 'hello', line: 'It works. Open the shutter and let people in.', to, label: 'Open to customers' }
     if (mine.daysLeft != null && mine.daysLeft < 45) return { pose: 'worried', line: `The money lasts ${many(mine.daysLeft, 'more day')}. Let's do something about it.`, to, label: 'Look at the numbers' }
     if (!mine.customers) return { pose: 'think', line: 'We are open, and nobody has bought yet. Tell people, or ask why.', to, label: 'What next?' }
@@ -52,11 +53,13 @@ export default function World() {
   const [sheet, setSheet] = useState(null)
   const [away, setAway] = useState(null)
   const [pop, setPop] = useState(null)
-  const [tour, setTour] = useState(Boolean(came?.tour))
+  const [tour, setTour] = useState(false)
   const [talked, setTalked] = useState(0)
   const [more, setMore] = useState(false)
   const had = useRef(null)
   const close = useCallback(() => setSheet(null), [])
+
+  useEffect(forget, [])
 
   useEffect(() => { if (data?.away) setAway(data.away) }, [data?.away])
   useEffect(() => { if (data?.player) keepLook(data.player.look) }, [data?.player])
