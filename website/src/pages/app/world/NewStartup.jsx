@@ -151,7 +151,8 @@ function Ten({ info, asked, set, r, busy, fail, onBack, onNext }) {
           <p key={p.id} className="rise text-ink">{p.says}</p>
           <p className="mt-0.5 text-sm text-muted">{p.name}, {p.age}, {p.work}</p>
         </div>
-        <ul className="mt-4 space-y-2 text-sm">
+        <h3 className="mt-5 text-[0.8125rem] font-medium text-soft">What holds each of them back today</h3>
+        <ul className="mt-2 space-y-2 text-sm">
           {r.reasons.map((x) => (
             <li key={x.why}>
               <span className="flex justify-between gap-3 text-soft">{x.text}<span className="tnum text-ink">{x.n}</span></span>
