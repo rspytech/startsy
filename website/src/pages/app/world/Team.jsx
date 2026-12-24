@@ -67,7 +67,7 @@ export default function TeamUp() {
       {view === 'jobs' && (
         <>
           <p className="px-4 pt-3 text-sm text-muted">One piece of work for one startup. You play it in three short moments and get the fee when it is done.{!jobs.data.canTake && <> Jobs are for builders. You can add the role in <Link to="/settings" className="text-go hover:underline">Settings</Link>.</>}</p>
-          {jobs.data.jobs.length === 0 ? <p className="px-4 pt-5 text-soft">No open jobs at the moment. Ask a founder below “Startups” if they need a hand.</p> : (
+          {jobs.data.jobs.length === 0 ? <p className="px-4 pt-5 text-soft">No open jobs at the moment. Ask a founder under “Startups” if they need a hand.</p> : (
             <ul className="mt-2">
               {[...jobs.data.jobs].sort((a, b) => b.isMine - a.isMine).map((j) => (
                 <li key={j.id}>
@@ -167,7 +167,7 @@ function Counter({ o, onClose, onDone }) {
   const [shares, setShares] = useState(o.shares)
   return (
     <Ask title="Your numbers" onClose={onClose} run={async () => { await post(`/world/offers/${o.id}/counter`, { amount, shares }); onDone() }} label="Send" busyLabel="Sending" disabled={amount === o.amount && shares === o.shares}>
-      <p className="text-soft">startsy offers {rupees(o.amount)} for {o.shares}%. You can answer once with other numbers. Then it is yes or no.</p>
+      <p className="text-soft">startsy offers {rupees(o.amount)} for {o.shares}%. You can answer once with other numbers. Then it is yes or no.{o.later ? ' The second part stays as offered.' : ''}</p>
       <Range label="How much?" value={amount} say={rupees} steps={amounts(10000, 5000000)} onChange={setAmount} />
       <Range label="For which part of the company?" value={shares} say={(v) => `${v}%`} min={1} max={49} onChange={setShares} />
       <p className="text-soft">That says {o.startup?.name} is worth {inWords((amount * 100) / shares)}.</p>

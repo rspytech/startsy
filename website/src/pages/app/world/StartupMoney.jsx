@@ -48,6 +48,7 @@ export default function Money({ s, act, open, reload }) {
   const special = f.supplies.filter((x) => x.from || x.price !== 100 || x.sellers.length)
   const usual = f.supplies.filter((x) => !special.includes(x)).map((x) => x.name.toLowerCase())
   const crew = f.shares.total - f.shares.founder - f.shares.fund
+  const room = s.gives && s.gives.room - s.gives.buyers.length
   const pct = (n) => `${Math.round((1000 * n) / f.shares.total) / 10}%`
   const link = 'min-h-8 shrink-0 text-sm text-go hover:underline'
   return (
@@ -79,14 +80,14 @@ export default function Money({ s, act, open, reload }) {
         {s.gives && (
           <div className="mx-4 mt-2 rounded-xl border border-line-strong px-3 py-3 text-sm">
             <p className="flex items-baseline justify-between gap-3 text-ink">You sell {s.gives.name.toLowerCase()} to other startups{mine && <button type="button" className={link} onClick={() => setSheet({ what: 'trade' })}>{s.gives.trade}% of the usual</button>}</p>
-            <p className="mt-0.5 text-muted">{s.gives.buyers.length ? `They buy from you: ${s.gives.buyers.map((b) => b.name).join(', ')}.` : 'Nobody buys from you yet. Founders find you on their Money page.'} Room for {s.gives.room}.</p>
+            <p className="mt-0.5 text-muted">{s.gives.buyers.length ? `They buy from you: ${s.gives.buyers.map((b) => b.name).join(', ')}.` : 'Nobody buys from you yet. Founders find you on their Money page.'} {room > 0 ? `Room for ${room}${s.gives.buyers.length ? ' more' : ''}.` : 'No room for more until you grow.'}</p>
           </div>
         )}
       </Section>
 
       <Section title="The bank">
         <div className="px-4">
-          <p className="mt-1 text-sm text-soft">{f.bank.left ? `You owe ${rupees(f.bank.left)} and pay back ${rupees(f.bank.daily)} a day.` : 'You owe nothing.'} {f.bank.open ? f.bank.most ? `It would lend you ${inWords(f.bank.most)} at ${f.bank.rate}% a year.` : 'It won’t lend you more at the moment.' : 'The bank is closed at the moment.'}</p>
+          <p className="mt-1 text-sm text-soft">{f.bank.left ? `You owe ${rupees(f.bank.left)} and pay back ${rupees(f.bank.daily)} a day.` : 'You owe nothing.'} {f.bank.open ? f.bank.most ? `It would lend you ${inWords(f.bank.most)} at ${f.bank.rate}% a year.` : "It won't lend you more at the moment." : 'The bank is closed at the moment.'}</p>
           {mine && (
             <div className="mt-3 flex gap-2">
               {f.bank.open && f.bank.most >= 10000 && <button type="button" className="btn btn-quiet flex-1" onClick={() => setSheet({ what: 'loan' })}>Take a loan</button>}
@@ -191,7 +192,7 @@ function Close({ s, act, onClose }) {
   const crew = s.full.team.length > 0
   return (
     <Ask title={`Close ${s.name}?`} onClose={onClose} run={() => act('close', { lastPay: crew && lastPay })} label="Close it for good" busyLabel="Closing" danger>
-      <p className="text-soft">Your {many(s.customers, 'customer')} lose{s.customers === 1 ? 's' : ''} it, work under way stops, and the money that is left is gone. This can’t be undone. You see in five lines what happened, and can open a new startup in seven days.</p>
+      <p className="text-soft">{s.customers ? `Your ${many(s.customers, 'customer')} lose${s.customers === 1 ? 's' : ''} it, work` : 'Work'} under way stops, and the money that is left is gone. This can't be undone. You see in five lines what happened, and can open a new startup in seven days.</p>
       {crew && <label className="flex cursor-pointer items-start gap-3 text-soft"><input type="checkbox" checked={lastPay} onChange={(e) => setLastPay(e.target.checked)} className="mt-0.5 size-5 shrink-0 accent-go" />Pay the team one more month first</label>}
     </Ask>
   )

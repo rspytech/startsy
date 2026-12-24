@@ -46,7 +46,7 @@ export default function Team({ s, act, open, reload }) {
                 {(x.canBeReal || (x.real.founder && x.real.builder)) && (s.isFounder || x.isMe) && (
                   <div className="ml-13 mt-2 rounded-xl border border-line-strong px-3 py-3 text-sm">
                     {x.real.founder && x.real.builder ? <p className="text-soft">You both want to do this for real. <Link to="/hq/new" className="text-go hover:underline">Open an HQ for it</Link></p>
-                      : said ? <p className="text-soft">You said yes. {s.isFounder ? t.user.name.split(' ')[0] : s.founder.name.split(' ')[0]} hasn’t answered yet.</p>
+                      : said ? <p className="text-soft">You said yes. {s.isFounder ? t.user.name.split(' ')[0] : s.founder.name.split(' ')[0]} hasn't answered yet.</p>
                         : <><p className="text-soft">You worked well together. Would you do it with {s.isFounder ? t.user.name.split(' ')[0] : s.founder.name.split(' ')[0]} for real?</p><button type="button" className="btn btn-quiet mt-2 !min-h-10" disabled={Boolean(busy)} onClick={() => makeReal(x)}>{busy === 'real' ? <Spinner /> : 'Yes, make it real'}</button></>}
                   </div>
                 )}
@@ -77,7 +77,7 @@ export default function Team({ s, act, open, reload }) {
       )}
       {seat && <OfferSeat startup={s} user={seat} onClose={() => setSeat(null)} onDone={(u) => { setAsked([...asked, u.id]); setSeat(null) }} />}
       {ending && (
-        <Ask title={ending.me ? `Leave ${s.name}?` : `End ${ending.name}’s seat?`} onClose={() => setEnding(null)} label={ending.me ? 'Leave the team' : 'End the seat'} danger
+        <Ask title={ending.me ? `Leave ${s.name}?` : `End ${ending.name}'s seat?`} onClose={() => setEnding(null)} label={ending.me ? 'Leave the team' : 'End the seat'} danger
           run={async () => { if (ending.me) { await post(`/world/startups/${s.id}/leave`); navigate('/world') } else await act('seats/end', { userId: ending.id }) }}>
           <p className="text-soft">{ending.me ? 'You keep the shares you earned so far. Your work under way stops, and you leave the team chat.' : `${ending.name} keeps the shares earned so far and leaves the team chat. Work under way stops.`}</p>
         </Ask>

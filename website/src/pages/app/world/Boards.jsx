@@ -8,7 +8,7 @@ import { Mark, Small } from '../../../components/world/parts'
 import { Top } from './Team'
 
 const BOARDS = [
-  ['valuable', 'Most valuable', 'What the founder’s own shares are worth.', (r) => inWords(r.value), 'Nobody has sold anything yet. The first startup with customers stands here.'],
+  ['valuable', 'Most valuable', "What the founder's own shares are worth.", (r) => inWords(r.value), 'Nobody has sold anything yet. The first startup with customers stands here.'],
   ['loved', 'Most loved', 'How happy customers are, from 100 customers on.', (r) => `${r.value}%`, 'Needs a startup with 100 customers. Nobody is there yet.'],
   ['work', 'Most work given', 'For every ₹1 lakh of sales a month, one more person in the world has a job.', (r) => many(r.value, 'job'), 'Needs ₹1 lakh of sales in 30 days. Nobody is there yet.'],
   ['builders', 'Best builders', 'How good their work was, from five jobs for others on.', (r) => `${r.value}%`, 'Needs a builder with five finished jobs for others. Nobody is there yet.'],
