@@ -113,7 +113,7 @@ export async function openStartup(w, user, { readingId, name }) {
   if (!player) throw say("Make your player card first.", 428);
   if (foundedBy(w, user._id)) throw say("You already run a startup. One at a time.", 409);
   const last = await WorldStartup.findOne({ founderId: user._id, status: "closed" }).sort({ closedAt: -1 }).lean(), again = last && foundedAgain(last);
-  if (again > new Date()) throw say(`Take a breath first. You can open again on ${again.toLocaleDateString("en-IN", { day: "numeric", month: "long", timeZone: "Asia/Kolkata" })}.`, 409);
+  if (again > new Date()) { const n = Math.ceil((again - Date.now()) / 864e5); throw say(`Take a breath first. You can open again in ${n} real day${n === 1 ? "" : "s"}.`, 409); } // not a date: the world has its own
   if (w.basics.office.works < 0.3) throw say("The government office is closed at the moment, so nobody can register a startup. Try again later.", 409);
   if (openOnes(w).some((c) => c.name.toLowerCase() === name.toLowerCase())) throw say("There is already a startup with that name. Pick another one.", 409);
   const doc = await WorldStartup.create({ founderId: user._id, name, industry: r.industry, listed: r.listed, twist: r.twist, idea: r.own ? r.line : "", first: r.first, shares: { total: 100000, founder: 90000, fund: 10000 }, openedDay: w.day });
@@ -200,9 +200,10 @@ export const earned = (seat, day) => { const months = Math.floor(((seat.leftDay 
 
 export const short = (w, c) => ({ id: c.id, name: c.name, mark: c.mark, line: lineOf(c, w), place: c.offer.online ? "All of India" : placeName(c.offer.places[0]), placeId: c.base, online: c.offer.online, launched: c.launched != null, customers: c.customers || 0, price: c.price });
 
-// c: the company in the world, or null once it has closed (then doc.final has the last numbers).
+// c: the company in the world, or null once it has closed (then doc.final has the last numbers, and everybody who ever had a
+// seat still counts as its team).
 export async function startupPage(w, doc, c, viewer) {
-  const uid = String(viewer._id), seats = doc.team.filter((t) => t.leftDay == null), isFounder = String(doc.founderId) === uid, isTeam = isFounder || seats.some((t) => String(t.userId) === uid);
+  const uid = String(viewer._id), seats = doc.status === "closed" ? [...new Map(doc.team.map((t) => [String(t.userId), t])).values()] : doc.team.filter((t) => t.leftDay == null), isFounder = String(doc.founderId) === uid, isTeam = isFounder || seats.some((t) => String(t.userId) === uid);
   const [cards, voices] = await Promise.all([cardsById([doc.founderId, ...doc.team.map((t) => t.userId)]), WorldLine.find({ startupId: doc._id, kind: "street" }).sort({ _id: -1 }).limit(8).lean()]);
   const base = {
     id: String(doc._id), name: doc.name, mark: doc.industry, industry: INDUSTRIES[doc.industry]?.[0] || "", listed: doc.listed, line: c ? lineOf(c, w) : doc.final?.line || doc.idea, twist: TWISTS[doc.twist]?.[0] || "", first: doc.first,

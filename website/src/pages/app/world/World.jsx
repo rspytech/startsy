@@ -36,7 +36,7 @@ function nextStep({ player, mine, teams, job, last }, opened) {
   }
   if (teams.length) return { pose: 'go', line: `You are on the team of ${teams[0].name}. See what needs doing.`, to: `/world/s/${teams[0].id}`, label: 'Open your team' }
   const wait = last?.again && new Date(last.again) > new Date()
-  if (player.path === 'join' || wait) return { pose: 'go', line: wait ? `You can open again on ${new Date(last.again).toLocaleDateString('en-IN', { day: 'numeric', month: 'long' })}. Until then, somebody needs your hands.` : 'Founders here need hands. Find a team, or start with a small job.', to: '/world/team', label: 'Find a team' }
+  if (player.path === 'join' || wait) return { pose: 'go', line: wait ? `You can open again in ${many(Math.ceil((new Date(last.again) - Date.now()) / 864e5), 'real day')}. Until then, somebody needs your hands.` : 'Founders here need hands. Find a team, or start with a small job.', to: '/world/team', label: 'Find a team' }
   return { pose: 'hello', line: last ? `${last.name} is closed. You know more now than last time.` : '₹5,00,000 of game money is waiting. What will you open?', to: '/world/new', label: 'Open a startup' }
 }
 

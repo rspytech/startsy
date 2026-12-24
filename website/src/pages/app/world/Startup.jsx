@@ -45,7 +45,7 @@ export default function Startup() {
           </div>
           {!s.isFounder && <MoreMenu onReport={() => reportContent('world', s.id)} />}
         </div>
-        {s.full ? (
+        {s.full && s.status === 'open' ? (
           <nav aria-label={s.name} className="-mx-4 mt-3 flex overflow-x-auto px-1.5 [scrollbar-width:none] sm:px-2">
             {TABS.map(([key, label]) => (
               <button key={key} type="button" aria-current={tab === key ? 'page' : undefined} onClick={() => { setParams(key ? { tab: key } : {}, { replace: true }); window.scrollTo({ top: 0 }) }}
@@ -147,7 +147,7 @@ function Overview({ s, act, open, onPerson }) {
           ].map(([l, v]) => <div key={l} className="flex items-center justify-between gap-3 border-b border-line py-2.5 last:border-0"><dt className="text-muted">{l}</dt><dd className="flex items-center gap-2 text-right text-ink">{v}</dd></div>)}
         </dl>
         {f.past.length > 1 && f.past.some((p) => p.customers) && <Trend rows={f.past} />}
-        {s.customers > 0 && <p className="px-4 pt-3 text-sm text-muted">Everybody you see in the world stands for about {f.each} people like them. When one buys, {f.each} customers come.</p>}
+        {s.customers > 0 && <p className="px-4 pt-3 text-sm text-muted">Everybody in the world stands for others like them: one who buys counts as about {f.each} customers.</p>}
       </Section>
 
       {s.launched && (
@@ -274,14 +274,14 @@ function Closed({ s }) {
   return (
     <>
       <section className="border-b border-line px-4 py-5">
-        <p className="text-soft">{f.why === 'money' ? 'The money ran out.' : f.why === 'founder' ? `${s.isFounder ? 'You' : s.founder.name} closed it.` : 'It has closed.'} It was open from {s.opened} to {s.closed}{f.customers ? `, and had ${many(f.customers, 'customer')} at its best` : ', and never found a customer'}.</p>
+        <p className="text-soft">{f.why === 'money' ? 'The money ran out.' : f.why === 'founder' ? `${s.isFounder ? 'You' : s.founder.name} closed it.` : 'It has closed.'} It ran from {s.opened} to {s.closed}{f.customers ? `, and had ${many(f.customers, 'customer')} at its best` : ', and never found a customer'}.</p>
         {f.lines.length > 0 && (
           <dl className="mt-4 text-sm">{f.lines.map((l) => <div key={l.label} className="border-b border-line py-2.5 last:border-0"><dt className="text-muted">{l.label}</dt><dd className={`mt-0.5 text-base ${l.label === 'Try next time' ? 'text-go' : 'text-ink'}`}>{l.text}</dd></div>)}</dl>
         )}
         {s.isFounder && <Link to="/world" className="btn btn-go mt-4 w-full">Back to the world</Link>}
       </section>
       {f.past?.length > 1 && <Section title="From start to end"><Trend rows={f.past} /></Section>}
-      <Section title="Who built it"><div className="mt-1"><Person user={s.founder}>Founder</Person></div></Section>
+      <Section title="Who built it"><div className="mt-1"><Person user={s.founder}>Founder</Person>{s.team.map((t) => <Person key={t.user.id} user={t.user}>{t.title}</Person>)}</div></Section>
       <Voices s={{ ...s, launched: true }} onPerson={() => {}} />
     </>
   )

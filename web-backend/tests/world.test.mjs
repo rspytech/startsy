@@ -203,13 +203,15 @@ test("an open job is paid when it is done, and nobody hires themselves", async (
   const job = (await get("kabir", "/world/jobs")).jobs.find((j) => j.title === "Fix the menu");
   assert.equal((await call("asha", "POST", `/world/jobs/${job.id}/take`)).status, 403, "a founder isn't a builder here");
   assert.equal((await call("bina", "POST", `/world/jobs/${job.id}/take`)).status, 409, "she is in the team");
+  assert.deepEqual([(await get("bina", `/world/jobs/${job.id}`)).inTeam, (await get("kabir", `/world/jobs/${job.id}`)).inTeam], [true, false], "so the page doesn't offer it to her");
   const race = await Promise.all([1, 2].map(() => call("kabir", "POST", `/world/jobs/${job.id}/take`)));
   assert.deepEqual(race.map((r) => r.status).sort(), [200, 409]);
   await play("kabir", job.id);
   await side("/world-days?n=4");
-  const { full } = await page("asha");
+  const { full, chatId } = await page("asha");
   assert.ok(full.money.some((l) => l.amount === -4000 && l.text.startsWith("Fee for")));
   assert.equal(full.jobs.find((j) => j.title === "Fix the menu").status, "done");
+  assert.ok((await get("bina", `/chats/${chatId}/messages`)).messages.some((m) => /^Done by .+: Fix the menu\. /.test(m.body)), "the team hears of it in its chat");
 });
 
 test("startups supply each other, and either side can end it", async () => {
@@ -330,6 +332,8 @@ test("closing: five lines, a last month's pay, the seats end, and a rest before 
   assert.equal(p.final.lines.length, 5);
   assert.ok(p.final.past.length > 5);
   assert.equal((await get("ravi", `/world/startups/${S.asha}`)).final.past, undefined, "the numbers stay with the team");
+  const hers = await get("bina", `/world/startups/${S.asha}`);
+  assert.ok(hers.team.some((t) => t.isMe) && hers.final.past.length > 5, "who built it stays on the page, and sees how it went");
   const w = await get("asha", "/world");
   assert.equal(w.mine, null);
   assert.equal(w.last.name, "Maa Tiffin");

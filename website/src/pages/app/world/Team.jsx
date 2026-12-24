@@ -37,7 +37,7 @@ export default function TeamUp() {
   const mine = open.data.startups.find((s) => s.founder?.id === user.id)
   const waiting = offers.data.offers.filter((o) => !o.isMine && o.kind !== 'ask')
   const sent = offers.data.offers.filter((o) => o.isMine)
-  const views = [['builders', 'Builders'], ['jobs', 'Jobs', jobs.data.jobs.filter((j) => j.status === 'offered').length], ['startups', 'Startups', open.data.startups.filter((s) => !s.isMine).length]]
+  const views = [['builders', 'Builders'], ['jobs', 'Jobs', jobs.data.jobs.filter((j) => j.status === 'offered' && !j.inTeam).length], ['startups', 'Startups', open.data.startups.filter((s) => !s.isMine).length]]
   const view = params.get('show') || (mine || !jobs.data.canTake ? 'builders' : 'jobs')
   return (
     <>
@@ -74,7 +74,7 @@ export default function TeamUp() {
                   <Link to={`/world/j/${j.id}`} className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-surface">
                     <Mark mark={j.startup.mark} />
                     <span className="min-w-0 flex-1"><span className="block truncate text-ink">{j.title}</span><span className="block truncate text-sm text-muted">{j.startup.name}, {j.startup.place} · {many(j.days, 'day')}</span></span>
-                    <span className="tnum shrink-0 text-right">{j.isMine ? <span className="text-sm text-go">You are on it</span> : <span className="text-ink">{rupees(j.fee)}</span>}</span>
+                    <span className="tnum shrink-0 text-right">{j.isMine ? <span className="text-sm text-go">You are on it</span> : j.inTeam ? <span className="text-sm text-muted">Your team</span> : <span className="text-ink">{rupees(j.fee)}</span>}</span>
                   </Link>
                 </li>
               ))}

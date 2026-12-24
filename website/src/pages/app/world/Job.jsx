@@ -30,7 +30,7 @@ export default function Job() {
   if (loading && !j) return <PostSkeleton count={2} />
   const next = j.isMine && j.status === 'working' ? j.moments.find((m) => !m.done) : null
   const take = async () => { setBusy(true); setFail(''); try { set(await post(`/world/jobs/${id}/take`)); track('click', { cta: 'world_take' }) } catch (e) { setFail(e.message) } setBusy(false) }
-  const back = j.startup.id && (j.isMine || j.isBy) ? `/world/s/${j.startup.id}` : '/world/team'
+  const back = j.startup.id && (j.isMine || j.isBy || j.inTeam) ? `/world/s/${j.startup.id}` : '/world/team'
   return (
     <>
       <header className="flex items-center gap-1 border-b border-line py-2 pl-1.5 pr-4">
@@ -47,7 +47,7 @@ export default function Job() {
               {j.quality != null && <Quality q={j.quality} />}
             </>
           ) : j.status === 'cancelled' ? <p className="text-soft">This work was stopped. What wasn't spent stayed in the company.</p>
-            : j.status === 'offered' ? <><p className="text-soft">{j.line}</p><p className="mt-2 text-soft">{j.startup.name} looks for somebody who does this. You decide how the {rupees(j.money)} are spent and play the work. The fee is yours when it is done.</p></>
+            : j.status === 'offered' ? <><p className="text-soft">{j.line}</p><p className="mt-2 text-soft">{j.inTeam ? `On the board for builders outside the team. Whoever takes it decides how the ${rupees(j.money)} are spent and gets the fee when it is done.` : `${j.startup.name} looks for somebody who does this. You decide how the ${rupees(j.money)} are spent and play the work. The fee is yours when it is done.`}</p>{j.inTeam && !j.isBy && <p className="mt-2 text-soft">Want to do it yourself? Ask the founder to give it to you. On the team you work without a fee.</p>}</>
               : (
                 <>
                   {j.isMine && <Says pose={{ eyes: 'happy', arms: 'thumb' }} line={j.moments.length ? 'You did your part. The rest takes time.' : 'It is under way. Nothing to decide here.'} look={lookNow()} />}
@@ -58,8 +58,8 @@ export default function Job() {
               )}
           <div className="mt-4 space-y-3">
             <FormError>{fail}</FormError>
-            {j.status === 'offered' && !j.isBy && (user.roles?.includes('builder') ? <button type="button" className="btn btn-go w-full" disabled={busy} onClick={take}>{busy ? <Spinner label="Taking" /> : `Take it for ${rupees(j.fee)}`}</button> : <p className="text-sm text-muted">Jobs are for builders. You can add the role in <Link to="/settings" className="text-go hover:underline">Settings</Link>.</p>)}
-            {j.status !== 'offered' && <Link to={j.isMine || j.isBy ? `/world/s/${j.startup.id}` : '/world/team'} className="btn btn-go w-full">{j.isMine || j.isBy ? `Back to ${j.startup.name}` : 'See other jobs'}</Link>}
+            {j.status === 'offered' && !j.inTeam && (user.roles?.includes('builder') ? <button type="button" className="btn btn-go w-full" disabled={busy} onClick={take}>{busy ? <Spinner label="Taking" /> : `Take it for ${rupees(j.fee)}`}</button> : <p className="text-sm text-muted">Jobs are for builders. You can add the role in <Link to="/settings" className="text-go hover:underline">Settings</Link>.</p>)}
+            {(j.status !== 'offered' || j.inTeam) && <Link to={j.isMine || j.inTeam ? `/world/s/${j.startup.id}` : '/world/team'} className="btn btn-go w-full">{j.isMine || j.inTeam ? `Back to ${j.startup.name}` : 'See other jobs'}</Link>}
           </div>
         </section>
       )}
@@ -76,7 +76,7 @@ export default function Job() {
           {[['Given by', j.by], ['Done by', j.to]].filter(([, u]) => u).map(([l, u]) => <div key={l} className="flex items-center justify-between gap-4 border-b border-line py-2"><dt className="text-muted">{l}</dt><dd><Link to={`/u/${u.username}`} className="flex items-center gap-2 text-ink hover:underline"><Avatar user={u} size={24} />{u.name}</Link></dd></div>)}
         </dl>
       )}
-      {j.startup.id && !next && !(j.isMine || j.isBy) && <RowLink to={`/world/s/${j.startup.id}`} title={`See ${j.startup.name}`}>What they make and what people say</RowLink>}
+      {j.startup.id && !next && !(j.isMine || j.isBy || j.inTeam) && <RowLink to={`/world/s/${j.startup.id}`} title={`See ${j.startup.name}`}>What they make and what people say</RowLink>}
       {['offered', 'working'].includes(j.status) && (j.isBy || j.isMine) && <div className="pt-4 text-center"><button type="button" className="min-h-11 px-4 text-sm text-muted hover:text-alert" onClick={() => setStopping(true)}>{j.status === 'offered' ? 'Take the job off the board' : j.isBy ? 'Stop this work' : 'Give the job back'}</button></div>}
       <Small />
       {stopping && (

@@ -94,7 +94,7 @@ export default function NewStartup() {
   )
   return (
     <>
-      <Head step={1} title={change ? 'Another idea' : 'What will you open?'} onBack={() => navigate(change ? `/world/s/${change}` : '/world')}>{change ? 'The team, the money and what people think of you stay.' : `You start with ${rupees(info.start)} of game money. startsy gets 10% of the company for it.`}</Head>
+      <Head step={1} title={change ? 'Another idea' : 'What will you open?'} onBack={() => navigate(change ? `/world/s/${change}` : '/world')}>{change ? 'The team and the money stay. People will trust you a little less at first.' : `You start with ${rupees(info.start)} of game money. startsy gets 10% of the company for it.`}</Head>
       <ul className="grid grid-cols-3 gap-2 px-4 sm:grid-cols-4">
         {info.industries.map((i) => (
           <li key={i.id}>
@@ -218,7 +218,7 @@ function Name({ r, change, onBack, onDone, onOld }) {
       <form onSubmit={go} className="px-4">
         {!change && <Field label="Name" value={name} onChange={(e) => setName(e.target.value)} maxLength={30} placeholder="Something people can say on the phone" autoComplete="off" autoFocus required minLength={2} />}
         {change
-          ? plan && <p className="text-soft">It takes {many(plan.days, 'day')} of your own work and {rupees(plan.money)}. {plan.warn}</p>
+          ? plan && <p className="text-soft">It takes {many(plan.days, 'day')} of your own work and {rupees(plan.money)}. {plan.warn} Customers who came for the old idea may leave.</p>
           : (
             <ul className="tnum mt-5 divide-y divide-line border-y border-line text-sm">
               <li className="flex justify-between py-2.5 text-soft">From startsy, for 10% of the company<span className="text-ink">₹5,00,000</span></li>

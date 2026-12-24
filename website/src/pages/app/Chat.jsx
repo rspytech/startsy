@@ -283,7 +283,7 @@ function GroupPanel({ chat, me, onClose, onChange }) {
         {/* The team chat of an HQ, or of a startup in startsy world, follows the team: people join and leave it there. */}
         {chat.startupId
           ? <Link to={`/hq/${chat.startupId}/team`} className="btn btn-quiet w-full">This is your team chat. Manage the team in HQ</Link>
-          : chat.worldId ? <Link to={`/world/s/${chat.worldId}?tab=team`} className="btn btn-quiet w-full">Manage the team in startsy world</Link>
+          : chat.worldId ? <Link to={`/world/s/${chat.worldId}?tab=team`} className="btn btn-quiet w-full">{chat.isOwner ? 'Manage' : 'See'} the team in startsy world</Link>
           : <button className="btn btn-danger w-full" disabled={busy} onClick={leave}>Leave group</button>}
       </div>
     </>

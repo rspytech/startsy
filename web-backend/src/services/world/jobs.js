@@ -364,8 +364,8 @@ export async function finish(w, c, m) {
   if (fee) money(w, c, -fee, `Fee for ${m.name}: ${m.title}`, { userId: job.toId, what: "team" });
   job.set({ status: "done", endDay: w.day, result, quality: m.quality });
   await job.save();
-  const builder = job.toId && String(job.toId) !== String(job.byId), doc = builder && !job.open && (await WorldStartup.findById(job.startupId).lean());
-  if (doc) await chatLine(doc, `Done: ${job.title}. ${result}`, { type: "result", id: job._id });
+  const builder = job.toId && String(job.toId) !== String(job.byId), doc = builder && (await WorldStartup.findById(job.startupId).lean());
+  if (doc) await chatLine(doc, `Done${job.open ? ` by ${m.name}` : ""}: ${job.title}. ${result}`, { type: "result", id: job._id });
   await notify([job.byId, ...(builder ? [job.toId] : [])], { type: "world_result", worldId: job.startupId, itemId: job._id, text: `Done: ${job.title}. ${result}` });
 }
 
@@ -377,7 +377,7 @@ export async function jobView(w, job, viewer) {
   return {
     id: String(job._id), kind: job.kind, title: job.title, line: LINES[job.kind], status: job.status, open: job.open, fee: job.fee, money: job.money, days: job.days, daysLeft: m?.left ?? null, readyAt: m ? readyAt(w, m.left) : null, result: job.result, quality: ["done", "working"].includes(job.status) && (mine || String(job.byId) === uid) ? Math.round(job.quality * 100) : null,
     startup: { id: String(job.startupId), name: c?.name || doc?.name || "", mark: c?.mark || doc?.industry || "", line: c ? c.offer.serves.map((s) => NEED[s.need][0].toLowerCase()).join(", ") : "", place: c ? (c.offer.online ? "all over India" : placeName(c.offer.places[0])) : "", placeId: c?.base ?? null }, started: job.startDay != null ? dateOf(w, job.startDay) : null,
-    by: authorCard(cards.get(String(job.byId))), to: job.toId ? authorCard(cards.get(String(job.toId))) : null, isMine: mine, isBy: String(job.byId) === uid,
+    by: authorCard(cards.get(String(job.byId))), to: job.toId ? authorCard(cards.get(String(job.toId))) : null, isMine: mine, isBy: String(job.byId) === uid, inTeam: !!c && (c.owner === uid || c.crew.includes(uid)),
     moments: mine ? job.moments.filter((x) => x.type).map((x) => ({ // the answers (x.right, x.fits) stay here
       n: job.moments.indexOf(x), name: NAME[x.type], type: x.type, text: x.text, pick: x.pick, done: x.score != null, said: x.said || "", chosen: x.chosen || [], first: x.first || [],
       person: x.person != null ? faces(x.person) : null, tried: x.tried || null, heard: x.heard || null,

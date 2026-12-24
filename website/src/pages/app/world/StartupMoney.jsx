@@ -65,7 +65,7 @@ export default function Money({ s, act, open, reload }) {
         <div className="px-4">
           <p className="tnum mt-1 font-display text-3xl">{rupees(f.cash)}</p>
           <p className={`text-sm ${f.daysLeft != null && f.daysLeft < 45 ? 'text-alert' : 'text-muted'}`}>{f.daysLeft == null ? 'You earn at least as much as you spend.' : `At this pace it lasts ${lasts(f.daysLeft)}. When it is gone, the startup closes.`}</p>
-          <Rows className="mt-3" rows={[['Free to spend', rupees(f.free)], ...(f.promised ? [['Promised for work under way', rupees(f.promised)]] : []), ['Sales in the last 30 days', rupees(f.sales30)], ['What the company is worth, about', inWords(f.estimate)]]} />
+          <Rows className="mt-3" rows={[...(f.promised ? [['Promised for work under way', rupees(f.promised)], ['Free to spend', rupees(f.free)]] : []), ['Sales in the last 30 days', rupees(f.sales30)], ['What the company is worth, about', inWords(f.estimate)]]} />
         </div>
         {f.past.length > 1 && <Trend rows={f.past} only={['cash', 'income']} />}
       </Section>
