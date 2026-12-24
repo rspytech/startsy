@@ -39,6 +39,14 @@ export function PriceSheet({ s, act, onClose }) {
   )
 }
 
+// What is inside a week of buying and selling. The goods are what is left over, so the parts always add up.
+const inside = ({ amount, parts: p }) => {
+  if (!p?.income && !p?.trade) return ''
+  const [sales, trade, bills, loan] = [p.income, p.trade, p.fixed, p.loan].map((x) => Math.round(x || 0))
+  const all = [['sales', sales], ['sold to startups', trade], ['goods and deliveries', amount - sales - trade + bills + loan], ['rent and bills', -bills], ['the bank', -loan]]
+  return `: ${all.filter(([, n]) => n).map(([what, n]) => `${what} ${rupees(n).replace('−', '−\u2060')}`).join(', ')}` // the joiner keeps the minus beside its number
+}
+
 export default function Money({ s, act, open, reload }) {
   const f = s.full
   const [sheet, setSheet] = useState(null)
@@ -110,7 +118,7 @@ export default function Money({ s, act, open, reload }) {
         <ul className="mt-2 px-4 text-sm">
           {(all ? f.money : f.money.slice(0, 6)).map((l) => (
             <li key={l.id} className="flex items-baseline justify-between gap-3 border-b border-line py-2 last:border-0">
-              <span className="min-w-0"><span className="block text-soft">{l.text}</span><span className="text-xs text-muted">{l.date}</span></span>
+              <span className="min-w-0"><span className="block text-soft">{l.text}</span><span className="tnum block text-xs text-muted">{l.date}{inside(l)}</span></span>
               <span className={`tnum shrink-0 ${l.amount > 0 ? 'text-go' : 'text-ink'}`}>{l.amount > 0 ? '+' : ''}{rupees(l.amount)}</span>
             </li>
           ))}

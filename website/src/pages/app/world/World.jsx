@@ -23,7 +23,7 @@ const POSE = { party: { eyes: 'happy', mouth: 'grin', arms: 'up' }, hello: { eye
 // What I would do now: one sentence and one button.
 function nextStep({ player, mine, teams, job, last }, opened) {
   if (opened && mine && !mine.customers) return { pose: 'party', line: `${mine.name} is open. Nobody has heard of it yet, so go and tell people.`, to: `/world/s/${mine.id}`, state: { move: 'tell' }, label: 'Tell people' }
-  if (job) return { pose: 'go', line: `Under way: ${job.title}. ${job.daysLeft > 0 ? `${many(job.daysLeft, 'day')} to go.` : 'It ends today.'}`, to: `/world/j/${job.id}`, label: 'Go on with it' }
+  if (job) return { pose: 'go', line: `Under way: ${job.title}. ${job.daysLeft > 0 ? `${many(job.daysLeft, 'day')} to go.` : 'It ends today.'}${job.todo ? '' : ' Meanwhile, tap somebody in the town and ask.'}`, to: `/world/j/${job.id}`, label: job.todo ? 'Go on with it' : 'See how it goes' }
   if (mine) {
     const to = `/world/s/${mine.id}`
     if (!mine.launched) return mine.made === 'Not ready'
@@ -75,7 +75,7 @@ export default function World() {
   if (error && !data) return <ErrorState error={error} onRetry={retry} />
   if (loading && !data) return <Loading />
   const { player, town, prices } = data
-  if (!player) return <PlayerCard data={data} onDone={(p) => { set({ ...data, player: p }); setTour(true); retry() }} />
+  if (!player) return <PlayerCard data={data} back={Boolean(came?.then)} onDone={(p) => { set({ ...data, player: p }); if (came?.then) return navigate(came.then, { replace: true }); setTour(true); retry() }} />
 
   const endTour = (how) => {
     setTour(false)
@@ -187,7 +187,7 @@ function BuildingSheet({ id, prices, onClose }) {
 function TodaySheet({ data, onClose }) {
   const minutes = Math.round((24 * 60) / data.pace)
   return (
-    <Sheet title={`${data.date}, year ${data.year}`} onClose={onClose}>
+    <Sheet title={data.date} onClose={onClose}>
       <p className="text-soft">Day {data.day} of this world. A new one comes every {minutes >= 60 ? `${Math.floor(minutes / 60)} h ${minutes % 60 ? `${minutes % 60} min` : ''}` : `${minutes} minutes`}, whether you are here or not.</p>
       {data.festivals.length > 0 && <p className="mt-3 text-soft">Going on now: <span className="text-ink">{data.festivals.join(', ')}</span>. It changes what people need and what they have left to spend.</p>}
       <h3 className="mt-5 font-medium text-ink">What everything stands on</h3>

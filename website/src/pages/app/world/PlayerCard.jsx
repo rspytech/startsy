@@ -1,5 +1,6 @@
 // The first screen of startsy world: make your player. Your name and roles come from your profile; you pick how Dot looks,
-// where you live and what you want to do first. Then the tour starts.
+// where you live and what you want to do first. Then the tour starts. `back`: somebody who pressed Accept or Take it without
+// a player; they go back there first, and the tour waits.
 import { useEffect, useState } from 'react'
 import { api } from '../../../lib/api'
 import { useAuth } from '../../../lib/auth'
@@ -17,7 +18,7 @@ const PATHS = [
 const HAPPY = { eyes: 'happy', mouth: 'grin', arms: 'wave' }
 const PLAIN = { eyes: 'n' }
 
-export default function PlayerCard({ data, onDone }) {
+export default function PlayerCard({ data, back, onDone }) {
   const { user } = useAuth()
   const from = `${user.city || ''} ${user.college || ''}`.replace(/bangalore/i, 'Bengaluru') // "VJTI Mumbai" lives in Mumbai
   const [home, setHome] = useState(() => (data.places.find((p) => p.kind !== 'V' && new RegExp(`\\b${p.name}\\b`, 'i').test(from)) || data.places.find((p) => p.name === 'Kota')).id)
@@ -40,7 +41,7 @@ export default function PlayerCard({ data, onDone }) {
   return (
     <form onSubmit={go} className="px-4 pb-4 pt-6">
       <h1 className="font-display text-2xl">Make your player</h1>
-      <p className="mt-1 text-muted">In startsy world Dot is you. 5,000 people live there, and they decide what works.</p>
+      <p className="mt-1 text-muted">{back ? 'You need one to play along. Then you are back where you were.' : 'In startsy world Dot is you. 5,000 people live there, and they decide what works.'}</p>
 
       <div className="mt-5 flex flex-col items-center rounded-xl border border-line-strong bg-surface px-4 pb-4 pt-5">
         <div className="-ml-9 -mt-8"><Dot pose={pose} look={look} size={6} /></div>{/* Dot stands a little right of the middle of his picture */}
@@ -79,7 +80,7 @@ export default function PlayerCard({ data, onDone }) {
 
       <div className="mt-5 space-y-3">
         <FormError>{error}</FormError>
-        <button className="btn btn-go w-full" disabled={busy} data-cta="world_player">{busy ? <Spinner label="Entering" /> : `Enter ${town.name}`}</button>
+        <button className="btn btn-go w-full" disabled={busy} data-cta="world_player">{busy ? <Spinner label={back ? 'Saving' : 'Entering'} /> : back ? 'Done, go back' : `Enter ${town.name}`}</button>
       </div>
       <Small />
     </form>

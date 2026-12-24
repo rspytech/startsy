@@ -10,7 +10,10 @@ export const inWords = (n) => {
   const cut = (x) => String(Math.round(x * 10) / 10)
   return a >= 1e7 ? `${n < 0 ? '−' : ''}₹${cut(a / 1e7)} crore` : a >= 1e5 ? `${n < 0 ? '−' : ''}₹${cut(a / 1e5)} lakh` : rupees(n)
 }
-export const post = (path, body = {}) => api(path, { method: 'POST', body })
+export const post = (path, body = {}) => api(path, { method: 'POST', body }).catch((e) => {
+  if (e.status === 428) window.dispatchEvent(new Event('startsy:player')) // no player yet: AppLayout leads there and back
+  throw e
+})
 export const often = (uses) => (uses >= 1.5 ? `about ${Math.round(uses)} times a month` : uses >= 0.75 ? 'about once a month' : `about once in ${Math.round(1 / uses)} months`)
 // Round sums of money for a slider.
 const NICE = [1000, 2000, 3000, 4000, 5000, 6000, 8000, 10000, 12000, 15000, 20000, 25000, 30000, 40000, 50000, 60000, 80000, 100000, 125000, 150000, 200000, 250000, 300000, 400000, 500000, 750000, 1000000, 1500000, 2000000, 3000000, 5000000, 7500000, 10000000]

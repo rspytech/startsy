@@ -13,13 +13,12 @@ export default function Team({ s, act, open, reload }) {
   const [seat, setSeat] = useState(null)
   const [asked, setAsked] = useState([])
   const [ending, setEnding] = useState(null)
-  const [real, setReal] = useState(null)
   const [fail, setFail] = useState('')
   const [busy, setBusy] = useState('')
   const me = f.team.find((t) => t.isMe)
   const total = f.shares.total
   const run = async (what, fn) => { setBusy(what); setFail(''); try { await fn() } catch (e) { setFail(e.message) } setBusy('') }
-  const makeReal = (t) => run('real', async () => { const d = await post(`/world/startups/${s.id}/real`, s.isFounder ? { userId: t.userId } : {}); setReal({ ...d, with: s.isFounder ? s.team.find((x) => x.user.id === t.userId)?.user.name : s.founder.name }); reload() })
+  const makeReal = (t) => run('real', async () => { await post(`/world/startups/${s.id}/real`, s.isFounder ? { userId: t.userId } : {}); reload() })
   return (
     <>
       <Section title="Who works here">
@@ -32,6 +31,7 @@ export default function Team({ s, act, open, reload }) {
             const x = f.team.find((y) => y.userId === t.user.id)
             if (!x) return null
             const said = s.isFounder ? x.real.founder : x.real.builder
+            const other = (s.isFounder ? t.user : s.founder).name.split(' ')[0]
             return (
               <li key={t.user.id} className="px-4 py-2.5">
                 <div className="flex items-center gap-3">
@@ -44,10 +44,10 @@ export default function Team({ s, act, open, reload }) {
                 </div>
                 <p className="tnum ml-13 mt-1 text-sm text-soft">{x.pay ? `${rupees(x.pay)} a month` : 'No pay'}{x.granted ? `, ${Math.round((1000 * x.granted) / total) / 10}% of the shares (${Math.round((1000 * x.earned) / total) / 10}% earned)` : ''}{x.quality != null ? ` · quality ${x.quality}%` : ''}</p>
                 {(x.canBeReal || (x.real.founder && x.real.builder)) && (s.isFounder || x.isMe) && (
-                  <div className="ml-13 mt-2 rounded-xl border border-line-strong px-3 py-3 text-sm">
-                    {x.real.founder && x.real.builder ? <p className="text-soft">You both want to do this for real. <Link to="/hq/new" className="text-go hover:underline">Open an HQ for it</Link></p>
-                      : said ? <p className="text-soft">You said yes. {s.isFounder ? t.user.name.split(' ')[0] : s.founder.name.split(' ')[0]} hasn't answered yet.</p>
-                        : <><p className="text-soft">You worked well together. Would you do it with {s.isFounder ? t.user.name.split(' ')[0] : s.founder.name.split(' ')[0]} for real?</p><button type="button" className="btn btn-quiet mt-2 !min-h-10" disabled={Boolean(busy)} onClick={() => makeReal(x)}>{busy === 'real' ? <Spinner /> : 'Yes, make it real'}</button></>}
+                  <div aria-live="polite" className="ml-13 mt-2 rounded-xl border border-line-strong px-3 py-3 text-sm">
+                    {x.real.founder && x.real.builder ? <p className="text-soft">You both want to do this for real. {s.isFounder ? <>Open a real HQ and invite {other}.</> : <>{other} opens a real HQ and invites you.</>} <Link to="/hq" className="text-go hover:underline">Go to HQ</Link></p>
+                      : said ? <p className="text-soft">You said yes. {other} hasn't answered yet.</p>
+                        : <><p className="text-soft">You worked well together. Would you do it with {other} for real?</p><button type="button" className="btn btn-quiet mt-2 !min-h-10" disabled={Boolean(busy)} onClick={() => makeReal(x)}>{busy === 'real' ? <Spinner /> : 'Yes, make it real'}</button></>}
                   </div>
                 )}
                 {(s.isFounder || x.isMe) && <button type="button" className="ml-13 min-h-9 text-sm text-muted hover:text-alert" onClick={() => setEnding({ id: t.user.id, name: t.user.name.split(' ')[0], me: x.isMe })}>{x.isMe ? 'Leave the team' : 'End the seat'}</button>}
@@ -55,7 +55,6 @@ export default function Team({ s, act, open, reload }) {
             )
           })}
         </ul>
-        {real?.both && <p role="status" className="px-4 pt-2 text-sm text-go">You both said yes. Open an HQ for {real.name} and start for real.</p>}
         <div className="px-4 pt-2"><FormError>{fail}</FormError></div>
         {me && !s.isFounder && <p className="px-4 pt-1 text-sm text-muted">Pay arrives every month, and your shares grow month by month over a year.</p>}
       </Section>

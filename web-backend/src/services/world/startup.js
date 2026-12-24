@@ -110,7 +110,7 @@ export function readIdea(w, userId, asked) {
 export const foundedAgain = (doc) => new Date(+doc.closedAt + REOPEN_DAYS * 864e5); // after closing one, the next can open from here
 export async function openStartup(w, user, { readingId, name }) {
   const r = takeReading(readingId, user._id), player = await WorldPlayer.findById(user._id).lean();
-  if (!player) throw say("Make your player card first.", 409);
+  if (!player) throw say("Make your player card first.", 428);
   if (foundedBy(w, user._id)) throw say("You already run a startup. One at a time.", 409);
   const last = await WorldStartup.findOne({ founderId: user._id, status: "closed" }).sort({ closedAt: -1 }).lean(), again = last && foundedAgain(last);
   if (again > new Date()) throw say(`Take a breath first. You can open again on ${again.toLocaleDateString("en-IN", { day: "numeric", month: "long", timeZone: "Asia/Kolkata" })}.`, 409);
@@ -232,11 +232,11 @@ export async function startupPage(w, doc, c, viewer) {
       cash: Math.round(c.cash), free: free(w, c), promised: Math.round(promised(w, c)), daysLeft: daysLeft(c), usual: c.offer.usual, priceRange: priceRange(c), priceWait: c.priceDay != null && c.priceDay + 7 > w.day ? dateOf(w, c.priceDay + 7) : null,
       made: { step: step("made", c.made), word: word("made", c.made) }, service: { step: step("service", c.service), word: word("service", c.service) }, trust: { step: step("trust", c.trust), word: word("trust", c.trust) }, size: c.size || 1, load: c.today?.load || 0, claim: c.offer.claim, net: c.offer.net, upi: c.offer.upi,
       past: (c.past || []).slice(-60).map(([day, customers, income, cash]) => ({ day, date: dateOf(w, day), customers, income, cash })), sales30: Math.round(income30(c)), estimate: valueOf(c), whys: whySection(w, c), sale: saleOf(w, c), supplies: supplies(w, c),
-      week: t.week, setup: t.setup, usualDays, via: c.via || null, bank: { left: Math.round(c.loan?.left || 0), daily: Math.round(c.loan?.daily || 0), most: canBorrow(w, c), rate: Math.round(BASICS.bank[2] * w.basics.bank.price * 10) / 10, open: w.basics.bank.works >= 0.5 },
+      week: t.week, setup: t.setup, usualDays, via: c.via || null, each: Math.round(c.offer.online ? w.dials.crowdOnline : w.dials.crowdLocal), bank: { left: Math.round(c.loan?.left || 0), daily: Math.round(c.loan?.daily || 0), most: canBorrow(w, c), rate: Math.round(BASICS.bank[2] * w.basics.bank.price * 10) / 10, open: w.basics.bank.works >= 0.5 },
       shares: { total: doc.shares.total, founder: doc.shares.founder, fund: doc.shares.fund }, later: c.later ? { amount: c.later.amount, customers: c.later.customers, by: dateOf(w, c.later.byDay) } : null,
       team: seats.map((s) => ({ userId: String(s.userId), pay: s.pay, granted: s.granted, earned: earned(s, w.day), days: w.day - s.sinceDay, real: s.real, isMe: String(s.userId) === uid })),
       money: lines.map((l) => ({ id: String(l._id), date: dateOf(w, l.day), text: l.text, amount: l.amount, balance: l.balance, parts: l.parts || null })),
-      jobs: jobs.map((j) => ({ id: String(j._id), kind: j.kind, title: j.title, status: j.status, open: j.open, who: j.toId ? authorCard(people.get(String(j.toId))) : null, helper: !j.toId && !j.open, isMine: String(j.toId) === uid, money: j.money, fee: j.fee, result: j.result, ends: w.moves.find((m) => m.id === String(j._id))?.left ?? null })),
+      jobs: jobs.map((j) => ({ id: String(j._id), kind: j.kind, title: j.title, status: j.status, open: j.open, who: j.toId ? authorCard(people.get(String(j.toId))) : null, helper: !j.toId && !j.open, isMine: String(j.toId) === uid, money: j.money, fee: j.fee, result: j.result, ...((m) => ({ ends: m?.left ?? null, todo: m?.todo || 0 }))(w.moves.find((m) => m.id === String(j._id))) })),
       channels: Object.entries(CHANNELS).map(([id, [each, , , suits]]) => ({ id, name: CHANNEL[id][0], each: each * w.dials.money, suits: suits || null })),
     },
   };

@@ -117,6 +117,7 @@ function Scene({ sectionRef }) {
   useEffect(() => {
     const s = st.current
     const measure = () => {
+      if (!stage.current) return // the page was just left
       const a = stage.current.getBoundingClientRect()
       const b = box.current.getBoundingClientRect()
       const r = window.devicePixelRatio || 1
@@ -137,7 +138,7 @@ function Scene({ sectionRef }) {
       s.paint()
     }
     s.paint = () => {
-      if (!s.w) return
+      if (!s.w || !stage.current) return
       const p = scrollYProgress.get()
       const now = STORY.findLastIndex(([from]) => p >= from)
       setStep(now)

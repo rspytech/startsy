@@ -118,7 +118,7 @@ export default function Chat() {
           <h1 className="truncate font-display text-lg leading-tight">
             {chat.worldId ? <Link to={`/world/s/${chat.worldId}`} className="hover:underline">{chat.name}</Link> : group || !chat.other ? chat.name : <Link to={`/u/${chat.other.username}`} className="hover:underline">{chat.name}</Link>}
           </h1>
-          <p className="truncate text-xs text-muted">{group ? `${chat.members.length} members${chat.worldId ? ' · startsy world' : ''}` : chat.other ? `@${chat.other.username}` : ''}</p>
+          <p className="truncate text-xs text-muted">{group ? `${chat.members.length} member${chat.members.length === 1 ? '' : 's'}${chat.worldId ? ' · startsy world' : ''}` : chat.other ? `@${chat.other.username}` : ''}</p>
         </div>
         {group && <button className="grid size-10 shrink-0 place-items-center rounded-lg text-muted hover:text-ink" aria-label="Group info" onClick={() => setPanel(true)}><Info size={20} aria-hidden="true" /></button>}
       </header>
@@ -264,7 +264,7 @@ function GroupPanel({ chat, me, onClose, onChange }) {
         ) : <p className="font-display text-xl">{chat.name}</p>}
       </div>
       <div className="flex items-center justify-between px-4 pb-2">
-        <p className="text-[0.8125rem] font-medium text-soft">{chat.members.length} members</p>
+        <p className="text-[0.8125rem] font-medium text-soft">{chat.members.length} member{chat.members.length === 1 ? '' : 's'}</p>
         {chat.isOwner && !chat.startupId && !chat.worldId && <button className="chip" onClick={() => setAdding(true)}>Add people</button>}
       </div>
       <ul aria-label="Members">
@@ -283,7 +283,7 @@ function GroupPanel({ chat, me, onClose, onChange }) {
         {/* The team chat of an HQ, or of a startup in startsy world, follows the team: people join and leave it there. */}
         {chat.startupId
           ? <Link to={`/hq/${chat.startupId}/team`} className="btn btn-quiet w-full">This is your team chat. Manage the team in HQ</Link>
-          : chat.worldId ? <Link to={`/world/s/${chat.worldId}?tab=team`} className="btn btn-quiet w-full">This is your team in startsy world. Open it there</Link>
+          : chat.worldId ? <Link to={`/world/s/${chat.worldId}?tab=team`} className="btn btn-quiet w-full">Manage the team in startsy world</Link>
           : <button className="btn btn-danger w-full" disabled={busy} onClick={leave}>Leave group</button>}
       </div>
     </>

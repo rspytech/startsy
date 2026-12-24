@@ -11,6 +11,7 @@ import { RowLink, Small } from '../../../components/world/parts'
 import { Top } from './Team'
 
 const START = { zoom: 1, dx: 0, dy: 0 }
+const buying = (n) => `${n.toLocaleString('en-IN')} ${n === 1 ? 'buys' : 'buy'} from you`
 const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 export default function India() {
@@ -52,7 +53,7 @@ export default function India() {
               <ul>
                 {places?.filter((p) => p.kind === kind).map((p) => {
                   const c = count.get(p.id)
-                  return <li key={p.id}><RowLink to={`/world?town=${p.id}`} title={p.name} right={c.mine > 0 && <span className="tnum text-sm text-go">{many(c.mine, 'customer')}</span>}>{c.shops.length ? many(c.shops.length, 'startup') : 'No startup yet'}</RowLink></li>
+                  return <li key={p.id}><RowLink to={`/world?town=${p.id}`} title={p.name} right={c.mine > 0 && <span className="tnum text-sm text-go">{buying(c.mine)}</span>}>{c.shops.length ? many(c.shops.length, 'startup') : 'No startup yet'}</RowLink></li>
                 })}
               </ul>
             </section>
@@ -65,13 +66,13 @@ export default function India() {
             <div className="flex items-center gap-3">
               <div className="min-w-0 flex-1">
                 <p className="truncate font-display text-lg leading-tight">{place.name}</p>
-                <p className="tnum text-sm text-muted">{many(x.people, 'person', 'people')}, {x.shops.length ? many(x.shops.length, 'startup') : 'no startup yet'}{x.mine ? <span className="text-go">, {many(x.mine, 'customer')}</span> : ''}</p>
+                <p className="tnum text-sm text-muted">{many(x.people, 'person', 'people')}, {x.shops.length ? many(x.shops.length, 'startup') : 'no startup yet'}{x.mine ? <span className="text-go">, {buying(x.mine)}</span> : ''}</p>
               </div>
               <Link to={`/world?town=${place.id}`} className="btn btn-go shrink-0">Go there</Link>
             </div>
           ) : (
             <p className="tnum flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-soft">
-              {all.mine || all.met ? <>{all.mine > 0 && <Dot3 cls="bg-go">{many(all.mine, 'customer')} of yours</Dot3>}{all.met > 0 && <Dot3 cls="bg-ink">{all.met} you have met</Dot3>}</> : 'Every square is a person. Tap one to see where they live.'}
+              {all.mine || all.met ? <>{all.mine > 0 && <Dot3 cls="bg-go">{buying(all.mine)}</Dot3>}{all.met > 0 && <Dot3 cls="bg-ink">{all.met} you have met</Dot3>}</> : 'Every square is a person. Tap one to see where they live.'}
             </p>
           )}
         </Lights>

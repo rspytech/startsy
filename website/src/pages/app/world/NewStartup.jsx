@@ -1,8 +1,9 @@
 // /world/new (docs/WORLD.md): opening a startup. Pick an idea, hear what ten people say while you make it yours, give it a
 // name. With ?change=<startup> the same page picks another idea for a startup that is already open.
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, ChevronRight, PenLine } from 'lucide-react'
+import { api } from '../../../lib/api'
 import { PLACE_KINDS, many, often, post, rupees } from '../../../lib/world'
 import { ErrorState, Field, FormError, Select, Spinner, useLoad, useTitle } from '../../../components/ui'
 import Face from '../../../components/world/Face'
@@ -30,7 +31,7 @@ export default function NewStartup() {
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const change = params.get('change')
-  const { loading, data: info, error, retry } = useLoad('/world/ideas')
+  const { loading, data: info, error, retry } = useLoad(() => api('/world/ideas'), []) // asked anew each time: it decides who may be here
   const [field, setField] = useState(null) // the chosen industry, or 'own'
   const [asked, setAsked] = useState(null) // what the ten people are asked
   const [r, setR] = useState(null) // what they said
@@ -54,6 +55,9 @@ export default function NewStartup() {
 
   if (error) return <ErrorState error={error} onRetry={retry} />
   if (loading) return <div aria-busy="true" className="px-4 pt-6"><div className="skel h-7 w-48" /><div className="mt-6 grid grid-cols-3 gap-2">{Array.from({ length: 12 }, (_, i) => <div key={i} className="skel h-24 !rounded-xl" />)}</div></div>
+
+  if (!info.player) return <Navigate to="/world" replace /> // first the player
+  if (info.mine && !change) return <Navigate to={`/world/s/${info.mine}`} replace /> // one startup at a time
 
   const start = (x) => { setR(null); setAsked({ place: 12, ...x }) }
   if (naming && r) return <Name r={r} change={change} onBack={() => setNaming(false)} onDone={(id) => navigate(`/world/s/${id}`, { replace: true })} onOld={() => { setNaming(false); setAsked({ ...asked }) }} />

@@ -70,11 +70,11 @@ export function plan(w, c, x, userId) {
     const crowd = w.people.filter((a) => (!places.length || places.includes(a.p)) && (!kinds.length || kinds.includes(PLACES[a.p][2])) && (!target.jobs || target.jobs.includes(a.job)) && (!target.gender || a.g === target.gender) && (!target.likes || a.need[NEEDS.indexOf(lead)] > 0.55));
     if (!crowd.length) throw say("Nobody there fits. Choose a wider group.", 409);
     const [each] = CHANNELS[x.via], cost = each * (target.likes ? 1.5 : 1) * w.dials.money, there = crowd.reduce((s, a) => s + sees(a, x.via) * (o.online ? w.dials.crowdOnline * a.w : w.dials.crowdLocal), 0), right = mean(crowd, (a) => (barred(a, o) ? 0 : 1));
-    const cash = amount(x.money, 1000, usualTell(w, c, days, there * 4 * cost)), reach = Math.round(cash / cost), channel = channelName(x.via);
+    const cash = amount(x.money, 1000, usualTell(w, c, days, there * 4 * cost)), reach = Math.round(cash / cost);
     const warn = c.launched == null ? "You aren't open for customers yet, so nobody can buy. They may forget you by then."
       : !hears(x.via, lead) ? `People at ${x.via === "campus" ? "a college" : x.via === "mandi" ? "a wholesale market" : "a place of worship"} won't care much about "${NEED[lead][1]}". Only about 3 in 10 will listen.`
-      : there < 60 ? `Hardly anyone there would notice ${channel}.` : right < 0.3 ? "Most of the people there can't use what you make." : reach > there * 4 ? "That is more money than there are people to reach. Spend less, or tell more places." : "";
-    return { ...base, title: `Tell people: ${channel}`, days, money: cash, reach, warn, params: { via: x.via, places, kinds, who: target, bold: !!x.bold }, move: { kind, via: x.via, places, kinds, who: target, promise: lead } };
+      : there < 60 ? `Hardly anyone there would notice ${channelName(x.via)}.` : right < 0.3 ? "Most of the people there can't use what you make." : reach > there * 4 ? "That is more money than there are people to reach. Spend less, or tell more places." : "";
+    return { ...base, title: telling(x.via), days, money: cash, reach, warn, params: { via: x.via, places, kinds, who: target, bold: !!x.bold }, move: { kind, via: x.via, places, kinds, who: target, promise: lead } };
   }
   if (kind === "place") {
     if (o.online) throw say("Your startup already reaches all of India.", 409);
@@ -183,6 +183,8 @@ function moments(w, c, p, key) {
 }
 
 const WEIGHT = { aim: 0.35, handling: 0.2, proof: 0.2 };
+const todo = (list) => list.filter((m) => m.score == null).length; // how many moments wait to be played
+const telling = (via) => `Tell people: ${channelName(via)}`;
 export const qualityOf = (list) => +Object.entries(WEIGHT).reduce((q, [part, weight]) => q + weight * (list.find((m) => m.part === part)?.score ?? 0.27), 0.25).toFixed(3);
 
 // ---------- starting ----------
@@ -225,7 +227,7 @@ async function begin(w, c, job, by, name) {
   job.set({ status: "working", startDay: w.day, endDay: w.day + job.days, moments: by.startsWith("helper") ? [] : moments(w, c, { kind: job.kind, money: job.money, params: rest }, String(job._id)) });
   job.quality = by.startsWith("helper") ? 0.5 : job.moments.length ? qualityOf(job.moments) : 0.5;
   await job.save();
-  w.moves.push({ ...move, id: String(job._id), c: c.id, money: job.money, days: job.days, left: job.days, quality: job.quality, by, name, title: job.title, from: { made: c.made, service: c.service, customers: c.customers || 0 }, noticed: 0, won: 0, lost: 0 });
+  w.moves.push({ ...move, id: String(job._id), c: c.id, money: job.money, days: job.days, left: job.days, quality: job.quality, by, name, title: job.title, todo: todo(job.moments), from: { made: c.made, service: c.service, customers: c.customers || 0 }, noticed: 0, won: 0, lost: 0 });
 }
 export async function takeJob(w, job, user) {
   const c = companyOf(w, job.startupId), uid = String(user._id);
@@ -284,6 +286,7 @@ const PLAY = {
       return { more: { tried: chosen.map((id) => { const [price, lands] = CHANNELS[id], noticed = Math.max(1, Math.round(each / price)); return { id, name: CHANNEL[id][0], noticed, remember: Math.round(noticed * lands * (hears(id, m.promise) ? 1 : 0.3)), there: ((x) => (x > 0.5 ? 2 : x > 0.25 ? 1 : 0))(mean(audience(w, c), (a) => sees(a, id))) }; }), text: "Where does the rest of the money go?", pick: 1 } };
     }
     const value = landing(w, c, m), score = value(chosen[0]) / best(x.choices, value);
+    if (m.title === telling(m.via)) m.title = telling(chosen[0]);
     m.via = c.via = chosen[0];
     return { score, said: score > 0.95 ? "The best place there is for these people." : score > 0.6 ? "A good place. There is one that works a little better." : "It reaches some of them. Other places reach more." };
   },
@@ -325,6 +328,8 @@ export async function playMoment(w, job, n, chosen) {
   else Object.assign(x, { chosen: picked, score: +clamp(r.score).toFixed(2), said: r.said });
   job.moments = list;
   job.markModified("moments");
+  job.title = m.title;
+  m.todo = todo(list);
   job.quality = m.quality = qualityOf(list);
   job.endDay = w.day + m.left;
   await job.save();

@@ -301,7 +301,7 @@ export async function boards(w) {
   ]), cards = await cardsById([...open.map((c) => c.owner), ...best.map((b) => b._id), ...firsts.map((f) => f.founderId)]);
   const row = (c, value) => ({ id: c.id, name: c.name, mark: c.mark, founder: authorCard(cards.get(c.owner)), value }), top = (list, f, fits = () => true) => list.filter(fits).map((c) => row(c, f(c))).filter((x) => x.value > 0).sort((a, b) => b.value - a.value).slice(0, 10);
   return {
-    valuable: top(open, (c) => { const s = docs.get(c.id)?.shares; return s ? Math.round((valueOf(c) * s.founder) / s.total) : 0; }), loved: top(open, (c) => Math.round((c.today?.happy || 0) * 100), (c) => c.customers >= 100).map((x) => ({ ...x, customers: companyOf(w, x.id).customers })), work: top(open, (c) => employed(w, c).length),
+    valuable: top(open, (c) => { const s = docs.get(c.id)?.shares; return s ? Math.round((valueOf(c) * s.founder) / s.total) : 0; }, (c) => c.customers > 0), loved: top(open, (c) => Math.round((c.today?.happy || 0) * 100), (c) => c.customers >= 100).map((x) => ({ ...x, customers: companyOf(w, x.id).customers })), work: top(open, (c) => employed(w, c).length),
     builders: best.map((b) => ({ user: authorCard(cards.get(String(b._id))), jobs: b.n, value: Math.round(b.quality * 100) })).filter((x) => x.user), firsts: firsts.map((f) => ({ id: String(f._id), name: f.name, founder: authorCard(cards.get(String(f.founderId))), date: dateOf(w, f.openedDay), open: f.status === "open" })),
   };
 }
@@ -320,7 +320,7 @@ export async function makeReal(w, doc, user, userId) {
   seat.real[isFounder ? "founder" : "builder"] = true;
   await doc.save();
   const both = seat.real.founder && seat.real.builder;
-  if (first || both) await notify([isFounder ? seat.userId : doc.founderId], { type: "world_note", worldId: doc._id, actorId: user._id, text: both ? `You both said yes. Open a real HQ for ${doc.name}.` : `${who(user)} would like to make ${doc.name} real with you` });
+  if (first || both) await notify([isFounder ? seat.userId : doc.founderId], { type: "world_note", worldId: doc._id, actorId: user._id, text: both ? (isFounder ? `You both said yes. ${who(user)} can open a real HQ for ${doc.name} and invite you.` : `You both said yes. Open a real HQ for ${doc.name} and invite ${who(user)}.`) : `${who(user)} would like to make ${doc.name} real with you` });
   return both;
 }
 

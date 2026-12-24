@@ -39,7 +39,7 @@ const run = (fn) => h(async (req, res) => { // an error made with say() is an an
   try { await fn(req, res); } catch (e) { if (!e.say) throw e; res.status(e.status).json({ error: e.say }); }
 });
 const id = (v) => { if (!isId(v)) throw say("That isn't here any more.", 404); return v; };
-const player = async (req) => { const p = await WorldPlayer.findById(req.user._id).lean(); if (!p) throw say("Make your player card first.", 409); return p; };
+const player = async (req) => { const p = await WorldPlayer.findById(req.user._id).lean(); if (!p) throw say("Make your player card first.", 428); return p; }; // 428: the site leads there and back
 
 const text = (max, what = "That") => z.string().max(max, `Keep it under ${max} characters.`).transform((s) => clean(s).replace(/\s+/g, " ")).refine((s) => !s || (!/https?:|www\.|\d{7,}/i.test(s) && nameAllowed(s)), `${what} can't have links, phone numbers or rude words.`);
 const name = (max = 30) => text(max, "The name").refine((s) => s.length >= 2, "Use at least 2 letters.");
@@ -53,7 +53,7 @@ async function streetOf(w, n, filter = {}) {
   return lines.filter((l) => people.has(l.personId)).map((l) => ({ id: String(l._id), text: l.text, mood: l.mood, who: people.get(l.personId), startupId: l.startupId ? String(l.startupId) : null }));
 }
 const summary = (w, c) => ({ ...short(w, c), cash: Math.round(c.cash), daysLeft: daysLeft(c), happy: c.customers ? word("happy", c.today?.happy || 0) : null, made: word("made", c.made), work: w.moves.filter((m) => m.c === c.id).length });
-const jobOf = (w, uid) => { const m = w.moves.find((x) => x.by === uid); return m && { id: m.id, title: m.title, daysLeft: m.left }; };
+const jobOf = (w, uid) => { const m = w.moves.find((x) => x.by === uid); return m && { id: m.id, title: m.title, daysLeft: m.left, todo: m.todo || 0 }; };
 
 r.get("/world", member, query(z.object({ town: place.optional() })), run(async (req, res) => {
   const w = await getWorld(), me = req.user, uid = String(me._id), p = await WorldPlayer.findById(me._id).lean(), own = foundedBy(w, uid), c = mineOf(w, uid), at = req.q.town ?? c?.base ?? p?.home ?? KOTA;
@@ -160,7 +160,7 @@ r.post("/world/people/:id/talk", member, worldTalkLimit, body(z.object({ kind: z
 }));
 
 // ---------- ideas and opening ----------
-r.get("/world/ideas", member, run(async (req, res) => { const w = await getWorld(); res.json({ ...ideaList(w), places: placeList() }); }));
+r.get("/world/ideas", member, run(async (req, res) => { const w = await getWorld(); res.json({ ...ideaList(w), places: placeList(), mine: foundedBy(w, req.user._id)?.id || null, player: !!(await WorldPlayer.exists({ _id: req.user._id })) }); }));
 
 const own = z.object({
   what: text(200, "The idea").refine((s) => s.length >= 10, "Say in one sentence what it is."), industry: z.enum(Object.keys(INDUSTRIES)), kind: z.enum(Object.keys(TYPES)), needs: z.array(z.enum(NEEDS)).min(1, "Pick at least one need.").max(4),

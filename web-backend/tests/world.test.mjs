@@ -43,7 +43,8 @@ test("signing in and a finished profile come first, then a player card", async (
   assert.equal(w.player, null);
   assert.ok(w.town.people.length > 30 && w.places.length === 46 && w.prices.length === 9);
   const r = await read("asha");
-  assert.equal((await call("asha", "POST", "/world/startups", { readingId: r.readingId, name: "Too Early" })).status, 409);
+  assert.equal((await call("asha", "POST", "/world/startups", { readingId: r.readingId, name: "Too Early" })).status, 428);
+  assert.equal((await get("asha", "/world/ideas")).player, false);
   await card("asha");
   assert.deepEqual((await get("asha", "/world")).player, { home: KOTA, path: "found", look: "", toured: false });
   await post("asha", "/world/player/tour", { done: true });
@@ -81,7 +82,8 @@ test("a job: three moments, and money that is not spent stays in the company", a
   await post("asha", `/world/startups/${S.asha}/moves`, { kind: "build", money: 7000 });
   assert.equal((await page("asha")).full.free, 423000);
   assert.equal((await call("asha", "POST", `/world/startups/${S.asha}/moves`, { kind: "build" })).status, 409, "one job at a time");
-  const { id } = await jobOf("asha");
+  const { id, todo } = await jobOf("asha");
+  assert.equal(todo, 3, "three moments wait");
   assert.equal((await call("ravi", "GET", `/world/jobs/${id}`)).status, 403);
   assert.equal((await call("ravi", "POST", `/world/jobs/${id}/moment`, { n: 0, chosen: ["food"] })).status, 403);
   const first = (await get("asha", `/world/jobs/${id}`)).moments[0];
@@ -89,6 +91,7 @@ test("a job: three moments, and money that is not spent stays in the company", a
   assert.equal((await call("asha", "POST", `/world/jobs/${id}/moment`, { n: 0, chosen: [first.choices[0].id] })).status, 400, "two are asked for");
   await play("asha", id);
   assert.ok((await get("asha", `/world/jobs/${id}`)).moments.every((m) => m.done && m.said));
+  assert.equal((await jobOf("asha")).todo, 0, "nothing left to decide");
   await side("/world-days?n=2");
   await post("asha", `/world/jobs/${id}/cancel`);
   const now = (await page("asha")).full;
@@ -137,6 +140,8 @@ test("work starts with what suits its founder: a length for their visits, a tent
   assert.ok(a.tell.money >= 1000 && a.tell.money <= Math.max(1000, a.full.free / 10) && a.tell.money <= 12000 && a.tell.money % 1000 === 0, `${a.tell.money} of ${a.full.free}`);
   const { plan } = await post("ravi", `/world/startups/${S.ravi}/moves`, { kind: "tell", via: a.full.via, days: 6, who: { likes: true }, dry: true });
   assert.ok(plan.money <= a.tell.money && plan.reach > 0, "never more than the people there can hear");
+  const names = Object.fromEntries(a.full.channels.map((c) => [c.id, c.name.toLowerCase()])), last = a.full.jobs.find((j) => j.kind === "tell");
+  assert.equal(last.title.toLowerCase(), `tell people: ${names[a.full.via]}`, "its name follows the place chosen on the way");
   assert.ok(Math.abs(new Date(plan.readyAt) - Date.now() - (6 * 864e5) / 14) < 2 * 864e5 / 14, "ready in about ten hours");
   await side("/world-days?n=9");
   const b = await usual();
@@ -145,7 +150,7 @@ test("work starts with what suits its founder: a length for their visits, a tent
 
 test("talking: six people a day, true answers go into the notebook", async () => {
   const { town } = await get("asha", `/world/town/${KOTA}`), ids = town.people.map((p) => p[0]);
-  assert.equal((await call("guest", "POST", `/world/people/${ids[0]}/talk`, { kind: "life" })).status, 409, "a player card first");
+  assert.equal((await call("guest", "POST", `/world/people/${ids[0]}/talk`, { kind: "life" })).status, 428, "a player card first");
   for (const id of ids.slice(0, 6)) await post("asha", `/world/people/${id}/talk`, { kind: "life" });
   assert.equal((await call("asha", "POST", `/world/people/${ids[7]}/talk`, { kind: "life" })).status, 409);
   const p = await post("asha", `/world/people/${ids[0]}/talk`, { kind: "opinion" });
@@ -353,6 +358,7 @@ test("a sleeping server catches up, and a saved world is the same when it is loa
 });
 
 test("a deleted account takes its startup along", async () => {
+  for (const x of (await get("zoya", "/world/boards")).valuable) assert.ok((await page("zoya", x.id)).customers > 0, `${x.name} has customers, or it is not on the board`);
   const users = (await get("owner", "/admin/users?q=founder2")).users, id = users.find((u) => u.username === "founder2").id;
   assert.equal((await s.api(`/admin/users/${id}`, { method: "DELETE", token: T.owner, body: { confirm: "founder2@example.com" } })).status, 200);
   const p = await page("zoya", S.ravi);

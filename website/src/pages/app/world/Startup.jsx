@@ -23,6 +23,7 @@ export default function Startup() {
   const { data: s, loading, error, retry, set } = useLoad(`/world/startups/${id}`)
   useTitle(s?.name || 'Startup')
   useLive('world', retry)
+  useLive('notification', retry) // somebody said yes to a seat, a deal, money
   const [params, setParams] = useSearchParams()
   const { state: came } = useLocation()
   const [sheet, setSheet] = useState(came?.move ? { what: 'move', kind: came.move } : null)
@@ -75,7 +76,7 @@ const LABEL = { price: 'Look at the price', tell: 'Tell people', build: 'Build i
 function advice(s) {
   const f = s.full
   const mine = f.jobs.find((j) => j.status === 'working' && j.isMine)
-  if (mine) return { pose: { eyes: 'determined', arms: 'hips' }, line: `You are on it: ${mine.title}. ${mine.ends > 0 ? `${many(mine.ends, 'day')} to go.` : 'It ends today.'}`, to: `/world/j/${mine.id}`, label: 'Go on with it' }
+  if (mine) return { pose: { eyes: 'determined', arms: 'hips' }, line: `You are on it: ${mine.title}. ${mine.ends > 0 ? `${many(mine.ends, 'day')} to go.` : 'It ends today.'}`, to: `/world/j/${mine.id}`, label: mine.todo ? 'Go on with it' : 'See how it goes' }
   if (!s.isFounder) return { pose: { eyes: 'n', arms: 'wave' }, line: 'Nothing for you right now. The founder hands out the work, and the chat is a good place to ask.', ...(s.chatId ? { to: `/messages/${s.chatId}`, label: 'Open the team chat' } : {}) }
   const { move, why } = nextMove(s)
   if (move === 'launch') return { pose: { eyes: 'happy', arms: 'wave' }, line: `It is ${f.made.word.toLowerCase()}. Real customers teach you more than another month of building.`, launch: true, label: 'Open to customers' }
@@ -146,6 +147,7 @@ function Overview({ s, act, open, onPerson }) {
           ].map(([l, v]) => <div key={l} className="flex items-center justify-between gap-3 border-b border-line py-2.5 last:border-0"><dt className="text-muted">{l}</dt><dd className="flex items-center gap-2 text-right text-ink">{v}</dd></div>)}
         </dl>
         {f.past.length > 1 && f.past.some((p) => p.customers) && <Trend rows={f.past} />}
+        {s.customers > 0 && <p className="px-4 pt-3 text-sm text-muted">Everybody you see in the world stands for about {f.each} people like them. When one buys, {f.each} customers come.</p>}
       </Section>
 
       {s.launched && (
