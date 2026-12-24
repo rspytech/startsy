@@ -14,6 +14,9 @@ import { Report } from "../models/Report.js";
 import { Startup } from "../models/Startup.js";
 import { Submission } from "../models/Submission.js";
 import { Link } from "../models/Link.js";
+import { WorldPlayer } from "../models/WorldPlayer.js";
+import { WorldStartup } from "../models/WorldStartup.js";
+import { WorldJob } from "../models/WorldJob.js";
 import { linkStats } from "./links.js";
 import { authorCard } from "./shape.js";
 import { ADMIN_FILTER } from "../config/admins.js";
@@ -70,6 +73,7 @@ const CTA_LABEL = {
   intro_open: ["Dot intro: Open startsy (member)", "public"],
   intro_stay: ["Dot intro: Just looking", "public"],
   guide_hide: ["Dot guide: hid Dot", "public"],
+  world_play: ["startsy world: Play", "public"],
   game_play: ["Game: started", "public"],
   game_again: ["Game: played again", "public"],
   game_join: ["Game: Join startsy", "public"],
@@ -83,8 +87,12 @@ const CTA_LABEL = {
   play_again: ["Levels game: played again", "member"],
   search_follow: ["Search: followed someone", "member"],
   leaders_play: ["Feed top 3: Play", "member"],
+  world_home: ["Community: Play startsy world", "member"],
+  world_player: ["startsy world: made their player", "member"],
+  world_skip: ["startsy world: skipped the tour", "member"],
+  world_toured: ["startsy world: finished the tour", "member"],
 };
-const SECTION_LABEL = { game: "Game", join_buttons: "Join buttons", preview: "Community preview", articles: "Articles", page_end: "End of page" };
+const SECTION_LABEL = { world: "startsy world", join_buttons: "Join buttons", preview: "Community preview", articles: "Articles", page_end: "End of page" };
 
 // What the admin asked to see: ?days=7|30|90 (until now), or ?from=2026-12-01&to=2026-12-05 (India's calendar days,
 // both included; the same day twice = one day, shown hour by hour). Anything else is the last 30 days.
@@ -268,6 +276,9 @@ export async function buildInsights({ days = 30, now = new Date(), from: pickedF
     feature("Group chats started", Chat, { type: "group" }),
     feature("HQs set up", Startup, { ownerId: { $nin: adminIds } }),
     feature("HQ work shipped", Submission, { status: "approved" }, "updatedAt"),
+    feature("startsy world: new players", WorldPlayer, { _id: { $nin: adminIds } }),
+    feature("startsy world: startups opened", WorldStartup, { founderId: { $nin: adminIds } }),
+    feature("startsy world: moves", WorldJob, { byId: { $nin: adminIds } }),
     feature("Reports", Report, {}),
   ]);
   for (const f of features) f.perActiveMember = activeMembers ? Math.round((f.n / activeMembers) * 10) / 10 : null;
@@ -346,7 +357,7 @@ export async function buildInsights({ days = 30, now = new Date(), from: pickedF
 export const WAY_IN = {
   founder: ["intro_founder", "end_founder"],
   builder: ["intro_builder", "end_builder"],
-  join: ["nav_join", "sticky_join", "preview_join", "article_join", "blog_join", "header_join", "intro_join", "game_join"],
+  join: ["nav_join", "sticky_join", "preview_join", "article_join", "blog_join", "header_join", "intro_join", "game_join", "world_play"],
   login: ["nav_login", "sticky_login"],
 };
 const ALL_WAYS_IN = Object.values(WAY_IN).flat();
@@ -384,6 +395,7 @@ async function buildDashboard({ inRange, inPrev, to, uniqDays, hourly, adminIds,
     ["followed", Follow, "followerId", {}],
     ["messaged", Message, "senderId", { kind: "text" }],
     ["hq", Submission, "authorId", {}],
+    ["world", WorldJob, "byId", {}],
   ];
   const doers = (range) => Promise.all(ACTIONS.map(([, Model, field, extra]) =>
     Model.aggregate([

@@ -23,6 +23,11 @@ const ISSUE_AREAS = [
     { key: "photo", label: "My photo won't upload" },
     { key: "follow", label: "Following doesn't work" },
     { key: "wrong_info", label: "Something shown is wrong" }, OTHER] },
+  { key: "world", label: "startsy world", details: [
+    { key: "cant_play", label: "I can't start or go on playing" },
+    { key: "wrong", label: "Something in the world is wrong" },
+    { key: "together", label: "A team, a deal or the fund doesn't work" },
+    { key: "slow", label: "It is slow" }, OTHER] },
   { key: "hq", label: "HQ (My Startup)", details: [
     { key: "setup", label: "I can't set up my HQ" },
     { key: "team", label: "Inviting or joining a team doesn't work" },

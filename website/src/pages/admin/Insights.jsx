@@ -221,7 +221,7 @@ function Steps({ rows }) {
 // ---------- page ----------
 const pctOf = (a, b) => (b ? `${Math.round((a / b) * 100)}%` : '–')
 const WAY_LABEL = { founder: 'Join as a Founder', builder: 'Join as a Builder', join: 'Join (top menu, phone bar, blog)', login: 'Log in' }
-const ACTION_LABEL = { posted: 'Posted', commented: 'Commented', upvoted: 'Upvoted', followed: 'Followed someone', messaged: 'Sent a message', hq: 'Handed in HQ work' }
+const ACTION_LABEL = { posted: 'Posted', commented: 'Commented', upvoted: 'Upvoted', followed: 'Followed someone', messaged: 'Sent a message', hq: 'Handed in HQ work', world: 'Played startsy world' }
 
 // ---------- which days ----------
 const iso = (ms) => new Date(ms + 5.5 * 36e5).toISOString().slice(0, 10) // India's calendar day
@@ -270,7 +270,7 @@ function Period({ range, setRange, live }) {
 }
 
 // Who did something, busiest first, with what they did.
-const DID = { posted: ['post', 'posts'], commented: ['comment', 'comments'], upvoted: ['upvote', 'upvotes'], followed: ['follow', 'follows'], messaged: ['message', 'messages'], hq: ['hand-in', 'hand-ins'] }
+const DID = { posted: ['post', 'posts'], commented: ['comment', 'comments'], upvoted: ['upvote', 'upvotes'], followed: ['follow', 'follows'], messaged: ['message', 'messages'], hq: ['hand-in', 'hand-ins'], world: ['move in the world', 'moves in the world'] }
 function Who({ people }) {
   const [all, setAll] = useState(false)
   if (!people.length) return <p className="text-sm text-muted">Nobody did anything in this period.</p>
