@@ -1,19 +1,19 @@
 // The activity summary email: dark like the site, built from tables and inline styles because mail apps
 // (Outlook, Gmail) ignore most modern CSS. Every link carries utm tags, so Admin -> Insights shows visits from it.
-const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-const cut = (s, n) => (s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s);
-const plural = (n, one, many = one + "s") => `${n} ${n === 1 ? one : many}`;
+export const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+export const cut = (s, n) => (s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s);
+export const plural = (n, one, many = one + "s") => `${n} ${n === 1 ? one : many}`;
 const names = (list) => {
   const shown = list.slice(0, 2);
   const rest = list.length - shown.length;
   return rest > 0 ? `${shown.join(", ")} and ${plural(rest, "other")}` : shown.join(" and ");
 };
-const FONT = "font-family:Roboto,'Segoe UI',Arial,Helvetica,sans-serif";
-const INK = "#ffffff", SOFT = "#cccccc", MUTED = "#a1a1aa", CARD = "#141515", LINE = "#2a2c2c", NIGHT = "#0A0A0A";
+export const FONT = "font-family:Roboto,'Segoe UI',Arial,Helvetica,sans-serif";
+export const INK = "#ffffff", SOFT = "#cccccc", MUTED = "#a1a1aa", CARD = "#141515", LINE = "#2a2c2c", NIGHT = "#0A0A0A";
 // Green is always a picture: Gmail's dark mode on Android turns green text and buttons dull, but leaves pictures alone.
 // Made by website/scripts/email-art.mjs.
-const art = (file, w, h, alt, style = "") => `<img src="https://www.startsy.in/email/${file}.png" width="${w}" height="${h}" alt="${alt}" style="display:inline-block;border:0;width:${w}px;height:${h}px;vertical-align:middle;${FONT};font-size:16px;color:${INK};${style}">`;
-const bigNumber = (n) => [...String(n)].map((c, i) => art(c, 18, 32, i ? "" : n)).join("");
+export const art = (file, w, h, alt, style = "") => `<img src="https://www.startsy.in/email/${file}.png" width="${w}" height="${h}" alt="${alt}" style="display:inline-block;border:0;width:${w}px;height:${h}px;vertical-align:middle;${FONT};font-size:16px;color:${INK};${style}">`;
+export const bigNumber = (n) => [...String(n)].map((c, i) => art(c, 18, 32, i ? "" : n)).join("");
 const KIND = { post: "Post", question: "Question", article: "Article" };
 
 function subjectOf({ counts: c, messages, followers, onPosts }) {

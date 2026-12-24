@@ -4,7 +4,7 @@ import mongoose from "mongoose";
 
 const emailLogSchema = new mongoose.Schema({
   userId: { type: mongoose.Schema.Types.ObjectId, ref: "WebUser", required: true },
-  kind: { type: String, enum: ["follow", "activity", "message", "daily", "weekly", "away"], required: true },
+  kind: { type: String, enum: ["follow", "activity", "message", "daily", "weekly", "away", "profile"], required: true },
   refs: { type: [mongoose.Schema.Types.ObjectId], default: [] }, // chats, for "message"
   sentAt: { type: Date, default: Date.now },
 });

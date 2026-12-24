@@ -39,6 +39,7 @@ const { sentCodes } = await import("../src/services/mail.js");
 const { sentEmails } = await import("../src/services/email/send.js");
 const { runEmailsOnce } = await import("../src/services/email/worker.js");
 const { runAwayOnce } = await import("../src/services/email/away.js");
+const { runProfileOnce } = await import("../src/services/email/profile.js");
 const { WebUser } = await import("../src/models/WebUser.js");
 const { sentPushes } = await import("../src/services/push.js");
 if (process.env.SEED !== "0") await (await import("./seed.mjs")).seed();
@@ -54,7 +55,7 @@ pauses.enable();
 
 // Side door for tests: the last code emailed to an address (/code?email=), the notification emails the console
 // driver kept (/emails), and one run of the email worker at a chosen time (/run-emails?now=ISO date),
-// the same for the activity summary emails (/run-away?now=), and /last-active?email=&at= to move a last visit.
+// the same for the activity summary emails (/run-away?now=) and the profile reminders (/run-profile?now=), and /last-active?email=&at= to move a last visit.
 http.createServer(async (req, res) => {
   const url = new URL(req.url, "http://x");
   res.setHeader("Access-Control-Allow-Origin", "*");
@@ -71,6 +72,7 @@ http.createServer(async (req, res) => {
     return res.end(JSON.stringify(await runEmailsOnce(now).catch((e) => ({ error: e.message }))));
   }
   if (url.pathname === "/run-away") return res.end(JSON.stringify(await runAwayOnce(new Date(url.searchParams.get("now") || Date.now())).catch((e) => ({ error: e.message }))));
+  if (url.pathname === "/run-profile") return res.end(JSON.stringify(await runProfileOnce(new Date(url.searchParams.get("now") || Date.now())).catch((e) => ({ error: e.message }))));
   if (url.pathname === "/last-active") { // pretend this person's last visit was then
     await WebUser.updateOne({ email: url.searchParams.get("email") }, { lastActiveAt: new Date(url.searchParams.get("at")) });
     return res.end("{}");
