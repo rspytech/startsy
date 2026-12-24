@@ -95,17 +95,17 @@ Repo: **rspytech/startsy** (public: free GitHub Pages needs it). The founder ask
 
 ## 4. Current state (update this section after every release)
 
-As of **2026-12-24** (one server for the app and the website):
+As of **2026-12-25** (one server for the app and the website):
 
 | What | Live | Development |
 |---|---|---|
 | App `frontend/` | `production-app` @ 15c16a6 (PR #35, 2026-12-21): login first with Dot, calmer type, update popup, saved feed, Search tab with the levels game; version 1.1.0, APK build 20ff9bbc | `development-app` @ same app code |
 | Old app server `backend/` | removed from `production-app` (PR #22); Render `startsy` **suspended** 2026-12-16 (Render → startsy → Resume brings it back) | removed |
-| Website `website/` | `production-web` @ 0e4bc70 (PR #36, 2026-12-24: pages unchanged; #34 speed work, Search page with the levels game, level tags, top 3 in the feed, Settings top right; #33 the startup game; #29 admin controls, feedback, links, Emails page) | `development-web`, **not released**: profile reminder emails; Download the Android app button with downloads in Insights (section 9) |
-| Server `web-backend/` (website and app) | Render `startsy-web` runs 0e4bc70 (PR #36: `GET /public/pulse`, the totals for the phone widget) | `development-web`, not released (profile reminders, `GET /app/download`) |
+| Website `website/` | `production-web` @ 769e9c7 (PR #37, 2026-12-25: profile reminder emails in Admin → Emails; #34 speed work, Search page with the levels game, level tags, top 3 in the feed, Settings top right; #33 the startup game; #29 admin controls, feedback, links, Emails page) | `development-web`, **not released**: Download the Android app button with downloads in Insights (section 9) |
+| Server `web-backend/` (website and app) | Render `startsy-web` runs 769e9c7 (PR #37: profile reminders, off until switched on; #36: `GET /public/pulse`, the totals for the phone widget) | `development-web`, not released (`GET /app/download`) |
 | Notification emails | **off** (`EMAIL_NOTIFICATIONS` not set) | built and tested |
 
-Release history (all merged at the founder's request: up to #35 in the browser, #36 by Claude through GitHub):
+Release history (all merged at the founder's request: up to #35 and #37 in the browser, #36 by Claude through GitHub):
 
 | PR | Into | What | Merge |
 |---|---|---|---|
@@ -141,12 +141,13 @@ Release history (all merged at the founder's request: up to #35 in the browser, 
 | #34 | production-web | speed work (server memory, `/home` in one request, pages show at once on return); Search tab: levels game (L1-L3 per role), ranking, people search; level tags (L2 green, L3 gold); top 3 podium in the feed; Settings and Feedback top right | 1b8c511 |
 | #35 | production-app | app 1.1.0: login first screen with animated Dot, calmer type and spacing, in-app dialogs, update popup, opens on the saved feed, Search tab (levels game, ranking, people search), level tags, top 3 on Home, Settings gear top right; APK build 20ff9bbc | 15c16a6 |
 | #36 | production-web | public totals for the founder's phone widget (`GET /public/pulse`), released alone from `release/web-2026-12-24`; website unchanged; the profile reminder emails and the Download the Android app button stay unreleased | 0e4bc70 |
+| #37 | production-web | automatic profile reminder emails (off until the owner switches them on in Admin → Emails), released alone from `release/web-2026-12-25`; the Download the Android app button stays unreleased | 769e9c7 |
 
 Rollback tags (local only, never pushed): `pre-r1-20261203-1759-web` / `-app`, `pre-chat-20261203-web`,
 `pre-qafix-20261203-web`, `pre-hq-20261206-web` (851c1b2), `pre-crop-20261206-web` (4fac1f9),
 `pre-insights-20261210-web` (5162e4c), `pre-security-20261211-web` (069b99d),
 `pre-security-20261211-app` (e183202), `pre-cards-20261215-web` (b30bb2f), `pre-dashboard-20261215-web` (717f60b), `pre-oneserver-20261216-web` (12c9c21),
-`pre-oneserver-20261216-app` (e6ba615), `pre-phonecards-20261216-web` (3b501c9), `pre-dot-20261217-web` (3cb5037), `pre-dot3-20261217-web` (627bdef), `pre-dotlines-20261217-web` (f6ad621), `pre-paragraph-20261218-web` (c7e40b0), `pre-admin-20261220-web` (0dbfb8c), `pre-emaillook-20261220-web` (b755754), `pre-emaildms-20261220-web` (b1c9a51), `pre-uniquelinks-20261220-web` (0c5892a), `pre-game-20261220-web` (c3c5e3b), `pre-levels-20261221-web` (25495ce), `pre-search-20261221-app` (ee643fa). PR #36 has no tag: the live code before it was 1b8c511. To undo a release,
+`pre-oneserver-20261216-app` (e6ba615), `pre-phonecards-20261216-web` (3b501c9), `pre-dot-20261217-web` (3cb5037), `pre-dot3-20261217-web` (627bdef), `pre-dotlines-20261217-web` (f6ad621), `pre-paragraph-20261218-web` (c7e40b0), `pre-admin-20261220-web` (0dbfb8c), `pre-emaillook-20261220-web` (b755754), `pre-emaildms-20261220-web` (b1c9a51), `pre-uniquelinks-20261220-web` (0c5892a), `pre-game-20261220-web` (c3c5e3b), `pre-levels-20261221-web` (25495ce), `pre-search-20261221-app` (ee643fa), `pre-profile-20261225-web` (0e4bc70). PR #36 has no tag: the live code before it was 1b8c511. To undo a release,
 revert its PR on GitHub (with the founder's OK); for the app server, Render → startsy → Events → Rollback.
 
 Older snapshot tags: `production-snapshot-2026-11-07` (old back end 0b9f871), `production-snapshot-2026-11-10-frontend`
@@ -162,6 +163,8 @@ identical to the old app).
    and the full build (`bash build-with-admin.sh` in `website/`; in Git Bash run `export MSYS2_ENV_CONV_EXCL='*'` first).
 2. Local rollback tag on the current `origin/production-web` (`pre-<topic>-<date>-web`), never pushed.
 3. Open the PR in the browser pane, merge only on the founder's OK, then fast-forward `development-web` to the merge.
+   When only part of `development-web` is approved: `release/web-<date>` from `origin/production-web` with just those
+   commits (cherry-pick), test that branch, push it once, PR it, then merge `production-web` into `development-web`.
 4. Live checks without creating accounts: `https://startsy-web.onrender.com/web/v1/health` shows the new `commit`
    (only when `web-backend/` changed), startsy.in pages answer 200, the new bundle file names are served, no console errors.
 5. Add a row to the release table above.
@@ -399,7 +402,7 @@ The founder: "should not load even at 100 concurrent users. Its loading really s
   its rounds.
 - The Android app has the same (version 1.1.0, PR #35; section 7).
 
-### Profile reminder emails (2026-12-21, not released)
+### Profile reminder emails (released 2026-12-25, PR #37; off until switched on)
 - Founder (2026-12-21): "send an automated mail to people who left their profile incomplete in a HTML template, the mail
   should be convincing enough for them to complete their profile". For people who made an account (email, code,
   password) but stopped before the profile step (no username), so nobody can find them.
