@@ -45,9 +45,16 @@ export default function Tour({ town, next, look, talked, paused, onEnd }) { // p
   }, [s.at])
   useEffect(() => { if (!paused) panel.current?.focus({ preventScroll: true }) }, [n, paused])
   useEffect(() => {
-    const esc = (e) => { if (e.key === 'Escape' && !paused) onEnd('skip') }
-    document.addEventListener('keydown', esc)
-    return () => document.removeEventListener('keydown', esc)
+    const keys = (e) => {
+      if (paused) return
+      if (e.key === 'Escape') return onEnd('skip')
+      if (e.key !== 'Tab') return
+      const buttons = [...panel.current.querySelectorAll('button')], at = buttons.indexOf(document.activeElement)
+      e.preventDefault() // the page behind is dark: the keyboard stays with the tour
+      buttons[e.shiftKey ? (at <= 0 ? buttons.length - 1 : at - 1) : (at + 1) % buttons.length].focus()
+    }
+    document.addEventListener('keydown', keys)
+    return () => document.removeEventListener('keydown', keys)
   })
 
   const [a, b, c, d] = hole || [0, 0, 0, 0]
@@ -57,7 +64,7 @@ export default function Tour({ town, next, look, talked, paused, onEnd }) { // p
       <div aria-hidden="true" className="fixed inset-0 z-40 bg-black/70" style={{ clipPath: clip }} />
       {hole && s.at !== 'town' && <div aria-hidden="true" className="pointer-events-none fixed z-40 rounded-xl border-2 border-go" style={{ left: a, top: b, width: c - a, height: d - b }} />}
       <div className="pointer-events-none fixed inset-x-0 bottom-16 z-50 px-3 lg:bottom-6">
-        <div key={n} ref={panel} tabIndex={-1} role="dialog" aria-label={`Tour, step ${n + 1} of ${all.length}: ${s.title}`}
+        <div key={n} ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label={`Tour, step ${n + 1} of ${all.length}: ${s.title}`}
           className="rise pointer-events-auto mx-auto max-w-md rounded-2xl border border-line-strong bg-surface p-4 outline-none shadow-[0_12px_32px_rgba(0,0,0,0.5)]">
           <div className="flex items-start gap-3">
             <div className="-ml-4 -mt-3"><Dot pose={s.pose} look={look} size={2} /></div>

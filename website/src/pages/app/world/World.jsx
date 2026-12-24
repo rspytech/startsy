@@ -75,7 +75,12 @@ export default function World() {
   if (error && !data) return <ErrorState error={error} onRetry={retry} />
   if (loading && !data) return <Loading />
   const { player, town, prices } = data
-  if (!player) return <PlayerCard data={data} back={Boolean(came?.then)} onDone={(p) => { set({ ...data, player: p }); if (came?.then) return navigate(came.then, { replace: true }); setTour(true); retry() }} />
+  const born = async (p) => {
+    if (came?.then) { set({ ...data, player: p }); return navigate(came.then, { replace: true }) }
+    try { set(await api(path)) } catch { set({ ...data, player: p }); retry() } // their own town first, then the tour of it
+    setTour(true)
+  }
+  if (!player) return <PlayerCard data={data} back={Boolean(came?.then)} onDone={born} />
 
   const endTour = (how) => {
     setTour(false)
