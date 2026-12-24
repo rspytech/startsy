@@ -68,12 +68,12 @@ export function economy(world) {
 // "Try it first": runs two copies ahead, with and without the change, and compares every company. Touches nothing.
 // Every startup is taken to keep doing what it is doing now, as long as it can pay for it; otherwise new people would
 // never hear of anyone. It stops for breath after each day, so the server keeps answering people meanwhile.
-export async function preview(world, change, days = 30) {
+export async function preview(world, change, days = 30, onDay = () => {}) {
   const start = { ...world, moves: world.moves.map((m, i) => ({ ...m, loop: i })) }, loops = start.moves.filter((m) => m.kind !== "fix");
   const [plain, changed] = [structuredClone(start), structuredClone(start)];
   change(changed);
   const goOn = (w) => { for (const m of loops) { const c = w.companies.find((x) => x.id === m.c); if (!c.closed && c.cash > 2 * m.money && !w.moves.some((x) => x.loop === m.loop)) w.moves.push({ ...m, left: m.days }); } };
-  for (let i = 0; i < days; i++) { for (const w of [plain, changed]) { goOn(w); live(w); } await new Promise((next) => setImmediate(next)); }
+  for (let i = 0; i < days; i++) { for (const w of [plain, changed]) { goOn(w); live(w); } onDay(i + 1); await new Promise((next) => setImmediate(next)); }
   return plain.companies.map((c, i) => ({ id: c.id, customers: [c.customers || 0, changed.companies[i].customers || 0], income: [income30(c), income30(changed.companies[i])], cash: [Math.round(c.cash), Math.round(changed.companies[i].cash)], closes: [!!c.closed, !!changed.companies[i].closed] }));
 }
 

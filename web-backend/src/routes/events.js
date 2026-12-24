@@ -24,6 +24,7 @@ export function pagePattern(path) {
     [/^\/post\/[^/]+$/, "/post/:id"],
     [/^\/blog\/[^/]+$/, "/blog/:article"],
     [/^\/messages\/(?!new-group$)[^/]+$/, "/messages/:chat"],
+    [/^\/world\/(s|j)\/[^/]+$/, "/world/$1/:id"],
     [/^\/hq\/join\/[^/]+$/, "/hq/join/:invite"],
     [/^\/hq\/(?!new$|join$)[^/]+\/items\/[^/]+$/, "/hq/:id/items/:item"],
     [/^\/hq\/(?!new$|join$)[^/]+(\/[a-z-]+)?$/, "/hq/:id$1"],

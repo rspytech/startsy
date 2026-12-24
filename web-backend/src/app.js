@@ -22,6 +22,7 @@ import push from "./routes/push.js";
 import game from "./routes/game.js";
 import play from "./routes/play.js";
 import home from "./routes/home.js";
+import world from "./routes/world.js";
 import appUpdate from "./routes/app-update.js";
 import pulse from "./routes/pulse.js";
 
@@ -54,6 +55,7 @@ app.use("/web/v1", play); // the levels game on /search
 app.use("/web/v1", appUpdate); // the newest version of the Android app
 app.use("/web/v1", pulse); // totals for the phone widget
 app.use("/web/v1", home); // the whole Community page in one answer
+app.use("/web/v1", world); // startsy world, the game
 app.use("/web/v1", discover); // before users and posts: /users/suggested and /posts/pinned are not a username or post id
 app.use("/web/v1", users);
 app.use("/web/v1", posts);

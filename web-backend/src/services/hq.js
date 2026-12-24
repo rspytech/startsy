@@ -18,25 +18,30 @@ export const displayName = (u) => u?.name || u?.username || "Someone";
 export const weekNumber = (startup, now = new Date()) => Math.floor((now - new Date(startup.createdAt)) / (7 * 864e5)) + 1;
 
 export async function syncChatMembership(startup) {
-  const chat = startup.chatId && (await Chat.findById(startup.chatId).lean());
-  if (!chat) return;
+  if (!startup.chatId) return;
   const active = (await Membership.find({ startupId: startup._id, status: "active" }).select("userId").lean()).map((m) => String(m.userId));
+  await matchChat(startup.chatId, active, startup.ownerId);
+}
+// active: ids (as text) of everyone who belongs in the chat. Also used by startsy world (services/world/team.js).
+export async function matchChat(chatId, active, ownerId) {
+  const chat = await Chat.findById(chatId).lean();
+  if (!chat) return;
   const current = chat.members.map((m) => String(m.userId));
   const removed = current.filter((id) => !active.includes(id));
   const added = active.filter((id) => !current.includes(id));
   if (!removed.length && !added.length) return;
   const keep = chat.members.filter((m) => active.includes(String(m.userId)));
   const members = [...keep, ...added.map((id) => ({ userId: id, joinedAt: new Date(), lastReadAt: new Date() }))];
-  await Chat.updateOne({ _id: chat._id }, { $set: { members, ownerId: startup.ownerId } });
+  await Chat.updateOne({ _id: chat._id }, { $set: { members, ownerId } });
   if (removed.length) emitTo(removed, "chat:removed", { chatId: String(chat._id) }); // their tabs drop the chat now
   await pushChat({ ...chat, members });
 }
 
-// A line from startsy in the team chat ("Asha shipped Landing page v1").
-export async function systemMessage(startup, text) {
+// A line from startsy in the team chat ("Asha shipped Landing page v1"). card: a job or a result from startsy world.
+export async function systemMessage(startup, text, card = null) {
   const chat = startup.chatId && (await Chat.findById(startup.chatId).lean());
   if (!chat) return;
-  const m = await addMessage(chat, { kind: "system", body: text });
+  const m = await addMessage(chat, { kind: "system", body: text, card });
   await pushChat(chat, m);
 }
 

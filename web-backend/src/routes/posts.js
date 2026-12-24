@@ -6,6 +6,7 @@ import { Post } from "../models/Post.js";
 import { Comment } from "../models/Comment.js";
 import { Vote } from "../models/Vote.js";
 import { Report } from "../models/Report.js";
+import { WorldStartup } from "../models/WorldStartup.js";
 import { Topic } from "../models/Topic.js";
 import { WebUser } from "../models/WebUser.js";
 import { Notification } from "../models/Notification.js";
@@ -243,24 +244,23 @@ r.delete("/comments/:id", requireUser, h(async (req, res) => {
 // ---------- reports ----------
 const newReport = z
   .object({
-    targetType: z.enum(["post", "comment", "message"]),
+    targetType: z.enum(["post", "comment", "message", "world"]),
     targetId: z.string().refine(isId, "Bad id."),
     reason: z.string().max(300).transform(clean).default(""),
   })
   .strict();
 
+// false = this person has reported it before.
+const file = (req) => Report.create({ ...req.body, reporterId: req.user._id }).then(() => true, (e) => { if (e.code === 11000) return false; throw e; });
+
 r.post("/reports", requireUser, body(newReport), h(async (req, res) => {
   if (req.body.targetType === "message") return reportMessage(req, res);
+  if (req.body.targetType === "world") return reportStartup(req, res);
   const Model = req.body.targetType === "post" ? Post : Comment;
   const target = await Model.findOne({ _id: req.body.targetId, status: { $ne: "removed" } });
   if (!target) return res.status(404).json({ error: "Not found." });
   if (String(target.authorId) === String(req.user._id)) return res.status(400).json({ error: "You can't report your own content." });
-  try {
-    await Report.create({ ...req.body, reporterId: req.user._id });
-  } catch (e) {
-    if (e.code === 11000) return res.json({ ok: true, alreadyReported: true });
-    throw e;
-  }
+  if (!(await file(req))) return res.json({ ok: true, alreadyReported: true });
   const distinct = await Report.countDocuments({ targetId: target._id, status: "open" });
   target.reportCount = distinct;
   if (distinct >= AUTO_HIDE_AT && target.status === "visible") target.status = "hidden"; // waits for an admin
@@ -275,14 +275,17 @@ async function reportMessage(req, res) {
   const chat = m && (await Chat.findById(m.chatId).select("members").lean());
   if (!chat || !chat.members.some((x) => String(x.userId) === String(req.user._id))) return res.status(404).json({ error: "Not found." });
   if (String(m.senderId) === String(req.user._id)) return res.status(400).json({ error: "You can't report your own message." });
-  try {
-    await Report.create({ ...req.body, reporterId: req.user._id });
-  } catch (e) {
-    if (e.code === 11000) return res.json({ ok: true, alreadyReported: true });
-    throw e;
-  }
+  if (!(await file(req))) return res.json({ ok: true, alreadyReported: true });
   await Message.updateOne({ _id: m._id }, { reportCount: await Report.countDocuments({ targetId: m._id, status: "open" }) });
   res.status(201).json({ ok: true });
+}
+
+// A startup's name or idea in startsy world. It goes to the admin's moderation queue too.
+async function reportStartup(req, res) {
+  const s = await WorldStartup.findById(req.body.targetId).select("founderId").lean();
+  if (!s) return res.status(404).json({ error: "Not found." });
+  if (String(s.founderId) === String(req.user._id)) return res.status(400).json({ error: "You can't report your own startup." });
+  res.status(201).json({ ok: true, alreadyReported: !(await file(req)) });
 }
 
 export default r;
