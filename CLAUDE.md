@@ -3,9 +3,9 @@
 The owner is a non-technical founder. Explain everything in plain English.
 
 This is the **only** working document for the project (founder's decision, 2026-12-07). It replaced every
-earlier handoff, log, plan and README. The one other document kept is the marketing handover,
-`docs/marketing/WEB_APP_FEATURES.md` (on the web branches only); `README.md` is only a short public front page for
-GitHub that points here. **Keep this file up to date** instead of
+earlier handoff, log, plan and README. Two other documents are kept, on the web branches only: the marketing handover,
+`docs/marketing/WEB_APP_FEATURES.md`, and the plan of the game startsy world, `docs/WORLD.md` (approved 2026-12-25);
+`README.md` is only a short public front page for GitHub that points here. **Keep this file up to date** instead of
 writing new docs: update the "Current state" and "Open items" sections whenever something changes, and keep
 it the same on `development-app` and `development-web`. Older detail is in git history (`git log -- docs/`).
 
@@ -101,8 +101,8 @@ As of **2026-12-25** (one server for the app and the website):
 |---|---|---|
 | App `frontend/` | `production-app` @ 15c16a6 (PR #35, 2026-12-21): login first with Dot, calmer type, update popup, saved feed, Search tab with the levels game; version 1.1.0, APK build 20ff9bbc | `development-app` @ same app code |
 | Old app server `backend/` | removed from `production-app` (PR #22); Render `startsy` **suspended** 2026-12-16 (Render → startsy → Resume brings it back) | removed |
-| Website `website/` | `production-web` @ 769e9c7 (PR #37, 2026-12-25: profile reminder emails in Admin → Emails; #34 speed work, Search page with the levels game, level tags, top 3 in the feed, Settings top right; #33 the startup game; #29 admin controls, feedback, links, Emails page) | `development-web`, **not released**: Download the Android app button with downloads in Insights (section 9) |
-| Server `web-backend/` (website and app) | Render `startsy-web` runs 769e9c7 (PR #37: profile reminders, off until switched on; #36: `GET /public/pulse`, the totals for the phone widget) | `development-web`, not released (`GET /app/download`) |
+| Website `website/` | `production-web` @ 769e9c7 (PR #37, 2026-12-25: profile reminder emails in Admin → Emails; #34 speed work, Search page with the levels game, level tags, top 3 in the feed, Settings top right; #33 the startup game; #29 admin controls, feedback, links, Emails page) | `development-web`, **not released**: startsy world, the game (section 9); Download the Android app button with downloads in Insights (section 9) |
+| Server `web-backend/` (website and app) | Render `startsy-web` runs 769e9c7 (PR #37: profile reminders, off until switched on; #36: `GET /public/pulse`, the totals for the phone widget) | `development-web`, not released (startsy world; `GET /app/download`) |
 | Notification emails | **off** (`EMAIL_NOTIFICATIONS` not set) | built and tested |
 
 Release history (all merged at the founder's request: up to #35 and #37 in the browser, #36 by Claude through GitHub):
@@ -195,8 +195,12 @@ cd website && npm install && VITE_API_URL=http://localhost:5300 npm run dev    #
   `rajaschaudhari9@gmail.com` (admin, test copy only).
 - `DEMO=1` (set for `r1-web-api` in the main checkout's `.claude/launch.json`) adds 40 made-up demo members and 60 days
   of made-up visits, so Admin → Insights has something to show on a PC. The automated tests leave it off.
-- Checks: `npm test` in `web-backend/` (97 tests, incl. `tests/app-download.test.mjs`, `tests/pulse.test.mjs`, `tests/security.test.mjs`, `tests/push.test.mjs`, `tests/speed.test.mjs`, `tests/play.test.mjs` and `tests/profile-reminder.test.mjs`), `npm run test:e2e` (31 browser tests, phone 360 px and desktop
-  1280 px, start their own test server) and `npm run lint` in `website/`. One e2e run can be flaky; rerun once.
+- Checks: `npm test` in `web-backend/` (138 tests; the 22 of the game's engine, `tests/world-engine.test.mjs`, take about
+  4 minutes one after the other, so run files side by side: each starts its own server and database), `npm run test:e2e`
+  (35 browser tests, phone 360 px and desktop 1280 px, start their own test server) and `npm run lint` in `website/`. One
+  e2e run can be flaky; rerun once.
+- Test server side doors (port 5301): `/code?email=`, `/pushes`, and for startsy world `/world-days?n=` (lives n days at
+  once), `/world-reload` (saves and loads the world again), `/world-asleep?hours=` (pretends the server slept).
 - The test server returns the same placeholder URL for every upload, so lists of images need index-based React keys.
 - `VITE_API_URL` empty means `https://startsy-web.onrender.com`. The page's CSP (added in `vite.config.js`) only allows
   that server, including its `wss://` address.
@@ -298,12 +302,12 @@ Removed on 2026-12-16 at the founder's request (one server for the app and the w
 ### What the website has
 - Public: `/` landing (old animated design), `/blog` + `/blog/<article>` (pages built at publish time), `/privacy`,
   `/terms` (drafts), `/signup` (email → 6-digit code → password → role Founder/Builder/both → profile), `/login`, `/forgot`.
-- Members: `/search` (the levels game, its ranking and people search; section "Search page"), `/home` Community feed (top 3 of the game, posts, questions incl. anonymous, articles, topics, upvotes, comments with one level
+- Members: `/world` (startsy world, the game; its own section below), `/search` (the levels game, its ranking and people search; section "Search page"), `/home` Community feed (startsy world on top, posts, questions incl. anonymous, articles, topics, upvotes, comments with one level
   of replies, "Following" filter, pinned posts, first-login checklist, "People you may want to know" after the 3rd post),
   `/post/<id>`, `/u/<username>` (+ followers/following), `/messages` (instant chat, groups), `/notifications`,
   `/settings` (profile, photo), `/hq` (My Startup).
 - Admin `/admin` (the owner, whose email is in `web-backend/src/config/admins.js`, and the members the owner makes admins):
-  numbers, **Insights**, **Links**, **Users**, **Feedback**, **Emails** (owner only), moderation queue (3 reports hide a
+  numbers, **Insights**, **World** and **Fund** (owner only), **Links**, **Users**, **Feedback**, **Emails** (owner only), moderation queue (3 reports hide a
   post), official articles, topics, up to 3 pinned posts.
 - Conversion (released 2026-12-10): landing top bar turns solid on scroll; phones get a Join bar after the first
   screen (hidden while the page's own Join buttons show); preview posts open; a closing "Find the people to build it
@@ -394,8 +398,9 @@ The founder: "should not load even at 100 concurrent users. Its loading really s
   points, then who got there first), top 10 and your own place. Members carry `levels` and `xp` per role.
 - The tag (`components/RoleTag.jsx`): "L2 Founder · L1 Builder" wherever a role shows (posts, comments, profiles, chats,
   lists, articles, search); L1 in the normal colour, L2 startsy green, L3 gold `#f0bf45` (founder's choice).
-- Top 3 at the top of the Community (`components/Leaders.jsx`, `GET /play/leaders`, also in `/home`): a podium (2nd, 1st,
-  3rd) that rises once, a gold crown on number one; Founders and Builders.
+- Top 3 at the top of the Community (`GET /play/leaders`, also in `/home`): a podium (2nd, 1st, 3rd) that rises once, a gold
+  crown on number one; Founders and Builders. Live on the website until startsy world is released (it takes that place;
+  `components/Leaders.jsx` is in git history at 1b8c511); the Android app keeps it.
 - People search: `GET /users/search?q=` (name, username, college, city, startup, skill; 20 at most; blocked people and
   yourself left out), Follow right there; without a search, the suggestions.
 - Insights counts `play_start`, `play_next`, `play_again`, `search_follow`, `leaders_play`. Deleting an account deletes
@@ -455,7 +460,57 @@ The founder: "should not load even at 100 concurrent users. Its loading really s
   totals. On `production-web` the test is not in the `npm test` list yet; the next full release adds it (adding it
   alone would have caused a merge conflict).
 
-### The startup game (released 2026-12-20, PR #33)
+### startsy world, the game (built 2026-12-25, not released)
+- Founder (2026-12-25): "I want this built, This should pop out in the top of the home page instead of the the winners of
+  the startup quiz thing, This should also be shown on the mail website with some good animations just below the 3 cards,
+  you can skip the quiz on the main page. Once the user hits play his profile creation should start, his profile should be
+  created and initially he should be taken through a tour of whats what and how to play and connect with other in the
+  game." The plan is `docs/WORLD.md`; its first lines say what this message changed in it.
+- **The game:** 5,000 made-up people in 46 places of India live their days on the server, whether anybody plays or not. A
+  founder picks one of 60 ideas (12 industries), asks ten people, builds, opens, tells people, hears why they say no and
+  fixes that. Founders hire builders (pay, shares, a team chat), put small jobs on a board, buy from each other, borrow,
+  and ask the startsy fund (the owner) for money. Arithmetic decides who buys; nobody is marked right or wrong.
+- **Where:** a card on top of `/home` (`components/WorldCard.jsx`: your town as a small model, what just happened, one
+  button) in place of the top 3; a scene on `/` right below the three cards (`pages/public/World.jsx`) in place of the
+  quiz; `/world` (your town), `/world/india`, `/world/new`, `/world/s/<startup>`, `/world/j/<job>`, `/world/team` (builders,
+  jobs, offers), `/world/boards`. Notices and team chats lead there too. Towns are drawn on canvas by `lib/world-art.js`;
+  Dot is the player.
+- **Play:** `/signup?play=1` makes the account and the profile (startup name and skills can wait: Settings) -> the player
+  card (look, home town, how to start; record `WorldPlayer`) -> a tour in six steps on the real page (`Tour.jsx`; "How to
+  play" on `/world` starts it again). Whoever does something without a player (accepts a seat, takes a job) gets answer 428,
+  makes one, and is led back to where they were.
+- **Server:** `services/world/`, each file's first lines say what it does: `people`, `mind` (one world day), `economy`,
+  `config`, `control`, `voice` know nothing of the database; `run` (clock and saving), `day`, `startup`, `jobs`, `team`,
+  `owner`, `books`, `view` do. Addresses: `routes/world.js`, `routes/admin-world.js`. Records: `World` (one, about 1 MB, with
+  the secret everybody is drawn from), `WorldPlayer`, `WorldStartup`, `WorldJob`, `WorldOffer`, `WorldTalk`, `WorldLine`.
+  Read the world with `getWorld()`, change it only inside `change()`.
+- **Clock:** one real day = 14 world days. The world is in memory while somebody has played in the last 7 days, else it
+  sleeps. After the server slept it catches up in the background, using at most a third of the processor. A world day takes
+  about 0.2 s on a tenth of a processor (Render free).
+- **Rules that must stay:** what a person wants, earns, thinks or would say yes to never leaves the server for players (the
+  repo is public, so the secret is only in the database; tests check every answer). No caste or religion. Game money is
+  never sold and there are no prizes (India's online gaming law). Always say "game money". Real waiting times are said as
+  "7 real days", never as a date: the world has its own calendar.
+- **How hard it is** (measured 2026-12-25 on the test server: eight sensible newcomers played by a program for 182 world days): first customers after 3 to 7.5
+  real days when they look in twice a day, 3 to 11 once a day. Before the change of 2026-12-25 it was 7 to 12 real days, and
+  2 of 8 never got one. That change: shorter work by default, spending that fits the bank, "Dot would do this now", and how
+  many of your people each way of telling reaches. **Keep 14 days a day**: with 28, 3 of 8 closed within a world year.
+- **Not on yet:** founders' own ideas (Admin -> World -> Ideas; off, they pick from the list; when on, a few questions
+  describe the idea) and the AI that would read ideas and give people words (docs/WORLD.md 3.8; needs a key the founder
+  pastes into Render). Without it people speak from ready lines and players choose from buttons.
+- **Admin -> World and Fund** (owner only): add, change or remove people, necessities, ideas, 14 dials, events, speed, pause.
+  "Try it first" lives 30 days ahead with and without the change; each change is news for everybody and can be taken back
+  (Log). Fund: every startup's true numbers, answer requests (they wait 3 real days), offer money. Moderation: a reported
+  startup's name can be taken away.
+- Deleting an account closes the member's startup, ends their seats and deletes their player, talks and offers.
+- Insights: `world_play` (Play on `/`, counted as Join), `world_home`, `world_player`, `world_skip`, `world_toured`, `world_open`,
+  `world_launch`, `world_take`, section "startsy world".
+- Tests: `tests/world-engine.test.mjs`, `tests/world.test.mjs`, six browser tests. The Android app does not have it yet.
+
+### The startup game (released 2026-12-20, PR #33; leaves the entry page with startsy world)
+- **On `development-web` it is gone from `/`** (founder, 2026-12-25: "you can skip the quiz on the main page"). Its page is in
+  git history (`git show 25495ce:website/src/pages/public/Game.jsx`); the server side and the players' records stay. Below:
+  how it works on the live site until that release.
 - "Put your business sense to the test", on `/` between the cards and "Starting made easy." (`pages/public/Game.jsx`): seven
   situations for any industry (testing an idea, first customers, pricing, money per sale, runway, keeping customers, sharing
   ownership), four options each, no account needed. Dot stands on a path of seven squares and hops on with each answer; at the end he
@@ -507,7 +562,8 @@ The founder: "should not load even at 100 concurrent users. Its loading really s
 (design tokens), `scripts/postbuild.mjs` (one page per address for GitHub Pages, blog pages, sitemap, robots),
 `tests/e2e.mjs`. `web-backend/src/` has `config/` (`env.js`, admins, topics), `models/`, `routes/` (`auth`, `users`,
 `posts`, `notifications`, `social`, `chats`, `discover`, `email`, `hq`, `admin`, `events`, `home`, `game`, `play`, `pulse`), `middleware/`, `services/`
-(tokens, codes, uploads, text cleaning, `social`, `live`, `hq`, `linkPreview`, `insights`, `email/`), `scripts/`, `tests/`.
+(tokens, codes, uploads, text cleaning, `social`, `live`, `hq`, `linkPreview`, `insights`, `email/`, `world/`), `scripts/`, `tests/`.
+startsy world has its own folders: `pages/app/world/`, `components/world/` and `services/world/`.
 
 ### Server facts
 - Every address starts with `/web/v1/`; `GET /web/v1/health` answers `{ ok, commit }`.
@@ -587,6 +643,7 @@ labels, purple, uppercase tracked labels or exclamation marks.
 | 2026-12-07 | This file is the single doc; only the marketing handover is kept besides it |
 | 2026-12-15 | New app = a real Android app copying the startsy.in web app, on the website's server and database (`startsy_web`, shared accounts). Once it is good to go, the old app database is deleted and the app starts fresh |
 | 2026-12-20 | The owner can make members admins; the owner sends the activity summary by hand; members can't mute emails in Settings; Dot's hello is one page, by source |
+| 2026-12-25 | startsy world: on top of Home in place of the top 3, on `/` right below the three cards in place of the quiz; Play leads to the account, the profile, the player and a tour. `docs/WORLD.md` is kept as its plan |
 | 2026-12-16 | One server for the app and the website (`web-backend/`); the old app server, its admin panel and code removed; old app server suspended the same day; old app database `startsy` kept for now |
 
 ---
@@ -614,6 +671,8 @@ Still open:
 - Browser tests: "create a post, ..." counts the two photos without waiting for them, so it can fail by timing alone (1 of
   4 runs on 2026-12-23): rerun. On Linux `npm run test:e2e` prints every result but never ends (the site's dev server
   stays running): run it there with `--test-force-exit`.
+- startsy world, small things left: "Ask" for a supply deal can be pressed while an earlier one still waits (the server says
+  so); between 768 and 1023 px every member page's column sits left of an empty strip (so on the whole live site).
 
 ## 13. Open items and founder to-dos
 
@@ -636,6 +695,15 @@ Still open:
   (Startsy's Org) and the old cluster both still hold a copy: delete them once you're happy (ask the old cluster's
   owner for that one). Free-tier clusters pause after 60 days with no connections (the live server keeps it active).
 
+- **startsy world, before and after its release** (it goes live only when the founder says "Release"):
+  - Releasing `development-web` as it is also carries the Download the Android app button (hidden until Admin -> App is
+    filled in); to leave it out, use a release branch (section 5).
+  - The plan's advice: let ten real founders play first, and move `startsy-web` to the $7 plan before that. On the free one a
+    first visitor can wait about a minute, and a game keeps the server awake longer (750 free hours a month).
+  - The fund needs the founder every day or two: a request nobody answers closes after three real days.
+  - Later: the AI (key needed), own ideas (switch them on in Admin -> World -> Ideas), the Android app.
+  - Not checked on a real phone; the pinch on the map of India was only imitated.
+
 1. **Share the new APK**: every user of the old app must uninstall it first (new signing key) and sign up again on
    the new app (old accounts are gone). Decide where users get it (link or Play Store). Version 1.1.0 (build 20ff9bbc)
    installs over 1.0.0 without uninstalling (same signing key), but 1.0.0 has no update popup, so send 1.1.0 by hand
@@ -653,7 +721,7 @@ Still open:
 5. Cloudinary: if a PDF link fails in HQ, turn on "Allow delivery of PDF and ZIP files" in its security settings.
 6. Cloudflare in front of startsy.in for security headers; optional Turnstile CAPTCHA and "Continue with Google"
    (need accounts and keys only the founder can create).
-7. Have the Privacy and Terms drafts reviewed.
+7. Have the Privacy and Terms drafts reviewed (since 2026-12-25 both have a paragraph on startsy world).
 8. New blog articles get their own page only at the next publish: re-run the "Publish startsy.in" workflow
    (GitHub → Actions) after posting one.
 9. Community: pin a weekly "What are you building this week?" thread (Admin → Pinned).
