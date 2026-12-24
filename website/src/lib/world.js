@@ -17,6 +17,7 @@ const NICE = [1000, 2000, 3000, 4000, 5000, 6000, 8000, 10000, 12000, 15000, 200
 export const amounts = (low, high) => { const l = NICE.filter((n) => n >= low && n <= high); return l.length ? l : [low] }
 export const many = (n, one, more = `${one}s`) => `${Number(n).toLocaleString('en-IN')} ${n === 1 ? one : more}`
 
+export const moreOrLess = (v) => (v === 1 ? 'as usual' : `${Math.abs(Math.round((v - 1) * 100))}% ${v > 1 ? 'more' : 'less'}`)
 export const lasts = (days) => (days > 365 ? 'over a year' : many(days, 'day')) // how long the money is enough
 
 // A person's colour (the same four in every picture): grey, white, green, hollow red.

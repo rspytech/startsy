@@ -64,7 +64,7 @@ export function takeReading(id, userId) {
   return x;
 }
 
-// An idea in a founder's own answers (six questions), as an entry of the list. The numbers it can't know are cautious guesses.
+// An idea in a founder's own answers, as an entry of the list. The numbers it can't know are cautious guesses.
 export function ideaFrom(own, name = "") {
   const [, net, trustAsk] = KINDS[own.kind];
   return { name, line: own.what, industry: own.industry, type: own.kind, serves: own.needs.map((need, i) => ({ need, how: [0.85, 0.5, 0.4, 0.3][i] })), price: own.price, uses: own.uses, replaces: REPLACES[own.replaces], online: own.online, net, effort: 0.3, trustAsk, newness: KNOWN[own.known], clarity: 0.8, show: 0.4 };

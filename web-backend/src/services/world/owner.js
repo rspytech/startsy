@@ -42,10 +42,13 @@ export const READY = [ // events to start from
 export const YEAR = CALENDAR.map(([name, from, days]) => ({ name, from, days }));
 
 export const fits = (x = {}) => (a) => (x.place === undefined || a.p === x.place) && (!x.job || a.job === x.job) && (!x.gender || a.g === x.gender) && a.age >= (x.from ?? 0) && a.age <= (x.to ?? 200);
-const group = (x = {}, n) => { // "150 students", "40 women in Kota"
+const group = (x = {}, n) => { // "150 students", "40 women aged 18 to 25"
+  if (n === 1) return "One person";
   const what = x.job ? PLURAL[x.job] : x.gender ? (x.gender === "F" ? "women" : "men") : "people", age = x.from || x.to ? ` aged ${x.from ?? 18} to ${x.to ?? 80}` : "";
   return `${n === undefined ? "" : `${n.toLocaleString("en-IN")} `}${what}${age}`;
 };
+export const LINE = 160; // letters in one line of news
+const sentences = (list) => list.filter(Boolean).reduce((all, s) => (all.length + s.length < LINE ? `${all} ${s}`.trim() : all), "") || "Something changed in the world."; // as many as fit
 const wants = (x = {}) => ({ ...(x.place !== undefined ? { place: x.place } : {}), ...(x.job ? { job: x.job } : {}), ...(x.gender ? { gender: x.gender } : {}), ...(x.from || x.to ? { age: [x.from ?? 18, x.to ?? 80] } : {}), ...(x.rich ? { rich: x.rich } : {}) });
 
 // ---------- one change: check() before, run() on the world or a copy of it, line() for everyone to read ----------
@@ -68,7 +71,10 @@ const CHANGES = {
       for (const a of w.people) copies.delete(a.id);
       return { people: [...copies.values()] };
     },
-    line: (w, x, out) => `${out && x.ids ? group({}, out.people.length) : group(x.who, x.ids ? x.ids.length : Math.min(x.n, out ? out.people.length : w.people.filter(fits(x.who)).length))} left${x.who?.place !== undefined ? ` ${placeName(x.who.place)}` : ""}.`,
+    line(w, x, out) {
+      const list = out?.people || w.people.filter(x.ids ? (a) => x.ids.includes(a.id) : fits(x.who)), place = x.who?.place ?? (list.length === 1 ? list[0].p : undefined);
+      return `${group(x.who, x.ids ? list.length : Math.min(x.n, list.length))} left${place !== undefined ? ` ${placeName(place)}` : ""}.`;
+    },
     back(w, { people }) { // they come home: their old ties, customers of what still exists
       const here = new Set(w.people.map((a) => a.id)), list = people.filter((a) => !here.has(a.id)), now = new Set([...here, ...list.map((a) => a.id)]);
       for (const a of list) {
@@ -104,19 +110,19 @@ const CHANGES = {
   basics: {
     check(w, x) { if (!Object.entries(x.values).some(([k, v]) => Object.entries(v).some(([f, y]) => w.basics[k][f] !== y))) throw say("Move at least one slider."); },
     run(w, x) { const old = structuredClone(w.basics); setBasics(w, x.values); return { basics: Object.fromEntries(Object.keys(x.values).map((k) => [k, old[k]])) }; },
-    line: (w, x) => `${Object.entries(x.values).flatMap(([k, v]) => [v.price !== undefined && v.price !== w.basics[k].price && COSTS[k] ? COSTS[k](costs(k, v.price)) : "", v.works !== undefined && v.works !== w.basics[k].works ? works(k, v.works) : ""]).filter(Boolean).slice(0, 3).join(". ")}.`,
+    line: (w, x) => sentences(Object.entries(x.values).flatMap(([k, v]) => [v.price !== undefined && v.price !== w.basics[k].price && COSTS[k] ? `${COSTS[k](costs(k, v.price))}.` : "", v.works !== undefined && v.works !== w.basics[k].works ? `${works(k, v.works)}.` : ""])),
     back: (w, { basics }) => setBasics(w, basics),
   },
   dials: {
     check(w, x) { if (!Object.entries(x.values).some(([k, v]) => w.dials[k] !== v)) throw say("Move at least one slider."); },
     run(w, x) { const old = Object.fromEntries(Object.keys(x.values).map((k) => [k, w.dials[k]])); setDials(w, x.values); return { dials: old }; },
-    line: (w, x) => Object.entries(x.values).filter(([k, v]) => w.dials[k] !== v).slice(0, 3).map(([k, v]) => DIAL[k][v > w.dials[k] ? 2 : 3]).join(" "),
+    line: (w, x) => sentences(Object.entries(x.values).filter(([k, v]) => w.dials[k] !== v).map(([k, v]) => DIAL[k][v > w.dials[k] ? 2 : 3])),
     back: (w, { dials }) => setDials(w, dials),
   },
   event: {
     check(w, x) { if (w.events.filter((e) => w.day < e.from + e.days).length >= 6) throw say("Six events at once are enough.", 409); },
     run(w, x) { const e = { id: `e${w.day}-${w.events.length}-${x.name.length}`, name: x.name, from: w.day + x.wait, days: x.days, lift: x.lift, purse: x.purse, places: x.places }; w.events = [...w.events.filter((y) => w.day < y.from + y.days + 30), e]; return { event: e.id }; },
-    line: (w, x) => READY.find((e) => e.name === x.name && !x.wait)?.line || `${x.name}${x.wait ? ` starts on ${dateOf(w, w.day + x.wait)}` : " has begun"}${x.places.length ? ` in ${x.places.slice(0, 3).map(placeName).join(", ")}${x.places.length > 3 ? " and other places" : ""}` : ""}.`,
+    line: (w, x) => READY.find((e) => e.name === x.name && !x.wait && !x.places.length)?.line || `${x.name}${x.wait ? ` starts on ${dateOf(w, w.day + x.wait)}` : " has begun"}${x.places.length ? ` in ${x.places.slice(0, 3).map(placeName).join(", ")}${x.places.length > 3 ? " and other places" : ""}` : ""}.`,
     back(w, { event }) { w.events = w.events.filter((e) => e.id !== event); },
   },
 };

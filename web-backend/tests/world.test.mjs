@@ -255,11 +255,22 @@ test("only the owner changes the world; a change can be tried, applied and taken
   assert.equal((await get("asha", "/world")).prices.find((b) => b.id === "fuel").price, 100);
   await post("owner", "/admin/world/apply", { change: { type: "event", name: "Exam month", days: 30, places: [KOTA], lift: { learn: 1.3 } } });
   assert.ok((await get("asha", "/world")).town.festivals.includes("Exam month"));
+  assert.equal((await get("asha", "/world")).news[0].text, "Exam month has begun in Kota.");
   const person = await get("owner", `/admin/world/people/${(await get("owner", "/admin/world/people?place=12&job=student")).people[0].id}`);
   assert.ok(person.values.need.food >= 0);
   await post("owner", "/admin/world/apply", { change: { type: "person", id: person.person.id, set: { need: { food: 0.9 }, purse: 5000 } } });
   assert.deepEqual([(await get("owner", `/admin/world/people/${person.person.id}`)).values].map((v) => [v.need.food, v.purse])[0], [0.9, 5000]);
   assert.equal((await call("owner", "POST", "/admin/world/apply", { change: { type: "dials", values: { trust: 9 } } })).status, 400);
+  const { dials } = await get("owner", "/admin/world");
+  now = await post("owner", "/admin/world/apply", { change: { type: "dials", values: Object.fromEntries(dials.map((d) => [d.id, d.high])) } });
+  assert.ok(now.log[0].text.length > 60 && now.log[0].text.length <= 160 && now.log[0].text.endsWith("."), "a line that fits, however much changes");
+  await post("owner", "/admin/world/apply", { change: { type: "basics", values: Object.fromEntries(now.basics.map((b) => [b.id, { price: 2, works: 0 }])) }, line: (await post("owner", "/admin/world/line", { change: { type: "basics", values: Object.fromEntries(now.basics.map((b) => [b.id, { price: 2, works: 0 }])) } })).line });
+  for (const l of (await get("owner", "/admin/world")).log.slice(0, 2)) await post("owner", `/admin/world/undo/${l.id}`);
+  const young = (await get("owner", "/admin/world/people?from=18&to=25")).people;
+  assert.ok(young.length && young.every((a) => a.age >= 18 && a.age <= 25));
+  now = await post("owner", "/admin/world/apply", { change: { type: "remove", ids: [person.person.id] } });
+  assert.deepEqual([now.log[0].text, now.people.total], ["One person left Kota.", total - 1]);
+  await post("owner", `/admin/world/undo/${now.log[0].id}`);
 });
 
 test("a hidden idea can't be opened, and an own idea only when the switch is on", async () => {
@@ -284,6 +295,7 @@ test("a reported name can be taken away", async () => {
   await post("asha", "/reports", { targetType: "world", targetId: S.zoya, reason: "Rude" }, 201);
   const { worlds } = await get("owner", "/admin/queue");
   assert.deepEqual([worlds.length, worlds[0].title, worlds[0].reports[0]], [1, "Night Room", "Rude"]);
+  assert.equal(worlds[0].body, "A reading room that stays open all night", "their own words, to judge them");
   await post("owner", `/admin/worlds/${S.zoya}/status`, { status: "removed" });
   const p = await page("zoya");
   assert.match(p.name, /^Startup [a-f0-9]{4}$/);

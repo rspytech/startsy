@@ -72,7 +72,7 @@ r.get("/queue", h(async (req, res) => {
     Comment.find({ _id: { $in: ids("comment") } }).lean(),
     Post.find({ status: "hidden" }).lean(),
     Message.find({ _id: { $in: ids("message") } }).lean(),
-    WorldStartup.find({ _id: { $in: ids("world") } }).select("name idea founderId status createdAt").lean(),
+    WorldStartup.find({ _id: { $in: ids("world") } }).select("name idea listed founderId status createdAt").lean(),
   ]);
   // Reported chat messages: the admin sees the message, who sent it and which chat (not the whole chat).
   const chats = new Map((await Chat.find({ _id: { $in: messages.map((m) => m.chatId) } }).select("type name").lean()).map((c) => [String(c._id), c]));
@@ -95,7 +95,7 @@ r.get("/queue", h(async (req, res) => {
         reports: reasons(String(m._id)),
       };
     }),
-    worlds: startups.map((x) => ({ id: String(x._id), title: x.name, body: x.idea, status: x.status, author: authorCard(senders.get(String(x.founderId))), createdAt: x.createdAt, reports: reasons(String(x._id)) })),
+    worlds: startups.map((x) => ({ id: String(x._id), title: x.name, body: x.idea || (x.listed && `The idea is "${x.listed}" from the list, so only the name is their own.`), status: x.status, author: authorCard(senders.get(String(x.founderId))), createdAt: x.createdAt, reports: reasons(String(x._id)) })),
   });
 }));
 

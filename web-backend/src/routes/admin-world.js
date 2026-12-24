@@ -14,12 +14,12 @@ import { BASICS, INDUSTRIES } from "../services/world/economy.js";
 import { income30, valueOf } from "../services/world/mind.js";
 import { change, getWorld, isCatchingUp, record, stepMs } from "../services/world/run.js";
 import { daysLeft } from "../services/world/books.js";
-import { PLURAL, READY, TRAITS, YEAR, applyChange, bounds, dialList, fits, lineFor, ownersCard, tryChange, tryState, undoChange } from "../services/world/owner.js";
+import { LINE, PLURAL, READY, TRAITS, YEAR, applyChange, bounds, dialList, fits, lineFor, ownersCard, tryChange, tryState, undoChange } from "../services/world/owner.js";
 import { everyIdea, ideaFrom, questions, say } from "../services/world/startup.js";
 import { offerMoney, offersFor } from "../services/world/team.js";
 import { nameOf } from "../services/world/names.js";
 import { JOB, NEED } from "../services/world/voice.js";
-import { companyOf, dateOf, economyOf, face, festivals, openOnes, personCard, placeList, pricesOf, word, yearOf } from "../services/world/view.js";
+import { companyOf, dateOf, economyOf, face, festivals, openOnes, personCard, placeList, placeName, pricesOf, word, yearOf } from "../services/world/view.js";
 import { own, text } from "./world.js";
 
 const r = Router();
@@ -53,7 +53,7 @@ async function control(w) {
     day: w.day, date: dateOf(w), year: yearOf(w), pace: w.pace, paused: !!w.paused, catchingUp: isCatchingUp(), nextAt: new Date(w.nextAt), festivals: festivals(w), players, talks,
     people: { total: w.people.length, ...bounds, places: placeList().map((p) => ({ id: p.id, name: p.name, n: at[p.id] || 0 })), jobs: Object.entries(PLURAL).map(([id, name]) => ({ id, name, n: work[id] || 0 })) },
     basics: pricesOf(w).map((b) => ({ ...b, index: w.basics[b.id].price, unitPrice: BASICS[b.id][2] })), dials: dialList(w), needs: NEEDS.map((id) => ({ id, name: NEED[id][0] })), traits: TRAITS,
-    events: w.events.filter((e) => w.day < e.from + e.days).map((e) => ({ id: e.id, name: e.name, from: dateOf(w, e.from), to: dateOf(w, e.from + e.days - 1), on: w.day >= e.from })), ready: READY, calendar: YEAR,
+    events: w.events.filter((e) => w.day < e.from + e.days).map((e) => ({ id: e.id, name: e.name, where: e.places.map(placeName), from: dateOf(w, e.from), to: dateOf(w, e.from + e.days - 1), on: w.day >= e.from })), ready: READY, calendar: YEAR,
     ideas: { own: !!w.ideas.own, industries: Object.entries(INDUSTRIES).map(([id, [name]]) => ({ id, name, open: open.filter((c) => c.mark === id).length, sales: Math.round(open.filter((c) => c.mark === id).reduce((s, c) => s + income30(c), 0)), ideas: everyIdea(w).filter((i) => i.industry === id).map((i) => ({ name: i.name, line: i.line, price: i.price, on: !hidden.has(i.name), open: open.filter((c) => c.listed === i.name).length, added: w.ideas.added.some((x) => x.name === i.name) })) })), ...questions(w) },
     economy: economyOf(w), fund: w.fund, log,
   };
@@ -63,7 +63,7 @@ r.get("/world", run(async (req, res) => res.json(await control(await getWorld())
 r.get("/world/try", run(async (req, res) => res.json({ trying: tryState() })));
 r.post("/world/line", body(step), run(async (req, res) => res.json({ line: lineFor(await getWorld(), req.body.change) }))); // what the public would read
 r.post("/world/try", body(step), run(async (req, res) => res.status(202).json({ trying: await tryChange(req.body.change) })));
-r.post("/world/apply", body(step.extend({ line: text(160, "The line").optional() })), run(async (req, res) => {
+r.post("/world/apply", body(step.extend({ line: text(LINE, "The line").optional() })), run(async (req, res) => {
   await change((w) => applyChange(w, req.user, req.body.change, req.body.line));
   res.json(await control(await getWorld()));
 }));
@@ -111,7 +111,7 @@ r.post("/world/ideas", body(z.union([z.object({ own: z.boolean() }).strict(), z.
 }));
 
 // ---------- residents ----------
-const find = z.object({ q: z.string().trim().max(40).default(""), place: place.optional(), job: jobs.optional(), gender: z.enum(["M", "F"]).optional(), page: z.coerce.number().int().min(0).max(400).default(0) });
+const find = z.object({ q: z.string().trim().max(40).default(""), place: place.optional(), job: jobs.optional(), gender: z.enum(["M", "F"]).optional(), from: z.coerce.number().int().min(18).max(80).optional(), to: z.coerce.number().int().min(18).max(80).optional(), page: z.coerce.number().int().min(0).max(400).default(0) });
 r.get("/world/people", query(find), run(async (req, res) => {
   const w = await getWorld(), { q, page, ...x } = req.q, word1 = q.toLowerCase();
   const all = w.people.filter(fits(x)).filter((a) => !word1 || String(a.id) === word1 || nameOf(a).toLowerCase().startsWith(word1));

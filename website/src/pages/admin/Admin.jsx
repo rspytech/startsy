@@ -1,6 +1,6 @@
-// /admin: for admins only (the server decides). Numbers, Insights (visitor and member behaviour), trackable links,
-// feedback, moderation queue, users, emails (owner only), pinned posts, topics, articles.
-import { lazy, Suspense, useState } from 'react'
+// /admin: for admins only (the server decides). Numbers, Insights (visitor and member behaviour), startsy world and its fund
+// (owner only), trackable links, feedback, moderation queue, users, emails (owner only), pinned posts, topics, articles.
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Route, Routes } from 'react-router-dom'
 import { BadgeCheck, Pin } from 'lucide-react'
 import { api } from '../../lib/api'
@@ -15,18 +15,26 @@ const Insights = lazy(() => import('./Insights'))
 const Links = lazy(() => import('./Links'))
 const Emails = lazy(() => import('./Emails'))
 const AppUpdate = lazy(() => import('./AppUpdate'))
+const World = lazy(() => import('./World'))
+const Fund = lazy(() => import('./Fund'))
 
-const TABS = [['', 'Overview'], ['insights', 'Insights'], ['links', 'Links'], ['users', 'Users'], ['feedback', 'Feedback'], ['emails', 'Emails'], ['app', 'App'], ['queue', 'Moderation'], ['pinned', 'Pinned'], ['articles', 'Articles'], ['topics', 'Topics']]
+const OWNER = ['world', 'fund', 'emails', 'app'] // only the owner sees these
+const TABS = [['', 'Overview'], ['insights', 'Insights'], ['world', 'World'], ['fund', 'Fund'], ['links', 'Links'], ['users', 'Users'], ['feedback', 'Feedback'], ['emails', 'Emails'], ['app', 'App'], ['queue', 'Moderation'], ['pinned', 'Pinned'], ['articles', 'Articles'], ['topics', 'Topics']]
 
 export default function Admin() {
   useTitle('Admin')
   const { user } = useAuth()
-  const tabs = TABS.filter(([to]) => !['emails', 'app'].includes(to) || user.isOwner)
+  const tabs = TABS.filter(([to]) => !OWNER.includes(to) || user.isOwner)
+  const row = useRef(null)
+  useEffect(() => { // on a phone the row is wider than the screen: start at the tab that is open
+    const open = row.current.querySelector('[aria-current=page]')
+    if (open) row.current.scrollLeft = open.offsetLeft - row.current.offsetLeft - 48
+  }, [])
   return (
     <>
       <div className="border-b border-line px-4 pt-4">
         <h1 className="font-display text-2xl">Admin</h1>
-        <nav aria-label="Admin" className="-mb-px mt-3 flex gap-1 overflow-x-auto">
+        <nav ref={row} aria-label="Admin" className="-mb-px mt-3 flex gap-1 overflow-x-auto [scrollbar-width:none] lg:flex-wrap">
           {tabs.map(([to, l]) => (
             <NavLink key={l} to={`/admin${to ? `/${to}` : ''}`} end={!to} className={({ isActive }) => `shrink-0 border-b-2 px-3 py-2.5 text-sm ${isActive ? 'border-go text-ink' : 'border-transparent text-muted hover:text-ink'}`}>{l}</NavLink>
           ))}
@@ -38,6 +46,8 @@ export default function Admin() {
         <Route path="insights" element={<Insights />} />
         <Route path="links" element={<Links />} />
         <Route path="feedback" element={<FeedbackInbox />} />
+        {user.isOwner && <Route path="world" element={<World />} />}
+        {user.isOwner && <Route path="fund" element={<Fund />} />}
         {user.isOwner && <Route path="emails" element={<Emails />} />}
         {user.isOwner && <Route path="app" element={<AppUpdate />} />}
         <Route path="queue" element={<Queue />} />
@@ -96,7 +106,7 @@ function Decide({ kind, item, onDone }) {
   return (
     <div className="mt-3 flex flex-wrap gap-2">
       <button className="btn btn-quiet" disabled={busy} onClick={() => act('visible')}>Keep (show)</button>
-      <button className="btn btn-danger" disabled={busy} onClick={() => act('removed')}>Remove</button>
+      <button className="btn btn-danger" disabled={busy} onClick={() => act('removed')}>{kind === 'worlds' ? 'Take the name away' : 'Remove'}</button>
     </div>
   )
 }
@@ -107,21 +117,22 @@ function Queue() {
   if (error) return <ErrorState error={error} onRetry={retry} />
   const drop = (k) => (id) => set({ ...data, [k]: data[k].filter((x) => x.id !== id) })
   const messages = data.messages || []
-  if (!data.posts.length && !data.comments.length && !messages.length) return <Empty title="Nothing to review">Reported or auto-hidden content (posts, comments, chat messages) will appear here.</Empty>
+  const worlds = data.worlds || []
+  if (!data.posts.length && !data.comments.length && !messages.length && !worlds.length) return <Empty title="Nothing to review">Reported or auto-hidden content (posts, comments, chat messages, startups in startsy world) will appear here.</Empty>
   const Item = ({ x, kind }) => (
     <li className="border-b border-line px-4 py-4">
       <p className="text-sm text-muted">
-        {kind === 'posts' ? TYPE_LABEL[x.type] : kind === 'messages' ? `Chat message in ${x.chat}` : 'Comment'} by {x.author ? `@${x.author.username}` : 'unknown'}{x.anonymous && ' (posted anonymously)'} · {timeAgo(x.createdAt)} ·{' '}
+        {kind === 'posts' ? TYPE_LABEL[x.type] : kind === 'messages' ? `Chat message in ${x.chat}` : kind === 'worlds' ? 'Startup in startsy world' : 'Comment'} by {x.author ? `@${x.author.username}` : 'unknown'}{x.anonymous && ' (posted anonymously)'} · {timeAgo(x.createdAt)} ·{' '}
         <span className={x.status === 'hidden' ? 'text-alert' : ''}>{x.status}</span>
       </p>
       {x.title && <p className="mt-1 font-display text-lg">{x.title}</p>}
       <p className="mt-1 line-clamp-4 whitespace-pre-line text-soft">{x.body}</p>
       {x.reports?.length > 0 && <p className="mt-2 text-sm text-muted">{x.reports.length} report{x.reports.length === 1 ? '' : 's'}: {x.reports.join('; ')}</p>}
-      {kind === 'posts' && <Link to={`/post/${x.id}`} className="mt-1 inline-block text-sm text-go hover:underline">Open</Link>}
+      {['posts', 'worlds'].includes(kind) && <Link to={kind === 'posts' ? `/post/${x.id}` : `/world/s/${x.id}`} className="mt-1 inline-block text-sm text-go hover:underline">Open</Link>}
       <Decide kind={kind} item={x} onDone={drop(kind)} />
     </li>
   )
-  return <ul>{data.posts.map((x) => <Item key={x.id} x={x} kind="posts" />)}{data.comments.map((x) => <Item key={x.id} x={x} kind="comments" />)}{messages.map((x) => <Item key={x.id} x={x} kind="messages" />)}</ul>
+  return <ul>{data.posts.map((x) => <Item key={x.id} x={x} kind="posts" />)}{data.comments.map((x) => <Item key={x.id} x={x} kind="comments" />)}{messages.map((x) => <Item key={x.id} x={x} kind="messages" />)}{worlds.map((x) => <Item key={x.id} x={x} kind="worlds" />)}</ul>
 }
 
 // Pin up to 3 posts above everyone's feed: the weekly prompt threads ("What are you building this week?").

@@ -6,6 +6,7 @@ import { ArrowLeft, ChevronRight, PenLine } from 'lucide-react'
 import { PLACE_KINDS, many, often, post, rupees } from '../../../lib/world'
 import { ErrorState, Field, FormError, Select, Spinner, useLoad, useTitle } from '../../../components/ui'
 import Face from '../../../components/world/Face'
+import IdeaForm from '../../../components/world/IdeaForm'
 import Sale from '../../../components/world/Sale'
 import { Mark, Range, Small } from '../../../components/world/parts'
 
@@ -57,7 +58,13 @@ export default function NewStartup() {
   const start = (x) => { setR(null); setAsked({ place: 12, ...x }) }
   if (naming && r) return <Name r={r} change={change} onBack={() => setNaming(false)} onDone={(id) => navigate(`/world/s/${id}`, { replace: true })} onOld={() => { setNaming(false); setAsked({ ...asked }) }} />
   if (asked) return <Ten info={info} asked={asked} set={setAsked} r={r} busy={busy} fail={fail} onBack={() => { turn.current++; setAsked(null); setR(null); setBusy(false) }} onNext={() => setNaming(true)} />
-  if (field === 'own') return <Own info={info} onBack={() => setField(null)} onAsk={(own, place) => start({ own, place })} fail={fail} />
+  if (field === 'own') return (
+    <>
+      <Head step={1} title="Your own idea" onBack={() => setField(null)}>Answer like you would tell a neighbour.</Head>
+      <div className="px-4"><IdeaForm info={info} onSend={(own) => start({ own })} fail={fail} label="Ask ten people" /></div>
+      <Small />
+    </>
+  )
 
   const chosen = info.industries.find((i) => i.id === field)
   if (chosen) return (
@@ -97,7 +104,7 @@ export default function NewStartup() {
       {info.own && (
         <button type="button" onClick={() => setField('own')} className="mx-4 mt-3 flex min-h-14 w-[calc(100%-2rem)] items-center gap-3 rounded-xl border border-line-strong px-3 py-2.5 text-left transition-colors hover:border-white/30 hover:bg-surface">
           <PenLine size={20} className="shrink-0 text-muted" aria-hidden="true" />
-          <span className="flex-1"><span className="block text-ink">Use your own idea</span><span className="block text-sm text-muted">Answer six questions, and ten people react to it</span></span>
+          <span className="flex-1"><span className="block text-ink">Use your own idea</span><span className="block text-sm text-muted">Answer a few questions, and ten people react to it</span></span>
           <ChevronRight size={18} className="text-muted" aria-hidden="true" />
         </button>
       )}
@@ -219,44 +226,6 @@ function Name({ r, change, onBack, onDone, onOld }) {
           <FormError>{fail?.message}</FormError>
           <button className="btn btn-go w-full" disabled={busy || (change ? !plan : name.trim().length < 2)} data-cta="world_open">{busy ? <Spinner label="Opening" /> : change ? 'Start the change' : `Open ${where}`}</button>
         </div>
-      </form>
-      <Small />
-    </>
-  )
-}
-
-// Your own idea: six questions, no typing of numbers you can't know.
-const USES = [[0.1, 'Once a year'], [0.33, 'A few times a year'], [1, 'Once a month'], [4, 'Once a week'], [12, 'A few times a week'], [30, 'Every day']]
-const REPLACES = [['nothing', 'Nothing yet, they go without'], ['some', 'Something that does part of it'], ['most', 'Something that does most of it']]
-const KNOWN = [['everyone', 'Yes, everybody knows it'], ['some', 'Some do'], ['nobody', 'No, it is new to them']]
-function Own({ info, onBack, onAsk, fail }) {
-  const [x, setX] = useState({ what: '', industry: 'food', kind: 'food', needs: [], price: '', uses: 4, replaces: 'some', known: 'some', online: false })
-  const put = (k) => (v) => setX((o) => ({ ...o, [k]: v }))
-  const opts = (list) => list.map(([value, label]) => ({ value, label }))
-  const toggle = (id) => setX((o) => ({ ...o, needs: o.needs.includes(id) ? o.needs.filter((n) => n !== id) : o.needs.length < 4 ? [...o.needs, id] : o.needs }))
-  const ready = x.what.trim().length >= 10 && x.needs.length > 0 && Number(x.price) >= 1
-  return (
-    <>
-      <Head step={1} title="Your own idea" onBack={onBack}>Answer like you would tell a neighbour.</Head>
-      <form className="space-y-5 px-4" onSubmit={(e) => { e.preventDefault(); onAsk({ ...x, what: x.what.trim(), price: Math.round(Number(x.price)) }, 12) }}>
-        <Field label="What is it, and for whom?" as="textarea" rows={3} maxLength={200} value={x.what} onChange={(e) => put('what')(e.target.value)} placeholder="A cart that repairs phones at the college gate" />
-        <div className="grid gap-5 sm:grid-cols-2">
-          <div><p className="mb-1.5 text-[0.8125rem] font-medium text-soft">Which field?</p><Select label="Field" value={x.industry} onChange={put('industry')} options={info.industries.map((i) => ({ value: i.id, label: i.name }))} /></div>
-          <div><p className="mb-1.5 text-[0.8125rem] font-medium text-soft">What kind of thing?</p><Select label="Kind" value={x.kind} onChange={put('kind')} options={info.kinds.map((k) => ({ value: k.id, label: k.name }))} /></div>
-        </div>
-        <fieldset>
-          <legend className="mb-1.5 text-[0.8125rem] font-medium text-soft">What does it help with? <span className="font-normal text-muted">The most important first, up to four</span></legend>
-          <div className="flex flex-wrap gap-1.5">{info.needs.map((n) => <button key={n.id} type="button" className="chip" aria-pressed={x.needs.includes(n.id)} onClick={() => toggle(n.id)}>{x.needs.includes(n.id) && <span className="tnum">{x.needs.indexOf(n.id) + 1}</span>}{n.name}</button>)}</div>
-        </fieldset>
-        <div className="grid gap-5 sm:grid-cols-2">
-          <Field label="Price each time, in ₹" type="number" inputMode="numeric" min={1} max={200000} value={x.price} onChange={(e) => put('price')(e.target.value)} />
-          <div><p className="mb-1.5 text-[0.8125rem] font-medium text-soft">How often would one person use it?</p><Select label="How often" value={x.uses} onChange={put('uses')} options={opts(USES)} /></div>
-        </div>
-        <div><p className="mb-1.5 text-[0.8125rem] font-medium text-soft">What do they use today?</p><Select label="What they use today" value={x.replaces} onChange={put('replaces')} options={opts(REPLACES)} /></div>
-        <div><p className="mb-1.5 text-[0.8125rem] font-medium text-soft">Do people know this kind of thing?</p><Select label="Known" value={x.known} onChange={put('known')} options={opts(KNOWN)} /></div>
-        <label className="flex min-h-11 items-center gap-3 text-soft"><input type="checkbox" checked={x.online} onChange={(e) => put('online')(e.target.checked)} className="size-5 accent-go" />It works online, for all of India</label>
-        <FormError>{fail}</FormError>
-        <button className="btn btn-go w-full" disabled={!ready}>Ask ten people</button>
       </form>
       <Small />
     </>

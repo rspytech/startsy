@@ -20,15 +20,17 @@ export function Mark({ mark, mine = false, size = 40 }) {
   )
 }
 
-// A slider with its value on top. `steps`: only these values (money: 1,000, 2,000, 5,000 ...).
-export function Range({ label, value, say = (v) => v, min, max, step = 1, steps, onChange, ends }) {
+// A slider with its value on top. `steps`: only these values (money: 1,000, 2,000, 5,000 ...). `mark`: a small line at this value.
+export function Range({ label, value, say = (v) => v, min, max, step = 1, steps, onChange, ends, mark }) {
   const id = useId()
   const list = steps && [...new Set([...steps, value])].sort((a, b) => a - b)
   const on = (e) => { const v = Number(e.target.value); onChange(list ? list[v] : v) }
+  const at = (mark - min) / (max - min)
   return (
     <div>
       <label htmlFor={id} className="flex items-baseline justify-between gap-3 text-[0.8125rem] font-medium text-soft">{label}<span className="tnum font-display text-xl text-ink">{say(value)}</span></label>
       <input id={id} type="range" min={list ? 0 : min} max={list ? list.length - 1 : max} step={list ? 1 : step} value={list ? list.indexOf(value) : value} aria-valuetext={String(say(value))} onChange={on} className="h-11 w-full accent-go" />
+      {mark != null && <span aria-hidden="true" className="relative -mt-3 block h-2"><span className="absolute top-0 h-2 w-0.5 -translate-x-1/2 bg-muted" style={{ left: `calc(${at * 100}% + ${(0.5 - at) * 16}px)` }} /></span>}
       {ends && <p className="tnum -mt-1 flex justify-between gap-2 text-xs text-muted">{ends.map((e, i) => <span key={i}>{e}</span>)}</p>}
     </div>
   )
