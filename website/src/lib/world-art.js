@@ -9,6 +9,7 @@ const G = Object.fromEntries(Object.entries({ // small signs, one per industry a
   carry: "11111111/11100111/11100111/11111111/11111111/11111111/11111111", home: "0001000/0011100/0111110/1111111/0111110/0110110/0110110", learn: "111101111/100010001/101010101/100010001/101010101/100010001/111111111", care: "0110110/1111111/1111111/0111110/0011100/0001000", money: "1111111/0001100/1111111/0001100/1111000/0110000/0011000/0001100",
   fun: "0100000/0111000/0111100/0111111/0111100/0111000/0100000", travel: "000010000/000111000/010111100/111111110/111111111/111111111", green: "0001000/0100010/0011100/1011101/0011100/0100010/0001000", own: "11111/11111/11111/11111/11111", public: "1100011/1100011/1111111/1111111/1100011/1100011/1100011", power: "000110/001100/011000/111110/001100/011000/110000",
 }).map(([k, v]) => [k, v.split("/")]));
+export { G as SIGNS };
 const noise = (a, b = 0, c = 0) => { let h = Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263) + Math.imul(c | 0, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 const seen = {}, rgb = (c) => (seen[c] ??= (255 << 24) | (parseInt(c.slice(5, 7), 16) << 16) | (parseInt(c.slice(3, 5), 16) << 8) | parseInt(c.slice(1, 3), 16)) >>> 0;
 
@@ -17,23 +18,30 @@ const seen = {}, rgb = (c) => (seen[c] ??= (255 << 24) | (parseInt(c.slice(5, 7)
 //   kind "M" metro, "C" city, "T" town, "V" villages; seed: the place's number; festival: true hangs the lamps
 //   shops: [{ id, mark: an industry, mine }], mine first; people: [{ id, kind: "" | "met" | "mine" | "left", talks }]; you: a 32 x 24 canvas with Dot
 //   tick: count it up twice a second and people walk
-// Returns where things are, in canvas pixels, for the page's tags and taps: { bank: [x, y], fuel, phone, power, mandi, public, shops: { id: [x, y] }, people: [[id, x, y]] }
-export function drawTown(canvas, { kind = "C", seed = 1, festival = false, shops = [], people = [], you = null, tick = 0, ox = canvas.width / 2, oy = Math.round(canvas.height * 0.595) } = {}) {
-  const W = canvas.width, H = canvas.height, buf = new Uint32Array(W * H).fill(rgb("#0a0a0a")), spots = { shops: {}, people: [] };
-  const at = (x, y, z = 0) => [Math.round(ox + (x - y) * 16), Math.round(oy + (x + y) * 8 - z)], px = (x, y, c) => { if (c && x >= 0 && y >= 0 && x < W && y < H) buf[(y | 0) * W + (x | 0)] = rgb(c); }, val = (p, ...a) => (typeof p === "function" ? p(...a) : p);
+//   slab: cut out a piece of town this many tiles from the crossing to each edge, on a clear background (0 = town up to every edge);
+//   cut: how far its left and right ends reach (7 and 10.5 hold every building and fit a phone)
+//   rise(d): how far a thing d tiles from the crossing has come out of the ground, 0 to 1 (null = everything stands)
+// Returns where things are, in canvas pixels, for the page's tags and taps: { bank: [x, y], fuel, phone, power, mandi, public, you, shops: { id: [x, y] }, people: [[id, x, y]] }
+const grounds = new Map(); // the ground looks the same every time and is the slow part: drawn once per picture size
+export function drawTown(canvas, { kind = "C", seed = 1, festival = false, shops = [], people = [], you = null, tick = 0, slab = 0, cut = 2 * slab, rise = null, ox = canvas.width / 2, oy = Math.round(canvas.height * 0.595) } = {}) {
+  const W = canvas.width, H = canvas.height, buf = new Uint32Array(W * H), spots = { shops: {}, people: [] };
+  let sink = 0; // how deep the building being drawn still is in the ground
+  const at = (x, y, z = 0) => [Math.round(ox + (x - y) * 16), Math.round(oy + (x + y) * 8 - (z > 0 ? Math.max(0, z - sink) : z))], px = (x, y, c) => { if (c && x >= 0 && y >= 0 && x < W && y < H) buf[(y | 0) * W + (x | 0)] = rgb(c); }, val = (p, ...a) => (typeof p === "function" ? p(...a) : p);
   const flat = (x0, y0, x1, y1, z, paint) => { // ground or roof
-    const top = Math.max(0, at(x0, y0, z)[1] - 1), low = Math.min(H - 1, at(x1, y1, z)[1] + 1), l = Math.max(0, at(x0, y1)[0] - 1), r = Math.min(W - 1, at(x1, y0)[0] + 1);
+    if (sink && z > 0) { z = Math.round(z - sink); if (z <= 0) return; }
+    const top = Math.max(0, at(x0, y0)[1] - z - 1), low = Math.min(H - 1, at(x1, y1)[1] - z + 1), l = Math.max(0, at(x0, y1)[0] - 1), r = Math.min(W - 1, at(x1, y0)[0] + 1);
     for (let Y = top; Y <= low; Y++) for (let X = l; X <= r; X++) { const u = (X + 0.5 - ox) / 16, v = (Y + 0.5 - oy + z) / 8, x = (u + v) / 2, y = (v - u) / 2; if (x >= x0 && x < x1 && y >= y0 && y < y1) px(X, Y, val(paint, x - x0, y - y0, X, Y)); }
   };
   const wall = (side, a, b, c, z0, z1, paint) => { // the two walls we can see: paint(column, height, columns, full height)
     const n = Math.round((b - a) * 16), [sx, sy] = side === "l" ? at(a, c) : at(c, b);
-    for (let i = 0; i < n; i++) for (let h = z0; h < z1; h++) px(sx + i, sy + (side === "l" ? i >> 1 : -((i + 1) >> 1)) - h - 1, val(paint, i, h - z0, n, z1 - z0));
+    const deep = Math.round(sink);
+    for (let i = 0; i < n; i++) for (let h = deep ? Math.max(z0, deep) : z0; h < z1; h++) px(sx + i, sy + (side === "l" ? i >> 1 : -((i + 1) >> 1)) - h + deep - 1, val(paint, i, h - z0, n, z1 - z0));
   };
   const box = (x0, y0, x1, y1, z0, z1, l = T.left, r = T.right, t = T.roof, edge = T.edge) => { wall("l", x0, x1, y1, z0, z1, l); wall("r", y0, y1, x1, z0, z1, r); flat(x0, y0, x1, y1, z1, t); if (edge) { wall("l", x0, x1, y1, z1, z1 + 1, edge); wall("r", y0, y1, x1, z1, z1 + 1, edge); } };
   const panes = (s, tone, lit, { fw = 7, fh = 10, left = 3, base = 4 } = {}) => (i, h, n, top) => { const c = Math.floor((i - left) / fw), f = Math.floor((h - base) / fh), a = i - left - c * fw, b = h - base - f * fh; if (c < 0 || f < 0 || a > 2 || b > 3 || left + c * fw + 3 > n - 2 || base + f * fh + 4 > top - 2) return tone; const r = noise(s, c * 7 + 3, f * 13 + 1); return r < lit ? (r < lit * 0.35 && a === 1 ? T.tan : T.lit) : T.dim; };
   const tank = (x, y, z) => box(x, y, x + 0.42, y + 0.42, z, z + 8, (i, h) => (h % 3 === 1 ? "#232727" : "#181b1b"), (i, h) => (h % 3 === 1 ? "#191c1c" : "#101212"), "#2b3030", "#333939"); // the black water tank on every roof
   const lamps = (x0, y0, x1, y1, z) => { if (!festival) return; const put = (x, y, bright) => { const [a, b] = at(x, y, z + 1); px(a, b - 1, T.gold); if (bright) px(a, b - 2, "#fff0c2"); }; for (let i = 0; i < (x1 - x0) * 16; i += 4) put(x0 + i / 16, y1, i % 8 === 0); for (let i = 2; i < (y1 - y0) * 16; i += 4) put(x1, y1 - i / 16, i % 8 === 2); };
-  const sign = (x, y, z, mark, back = T.ink, shade = "#a3a3a3") => { const g = G[mark] || G.own, w = g[0].length + 6, h = g.length + 4, [a, b] = at(x, y, z), l = a - (w >> 1), top = b - h - 3; for (const i of [2, w - 3]) for (let k = 0; k < 4; k++) px(l + i, b - k, T.low); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) px(l + i, top + j, g[j - 2]?.[i - 3] === "1" ? T.dark : i === w - 1 || j === h - 1 ? shade : back); return [a, top]; };
+  const sign = (x, y, z, mark, back = T.ink, shade = "#a3a3a3") => { const g = G[mark] || G.own, w = g[0].length + 6, h = g.length + 4, [a, b] = at(x, y, z), l = a - (w >> 1), top = b - h - 3; if (z && z - sink < 3) return [a, top]; for (const i of [2, w - 3]) for (let k = 0; k < 4; k++) px(l + i, b - k, T.low); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) px(l + i, top + j, g[j - 2]?.[i - 3] === "1" ? T.dark : i === w - 1 || j === h - 1 ? shade : back); return [a, top]; };
   const post = (x, y, n, c = T.low) => { const [a, b] = at(x, y); for (let k = 0; k < n; k++) px(a, b - k, c); return [a, b]; };
 
   const build = {
@@ -78,17 +86,27 @@ export function drawTown(canvas, { kind = "C", seed = 1, festival = false, shops
       if (p.talks) ["0111110", "1111111", "1010101", "1111111", "0111110", "0010000"].forEach((r, j) => [...r].forEach((q, i) => px(a - 1 + i, b - 14 + j, q === "1" ? T.ink : j === 2 ? "#0a0a0a" : null))); // has something to say
       spots.people.push([p.id, a, b - 4]);
     },
-    you({ x, y }) { const [a, b] = at(x, y), d = you.getContext("2d").getImageData(0, 0, 32, 24).data; for (let j = 0; j < 24; j++) for (let i = 0; i < 32; i++) if (d[(j * 32 + i) * 4 + 3] > 200) px(a - 19 + i, b - 23 + j, "#" + [0, 1, 2].map((q) => d[(j * 32 + i) * 4 + q].toString(16).padStart(2, "0")).join("")); },
+    you({ x, y }) { const [a, b] = at(x, y); spots.you = [a, b - 8]; const d = you.getContext("2d").getImageData(0, 0, 32, 24).data; for (let j = 0; j < 24; j++) for (let i = 0; i < 32; i++) if (d[(j * 32 + i) * 4 + 3] > 200) px(a - 19 + i, b - 23 + j, "#" + [0, 1, 2].map((q) => d[(j * 32 + i) * 4 + q].toString(16).padStart(2, "0")).join("")); },
   };
 
   // The ground: paths, two roads that cross again every 8 tiles, and pools of light under the street lamps
   const lights = [[-4.05, -1.2], [1.2, -5], [-1.2, 5], [5, 1.2], [-5, -1.2], [1.2, 1.2], [-6.8, 1.2], [1.2, 6.6], [-9.2, -9.2], [6.8, -1.2]], near = (v) => Math.abs(v - Math.round(v / 8) * 8);
-  flat(-26, -26, 26, 26, 0, (p, q, X, Y) => {
-    const x = p - 26, y = q - 26, dx = near(x), dy = near(y), glow = Math.min(...lights.map(([a, b]) => (x - a) ** 2 + (y - b) ** 2)), bright = glow < 0.75 || (glow < 1.7 && (X + Y) % 2 === 0), plain = bright ? "#1a1c1b" : T.road;
+  const size = [W, H, ox, oy, slab, cut].join(), edge = slab || 26, before = grounds.get(size);
+  if (before) buf.set(before);
+  else {
+  if (!slab) buf.fill(rgb("#0a0a0a"));
+  else for (const side of ["l", "r"]) wall(side, slab - cut, slab, slab, -9, 0, (i, h) => (h > 7 ? T.curb : h > 5 ? (side === "l" ? "#1d2020" : "#171a1a") : noise(i >> 2, h >> 1, 9) < 0.16 ? "#1b1e1e" : side === "l" ? "#141616" : "#101212")); // the cut earth
+  flat(-edge, -edge, edge, edge, 0, (p, q, X, Y) => {
+    const x = p - edge, y = q - edge;
+    if (slab && Math.abs(x - y) > cut) return null;
+    const dx = near(x), dy = near(y), glow = Math.min(...lights.map(([a, b]) => (x - a) ** 2 + (y - b) ** 2)), bright = glow < 0.75 || (glow < 1.7 && (X + Y) % 2 === 0), plain = bright ? "#1a1c1b" : T.road;
     if (dx < 0.95 && dy < 0.95) return plain;
     if (dx < 0.95 || dy < 0.95) { const [along, across, side] = dx < 0.95 ? [y, dx, x] : [x, dy, y], end = near(along); return end > 1.02 && end < 1.5 && across < 0.85 ? (Math.floor(side * 5 + 100) % 2 ? T.zebra : T.road) : across < 0.045 && end > 1.7 && Math.floor(along * 1.6 + 200) % 2 ? T.dash : plain; }
     return dx < 1.02 || dy < 1.02 ? T.curb : dx < 1.42 || dy < 1.42 ? (bright ? "#2c302e" : (Math.floor(x * 4 + 200) + Math.floor(y * 4 + 200)) % 2 ? T.path : T.path2) : bright ? T.pool : noise(X, Y) < 0.03 ? "#1a1d1c" : T.ground;
   });
+  if (grounds.size > 7) grounds.clear();
+  grounds.set(size, buf.slice());
+  }
   if (festival) flat(-1.74, -1.74, -0.74, -0.74, 0, (a, b) => { const dx = a - 0.5, dy = b - 0.5, d = Math.hypot(dx, dy) * 2, k = (Math.atan2(dy, dx) * 8) / (2 * Math.PI), petal = Math.abs(k - Math.round(k)); return d > 1 ? null : d < 0.16 ? T.gold : d > 0.9 ? "#cfcfcf" : d > 0.3 && d < 0.8 && petal < 0.32 * Math.sin(((d - 0.3) / 0.5) * Math.PI) ? (Math.round(k) % 2 ? T.gold : "#f2f2f2") : d > 0.82 ? T.curb : null; }); // a rangoli at the door
 
   // Who stands where. The necessities have fixed plots, the first shop gets the corner, homes fill the rest.
@@ -101,16 +119,18 @@ export function drawTown(canvas, { kind = "C", seed = 1, festival = false, shops
   ];
   // Customers queue at my door; everyone else walks the paths, always near the same spot
   const queue = [[-1.2, -2.75], [-1.26, -3.2], [-1.18, -3.65], [-1.24, -4.1], [-0.2, -0.9], [-2.15, -1.2], [-2.6, -1.25], [-3.05, -1.18]], walk = [];
-  const free = (x, y) => { const [X, Y] = at(x, y); return X > 5 && X < W - 5 && Y > H * 0.2 && Y < H - 14 && Math.hypot(x + 0.62, y + 1.9) > 1 && queue.every(([a, b]) => Math.hypot(x - a, y - b) > 0.5); }; // in view, and not in anybody's way
+  const free = (x, y) => { const [X, Y] = at(x, y); return (!slab || (Math.max(Math.abs(x), Math.abs(y)) < slab - 0.25 && Math.abs(x - y) < cut - 0.4)) && X > 5 && X < W - 5 && Y > (slab ? 5 : H * 0.2) && Y < H - 14 && Math.hypot(x + 0.62, y + 1.9) > 1 && queue.every(([a, b]) => Math.hypot(x - a, y - b) > 0.5); }; // in view, and not in anybody's way
   for (const s of [-1.22, 1.22, -6.9, 6.9, -9.15, 9.15]) for (let v = -9; v <= 9; v += 0.66) if (near(v) > 1.5) { if (free(s, v)) walk.push([s, v, 1]); if (free(v, s)) walk.push([v, s, 0]); }
   const taken = new Set(); let q = 0;
   people.forEach((p, i) => { if (p.kind === "mine" && q < queue.length) { const [x, y] = queue[q++]; things.push({ is: "person", x, y, p, i }); return; } let n = Math.floor(noise(p.id, 3) * walk.length); for (let j = 0; taken.has(n) && j < walk.length; j++) n = (n + 7) % walk.length; if (taken.has(n)) return; taken.add(n); const [x, y, up] = walk[n], sway = 0.22 * Math.sin((tick + p.id * 5) / 3); things.push({ is: "person", x: x + (up ? 0 : sway), y: y + (up ? sway : 0), p, i }); });
   if (you) things.push({ is: "you", x: -0.62, y: -1.9 });
   const far = (o) => (o.x0 !== undefined ? (o.x0 + o.x1 + o.y0 + o.y1) / 2 - (o.is === "field" ? 9 : 0) : o.x + o.y + ({ bus: 1.36, auto: 0.6 }[o.is] || 0)); // far things first
-  things.sort((a, b) => far(a) - far(b)).forEach((o) => build[o.is](o));
+  const inside = (o) => !slab || (o.x0 !== undefined ? Math.min(o.x0, o.y0) >= -slab && Math.max(o.x1, o.y1) <= slab && Math.max(o.x1 - o.y0, o.y1 - o.x0) <= cut : Math.abs(o.x - o.y) < cut - 0.2 && Math.min(o.x, o.y) >= -slab && Math.max(o.x, o.y + ({ bus: 2.1, auto: 0.8 }[o.is] || 0.2)) <= slab);
+  const tall = { phone: 90, fuel: 26, bank: 28, public: 32, mandi: 17, power: 14, shop: 22, field: 0 }, up = (o) => (rise ? Math.min(1, Math.max(0, rise(o.x0 !== undefined ? Math.max(Math.abs(o.x0 + o.x1), Math.abs(o.y0 + o.y1)) / 2 : Math.max(Math.abs(o.x), Math.abs(o.y)), o))) : 1);
+  things.filter(inside).sort((a, b) => far(a) - far(b)).forEach((o) => { const r = up(o); if (r <= 0 || (r < 1 && o.x0 === undefined)) return; sink = r < 1 ? (1 - r) * (o.h || tall[o.is] || 20) : 0; build[o.is](o); sink = 0; });
   const string = (a, b, sag, bulbs) => { const [x0, y0] = at(...a), [x1, y1] = at(...b), n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)); for (let i = 0; i <= n; i++) { const f = i / n, x = Math.round(x0 + (x1 - x0) * f), y = Math.round(y0 + (y1 - y0) * f + sag * 4 * f * (1 - f)); px(x, y, bulbs ? "#33302a" : T.roof); if (bulbs && i % 5 === 2) for (const d of [1, 2]) px(x, y + d, [T.gold, "#fff0c2", T.lit][((i / 5) | 0) % 3]); } };
-  for (const [a, b] of [[-8.8, -3.3], [-3.3, 3.4], [3.4, 8.9]]) string([1.3, a, 31], [1.3, b, 31], 4);
-  if (festival) { string([-1.75, -4.5, 40], [1.8, -4.8, 22], 7, 1); string([-4.6, -1.7, 32], [-4.2, 1.75, 25], 7, 1); }
+  for (const [a, b] of [[-8.8, -3.3], [-3.3, 3.4], [3.4, 8.9]]) if (!slab || (a > -slab && b < slab && up({ x: 1.3, y: a }) >= 1)) string([1.3, a, 31], [1.3, b, 31], 4);
+  if (festival && !slab) { string([-1.75, -4.5, 40], [1.8, -4.8, 22], 7, 1); string([-4.6, -1.7, 32], [-4.2, 1.75, 25], 7, 1); }
   canvas.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(buf.buffer), W, H), 0, 0);
   return spots;
 }
@@ -125,7 +145,7 @@ export function drawIndia(canvas, people, { colour, size = () => 1, scale = 3, p
 
 // One person's face, 18 x 18. The same person always looks the same.
 export function drawFace(canvas, { id = 1, kind = "met", gender = "M", age = 30, mood = "" }) {
-  canvas.width = canvas.height = 18; const g = canvas.getContext("2d"), p = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); }, c = { "": T.mid, met: "#f2f2f2", mine: T.go, left: "#170d0d" }[kind], d = { "": T.low, met: "#a3a3a3", mine: T.go2, left: T.alert }[kind], hair = age > 57 ? T.soft : ["#0a0a0a", "#1c1510", "#0f0f12", "#221913"][id % 4], ink = kind === "left" ? T.alert : "#0a0a0a";
+  canvas.width = canvas.height = 18; const g = canvas.getContext("2d"), p = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); }, c = { "": T.mid, met: "#f2f2f2", mine: T.go, left: "#170d0d" }[kind], d = { "": T.low, met: "#a3a3a3", mine: T.go2, left: T.alert }[kind], hair = age > 57 ? T.soft : ["#3a3e3e", "#4b3a2b", "#33373c", "#57412e"][id % 4], ink = kind === "left" ? T.alert : "#0a0a0a";
   p(4, 5, 10, 10, c); p(13, 5, 1, 10, d); p(4, 14, 10, 1, d); if (kind === "left") { p(4, 5, 10, 1, d); p(4, 5, 1, 10, d); }
   if (gender === "F") { p(3, 3, 12, 3, hair); p(3, 6, 1, 7, hair); p(14, 6, 1, 7, hair); if (id % 2) p(12, 2, 3, 2, hair); } else { p(4, 3, 10, 2, hair); p(4, 5, id % 2 ? 3 : 1, 1, hair); p(13, 5, 1, 1, hair); }
   p(6, 8, 2, 2, ink); p(10, 8, 2, 2, ink); if (kind !== "left") { p(7, 8, 1, 1, T.ink); p(11, 8, 1, 1, T.ink); } if (age > 57) p(5, 7, 8, 1, T.roof);

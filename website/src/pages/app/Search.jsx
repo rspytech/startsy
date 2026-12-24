@@ -8,7 +8,7 @@ import { Link } from 'react-router-dom'
 import { Check, Flame, Lock, Search as SearchIcon, Trophy, X } from 'lucide-react'
 import { api } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
-import { DOT, drawDot } from '../../lib/dot'
+import { Dot, Says } from '../../components/Dot'
 import RoleTag, { levelTone } from '../../components/RoleTag'
 import { Avatar, Empty, ErrorState, FormError, Spinner, useLoad, useTitle } from '../../components/ui'
 
@@ -32,29 +32,6 @@ const POSE = {
   wrong: { eyes: 'worried', sweat: true },
   pass: { eyes: 'star', mouth: 'grin', blush: true, mark: 'spark', arms: 'up' },
   fail: { eyes: 'sad', arms: 'down' },
-}
-
-// Dot in one pose, blinking now and then.
-function Dot({ pose, size = 3 }) {
-  const ref = useRef(null)
-  useEffect(() => {
-    const ctx = ref.current.getContext('2d')
-    drawDot(ctx, pose)
-    if (pose.eyes === 'shut' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    let off
-    const blink = setInterval(() => { drawDot(ctx, { ...pose, blink: true }); off = setTimeout(() => drawDot(ctx, pose), 130) }, 3200)
-    return () => { clearInterval(blink); clearTimeout(off) }
-  }, [pose])
-  return <canvas ref={ref} width={DOT.W} height={DOT.H} aria-hidden="true" style={{ width: DOT.W * size, height: DOT.H * size, imageRendering: 'pixelated' }} className="shrink-0" />
-}
-
-function Says({ pose, line }) {
-  return (
-    <div className="flex items-end gap-2">
-      <Dot pose={pose} size={2.5} />
-      {line && <p key={line} className="rise mb-3 rounded-xl rounded-bl-sm border border-line-strong bg-raised px-3 py-2 text-sm text-soft">{line}</p>}
-    </div>
-  )
 }
 
 // Little green squares bursting out of a passed level.

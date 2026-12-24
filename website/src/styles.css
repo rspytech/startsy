@@ -122,3 +122,12 @@
 @keyframes nudge { 0%, 100% { transform: none; } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 .nudge { animation: nudge 260ms var(--ease-out-quint); }
 @media (prefers-reduced-motion: reduce) { .drain { animation: none !important; } }
+
+/* startsy world: panels over the town, and the small number that rises from your shop when somebody buys */
+@keyframes sheet-in { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }
+.sheet-in { animation: sheet-in 260ms var(--ease-out-quint) both; }
+.sheet-in::backdrop { animation: fade-in 200ms ease-out both; }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes sold { 0% { opacity: 0; transform: translate(-50%, 0); } 20% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -26px); } }
+.sold { animation: sold 2200ms var(--ease-out-quint) both; }
+@media (prefers-reduced-motion: reduce) { .sold { animation: none !important; } }
