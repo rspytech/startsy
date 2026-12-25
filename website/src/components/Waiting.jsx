@@ -1,13 +1,12 @@
 // The waiting place: it covers the page while the server wakes up or has too much to do, and says honestly why. Your town rises
 // again house by house, about as fast as the server gets up, and Dot needs a hand at his chai stall (Stall.jsx). Whoever only
 // watches goes on by themselves the moment the page is there. Whoever plays is never pulled out: a button waits for them.
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { X } from 'lucide-react'
-import { lastTown, lookNow } from '../lib/world'
 import { wait } from '../lib/waiting'
 import { Says } from './Dot'
+import { Piece } from '../world/light'
 import Stall from './Stall'
-import Town from './world/Town'
 
 const SAYS = {
   waking: ['startsy is waking up', { eyes: 'sleepy' }, 'This is a pilot on a small free server. It falls asleep when nobody is here, and getting up takes about a minute.'],
@@ -18,7 +17,11 @@ const SAYS = {
   turn: ['It is your turn', { eyes: 'happy', arms: 'up' }, 'There we are. In you go.'],
   failed: ['startsy did not answer', { eyes: 'sad' }, 'Something went wrong on the way. Please try once more.'],
 }
-const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+// Your startup as this browser saw it last (world/store.js keeps it), or anybody's.
+function lastTown() {
+  try { const t = JSON.parse(localStorage.getItem('startsy.town')); if (typeof t.tier === 'number') return t } catch { /* none here yet */ }
+  return { tier: 2, hue: 0, icon: 'chai', name: 'Your startup', city: 'pune' }
+}
 
 export default function Waiting({ online, ready, next, onClose }) {
   const box = useRef(null)
@@ -52,7 +55,6 @@ export default function Waiting({ online, ready, next, onClose }) {
   const [title, pose, line] = SAYS[ready ? (!wait.ok ? 'failed' : wait.why === 'waking' ? 'up' : 'turn') : !online ? 'offline' : sec > 120 ? 'long' : wait.why]
   const slow = Math.min(0.9, 0.34 + sec / 107) // the first houses stand after a few seconds, the last after about a minute
   const grown = slow + (1 - slow) * up
-  const rise = useMemo(() => (grown === 1 || still() ? null : (far) => { const k = Math.min(1, Math.max(0, grown * 2.75 - far * 0.26)); return 1 - (1 - k) ** 3 }), [grown]) // from the crossing outwards
 
   return (
     <dialog ref={box} aria-labelledby="waiting" onCancel={(e) => { e.preventDefault(); onClose() }}
@@ -70,9 +72,9 @@ export default function Waiting({ online, ready, next, onClose }) {
         </div>
         {playing ? <Stall /> : (
           <>
-            <Town town={town} look={lookNow()} slab={7} cut={10.5} artHeight={308} oy={184} rise={rise} className="-mt-5" />
+            <Piece me={town} city={town.city} most={town.tier} high={320} now={() => ({ up: grown, tier: town.tier })} label={`${town.name}, drawn from above`} />
             <div className="px-4">
-              <div className="flex min-h-[7rem] flex-col justify-end"><Says pose={pose} line={line} look={lookNow()} /></div>
+              <div className="flex min-h-[7rem] flex-col justify-end"><Says pose={pose} line={line} /></div>
               <button type="button" className="btn btn-go mt-1 w-full" data-cta="wait_play" onClick={() => setPlaying(true)}>Help Dot at his chai stall</button>
               <p className="mt-2.5 text-center text-sm text-muted">Hand people what they ask for before they walk off.</p>
             </div>

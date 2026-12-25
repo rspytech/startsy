@@ -8,6 +8,7 @@ import { useSyncExternalStore } from 'react'
 import * as E from '../../../web-backend/src/world/engine.js'
 import { VERSION } from '../../../web-backend/src/world/numbers.js'
 import { api } from '../lib/api'
+import { meOf } from './art/picture'
 
 const KEY = 'startsy.world', AWAY = 45, SYNC = 28_000, SEAL = 600, GUEST_PLAYS = 45 * 60
 const sid = Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => (b % 36).toString(36)).join('') + '00' // this window
@@ -35,7 +36,7 @@ export const lastSeen = () => { const x = stored(); return x?.game ? { game: x.g
 function save() {
   savedAt = Date.now()
   if (!L) return
-  try { localStorage.setItem(KEY, JSON.stringify({ ...L, v: VERSION, sid, game: S.game })) } catch { /* the browser keeps nothing: the server still does */ }
+  try { localStorage.setItem(KEY, JSON.stringify({ ...L, v: VERSION, sid, game: S.game })); localStorage.setItem('startsy.town', JSON.stringify({ ...meOf(S.game), city: S.game.city })) } catch { /* the browser keeps nothing: the server still does */ }
 }
 export function forget() { localStorage.removeItem(KEY); L = null }
 window.addEventListener('storage', (e) => { // another window of this browser has taken over
