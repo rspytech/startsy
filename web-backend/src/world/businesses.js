@@ -254,6 +254,7 @@ export const BUSINESSES = {
   },
 };
 export const BUSINESS_IDS = Object.keys(BUSINESSES);
+export const brief = (biz) => (biz === "studio" ? "Creator studio" : BUSINESSES[biz].name.split(/,| & /)[0]); // the name where there is little room
 // How busy each hour is against an average hour, from the rough curve above. Nights are calmer, not dead: somebody who only has time
 // at night plays the same game.
 for (const b of Object.values(BUSINESSES)) {

@@ -3,18 +3,11 @@
 import { BUSINESSES } from '../../../../web-backend/src/world/businesses.js'
 import { STAGES } from '../../../../web-backend/src/world/path.js'
 import { CITY } from '../../../../web-backend/src/world/engine.js'
-import { Town, tierOf } from './town'
+import { modelOf, tierOf } from './town'
 import { HUES, noise } from './iso'
 import { dotRows } from './dot'
 
-export const hashOf = (text) => { let h = 7; for (const c of String(text)) h = (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0; return h % 9973 }
 export const meOf = (s) => ({ tier: tierOf(s.stage), hue: s.hue, icon: BUSINESSES[s.biz].icon, name: s.name })
-const SIDE = [3.8, 4.3, 4.7, 5.1, 5.4, 5.7] // how much of the town belongs to it
-export const wideOf = (tier) => Math.ceil((SIDE[tier] + 0.95) * 32) + 4
-export function model(s, W, H, hour = 13) { // the building with the pavement around it, on nothing, standing at the lower edge of the picture
-  const tier = tierOf(s.stage)
-  return new Town(W, H, { seed: hashOf(s.city), hour, me: meOf(s), slab: SIDE[tier], near: 0.95, ox: W / 2, oy: H - 26 })
-}
 
 // 1080 x 1080, as a PNG. what: "opened" or the stage it has just reached
 export async function pictureOf(s, what = 'opened') {
@@ -29,7 +22,7 @@ export async function pictureOf(s, what = 'opened') {
     if (r < W * (0.55 - noise(x >> 1, y >> 1) * 0.2) && (ray || (x + y) % 2)) { g.globalAlpha = ray ? 0.3 : 0.14; g.fillStyle = shade; g.fillRect(x * P, y * P, P, P) }
   }
   g.globalAlpha = 1
-  const T = model(s, W, H), sheet = document.createElement('canvas')
+  const T = modelOf(meOf(s), s.city, W, H), sheet = document.createElement('canvas')
   sheet.width = W; sheet.height = H
   T.arrive(T.room + (tier ? 2 : 0), CITY[s.city].mix, true)
   for (let i = 0; i < 4; i++) T.goods.push({ t: 0.25 + i * 0.13, x: -1.4 + i * 0.12, y: -1.8 - i * 0.2, v: 0.9 + (i % 2) * 0.3, s: i % 2 ? 0.7 : -0.6 })

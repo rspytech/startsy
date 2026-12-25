@@ -4,9 +4,10 @@ import { useEffect, useRef, useState } from 'react'
 import { calamities, calm, clock, crowd, live, working } from '../../../web-backend/src/world/engine.js'
 import { dotRows } from './art/dot'
 import { person } from './art/iso'
-import { hashOf, meOf, model } from './art/picture'
-import { Town, roomFor, tierOf } from './art/town'
+import { meOf } from './art/picture'
+import { Town, hashOf, roomFor, tierOf } from './art/town'
 import { num } from './format'
+import { Model as Plain } from './light'
 import { sound } from './sound'
 import { brief } from './steps'
 import { S, tap, waitingNow } from './store'
@@ -24,19 +25,7 @@ export function DotFace({ pose = {}, size = 2, className }) {
   return <Rows rows={dotRows(blink ? { ...pose, blink: true } : pose)} size={size} className={className} />
 }
 
-// The building on a piece of pavement. s needs only { biz, name, city, hue, stage }.
-export function Model({ s, height = 200, pay = false, className = '', hour = 13 }) {
-  const tier = tierOf(s.stage), n = useRef(0)
-  return (
-    <Scene key={`${s.biz}${s.hue}${s.city}${tier}`} low={[132, 132, 160, 160, 200, 200][tier]} className={className} style={{ height }} label={`${s.name}, drawn as a pixel model`}
-      make={(W, H) => { const T = model(s, W, H, hour); T.arrive(T.room + 1, [1, 1, 1, 1], true); return T }}
-      draw={(T, g, t, dt) => {
-        n.current += dt * (pay ? 1.6 : 0.5)
-        if (n.current > 1) { n.current--; T.serve(1); if (pay) T.pay(2); T.arrive(1) }
-        T.frame(g, t, dt, { staff: tier ? 2 : 0, happy: pay })
-      }} />
-  )
-}
+export const Model = ({ s, ...more }) => <Plain me={meOf(s)} city={s.city} {...more} /> // s needs only { biz, name, city, hue, stage }
 
 // ---- the town: your street, right now -----------------------------------------------------------------------------------------------------------------
 let party = 0, here = null // here: the town on the screen, so that a button can move something in it

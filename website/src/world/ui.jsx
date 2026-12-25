@@ -1,22 +1,16 @@
 // startsy world: the small parts every page is made of. Money is always an S bill and a number, icons are one set of thin lines
 // (icons.jsx), and every difficult word has a small i that explains it (founder, 2026-12-25; the words are in terms.js).
-import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { BUSINESSES } from '../../../web-backend/src/world/businesses.js'
 import { HUES } from './art/iso'
-import { num } from './format'
 import ICON from './icons'
+import { Bill, Money, NOTE, still } from './light'
 import { sound } from './sound'
 import { S, cashNow } from './store'
 import { TERMS, nowOf } from './terms'
 
-export const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+export { Bill, Money, Say, Scene, still } from './light'
 export const Icon = ({ name, size = 20, className = '', alt = '' }) => { const Line = ICON[name] || ICON.star; return <Line size={size} strokeWidth={size > 24 ? 1.5 : 1.75} className={`shrink-0 ${className}`} {...(alt ? { role: 'img', 'aria-label': alt } : { 'aria-hidden': true })} /> }
-// The S bill: a small banknote in the colour of money, or in the colour of the text on a button (world.css: .w-bill).
-const NOTE = '<rect x=".5" y=".5" width="21" height="13" rx="3.2"/><path d="M13.3 4.7c-.5-.7-1.3-1.1-2.3-1.1-1.3 0-2.2.7-2.2 1.7 0 2.3 4.6 1.1 4.6 3.5 0 1-1 1.7-2.4 1.7-1.1 0-2-.4-2.5-1.2"/><circle cx="4.1" cy="7" r="1"/><circle cx="17.9" cy="7" r="1"/>'
-export const Bill = () => <svg viewBox="0 0 22 14" className="w-bill" role="img" aria-label="S bills" dangerouslySetInnerHTML={{ __html: NOTE }} />
-export const Money = ({ n, plus = false, className = '' }) => <span className={`tnum whitespace-nowrap ${className}`}>{n < 0 ? '−' : plus && n > 0 ? '+' : ''}<Bill />{num(Math.abs(n))}</span>
-// A text in which § stands for the picture of an S bill.
-export const Say = ({ children }) => String(children).split('§').flatMap((part, i) => (i ? [<Bill key={i} />, part] : [part]))
 export const hueOf = (h) => ({ '--hue': (HUES[h] || HUES[0])[0], '--hue2': (HUES[h] || HUES[0])[1] })
 export const Tile = ({ biz, icon, hue = 0, size = 44, dark = false }) => <span className={`w-tile ${dark ? 'dark' : ''}`} style={{ width: size, height: size, ...(dark ? {} : { '--tile': (HUES[hue] || HUES[0])[0] }) }}><Icon name={icon || BUSINESSES[biz].icon} size={Math.round(size / 2)} /></span>
 export const Bar = ({ k, colour, thin = false, className = '' }) => <span className={`w-bar block ${thin ? 'thin' : ''} ${className}`} aria-hidden="true"><i style={{ transform: `scaleX(${Math.min(1, Math.max(0, k || 0))})`, '--bar': colour }} /></span>
@@ -113,39 +107,6 @@ export function Cash() {
   return <span ref={ref} aria-hidden="true" />
 }
 
-// ---- a pixel picture that lives -------------------------------------------------------------------------------------------------------------------------
-// make(W, H) builds the stage once the size is known (it gets unit, the size of its pixels on the screen, and el, the element), draw(stage, g, t, dt) runs some 16 times a second while somebody can see it. One pixel of the picture is
-// always a whole number of pixels of the screen, so nothing gets blurred. low: the picture is at least so many of its own pixels high.
-export function Scene({ make, draw, low = 150, kind = '', label, onTap, children, className = '', style }) {
-  const box = useRef(null), canvas = useRef(null), now = useRef({}), stage = useRef(null)
-  useLayoutEffect(() => { now.current = { make, draw, onTap } })
-  useEffect(() => {
-    const el = box.current, c = canvas.current, g = c.getContext('2d')
-    let timer = 0, last = performance.now(), k = 1, seen = true
-    const size = () => {
-      const dpr = window.devicePixelRatio || 1, w = el.clientWidth * dpr, h = el.clientHeight * dpr
-      if (!w || !h) return
-      k = Math.max(1, Math.min(Math.floor(w / 210), Math.floor(h / low)))
-      const W = Math.ceil(w / k), H = Math.ceil(h / k)
-      if (stage.current && c.width === W && c.height === H) return
-      c.width = W; c.height = H; c.style.width = `${(W * k) / dpr}px`; c.style.height = `${(H * k) / dpr}px`
-      stage.current = Object.assign(now.current.make(W, H), { unit: k / dpr, el })
-      paint()
-    }
-    const paint = () => { const t = performance.now(), dt = Math.min(0.25, (t - last) / 1000); last = t; if (stage.current) try { now.current.draw(stage.current, g, t / 1000, still() ? 0 : dt) } catch (e) { console.error(e) } } // a picture that fails must not take the page with it
-    const loop = () => { if (seen && !document.hidden) paint(); timer = setTimeout(loop, still() ? 1000 : 60) }
-    const ro = new ResizeObserver(size), io = new IntersectionObserver(([e]) => { seen = e.isIntersecting })
-    ro.observe(el); io.observe(el); size(); loop()
-    return () => { clearTimeout(timer); ro.disconnect(); io.disconnect(); stage.current = null }
-  }, [low])
-  const press = (e) => { if (!now.current.onTap || !stage.current || e.button) return; const r = canvas.current.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; now.current.onTap(stage.current, x / stage.current.unit, y / stage.current.unit, x, y) }
-  return (
-    <div ref={box} className={`w-scene ${kind} ${className}`} style={style}>
-      <canvas ref={canvas} role="img" aria-label={label} onPointerDown={press} style={{ cursor: onTap ? 'pointer' : undefined, touchAction: 'manipulation' }} />
-      {children}
-    </div>
-  )
-}
 // A few words that rise and fade: what a tap brought. money: with an S bill in front.
 export function float(box, x, y, text, money = true) {
   if (!box || box.querySelectorAll('.w-float').length > 14) return

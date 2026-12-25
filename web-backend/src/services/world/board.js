@@ -2,7 +2,9 @@
 // player, in memory, made again whenever their game goes on. Only the numbers a real startup would tell the world are on it.
 import { WorldGame } from "../../models/WorldGame.js";
 import { Notification } from "../../models/Notification.js";
+import { BUSINESSES, brief } from "../../world/businesses.js";
 import { CITY, calm, clock, valueOf } from "../../world/engine.js";
+import { STAGES } from "../../world/path.js";
 import { rivalsAt } from "../../world/rivals.js";
 import { cardsById } from "../shape.js";
 import { memo } from "../cache.js";
@@ -68,6 +70,8 @@ export const newsSince = (n, most = 4) => news.filter((x) => x.n > n && cards.ha
 
 // ---- lists ------------------------------------------------------------------------------------------------------------------------------
 const small = (id, c, who) => ({ id, name: c.name, biz: c.biz, city: c.city, hue: c.hue, stage: c.stage, value: c.value, cities: c.at.length, ...(who && { username: who.username, by: who.name || who.username }) });
+// In words, for Home and the profiles: those pages don't load the game's rules.
+export const inWords = (c) => ({ name: c.name, icon: BUSINESSES[c.biz].icon, what: brief(c.biz), hue: c.hue, city: c.city, where: CITY[c.city].name, stage: c.stage, step: STAGES[c.stage].name, value: c.value, cities: c.at.length });
 export async function named(rows, me) { // [[id, card]] with the founders' names, for members only; whoever is suspended is left out
   const people = await cardsById(rows.map(([id]) => id));
   return rows.filter(([id]) => people.get(id)?.status === "active").map(([id, c]) => small(id, c, me && people.get(id)));

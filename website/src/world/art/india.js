@@ -1,16 +1,12 @@
 // startsy world: India made of dots, one small square for each of 5,000 people where people really live. No land, no borders, no
 // colours (founder, 2026-12-25). Green dots are startups, white dots are your customers, grey ones have not heard of you yet.
 import { CITIES } from '../../../../web-backend/src/world/cities.js'
-import { calm } from '../../../../web-backend/src/world/engine.js'
 import { india } from '../../lib/india'
 
 export const PLACE = Object.fromEntries(CITIES.map((c) => [c.id, c]))
 const near = (p) => { let best = null, far = 2.4; for (const c of CITIES) { const d = Math.hypot(c.lat - p.lat, (c.lon - p.lon) * 0.92); if (d < far) { far = d; best = c.id } } return best }
 let people = null
 const everybody = () => (people ||= india(5000).map((p) => ({ lat: p.lat, lon: p.lon, city: near(p), n: ((p.i * 7919) % 1009) / 1009 }))) // n: when this one is won over
-// Which part of a city buys from you: more dots turn white with every step, never all at once.
-export const reach = (s) => { const k = Math.min(0.95, Math.max(0.08, Math.log10(1 + calm(s).served / 60) / 4.6)); return Object.fromEntries(s.at.map((id, i) => [id, i ? k * 0.8 : k])) }
-
 const GREEN = '#00de62', GREY = '#6f7575', DIM = '#3d4242'
 // Where the startups of a city stand: a small swirl around its middle, the biggest one first.
 const around = (i, r) => { const a = i * 2.4 + 0.6, d = i ? r * Math.sqrt(i) : 0; return [Math.cos(a) * d, Math.sin(a) * d] }

@@ -1,6 +1,6 @@
 // startsy world: what a goal is called, where it is reached, and what every stage opens. One place, so that the strip under the
 // picture, the road of ten stages, Dot and the celebrations always say the same.
-import { BUSINESSES } from '../../../web-backend/src/world/businesses.js'
+import { BUSINESSES, brief } from '../../../web-backend/src/world/businesses.js'
 import { CITY, FRESHER, MOVE, TRAINED, goalOf, hash } from '../../../web-backend/src/world/engine.js'
 import { CHANNELS, HEADS, LINES, OFFICE, UPGRADES } from '../../../web-backend/src/world/numbers.js'
 import { EXIT_FROM, GIFT_FROM, PAPERS, ROUNDS, STAGES } from '../../../web-backend/src/world/path.js'
@@ -17,7 +17,7 @@ export const CHANS = { // in the order of CHANNELS
   cricket: ['Cricket sponsorship', 'Your name on the boundary rope and the shirt', 'cricket'],
 }
 export const chan = (j) => CHANS[CHANNELS[j].id]
-export const brief = (biz) => (biz === 'studio' ? 'Creator studio' : BUSINESSES[biz].name.split(/,| & /)[0]) // the name of a business where there is little room
+export { brief }
 export const listed = (ids) => ids.map((b) => lower(brief(b))).join(', ').replace(/, ([^,]*)$/, ' and $1')
 export const TEAM = [ // in the order of HEADS: what they are called, what they are for, what they bring (n: their levels times how good they are, as in rates()), which issues they keep away
   ['Operations manager', 'Serves customers without you', (n) => `+${round(3 * n, 10)}% capacity`, 'power cuts, theft and fire'],

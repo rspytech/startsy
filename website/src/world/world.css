@@ -7,11 +7,6 @@
 .w-app[data-scene="map"] { --sh: clamp(260px, 50svh, 560px); }
 .w-mid { grid-area: mid; position: relative; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
 .w-app input, .w-app textarea { -webkit-user-select: text; user-select: text; }
-.px-art { image-rendering: pixelated; }
-.w-bill { --note: var(--color-go); --mark: #08130c; display: inline-block; width: 1.26em; height: 0.8em; vertical-align: -0.06em; margin-right: 0.24em; }
-.w-bill > rect, .w-bill > circle { fill: var(--note); }
-.w-bill > circle { fill: var(--mark); }
-.w-bill > path { fill: none; stroke: var(--mark); stroke-width: 1.7; stroke-linecap: round; }
 
 /* a card */
 .w-box { background: var(--panel); border: 1px solid var(--edge); border-radius: 16px; }
@@ -72,8 +67,7 @@
 .w-cash { font-family: var(--font-display); font-size: 1.5rem; line-height: 1.1; white-space: nowrap; }
 .w-cash b { display: inline-block; width: 0.61em; text-align: center; font-weight: 400; }
 .w-cash b.s { width: 0.26em; }
-.w-scene { grid-area: scene; position: relative; flex-shrink: 0; overflow: hidden; background: #0c0e0e; height: var(--sh); }
-.w-scene canvas { display: block; image-rendering: pixelated; position: absolute; left: 0; top: 0; }
+.w-app .w-scene { grid-area: scene; background: #0c0e0e; height: var(--sh); }
 .w-over { grid-area: scene; position: absolute; inset: 0 0 auto; height: var(--sh); overflow: hidden; pointer-events: none; z-index: 3; }
 .w-over > * > *, .w-over > button { pointer-events: auto; }
 .w-goal { grid-area: goal; order: 1; position: sticky; top: 0; flex-shrink: 0; border-block: 1px solid var(--color-line); background: #111212; z-index: 6; }

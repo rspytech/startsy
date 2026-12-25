@@ -1,0 +1,8 @@
+/* startsy world: the S bill and the pixel pictures (light.jsx), in the game and on the pages outside it */
+.px-art { image-rendering: pixelated; }
+.w-bill { --note: var(--color-go); --mark: #08130c; display: inline-block; width: 1.26em; height: 0.8em; vertical-align: -0.06em; margin-right: 0.24em; }
+.w-bill > rect, .w-bill > circle { fill: var(--note); }
+.w-bill > circle { fill: var(--mark); }
+.w-bill > path { fill: none; stroke: var(--mark); stroke-width: 1.7; stroke-linecap: round; }
+.w-scene { position: relative; flex-shrink: 0; overflow: hidden; }
+.w-scene canvas { display: block; image-rendering: pixelated; position: absolute; left: 0; top: 0; }

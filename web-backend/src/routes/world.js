@@ -12,7 +12,7 @@ import { blockedEitherWay, blockedIds, followedIds, socialFor } from "../service
 import { clean } from "../services/text.js";
 import { BUSINESS_IDS } from "../world/businesses.js";
 import { CITIES } from "../world/cities.js";
-import { board, isFirst, named, newsSince, online, ranking, theMap, today } from "../services/world/board.js";
+import { board, inWords, isFirst, named, newsSince, online, ranking, theMap, today } from "../services/world/board.js";
 import { economy, envFor } from "../services/world/economy.js";
 import { gameOf } from "../services/world/games.js";
 import { answerDeal, askDeal, askFund, cheer, invite, say } from "../services/world/letters.js";
@@ -80,13 +80,12 @@ r.post("/world/fund", member, body(z.object({ text: text(300, "Your pitch").refi
 
 // ---- the card on top of the Community, and on a profile --------------------------------------------------------------------------------------------
 export async function worldCard(me) {
-  const all = await board(), id = String(me._id), c = all.get(id), d = await gameOf(id);
-  const { list, place, of } = await ranking("india", me);
-  return { mine: c ? { ...c, at: c.at.length, id } : null, place, of, top: list.slice(0, 3), letters: (d?.letters.length || 0) + (d?.asked.length || 0), players: all.size, online: online(), news: newsSince(0, 3), played: !!d?.openedAt };
+  const all = await board(), id = String(me._id), c = all.get(id), d = await gameOf(id), { place, of } = await ranking("india", me);
+  return { mine: c ? { ...inWords(c), team: c.team } : null, place, of, letters: (d?.letters.length || 0) + (d?.asked.length || 0), players: all.size, played: !!d?.openedAt };
 }
 r.get("/world/card", member, run((req) => worldCard(req.user)));
 export async function worldOf(id) {
   const c = (await board()).get(String(id));
-  return c ? { name: c.name, biz: c.biz, city: c.city, hue: c.hue, stage: c.stage, value: c.value, cities: c.at.length, exits: c.exits.length, first: isFirst(id) } : null;
+  return c ? { ...inWords(c), exits: c.exits.length, first: isFirst(id) } : null;
 }
 export default r;

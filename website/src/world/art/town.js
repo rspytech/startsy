@@ -25,7 +25,7 @@ export class Town extends Stage {
   }
   set({ hour = this.hour, me = this.me, others = this.others, festival = this.festival }) { // only what has changed is done again
     const grows = me && this.me && me.tier !== this.me.tier
-    if (JSON.stringify([me, others, festival]) !== JSON.stringify([this.me, this.others, this.festival]) || isDark(hour) !== this.lampLit) { Object.assign(this, { me, others, festival }); if (grows) this.grown = 0; this.make(hour) } else if (hour !== this.hour) { this.light(hour); this.hour = hour }
+    if (JSON.stringify([me, others, festival]) !== JSON.stringify([this.me, this.others, this.festival]) || isDark(hour) !== this.lampLit) { Object.assign(this, { me, others, festival }); if (grows) { this.grown = 0; this.hour = hour } else this.make(hour) } else if (hour !== this.hour) { this.light(hour); this.hour = hour }
   }
   panes(s, tone, lit, { fw = 7, fh = 10, left = 3, base = 4 } = {}) {
     return (i, h, n, top) => { const c = Math.floor((i - left) / fw), f = Math.floor((h - base) / fh), a = i - left - c * fw, b = h - base - f * fh; if (c < 0 || f < 0 || a > 2 || b > 3 || left + c * fw + 3 > n - 2 || base + f * fh + 4 > top - 2) return tone; const r = noise(s, c * 7 + 3, f * 13 + 1); return r < lit ? (r < lit * 0.35 && a === 1 ? T.tan : T.lit) : T.dim }
@@ -92,21 +92,25 @@ export class Town extends Stage {
       pole({ x, y }) { const [a, b] = S.at(x, y); for (let k = 0; k < 33; k++) S.px(a, b - k, T.low, x + y); for (let i = -3; i <= 3; i++) S.px(a + i, b - 31, '#6a7070', x + y) },
     }
     const lights = [[-4.05, -1.2], [1.2, -5], [-1.2, 5], [5, 1.2], [-5, -1.2], [1.2, 1.2], [-6.8, 1.2], [1.2, 6.6], [-9.2, -9.2], [6.8, -1.2]], near = (v) => Math.abs(v - Math.round(v / 8) * 8), edge = slab || 34, end = slab ? front : 34
-    if (!slab) this.base.fill(0xff0a0a0a)
-    else for (const side of ['l', 'r']) this.wall(side, Math.max(-slab, front - cut), front, front, -9, 0, (i, h) => (h > 7 ? T.curb : h > 5 ? (side === 'l' ? '#1d2020' : '#171a1a') : noise(i >> 2, h >> 1, 9) < 0.16 ? '#1b1e1e' : side === 'l' ? '#141616' : '#101212')) // the cut earth
-    const lamplight = this.lampLit
-    this.flat(-edge, -edge, end, end, 0, (p, q, X, Y) => {
-      const x = p - edge, y = q - edge
-      if (slab && Math.abs(x - y) > cut) return null
-      const dx = near(x), dy = near(y)
-      let glow = 9
-      if (lamplight) for (const [a, b] of lights) glow = Math.min(glow, (x - a) ** 2 + (y - b) ** 2)
-      const bright = glow < 0.75 || (glow < 1.7 && (X + Y) % 2 === 0), plain = bright ? '#1a1c1b' : T.road
-      if (dx < 0.95 && dy < 0.95) return plain
-      if (dx < 0.95 || dy < 0.95) { const [along, across, side] = dx < 0.95 ? [y, dx, x] : [x, dy, y], to = near(along); return to > 1.02 && to < 1.5 && across < 0.85 ? (Math.floor(side * 5 + 100) % 2 ? T.zebra : T.road) : across < 0.045 && to > 1.7 && Math.floor(along * 1.6 + 200) % 2 ? T.dash : plain }
-      return dx < 1.02 || dy < 1.02 ? T.curb : dx < 1.42 || dy < 1.42 ? (bright ? '#2c302e' : (Math.floor(x * 4 + 200) + Math.floor(y * 4 + 200)) % 2 ? T.path : T.path2) : bright ? T.pool : noise(X, Y) < 0.03 ? '#1a1d1c' : T.ground
-    })
-    if (festival) this.flat(-1.74, -1.74, -0.74, -0.74, 0, (a, b) => { const dx = a - 0.5, dy = b - 0.5, d = Math.hypot(dx, dy) * 2, k = (Math.atan2(dy, dx) * 8) / (2 * Math.PI), petal = Math.abs(k - Math.round(k)); return d > 1 ? null : d < 0.16 ? T.gold : d > 0.9 ? '#cfcfcf' : d > 0.3 && d < 0.8 && petal < 0.32 * Math.sin(((d - 0.3) / 0.5) * Math.PI) ? (Math.round(k) % 2 ? T.gold : '#f2f2f2') : d > 0.82 ? T.curb : null }) // a rangoli at the door
+    const paved = `${this.lampLit}${festival}`
+    if (this.paved?.key === paved) { this.base.set(this.paved.base); this.deep.set(this.paved.deep) } else { // the ground is the slow half and looks the same every time
+      if (!slab) this.base.fill(0xff0a0a0a)
+      else for (const side of ['l', 'r']) this.wall(side, Math.max(-slab, front - cut), front, front, -9, 0, (i, h) => (h > 7 ? T.curb : h > 5 ? (side === 'l' ? '#1d2020' : '#171a1a') : noise(i >> 2, h >> 1, 9) < 0.16 ? '#1b1e1e' : side === 'l' ? '#141616' : '#101212')) // the cut earth
+      const lamplight = this.lampLit
+      this.flat(-edge, -edge, end, end, 0, (p, q, X, Y) => {
+        const x = p - edge, y = q - edge
+        if (slab && Math.abs(x - y) > cut) return null
+        const dx = near(x), dy = near(y)
+        let glow = 9
+        if (lamplight) for (const [a, b] of lights) glow = Math.min(glow, (x - a) ** 2 + (y - b) ** 2)
+        const bright = glow < 0.75 || (glow < 1.7 && (X + Y) % 2 === 0), plain = bright ? '#1a1c1b' : T.road
+        if (dx < 0.95 && dy < 0.95) return plain
+        if (dx < 0.95 || dy < 0.95) { const [along, across, side] = dx < 0.95 ? [y, dx, x] : [x, dy, y], to = near(along); return to > 1.02 && to < 1.5 && across < 0.85 ? (Math.floor(side * 5 + 100) % 2 ? T.zebra : T.road) : across < 0.045 && to > 1.7 && Math.floor(along * 1.6 + 200) % 2 ? T.dash : plain }
+        return dx < 1.02 || dy < 1.02 ? T.curb : dx < 1.42 || dy < 1.42 ? (bright ? '#2c302e' : (Math.floor(x * 4 + 200) + Math.floor(y * 4 + 200)) % 2 ? T.path : T.path2) : bright ? T.pool : noise(X, Y) < 0.03 ? '#1a1d1c' : T.ground
+      })
+      if (festival) this.flat(-1.74, -1.74, -0.74, -0.74, 0, (a, b) => { const dx = a - 0.5, dy = b - 0.5, d = Math.hypot(dx, dy) * 2, k = (Math.atan2(dy, dx) * 8) / (2 * Math.PI), petal = Math.abs(k - Math.round(k)); return d > 1 ? null : d < 0.16 ? T.gold : d > 0.9 ? '#cfcfcf' : d > 0.3 && d < 0.8 && petal < 0.32 * Math.sin(((d - 0.3) / 0.5) * Math.PI) ? (Math.round(k) % 2 ? T.gold : '#f2f2f2') : d > 0.82 ? T.curb : null }) // a rangoli at the door
+      this.paved = { key: paved, base: this.base.slice(), deep: this.deep.slice() }
+    }
 
     // Who stands where: your corner first, then the other startups of the city, homes fill the rest
     const lot = (is, x0, y0, x1, y1, more) => ({ is, x0, y0, x1, y1, ...more }), r = (n) => noise(seed, n, 5), home = (n, x0, y0, x1, y1, tall) => { const h = { M: 52 + 34 * r(n), C: 36 + 30 * r(n), T: 22 + 14 * r(n) }[size]; return size === 'T' && r(n + 40) < 0.3 ? lot('field', x0, y0, x1, y1, { s: n }) : tall && r(n + 70) > 0.2 ? lot('flats', x0, y0, x1, y1, { h: Math.round(h), s: seed * 31 + n }) : lot('house', x0, y0, x1, y1, { h: Math.round(15 + 9 * r(n)), s: seed * 17 + n }) }
@@ -125,7 +129,7 @@ export class Town extends Stage {
     things.filter(inside).sort((a, b) => far(a) - far(b)).forEach((o) => { const k = up(o); if (k <= 0 || (k < 1 && o.x0 === undefined)) return; this.sink = k < 1 ? (1 - k) * (o.h || tall[o.is] || 20) : 0; draw[o.is](o); this.sink = 0 })
     const string = (a, b, sag, bulbs, d) => { const [x0, y0] = this.at(...a), [x1, y1] = this.at(...b), n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)); for (let i = 0; i <= n; i++) { const f = i / n, x = Math.round(x0 + (x1 - x0) * f), y = Math.round(y0 + (y1 - y0) * f + sag * 4 * f * (1 - f)); this.px(x, y, bulbs ? '#33302a' : '#454b4b', d); if (bulbs && i % 5 === 2) for (const k of [1, 2]) this.px(x, y + k, [T.gold, '#fff0c2', T.lit][((i / 5) | 0) % 3], d) } }
     for (const [a, b] of [[-8.8, -3.3], [-3.3, 3.4], [3.4, 8.9]]) if (!slab || (a > -slab && b < front && up({ x: 1.3, y: a }) >= 1)) string([1.3, a, 31], [1.3, b, 31], 4, 0, 1.3 + b)
-    if (festival && !slab) { string([-1.75, -4.5, 40], [1.8, -4.8, 22], 7, 1, 9); string([-4.6, -1.7, 32], [-4.2, 1.75, 25], 7, 1, 9) }
+    if (festival && (!slab || front > 3)) { string([-1.75, -4.5, 40], [1.8, -4.8, 22], 7, 1, 9); string([-4.6, -1.7, 32], [-4.2, 1.75, 25], 7, 1, 9) }
   }
 
   // ---- everything that moves -------------------------------------------------------------------------------------------------------------
@@ -161,9 +165,10 @@ export class Town extends Stage {
     if (this.grown < 1) { this.grown = dt ? Math.min(1, this.grown + dt * 1.4) : 1; this.make(this.hour) } // a new building comes out of the ground, or simply stands there where motion is switched off
     this.begin()
     this.move(dt)
-    const step = Math.floor(t * 7), C = HUES[this.me?.hue ?? 0], list = [], at = (d, draw) => list.push([d, draw]), tier = this.me?.tier || 0
-    const car = (key, x, y, draw) => at(x + y, () => this.stamp(asRows(key, 44, 40, draw), x, y, 0, { d: x + y, dy: 6 }))
-    if (!this.slab) {
+    const step = Math.floor(t * 7), C = HUES[this.me?.hue ?? 0], list = [], at = (d, draw) => list.push([d, draw]), tier = this.me?.tier || 0, whole = !this.slab || this.near > 3 // the whole crossing is there
+    const beside = (x, y) => this.slab && (Math.min(x, y) < 0.4 - this.slab || Math.max(x, y) > this.near - 0.4 || Math.abs(x - y) > this.cut - 0.4) // beside the piece of town
+    const car = (key, x, y, draw) => beside(x, y) || at(x + y, () => this.stamp(asRows(key, 44, 40, draw), x, y, 0, { d: x + y, dy: 6 }))
+    if (whole) {
       const hood = (c) => (i, k, n) => (k < 4 && i > 1 && i < n - 2 ? '#101212' : c)
       const auto = (S) => { S.box(-0.39, -0.21, 0.39, 0.21, 1, 6, '#009a46', '#00713a', T.roof, null); S.box(-0.36, -0.18, 0.36, 0.18, 6, 12, hood('#f4c64f'), hood('#b27e2b'), '#f4c64f', null) }
       const along = (S) => { S.box(-0.21, -0.39, 0.21, 0.39, 1, 6, '#009a46', '#00713a', T.roof, null); S.box(-0.18, -0.36, 0.18, 0.36, 6, 12, hood('#f4c64f'), hood('#b27e2b'), '#f4c64f', null) }
@@ -172,13 +177,13 @@ export class Town extends Stage {
       const lane = (n, v) => ((((t * v + n) % 34) + 34) % 34) - 17
       car('auto', lane(3, 2.4), 0.45, auto); car('along', -0.45, lane(12, 2.1), along); car('bus', 0.42, -lane(20, 1.7), bus); car('car1', -lane(9, 3), -0.45, car1('#4583ad', '#2f5d7e')); car('car2', lane(24, 3.1), 0.45, car1('#e4605e', '#a03c3f')); car('auto2', lane(15, 2.2), 8.45, auto); car('auto3', -7.55, lane(2, 2.2), along)
       const cow = ((t * 0.22 + this.seed * 3) % 30) - 15, dog = ((t * 0.9 + this.seed * 7) % 40) - 20 // every street has one
-      at(cow + 1.24, () => this.stamp(COW[Math.floor(t * 2) % 2], cow, 1.24)); at(dog - 1.5, () => this.stamp(DOG[Math.floor(t * 5) % 2], dog, -1.5))
+      beside(cow, 1.24) || at(cow + 1.24, () => this.stamp(COW[Math.floor(t * 2) % 2], cow, 1.24)); beside(dog, -1.5) || at(dog - 1.5, () => this.stamp(DOG[Math.floor(t * 5) % 2], dog, -1.5))
     }
-    for (const w of this.walkers) at(w.x + w.y, () => {
+    for (const w of this.walkers) if (!beside(w.x, w.y)) at(w.x + w.y, () => {
       this.stamp(person({ id: w.id, mind: w.mind, step: w.walk ? step + w.id : 0, mood: w.mood === 'happy' ? 'happy' : '', carry: w.mood === 'happy', back: w.walk && w.back }), w.x, w.y)
       if (w.wait > 0) this.stamp(w.mood === 'happy' ? HEART : BANG, w.x, w.y, 15 + Math.round((1 - w.wait) * 7), { d: 60 })
     })
-    if (this.me && !this.slab) {
+    if (this.me && whole) {
       const jump = happy || rush ? Math.round(Math.abs(Math.sin(t * 9)) * 3) : 0
       at(-2.62, () => this.stamp(dotRows({ arms: happy || rush ? 'up' : 'down', eyes: happy || rush ? 'happy' : 'n', blink: Math.floor(t * 5) % 17 === 0, look: Math.floor(t / 2) % 3 === 0 ? 1 : 0 }), -1.28, -1.34, jump, { d: -2.4 }))
       for (let i = 0; i < Math.min(3, staff); i++) { const x = -1.62 - WIDE[tier] * (0.3 + i * 0.28); at(x - 1.4, () => this.stamp(person({ id: this.seed + i * 7 + 3, apron: C, step: Math.floor(t * 3 + i) % 2 }), x, -1.32, 0, { d: x - 1.3 })) }
@@ -189,8 +194,8 @@ export class Town extends Stage {
     blink(this.spots.mastTop, Math.floor(t * 1.5) % 2); blink(this.spots.mast, Math.floor(t * 2) % 2)
     if (this.me) for (let i = 0; i < 2; i++) { const k = (t * 0.45 + i / 2) % 1; this.stamp(PUFF, -1.75 - WIDE[tier] + 0.35, -1.75 - WIDE[tier] * 0.92 + 0.3, Math.round((tier ? TALL[tier] + 11 : 26) + k * 16), { d: 20, dx: Math.round(Math.sin(k * 5 + i) * 2) }) }
     if (rush) for (let i = 0; i < 8; i++) { const k = (t * 1.4 + i / 8) % 1; this.stamp(SPARK, -1.8 - noise(i, 3) * WIDE[tier], -1.8 - noise(i, 4) * WIDE[tier], Math.round(6 + k * (TALL[tier] + 24)), { d: 60 }) }
-    if (this.festival && !this.slab) for (let i = 0; i < 3; i++) this.firework(t * 0.5 + i / 3, i)
-    if (rain) for (let i = 0; i < this.W / 5; i++) { const x = Math.floor(noise(i, 1) * this.W), y = Math.floor((noise(i, 2) * this.H + t * 170) % this.H); for (let k = 0; k < 4; k++) this.px(x - (k >> 1), y + k, '#5f8ba6', 80) }
+    if (this.festival && whole) for (let i = 0; i < 3; i++) this.firework(t * 0.5 + i / 3, i)
+    if (rain) for (let i = 0; i < this.W / 5; i++) { const x = Math.floor(noise(i, 1) * this.W), y = Math.floor((noise(i, 2) * this.H + t * 170) % this.H), aside = Math.abs(x - this.ox) / 16; if (!this.slab || (aside < this.cut && y < this.oy + (2 * this.near - aside) * 8)) for (let k = 0; k < 4; k++) this.px(x - (k >> 1), y + k, '#5f8ba6', 80) }
     this.show(g)
   }
   firework(k, i) {
@@ -198,3 +203,10 @@ export class Town extends Stage {
     if (p < 1) for (let a = 0; a < 14; a++) for (const f of [1, 0.6]) { const r = 15 * f * (1 - (1 - p) ** 3), q = (a / 14) * Math.PI * 2; if (p < 0.75 || (a + Math.floor(k * 30)) % 2) this.px(Math.round(x + Math.cos(q) * r), Math.round(y + Math.sin(q) * r + p * p * 5), p < 0.4 ? '#fff0c2' : c, 90) }
   }
 }
+
+export const hashOf = (text) => { let h = 7; for (const c of String(text)) h = (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0; return h % 9973 }
+const SIDE = [3.8, 4.3, 4.7, 5.1, 5.4, 5.7] // how much of the town belongs to it
+// Only the building with the pavement around it, on nothing, standing at the lower edge of the picture
+export const modelOf = (me, city, W, H, hour = 13) => new Town(W, H, { seed: hashOf(city), hour, me, slab: SIDE[me.tier], near: 0.95, ox: W / 2, oy: H - 26 })
+// For `rise`: the houses come out of the ground from the crossing outwards while k goes from 0 to 1
+export const rising = (k) => (far) => 1 - (1 - Math.min(1, Math.max(0, k * 2.75 - far * 0.26))) ** 3

@@ -1,6 +1,7 @@
 // startsy world: who builds where in India. The founders come from the server, looked up once a minute at most. The startups run by
 // the game itself (one in every city, always marked as such) are worked out here, so the map is full from the first day on.
 import { useEffect, useSyncExternalStore } from 'react'
+import { calm } from '../../../web-backend/src/world/engine.js'
 import { rivalsAt } from '../../../web-backend/src/world/rivals.js'
 import { api } from '../lib/api'
 import { S } from './store'
@@ -24,3 +25,5 @@ export function useMap() {
 // The neighbours who stand in your street: the biggest ones in your city, without yourself.
 export const nearby = (map, city, me) => (map.cities[city]?.top || []).filter((c) => c.id !== me).slice(0, 4)
 export const pathOf = (c) => `/world/s/${c.username || c.id}`
+// Which part of a city buys from you: more dots turn white with every step, never all at once.
+export const reach = (s) => { const k = Math.min(0.95, Math.max(0.08, Math.log10(1 + calm(s).served / 60) / 4.6)); return Object.fromEntries(s.at.map((id, i) => [id, i ? k * 0.8 : k])) }
