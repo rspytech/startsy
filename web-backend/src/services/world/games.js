@@ -41,7 +41,7 @@ export const forgetGame = (id) => { kept.delete(String(id)); asked.forget(String
 export const played = (within) => { let n = 0; for (const d of kept.values()) if (Date.now() - (d.seenAt || 0) < within) n++; return n; }; // how many played in the last so many milliseconds
 
 async function save(d) {
-  const { _id, saved, dirty, now, savedAt, usedAt, sid, game, createdAt, updatedAt, ...rest } = d, { n, rev } = d; // eslint-disable-line no-unused-vars
+  const { _id, saved, dirty, now, savedAt, usedAt, sid, told, game, createdAt, updatedAt, ...rest } = d, { n, rev } = d; // eslint-disable-line no-unused-vars
   d.dirty = false; d.now = false; d.savedAt = Date.now();
   try {
     await WorldGame.updateOne({ _id, n: { $lt: n } }, { $set: { ...rest, game: game && JSON.stringify(game) } }, { upsert: true });

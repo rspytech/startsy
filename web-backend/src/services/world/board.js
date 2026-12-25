@@ -28,9 +28,11 @@ const cardOf = (d) => {
     team: sum(s.team), lines: s.line.filter((n) => n > 0).length, rounds: s.rounds.length, own: Math.round(s.own * 100), badges: [...s.me.badges], rep: s.me.rep, exits: s.me.exits.slice(-5), day: clock(s.t).day, opened: +d.openedAt,
   };
 };
+// The same startup for the owner of startsy only (Admin -> World): never part of a card.
+const booksOf = (s) => { const r = calm(s); return { rev: Math.round(r.rev), spend: Math.round(r.rev - r.net), cash: Math.round(s.cash), loan: Math.round(s.loan?.owe || 0), bad: s.bad.map((b) => b.k), play: s.tot.play }; };
 export function show(d) { // after every change of a game; the board is loaded by then
   const id = String(d._id);
-  if (d.game && !d.game.over) { if (!cards.has(id)) lists.clear(); d.card = cardOf(d); cards.set(id, d.card); crown(id, d.card); } else { d.card = null; cards.delete(id); lists.clear(); }
+  if (d.game && !d.game.over) { if (!cards.has(id)) lists.clear(); d.card = cardOf(d); d.books = booksOf(d.game); cards.set(id, d.card); crown(id, d.card); } else { d.card = d.books = null; cards.delete(id); lists.clear(); }
 }
 export const hide = (id) => { cards.delete(String(id)); lists.clear(); };
 

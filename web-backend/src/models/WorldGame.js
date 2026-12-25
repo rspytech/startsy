@@ -8,7 +8,7 @@ const worldGameSchema = new mongoose.Schema(
     _id: { type: Id, ref: "WebUser" }, // the member's id
     game: { type: String, default: null }, openedAt: { type: Date, default: null }, // openedAt: the real time of its first second
     rev: { type: Number, default: 0 }, n: { type: Number, default: 0 }, // rev: batches of moves played into it; n: every change of this record
-    card: { type: Any, default: null }, // what others see of it: services/world/board.js
+    card: { type: Any, default: null }, books: { type: Any, default: null }, // what others see of it, and what only the owner of startsy sees: services/world/board.js
     me: { type: Any, default: {} }, // reputation, badges, friends, exits: they stay when a new startup begins
     by: { type: Id, default: null }, friends: { type: [Id], default: [] }, // whose invitation they followed, and who followed theirs
     letters: { type: [Any], default: [] }, asked: { type: [Any], default: [] }, partners: { type: [Any], default: [] }, // services/world/letters.js

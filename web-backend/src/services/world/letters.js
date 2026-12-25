@@ -4,7 +4,8 @@
 import crypto from "node:crypto";
 import { Notification } from "../../models/Notification.js";
 import { Setting } from "../../models/Setting.js";
-import { calm, valueOf } from "../../world/engine.js";
+import { canPromote, dealOf } from "../../world/businesses.js";
+import { STAR, calm, valueOf } from "../../world/engine.js";
 import { FREE } from "../../world/path.js";
 import { emitTo } from "../live.js";
 import { memo } from "../cache.js";
@@ -43,16 +44,14 @@ export async function cheer(me, other) {
 }
 
 // ---- deals between two startups: both must want it ----------------------------------------------------------------------------------------
-const LASTS = 2880; // two days in the game (48 minutes of playing)
-const DEALS = { // what whoever asks gets, and whoever says yes
-  promo: [["want", 1.2], ["want", 1.2]], // they advertise each other
-  supply: [["cogs", 0.9], ["want", 1.15]], // the asker buys from the other: cheaper for one, more to do for the other
-};
+// kind: whoever asks wants to "buy" from the other, "sell" to them, or both advertise each other ("promo"). What it brings: businesses.js.
+const aDay = (s) => (s.who.some((w, h) => w === STAR && s.team[h]) ? 4 : 3); // a 10x star knows everybody
 const fresh = (list, days) => (list || []).filter((x) => Date.now() - x.at < days * DAY);
 export async function askDeal(me, other, kind) {
   if (String(me._id) === String(other)) throw say("A deal needs somebody else.");
   const mine = await running(me._id), theirs = await running(other);
   if (mine.game.stage < 2 || theirs.game.stage < 2) throw say("Deals start with the third stage, Product-market fit.");
+  if (kind === "promo" && !canPromote(mine.game.biz, theirs.game.biz)) throw say("Your customers have nothing in common. Buy or sell something instead.");
   if (fresh(theirs.asked, 2).some((a) => a.from === String(me._id))) throw say("They haven't answered your last question yet.");
   if (fresh(mine.partners, 1).some((p) => p.id === String(other))) throw say("You made a deal with them today. Come back tomorrow.");
   if (fresh(theirs.asked, 2).length >= 20) throw say("They have a lot of questions to answer. Try somebody else first.");
@@ -65,14 +64,15 @@ export async function answerDeal(me, id, yes) {
   const mine = await running(me._id), ask = fresh(mine.asked, 2).find((a) => a.id === id);
   if (!ask) throw say("That question isn't open any more.", 404);
   if (!yes) { mine.asked = mine.asked.filter((a) => a.id !== id); touch(mine); return null; }
-  if (fresh(mine.partners, 1).length >= 3) throw say("Three deals a day is the limit. This one can wait until tomorrow.");
-  const theirs = await running(ask.from), [asker, answerer] = DEALS[ask.kind];
+  const most = aDay(mine.game);
+  if (fresh(mine.partners, 1).length >= most) throw say(`${most === 3 ? "Three" : "Four"} deals a day is the limit. This one can wait until tomorrow.`);
+  const theirs = await running(ask.from), deal = dealOf(ask.kind, theirs.game.biz, mine.game.biz);
   mine.asked = mine.asked.filter((a) => a.id !== id);
-  const deal = (from, partner, [kind, mult]) => letterFor("deal", from, ask.kind, [["deal"], ["boost", kind, mult, LASTS, partner.game.name]]);
+  const signed = (partner, [boost, mult]) => letterFor("deal", partner._id, ask.kind, [["deal", deal.fits ? 1 : 0], ["boost", boost, mult, deal.days * 1440, partner.game.name, partner.game.biz]]);
   mine.partners = [...mine.partners.slice(-19), { id: String(theirs._id), kind: ask.kind, at: Date.now() }];
   theirs.partners = [...theirs.partners.slice(-19), { id: String(me._id), kind: ask.kind, at: Date.now() }];
-  const letter = deal(theirs._id, theirs, answerer);
-  post(mine, letter); post(theirs, deal(me._id, mine, asker));
+  const letter = signed(theirs, deal.theirs);
+  post(mine, letter); post(theirs, signed(mine, deal.mine));
   note(theirs._id, "world_deal", me._id, `${mine.game.name} said yes to your deal. Open it in startsy world.`);
   return letter;
 }
@@ -104,7 +104,8 @@ export async function joined(d, by) { // a newcomer opened their first startup a
 export const PRESENTS = { boost: [["boost", "all", 2, 600, "startsy"]], festival: [["boost", "want", 1.5, 1440, "startsy"]], cash: [["secs", 3600]] };
 const setting = memo(60_000);
 export const presents = () => setting.get("presents", async () => (await Setting.findById("world").lean())?.value?.presents || []);
-export async function givePresent(kind, text) {
+export async function givePresent(kind, text, id) { // id: for one startup only
+  if (id) return post(await running(id), letterFor("present", null, text, PRESENTS[kind]));
   const one = { id: crypto.randomBytes(4).toString("hex"), kind, text, at: Date.now() };
   await Setting.updateOne({ _id: "world" }, { $push: { "value.presents": { $each: [one], $slice: -10 } } }, { upsert: true });
   setting.clear();
@@ -129,12 +130,12 @@ export async function askFund(me, text) {
   return d.fund;
 }
 export const PARTS = { no: 0, small: 0.03, medium: 0.06, large: 0.1 }; // the share of the company the fund takes
-export async function answerFund(id, size) {
+export async function answerFund(id, size, words = "") { // words: a note from the owner (founder, 2026-12-25: "i should be able to send a note of rejection")
   const d = await gameOf(id);
   if (d?.fund?.status !== "open") throw say("That pitch has been answered.", 404);
   const part = PARTS[size], cash = Math.round(d.fund.value * part * FREE); // as with every round: a tenth of it lands in the bank
-  d.fund = { ...d.fund, status: size, cash };
+  d.fund = { ...d.fund, status: size, cash, note: words };
   touch(d, true);
-  if (part && d.game) post(d, letterFor("fund", null, size, [["fund", cash, part], ["boost", "want", 1.3, 1440, "startsy fund"]]));
-  note(id, "world_fund", null, part ? "The startsy fund said yes. The money is waiting in startsy world." : "The startsy fund said no this time. Pitch again next week with better numbers.");
+  if (d.game && (part || words)) post(d, { ...letterFor("fund", null, size, part ? [["fund", cash, part], ["boost", "want", 1.3, 1440, "startsy fund"]] : []), ...(words && { note: words }) });
+  note(id, "world_fund", null, part ? "The startsy fund said yes. The money is waiting in startsy world." : words ? "The startsy fund said no this time and wrote you why. Read it in startsy world." : "The startsy fund said no this time. Pitch again next week with better numbers.");
 }

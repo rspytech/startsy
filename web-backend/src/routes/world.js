@@ -13,13 +13,14 @@ import { clean } from "../services/text.js";
 import { BUSINESS_IDS } from "../world/businesses.js";
 import { CITIES } from "../world/cities.js";
 import { board, isFirst, named, newsSince, online, ranking, theMap, today } from "../services/world/board.js";
+import { economy, envFor } from "../services/world/economy.js";
 import { gameOf } from "../services/world/games.js";
 import { answerDeal, askDeal, askFund, cheer, invite, say } from "../services/world/letters.js";
 import * as play from "../services/world/play.js";
 
 const r = Router();
 const run = (fn) => h(async (req, res) => { // an error made with say() is an answer for the player
-  await board();
+  await Promise.all([board(), economy()]);
   try { res.json((await fn(req, res)) ?? { ok: true }); } catch (e) { if (!e.say) throw e; res.status(e.status).json({ error: e.say }); }
 });
 const member = [requireUser, (req, res, next) => (req.user.username ? next() : res.status(403).json({ error: "Finish your profile first." })), worldLimit];
@@ -42,6 +43,7 @@ r.post("/world/name", member, body(z.object({ name }).strict()), run((req) => pl
 r.post("/world/over", member, body(z.object({ how: z.enum(["restart", "erase"]) }).strict()), run((req) => play.over(req.user._id, req.body.how)));
 
 // ---- looking around: visitors see the startups, members also who runs them --------------------------------------------------------------------
+r.get("/world/now", guest, run(() => ({ env: envFor(null), online: online(), news: newsSince(0) }))); // for whoever plays without an account
 r.get("/world/map", guest, run(async (req) => ({ ...(await theMap(req.user)), online: online(), news: newsSince(0, 12) })));
 const KINDS = ["india", "week", "city", "friends"];
 r.get("/world/ranks", guest, query(z.object({ of: z.enum(KINDS).default("india"), city: city.optional() })), run(async (req) => {
@@ -72,7 +74,7 @@ r.get("/world/s/:username", guest, run(async (req) => {
 const friendly = async (req) => { if ((await blockedIds(req.user._id)).includes(req.body.id)) throw say("That isn't here any more.", 404); return req.body.id; };
 r.post("/world/cheer", member, body(z.object({ id: person }).strict()), run(async (req) => cheer(req.user, await friendly(req))));
 r.post("/world/invite", member, body(z.object({ id: person }).strict()), run(async (req) => invite(req.user, await friendly(req))));
-r.post("/world/deal", member, body(z.object({ id: person, kind: z.enum(["promo", "supply"]) }).strict()), run(async (req) => askDeal(req.user, await friendly(req), req.body.kind)));
+r.post("/world/deal", member, body(z.object({ id: person, kind: z.enum(["buy", "sell", "promo"]) }).strict()), run(async (req) => askDeal(req.user, await friendly(req), req.body.kind)));
 r.post("/world/deal/answer", member, body(z.object({ id: z.string().max(20), yes: z.boolean() }).strict()), run(async (req) => ({ letter: await answerDeal(req.user, req.body.id, req.body.yes) })));
 r.post("/world/fund", member, body(z.object({ text: text(300, "Your pitch").refine((s) => s.length >= 10, "Say a little more.") }).strict()), run(async (req) => ({ fund: await askFund(req.user, req.body.text) })));
 

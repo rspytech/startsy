@@ -3,7 +3,7 @@
 import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
 import { startServer } from "./helpers.mjs";
-import { act, create, mark, step } from "../src/world/engine.js";
+import { act, around, create, mark, step } from "../src/world/engine.js";
 
 const port = 5394;
 let s, a, b, c, owner;
@@ -16,15 +16,17 @@ function browser(who, sid) {
   const call = as(who), me = { sid, rev: 0, log: [], parts: [], s: null, last: 0 };
   const start = (g, rev) => Object.assign(me, { s: g, rev, log: [], parts: [], last: g?.t ?? 0 });
   return Object.assign(me, {
-    async open() { const r = (await call("/world/open", { sid })).data; start(r.game, r.rev); return r; },
-    async start(more) { const r = await call("/world/start", { sid, biz: "chai", name: "Kadak Corner", city: "pune", hue: 2, ...more }); if (r.status === 200) start(r.data.game, r.data.rev); return r; },
+    async open() { const r = (await call("/world/open", { sid })).data; start(r.game, r.rev); if (r.game) me.hear(r); return r; },
+    hear(r) { if (r.env && !me.deaf) me.do("env", r.env); }, // what has changed around the startup
+    async start(more) { const r = await call("/world/start", { sid, biz: "kitchen", name: "Kadak Corner", city: "pune", hue: 2, ...more }); if (r.status === 200) { start(r.data.game, r.data.rev); me.hear(r.data); } return r; },
     wait(n) { for (let i = 0; i < n; i++) step(me.s); },
-    do(...move) { const r = act(me.s, move[0] === "mail" ? ["mail", move[1]] : move); if (r) { me.log.push([me.s.t - me.last, move[0], ...(move[0] === "mail" ? [move[1].id] : move.slice(1))]); me.last = me.s.t; } return r; },
+    do(...move) { const r = act(me.s, move[0] === "mail" ? ["mail", move[1]] : move); if (r) { me.log.push([me.s.t - me.last, move[0], ...(move[0] === "mail" ? [move[1].id] : move[0] === "env" ? [move[1].n] : move.slice(1))]); me.last = me.s.t; } return r; },
     pack() { me.parts.push([me.log, me.s.t, mark(me.s)]); me.log = []; me.last = me.s.t; },
     async sync(change = {}) {
       me.pack();
       const r = (await call("/world/sync", { sid, v: 1, rev: me.rev, parts: me.parts, ...change })).data;
       if (r.reset) start(r.game, r.rev); else if (r.rev !== undefined) Object.assign(me, { rev: r.rev, parts: [] });
+      if (me.s) me.hear(r);
       return r;
     },
   });
@@ -166,17 +168,19 @@ test("cheers: once a day, and both get something", async () => {
 test("a deal needs both, from the third stage on", async () => {
   const aId = (await as(a)("/me")).data.user.id, bId = (await as(b)("/me")).data.user.id;
   assert.match((await as(a)("/world/deal", { id: bId, kind: "promo" })).data.error, /third stage/);
-  await Promise.all([door("/world-play?email=founder1@example.com&days=0.3&name=Kadak Corner"), door("/world-play?email=founder2@example.com&days=0.3&biz=cabs&name=Meter Down")]);
-  assert.equal((await as(a)("/world/deal", { id: bId, kind: "supply" })).status, 200);
+  await Promise.all([door("/world-play?email=founder1@example.com&days=0.3&name=Kadak Corner"), door("/world-play?email=founder2@example.com&days=0.3&biz=packaging&name=Dabba Works")]);
+  assert.match((await as(a)("/world/deal", { id: bId, kind: "promo" })).data.error, /nothing in common/);
+  assert.equal((await as(a)("/world/deal", { id: bId, kind: "supply" })).status, 400);
+  assert.equal((await as(a)("/world/deal", { id: bId, kind: "buy" })).status, 200);
   assert.equal((await as(a)("/world/deal", { id: bId, kind: "promo" })).status, 400);
   const open = (await as(b)("/world/open", { sid: "phone2" })).data, ask = open.asked[0];
   assert.equal(ask.who.name, "Kadak Corner");
   const yes = (await as(b)("/world/deal/answer", { id: ask.id, yes: true })).data;
-  assert.deepEqual(yes.letter.does[1].slice(0, 3), ["boost", "want", 1.15]);
+  assert.deepEqual(yes.letter.does, [["deal", 1], ["boost", "want", 1.2, 5760, "Kadak Corner", "kitchen"]], "boxes for a kitchen: a deal that fits");
   const mine = (await as(a)("/world/open", { sid: "phone1" })).data.letters.find((l) => l.kind === "deal");
-  assert.deepEqual(mine.does[1].slice(0, 3), ["boost", "cogs", 0.9]);
+  assert.deepEqual(mine.does[1], ["boost", "cogs", 0.85, 5760, "Dabba Works", "packaging"]);
   assert.equal((await as(b)("/world/deal/answer", { id: ask.id, yes: true })).status, 404);
-  assert.equal((await as(b)("/world/deal", { id: aId, kind: "promo" })).status, 400, "one deal a day with the same startup");
+  assert.equal((await as(b)("/world/deal", { id: aId, kind: "sell" })).status, 400, "one deal a day with the same startup");
 });
 
 test("blocked people can't reach each other here either", async () => {
@@ -211,6 +215,72 @@ test("the fund: a pitch, the owner's answer, and only the owner may give one", a
   assert.equal(letter.does[0][0], "fund");
 });
 
+test("the fund says no, and why", async () => {
+  await door("/world-play?email=founder2@example.com&days=1&biz=packaging&name=Dabba Works");
+  assert.equal((await as(b)("/world/fund", { text: "Boxes for every kitchen in Pune." })).status, 200);
+  const bId = (await as(b)("/me")).data.user.id;
+  assert.equal((await as(owner)(`/admin/world/fund/${bId}`, { size: "no", note: "x".repeat(401) })).status, 400);
+  assert.equal((await as(owner)(`/admin/world/fund/${bId}`, { size: "no", note: "Good margins.\nCome back when you are in <b>three</b> cities." })).status, 200);
+  const open = (await as(b)("/world/open", { sid: "phone2" })).data, letter = open.letters.find((l) => l.kind === "fund");
+  assert.equal(letter.note, "Good margins.\nCome back when you are in three cities.");
+  assert.deepEqual([letter.what, letter.does, open.fund.status, open.fund.note], ["no", [], "no", letter.note]);
+});
+
+test("the owner turns the world, and every game hears of it", async () => {
+  const turn = (c, who = owner) => as(who)("/admin/world/change", c);
+  await A.open();
+  assert.equal((await turn({ kind: "goods", what: "metal", x: 2 }, a)).status, 403);
+  for (const bad of [{ kind: "goods", what: "metal", x: 9 }, { kind: "goods", what: "constructor", x: 1 }, { kind: "bank", what: "fee", x: 2 }, { kind: "want", what: "atlantis", x: 1.5 }, { kind: "calamity", what: "flood", at: "pune" }, { kind: "issue", what: "fire", at: "kitchens", minutes: 9 }]) assert.equal((await turn(bad)).status, 400, JSON.stringify(bad));
+  const usual = around(A.s).goods.milk, r = await turn({ kind: "goods", what: "milk", x: 2 });
+  assert.equal(r.status, 200);
+  A.wait(1);
+  assert.ok((await A.sync()).env, "it comes with the next answer");
+  assert.equal(Math.round((around(A.s).goods.milk / usual) * 10), 20);
+  A.wait(1);
+  const calm = await A.sync();
+  assert.ok(!calm.reset && !calm.env, "both know now");
+  // a flood in Pune, and it is over when the owner says so
+  await turn({ kind: "calamity", what: "flood", at: "pune", force: 2, minutes: 30, title: "The river is in town" });
+  A.wait(1); await A.sync();
+  const flood = around(A.s).now.find((x) => x.kind === "calamity" && x.at === "pune");
+  assert.equal(flood.title, "The river is in town");
+  assert.equal((await turn({ kind: "want", what: "all", x: 1.5 })).data.log[0].kind, "want");
+  assert.equal((await as(owner)(`/admin/world/change/${flood.id}/end`, {})).status, 200);
+  assert.equal((await as(owner)(`/admin/world/change/${flood.id}/end`, {})).status, 404);
+  A.wait(1); await A.sync();
+  assert.ok(!around(A.s).now.some((x) => x.id === flood.id) && around(A.s).want.all === 1.5);
+  // trouble for one startup only
+  const aId = (await as(a)("/me")).data.user.id;
+  await turn({ kind: "issue", what: "theft", at: aId, minutes: 30 });
+  A.wait(1); await A.sync();
+  assert.ok(A.s.bad.some((x) => x.k === "theft"));
+  assert.ok(!JSON.stringify((await as(b)("/world/open", { sid: "phone2" })).data.env || {}).includes(aId));
+  assert.ok(!JSON.stringify((await as(null)("/world/now")).data.env).includes(aId));
+  A.wait(1);
+  assert.ok(!(await A.sync()).reset);
+  // a browser can't make up how things are, and can't look away for long either
+  A.log = [[0, "env", Date.now() - 5000]];
+  assert.ok((await A.sync()).reset);
+  A.deaf = true;
+  await turn({ kind: "goods", what: "milk", x: 3 });
+  A.wait(1);
+  assert.ok((await A.sync()).env);
+  await door("/world-older?email=founder1@example.com&seconds=200");
+  A.wait(1);
+  const told = await A.sync();
+  assert.ok(told.reset && told.game.env.goods.milk > usual * 2);
+  A.deaf = false;
+});
+
+test("the neighbours: who makes packaging in Pune makes it cheaper there", async () => {
+  assert.ok(!around(A.s).made.pune?.includes("paper"));
+  await door("/world-restart");
+  await A.open(); A.wait(1); await A.sync();
+  await new Promise((ok) => setTimeout(ok, 200));
+  A.wait(1); await A.sync();
+  assert.ok(around(A.s).made.pune.includes("paper"));
+});
+
 test("a present from startsy reaches everybody who plays, once", async () => {
   assert.equal((await as(owner)("/admin/world/present", { kind: "boost", text: "Happy new year from startsy" })).status, 200);
   const has = async () => (await as(a)("/world/open", { sid: "phone1" })).data.letters.filter((l) => l.kind === "present").length;
@@ -219,7 +289,13 @@ test("a present from startsy reaches everybody who plays, once", async () => {
 });
 
 test("the owner's numbers, a reported name, and starting over", async () => {
-  const w = (await as(owner)("/admin/world")).data;
+  await door("/world-restart");
+  const w = (await as(owner)("/admin/world")).data, row = w.list.find((x) => x.name === "Kadak Corner");
+  assert.ok(row.rev > 0 && row.spend > 0 && row.cash > 0 && row.play > 0);
+  assert.equal((await as(owner)(`/admin/world/startup/${row.who.id}`)).data.game.name, "Kadak Corner");
+  assert.equal((await as(owner)("/admin/world/startup/nonsense")).status, 404);
+  assert.equal((await as(a)(`/admin/world/startup/${row.who.id}`)).status, 403);
+  assert.ok(!("rev" in (await as(b)("/world/s/founder1")).data));
   assert.equal(w.players, 3);
   assert.equal(w.stages[0].n, 3);
   const aId = (await as(a)("/me")).data.user.id;

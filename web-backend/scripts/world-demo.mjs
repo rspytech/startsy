@@ -7,7 +7,7 @@ import { board, show, tell } from "../src/services/world/board.js";
 import { gameFor, touch } from "../src/services/world/games.js";
 import { play } from "./world-pace.mjs";
 
-export async function giveStartup(email, { biz = "chai", name = "Chai Point 9", city = "pune", days = 1, who = "casual", hue = 0, seed = 3 } = {}) {
+export async function giveStartup(email, { biz = "kitchen", name = "Kadak Corner", city = "pune", days = 1, who = "casual", hue = 0, seed = 3 } = {}) {
   await board();
   const user = await WebUser.findOne({ email }).lean(), { s } = play({ biz, city, days, who, seed }), d = await gameFor(user._id);
   Object.assign(s, { name, hue });
@@ -19,12 +19,14 @@ export async function giveStartup(email, { biz = "chai", name = "Chai Point 9", 
 }
 
 const NAMES = {
-  chai: ["Kadak Corner", "Tapri 2.0"], biryani: ["Dum & Done", "Handi Mandi"], grocery: ["Ten Minute Tokri", "Kirana Kart"], cabs: ["Meter Down", "Rickshaw Raja"], sneakers: ["Desi Drip", "Solemate"], skincare: ["Haldi Lab", "Neem & Tonic"],
-  academy: ["Doubt Clear", "Rank Up"], voice: ["Bolo AI", "Suno"], games: ["Lagaan League", "Two Finger Studio"], rocket: ["Shunya Space", "Pushpak One"], drones: ["Garud Works", "Kheti Copter"], events: ["Baraat Beats", "Mehfil"],
+  solar: ["Dhoop Works", "Chhat Power"], semis: ["Chhota Chip", "Sand & Silicon"], ai: ["Samajh Labs", "Haan Ji AI"], space: ["Shunya Orbit", "Patang Space"], farms: ["Kheti Copter", "Garud Fields"], packaging: ["Dabba Works", "Kagaz & Co"],
+  freight: ["Thela Express", "Maal Mover"], charging: ["Plug Point", "Bijli Stop"], payments: ["Chillar", "Galla"], security: ["Taala Co", "Pehredaar"], studio: ["Reel Mill", "Lights On"], skilling: ["Hunar Hub", "Rank Up"],
+  quick: ["Ten Minute Tokri", "Jhatpat Mart"], kitchen: ["Kadak Corner", "Dum & Done"], home: ["Jugaad Home", "Five Minute Fix"], cabs: ["Meter Down", "Rickshaw Raja"], snacks: ["Makhana Mandi", "Bhel Lab"], pets: ["Sheru & Co", "Billi Bazaar"], refurb: ["Second Innings", "Phir Se"],
+  sneakers: ["Desi Drip", "Solemate"], skincare: ["Haldi Lab", "Neem & Tonic"], diagnostics: ["Report Ready", "Nabz Lab"], wellness: ["Sukoon Room", "Saans"], fitness: ["Chhat Fit", "Akhada 2.0"], events: ["Baraat Beats", "Mehfil"],
 };
-export async function seedWorld(n = 24) {
+export async function seedWorld(n = 30) {
   for (let i = 0; i < n; i++) {
-    const biz = BUSINESS_IDS[(i * 5) % 12], d = await giveStartup(`demo${i}@example.com`, { biz, name: NAMES[biz][Math.floor(i / 12) % 2], city: CITIES[(i * 7) % (i % 3 ? 52 : 12)].id, days: [0.05, 0.3, 1, 2, 3, 5, 8][i % 7], who: ["casual", "keen", "evening"][i % 3], hue: i % 8, seed: i + 1 });
+    const biz = BUSINESS_IDS[(i * 7) % 25], d = await giveStartup(`demo${i}@example.com`, { biz, name: NAMES[biz][Math.floor(i / 25) % 2], city: CITIES[(i * 7) % (i % 3 ? 52 : 12)].id, days: [0.05, 0.3, 1, 2, 3, 5, 8][i % 7], who: ["casual", "keen", "evening"][i % 3], hue: i % 8, seed: i + 1 });
     if (i % 4 === 0) tell(d, "open", d.game.city);
     if (i % 4 === 1 && d.game.rounds.length) tell(d, "raise", d.game.rounds.at(-1)[0]);
   }
