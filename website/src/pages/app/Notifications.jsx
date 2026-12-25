@@ -1,13 +1,14 @@
-// /notifications: comments, replies, upvotes, new followers, HQ news and moderation notes. Opening the page marks them read.
+// /notifications: comments, replies, upvotes, new followers, HQ and startsy world news and moderation notes. Opening the page marks them read.
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowBigUp, Briefcase, Info, MessageCircle, Reply, Rocket, Sparkles, UserPlus } from 'lucide-react'
+import { ArrowBigUp, Briefcase, Globe, Info, MessageCircle, Reply, Rocket, Sparkles, UserPlus } from 'lucide-react'
 import { api } from '../../lib/api'
 import { keep } from '../../lib/seen'
 import { timeAgo } from '../../lib/format'
 import { Avatar, Empty, ErrorState, PostSkeleton, useLoad, useTitle } from '../../components/ui'
 
 const ICON = { comment: MessageCircle, reply: Reply, upvote: ArrowBigUp, moderation: Info, welcome: Sparkles, follow: UserPlus, hq_shipped: Rocket }
+const worldLink = (n) => (n.type === 'world_fund' ? '/admin/fund' : n.type === 'world_offer' && n.itemId ? '/world/team' : n.itemId ? `/world/j/${n.itemId}` : `/world/s/${n.worldId}`)
 const hqLink = (n) => (n.itemId ? `/hq/${n.hqId}/items/${n.itemId}` : n.type === 'hq_invite' ? '/hq' : n.type === 'hq_added' ? `/hq/${n.hqId}/team` : null)
 
 function sentence(n) {
@@ -38,7 +39,7 @@ export default function Notifications() {
       ) : (
         <ul>
           {data.notifications.map((n, i) => {
-            const Icon = ICON[n.type] || (n.type.startsWith('hq_') ? Briefcase : Info)
+            const Icon = ICON[n.type] || (n.type.startsWith('hq_') ? Briefcase : n.type.startsWith('world_') ? Globe : Info)
             const body = (
               <div className={`flex gap-3 border-b border-line px-4 py-4 ${n.read ? '' : 'bg-surface'}`}>
                 {n.actor ? <Avatar user={n.actor} size={36} /> : <span className="grid size-9 shrink-0 place-items-center rounded-full bg-raised text-muted"><Icon size={17} aria-hidden="true" /></span>}
@@ -49,7 +50,7 @@ export default function Notifications() {
                 {!n.read && <span className="mt-2 size-2 shrink-0 rounded-full bg-go" aria-label="Unread" />}
               </div>
             )
-            const to = n.postId ? `/post/${n.postId}` : n.type === 'follow' && n.actor ? `/u/${n.actor.username}` : n.hqId ? hqLink(n) : null
+            const to = n.postId ? `/post/${n.postId}` : n.type === 'follow' && n.actor ? `/u/${n.actor.username}` : n.hqId ? hqLink(n) : n.worldId ? worldLink(n) : null
             return <li key={n.id} className="stagger" style={{ '--i': Math.min(i, 8) }}>{to ? <Link to={to} className="block hover:bg-surface">{body}</Link> : body}</li>
           })}
         </ul>

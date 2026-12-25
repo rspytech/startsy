@@ -294,44 +294,6 @@ export const GUIDE = {
   ],
 }
 
-// The game before "Starting made easy." (Game.jsx). Here a line is one sentence, [line, pose], so it fits on a phone.
-// While someone plays he never hints at the right answer, and afterwards he is on their side whatever the score.
-export const GAME = {
-  idle: [
-    ["You be the founder. I'll be the first employee.", WAVE],
-    ['Seven squares. I hop, you decide.', BOSS],
-    ['Want to run a startup for three minutes?', IDEA],
-    ['I have tiny legs and big faith in you.', LOVE],
-  ],
-  back: [
-    ['You again. I kept your office warm.', WAVE],
-    ['Back for another board meeting?', SLY],
-    ['Round two. I stretched.', THUMB],
-  ],
-  slow: [
-    ['Waking the office up. Give it a minute.', SLEEP],
-    ['The server was napping. So was I.', SLEEP],
-  ],
-  // one list for each situation, said as it comes up
-  situations: [
-    [['Okay {name}, you are in charge now.', BOSS], ['Nice to meet you, {name}. I am your whole team.', WAVE], ['{name}, the office is yours. I swept.', LOVE]], // {name} = the player
-    [['₹50,000. I have never seen so many zeros.', OOH], ['An empty shop. Very calm. Too calm.', WORRY]],
-    [['Pricing. My favourite way to sweat.', WORRY], ['I charge nothing. I am a dot.', SMUG]],
-    [['Maths. I brought ten fingers. Well, pixels.', READ], ['Take your time with the numbers.', READ]],
-    [['The bank account is making eye contact.', WORRY], ['Runway. Like an airport, with more stress.', SMUG]],
-    [['Everyone waves hello. Then goodbye.', SAD], ['People come, people go. I stay.', LOVE]],
-    [['Last one. Friendship and paperwork.', BOSS], ['Final square. I can see the finish.', WIN]],
-  ],
-  nod: [THUMB, { eyes: 'happy' }, BOSS, { eyes: 'star' }], // his face when an answer is picked: friendly, never a hint
-  marking: [['Walking it back with you. One second.', READ], ['Adding it up on my fingers.', READ]],
-  perfect: [['Seven out of seven. Can I work for you?', WIN], ['All seven. I am framing this.', LOVE]],
-  high: [['Strong decisions. I would join this startup.', WIN], ['Very nearly all of them. I am impressed.', THUMB]],
-  mid: [['Solid start. The red squares are the fun ones.', SLY], ['Good instincts. Let us look at the rest.', THUMB]],
-  low: [['Cheapest mistakes you will ever make.', LOVE], ['Founders pay lakhs for these lessons. Yours were free.', WAVE]],
-  right: [['Nailed this one.', WIN], ['Still proud of this square.', LOVE], ['Green suits us both.', SMUG]],
-  wrong: [['This one catches nearly everyone.', THUMB], ['Better here than with real money.', WAVE], ['I fell for this one too.', SMUG]],
-}
-
 // One line from a list. This browser hears every line of a list once before any of them comes back.
 export function pick(key, list) {
   let all = {}

@@ -1,10 +1,10 @@
 // One thing a visitor did on startsy.in: opened a page, left it, pressed a button, reached a sign-up step,
-// saw a part of the home page, used a feature or hit an error. Feeds the admin Insights page. Privacy by design: no IP address, no cookies
+// saw a part of the home page, used a feature, hit an error or downloaded the Android app. Feeds the admin Insights page. Privacy by design: no IP address, no cookies
 // from other companies, page addresses without usernames or ids (/u/:username), a random visitor number kept in
 // the visitor's own browser, and every record deleted after 90 days.
 import mongoose from "mongoose";
 
-export const EVENT_NAMES = ["view", "leave", "click", "signup", "feature", "error"];
+export const EVENT_NAMES = ["view", "leave", "click", "signup", "feature", "error", "download"];
 export const KEEP_DAYS = 90;
 
 const eventSchema = new mongoose.Schema(

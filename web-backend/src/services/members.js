@@ -25,6 +25,9 @@ import { WeeklyReport } from "../models/WeeklyReport.js";
 import { revokeAll } from "./tokens.js";
 import { disconnectUser } from "./live.js";
 import { syncChatMembership } from "./hq.js";
+import { change } from "./world/run.js";
+import { forgetPlayer } from "./world/team.js";
+import { WorldPlayer } from "../models/WorldPlayer.js";
 
 async function passOnHq(startup, userId) {
   const team = await Membership.find({ startupId: startup._id, status: "active", userId: { $ne: userId } }).sort({ joinedAt: 1 }).lean();
@@ -55,6 +58,9 @@ export async function deleteMember(user) {
   await Membership.updateMany({ userId: id }, { status: "removed", permission: "member", removedAt: new Date() });
   await ActionItem.updateMany({ assigneeIds: id }, { $pull: { assigneeIds: id } });
   for (const s of await Startup.find({ _id: { $in: teams } }).lean()) await syncChatMembership(s);
+
+  // startsy world: their startup closes, their seats end, their talks and offers go.
+  if (await WorldPlayer.exists({ _id: id })) await change((w) => forgetPlayer(w, user)); else await forgetPlayer(null, user);
 
   // Other groups: leave them; an owner hands over to whoever has been there longest.
   for (const c of await Chat.find({ type: "group", startupId: null, "members.userId": id }).lean()) {

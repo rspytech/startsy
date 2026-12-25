@@ -14,6 +14,9 @@ import { Report } from "../models/Report.js";
 import { Startup } from "../models/Startup.js";
 import { Submission } from "../models/Submission.js";
 import { Link } from "../models/Link.js";
+import { WorldPlayer } from "../models/WorldPlayer.js";
+import { WorldStartup } from "../models/WorldStartup.js";
+import { WorldJob } from "../models/WorldJob.js";
 import { linkStats } from "./links.js";
 import { authorCard } from "./shape.js";
 import { ADMIN_FILTER } from "../config/admins.js";
@@ -70,6 +73,7 @@ const CTA_LABEL = {
   intro_open: ["Dot intro: Open startsy (member)", "public"],
   intro_stay: ["Dot intro: Just looking", "public"],
   guide_hide: ["Dot guide: hid Dot", "public"],
+  world_play: ["startsy world: Play", "public"],
   game_play: ["Game: started", "public"],
   game_again: ["Game: played again", "public"],
   game_join: ["Game: Join startsy", "public"],
@@ -83,8 +87,15 @@ const CTA_LABEL = {
   play_again: ["Levels game: played again", "member"],
   search_follow: ["Search: followed someone", "member"],
   leaders_play: ["Feed top 3: Play", "member"],
+  world_home: ["Community: Play startsy world", "member"],
+  world_player: ["startsy world: made their player", "member"],
+  world_skip: ["startsy world: skipped the tour", "member"],
+  world_toured: ["startsy world: finished the tour", "member"],
+  world_open: ["startsy world: opened a startup", "member"],
+  world_launch: ["startsy world: opened to customers", "member"],
+  world_take: ["startsy world: took a job", "member"],
 };
-const SECTION_LABEL = { game: "Game", join_buttons: "Join buttons", preview: "Community preview", articles: "Articles", page_end: "End of page" };
+const SECTION_LABEL = { world: "startsy world", join_buttons: "Join buttons", preview: "Community preview", articles: "Articles", page_end: "End of page" };
 
 // What the admin asked to see: ?days=7|30|90 (until now), or ?from=2026-12-01&to=2026-12-05 (India's calendar days,
 // both included; the same day twice = one day, shown hour by hour). Anything else is the last 30 days.
@@ -268,6 +279,9 @@ export async function buildInsights({ days = 30, now = new Date(), from: pickedF
     feature("Group chats started", Chat, { type: "group" }),
     feature("HQs set up", Startup, { ownerId: { $nin: adminIds } }),
     feature("HQ work shipped", Submission, { status: "approved" }, "updatedAt"),
+    feature("startsy world: new players", WorldPlayer, { _id: { $nin: adminIds } }),
+    feature("startsy world: startups opened", WorldStartup, { founderId: { $nin: adminIds } }),
+    feature("startsy world: moves", WorldJob, { byId: { $nin: adminIds } }),
     feature("Reports", Report, {}),
   ]);
   for (const f of features) f.perActiveMember = activeMembers ? Math.round((f.n / activeMembers) * 10) / 10 : null;
@@ -346,7 +360,7 @@ export async function buildInsights({ days = 30, now = new Date(), from: pickedF
 export const WAY_IN = {
   founder: ["intro_founder", "end_founder"],
   builder: ["intro_builder", "end_builder"],
-  join: ["nav_join", "sticky_join", "preview_join", "article_join", "blog_join", "header_join", "intro_join", "game_join"],
+  join: ["nav_join", "sticky_join", "preview_join", "article_join", "blog_join", "header_join", "intro_join", "game_join", "world_play"],
   login: ["nav_login", "sticky_login"],
 };
 const ALL_WAYS_IN = Object.values(WAY_IN).flat();
@@ -360,6 +374,7 @@ async function buildDashboard({ inRange, inPrev, to, uniqDays, hourly, adminIds,
     opened: { $max: { $cond: [{ $and: [{ $eq: ["$name", "view"] }, { $eq: ["$path", "/"] }] }, 1, 0] } },
     bottom: { $max: { $cond: [{ $and: [{ $eq: ["$name", "feature"] }, { $eq: ["$props.section", "page_end"] }] }, 1, 0] } },
     pressed: { $max: { $cond: [cta(ALL_WAYS_IN), 1, 0] } },
+    downloaded: { $max: { $cond: [{ $eq: ["$name", "download"] }, 1, 0] } }, // pressed "Download the Android app"
     ...Object.fromEntries(Object.entries(WAY_IN).map(([k, list]) => [k, { $max: { $cond: [cta(list), 1, 0] } }])),
   };
   const sums = Object.fromEntries(Object.keys(flags).map((k) => [k, { $sum: `$${k}` }]));
@@ -383,16 +398,19 @@ async function buildDashboard({ inRange, inPrev, to, uniqDays, hourly, adminIds,
     ["followed", Follow, "followerId", {}],
     ["messaged", Message, "senderId", { kind: "text" }],
     ["hq", Submission, "authorId", {}],
+    ["world", WorldJob, "byId", {}],
   ];
   const doers = (range) => Promise.all(ACTIONS.map(([, Model, field, extra]) =>
     Model.aggregate([
       { $match: { ...extra, createdAt: range, [field]: { $ne: null, $nin: adminIds } } },
       { $group: { _id: { u: `$${field}`, d: { $dateToString: { format, date: "$createdAt", timezone: "Asia/Kolkata" } } }, n: { $sum: 1 } } },
     ])));
-  const [now, prev, byDay, nowDoers, prevDoers, members, roleRows] = await Promise.all([
+  const downloads = (range) => Event.countDocuments({ name: "download", at: range });
+  const [now, prev, byDay, nowDoers, prevDoers, members, roleRows, times, prevTimes] = await Promise.all([
     visits(inRange), visits(inPrev), visitsByDay, doers(inRange), doers(inPrev),
     WebUser.countDocuments({ ...people, createdAt: { $lt: to } }),
     WebUser.aggregate([{ $match: { ...people, createdAt: { $lt: to }, "roles.0": { $exists: true } } }, { $group: { _id: { f: { $in: ["founder", "$roles"] }, b: { $in: ["builder", "$roles"] } }, n: { $sum: 1 } } }]),
+    downloads(inRange), downloads(inPrev),
   ]);
   const people_ = (rows) => new Set(rows.flat().map((r) => String(r._id.u)));
   const activeDays = new Map();
@@ -419,13 +437,14 @@ async function buildDashboard({ inRange, inPrev, to, uniqDays, hourly, adminIds,
     opened: { n: now.opened, prev: prev.opened },
     bottom: { n: now.bottom, prev: prev.bottom },
     pressed: { n: now.pressed, prev: prev.pressed },
+    downloads: { n: now.downloaded, prev: prev.downloaded, times, prevTimes },
     joined: { n: joined, prev: prevJoined },
     waysIn: Object.keys(WAY_IN).map((k) => ({ key: k, n: now[k] })),
     members: { n: members, founder: role(true, false), builder: role(false, true), both: role(true, true), noRole: members - role(true, false) - role(false, true) - role(true, true) },
     active: { n: people_(nowDoers).size, prev: people_(prevDoers).size },
     activeBy: ACTIONS.map(([k], i) => ({ key: k, n: new Set(nowDoers[i].map((r) => String(r._id.u))).size })),
     who,
-    daily: slots.map((d) => ({ date: d, opened: vd[d]?.opened || 0, bottom: vd[d]?.bottom || 0, pressed: vd[d]?.pressed || 0, active: activeDays.get(d)?.size || 0 })),
+    daily: slots.map((d) => ({ date: d, opened: vd[d]?.opened || 0, bottom: vd[d]?.bottom || 0, pressed: vd[d]?.pressed || 0, downloaded: vd[d]?.downloaded || 0, active: activeDays.get(d)?.size || 0 })),
   };
 }
 

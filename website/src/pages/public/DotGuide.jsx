@@ -34,9 +34,9 @@ function whereNow(visited) {
   const el = (k) => document.querySelector(`[data-dot="${k}"]`)
   const end = el('end')?.getBoundingClientRect()
   if (end && end.top < h * 0.8) return ['end', end]
-  // the game has its own Dot on it, so the guide steps aside there
-  const game = el('game')?.getBoundingClientRect()
-  if (game && game.top < h * 0.7 && game.bottom > h * 0.3) return ['game', null]
+  // startsy world has its own Dot in it, so the guide steps aside there
+  const world = el('world')?.getBoundingClientRect()
+  if (world && world.top < h * 0.7 && world.bottom > h * 0.3) return ['world', null]
   let best = null
   for (const k of CARDS) {
     const r = el(k)?.getBoundingClientRect()
@@ -63,7 +63,7 @@ export default function DotGuide({ from, onClose }) {
 
   const say = (l, ms = 9000) => { // long enough to read twice (founder: hold them longer)
     const s = st.current
-    if (s.key === 'game') return
+    if (s.key === 'world') return
     s.pose = l[2]
     s.poseUntil = performance.now() + ms
     setLine({ l, until: ms })
@@ -223,7 +223,7 @@ export default function DotGuide({ from, onClose }) {
         if (s.key === 'top') s.said.top = false // going back up can be teased again next time
         s.key = key
         s.keyAt = now
-        const away = key === 'game'
+        const away = key === 'world'
         cv.style.opacity = away ? 0 : 1
         cv.style.pointerEvents = away ? 'none' : ''
         if (away) setLine(null)

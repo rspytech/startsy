@@ -7,6 +7,7 @@ import { startLive } from "./services/live.js";
 import { startEmailWorker } from "./services/email/worker.js";
 import { startAwayWorker } from "./services/email/away.js";
 import { startDueChecks } from "./services/hq.js";
+import { startWorld, stopWorld } from "./services/world/run.js";
 import { Topic } from "./models/Topic.js";
 import { DEFAULT_TOPICS } from "./config/topics.js";
 
@@ -25,12 +26,14 @@ startLive(server, allowedOrigins); // live chat updates at /web/v1/live
 startEmailWorker(); // notification emails, only when EMAIL_NOTIFICATIONS=on
 startAwayWorker(); // carries on with an activity summary send from Admin -> Emails
 startDueChecks(); // HQ "due tomorrow" notifications, every hour
+startWorld(); // startsy world: a world day every 1 h 43 min while people play
 
 // After opening the doors: this takes seconds with a far-away database, and people wait for a waking server.
 await mongoose.syncIndexes().catch((e) => console.error("Index sync:", e.message));
 await seedTopics();
 
 process.on("SIGTERM", () => {
-  server.close(() => mongoose.disconnect().finally(() => process.exit(0)));
+  const saved = stopWorld().catch((e) => console.error("World not saved:", e.message));
+  server.close(() => saved.then(() => mongoose.disconnect()).finally(() => process.exit(0)));
   setTimeout(() => process.exit(0), 10000).unref();
 });

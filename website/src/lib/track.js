@@ -49,6 +49,23 @@ function session() {
   return s
 }
 
+// The address behind "Download the Android app": our server counts the download, then hands over the APK.
+// The admin's browser is not counted; with Do Not Track the download counts without this browser's number.
+export function downloadUrl(from = '') {
+  const q = new URLSearchParams({ p: location.pathname })
+  if (from) q.set('f', from)
+  try {
+    if (localStorage.getItem(OFF) === '1') q.set('n', '1')
+    else if (!off()) {
+      q.set('v', visitor())
+      const s = JSON.parse(localStorage.getItem(SESSION) || 'null')
+      const src = (s?.source || landed.source || '').replace(/[^\w.-]/g, '').slice(0, 60)
+      if (src) q.set('s', src)
+    }
+  } catch { /* private mode: count it without a number */ }
+  return `${API}/app/download?${q}`
+}
+
 export function device() {
   const touch = matchMedia('(pointer: coarse)').matches
   if (!touch) return 'desktop'

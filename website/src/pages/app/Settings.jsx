@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 import { Avatar, Field, FormError, Select, useTitle } from '../../components/ui'
+import AppDownload from '../../components/AppDownload'
 
 export default function Settings() {
   useTitle('Settings')
@@ -112,6 +113,7 @@ export default function Settings() {
         <Link to="/feedback" className="text-soft underline">Report an issue or suggest something</Link>
         <Link to="/forgot" className="text-soft underline">Change password (we email you a code)</Link>
         <Link to="/privacy" className="text-soft underline">Privacy policy</Link>
+        <AppDownload from="settings" className="btn btn-quiet mt-1 inline-flex items-center gap-2" />
         <p className="text-sm text-muted">To delete your account, email teamstartsy@gmail.com from {user.email}.</p>
         <button className="btn btn-danger mt-2" onClick={async () => { await signOut(); navigate('/', { replace: true }) }}>Log out</button>
       </section>

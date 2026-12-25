@@ -1,7 +1,8 @@
 // startsy.in's entry page, in the old site's design: smooth "glide" scrolling, the big "startsy." word that opens out
 // and zooms as you scroll, three cards that float past at different speeds, then "Starting made easy." with
 // its moving focus frame and sections that rise into view. What changed is only where it leads: join as a
-// Founder or a Builder, log in, see what is happening in the Community, or read its articles (no APK links since 2026-12-06).
+// Founder or a Builder, log in, see what is happening in the Community, or read its articles. Since 2026-12-21 also
+// "Download the Android app" (AppDownload.jsx), once an APK is set in Admin -> App.
 // The animation libraries load with this page only, so the member pages stay light.
 // Conversion (2026-12-10): the top bar turns solid once you scroll, a Join bar follows on phones, preview posts
 // open, and the page ends with a way to join. Each Join button and section is counted for admin Insights.
@@ -21,10 +22,11 @@ import TrueFocus from '../../components/TrueFocus'
 import { FloatingCards, StillCards } from './FeatureCards'
 import DotIntro, { introKind } from './DotIntro'
 import DotGuide from './DotGuide'
-import Game from './Game'
+import World from './World'
+import AppDownload from '../../components/AppDownload'
 
 const SECTION_HEIGHT = 1600 // how far you scroll while the big image opens out (same as the old site)
-const seen = { join: seenRef('join_buttons'), preview: seenRef('preview'), articles: seenRef('articles'), end: seenRef('page_end') }
+const seen = { world: seenRef('world'), join: seenRef('join_buttons'), preview: seenRef('preview'), articles: seenRef('articles'), end: seenRef('page_end') }
 
 // True once the page has scrolled past `y` pixels.
 function useScrolledPast(y) {
@@ -121,6 +123,9 @@ function Pill({ to, children, quiet = false, cta }) {
   return <Link to={to} data-cta={cta} className={cls}>{children}</Link>
 }
 
+// The Android app button, in the look of the quiet pill.
+const APP_PILL = 'inline-flex items-center gap-2 rounded-3xl border border-zinc-600 px-5 py-3 font-alata text-white transition-colors hover:border-[#00de62]'
+
 function Intro({ buttonsRef }) {
   const { status } = useAuth()
   return (
@@ -145,6 +150,7 @@ function Intro({ buttonsRef }) {
               <Pill to="/signup?role=builder" cta="intro_builder" quiet>Join as a Builder</Pill>
             </>
           )}
+          <AppDownload from="intro" className={APP_PILL} />
         </Rise>
       </div>
       {status !== 'in' && (
@@ -248,6 +254,7 @@ function End({ endRef }) {
         <div className="mt-8 flex flex-wrap gap-3">
           <Pill to="/signup?role=founder" cta="end_founder">Join as a Founder <ArrowRight size={18} aria-hidden="true" /></Pill>
           <Pill to="/signup?role=builder" cta="end_builder" quiet>Join as a Builder</Pill>
+          <AppDownload from="end" className={APP_PILL} />
         </div>
       </Rise>
     </section>
@@ -256,14 +263,14 @@ function End({ endRef }) {
 
 // Phones only: once the big word has opened, a Join bar stays at the bottom, except while the page's own Join
 // buttons are on screen. The first screen is left exactly as it was.
-function PhoneJoinBar({ buttonsRef, endRef, gameRef }) {
+function PhoneJoinBar({ buttonsRef, endRef, worldRef }) {
   const { status } = useAuth()
   const past = useScrolledPast(500)
   const buttonsShown = useInView(buttonsRef)
   const endShown = useInView(endRef)
-  const gameShown = useInView(gameRef, { margin: '-35% 0px -35% 0px' }) // it would cover the answers
+  const worldShown = useInView(worldRef, { margin: '-35% 0px -35% 0px' }) // it has its own button there
   if (status === 'in') return null
-  const show = past && !buttonsShown && !endShown && !gameShown
+  const show = past && !buttonsShown && !endShown && !worldShown
   return (
     <div aria-hidden={!show} inert={!show}
       className={`fixed inset-x-0 bottom-0 z-40 flex items-center gap-4 border-t border-zinc-800 bg-[#16181a] px-4 pb-[calc(12px+env(safe-area-inset-bottom))] pt-3 transition-transform duration-200 ease-out motion-reduce:transition-none sm:hidden ${show ? 'translate-y-0' : 'translate-y-full'}`}>
@@ -280,22 +287,22 @@ export default function Landing() {
   const still = useReducedMotion()
   const buttonsRef = useRef(null)
   const endRef = useRef(null)
-  const gameRef = useRef(null)
+  const worldRef = useRef(null)
   const [intro, setIntro] = useState(introKind) // Dot's hello: which one, or none (DotIntro.jsx)
   const [guide, setGuide] = useState(null) // after "Just looking", Dot follows the visitor down the page (DotGuide.jsx)
   const page = (
-    <div className="bg-zinc-950 [overflow-anchor:none]">{/* else the page jumps when the game grows or shrinks */}
+    <div className="bg-zinc-950">
       <Nav />
       <main id="main">
         {still ? <StillHero /> : <Hero />}
-        <div className="-mt-40 md:mt-0"><Game sectionRef={gameRef} /></div>
+        <World still={still} sectionRef={(el) => { worldRef.current = el; return seen.world(el) }} />
         <Intro buttonsRef={buttonsRef} />
         <CommunityPreview />
         <Articles />
         <End endRef={endRef} />
       </main>
       <div className="mt-20 pb-20 sm:pb-0"><Footer /></div>
-      <PhoneJoinBar buttonsRef={buttonsRef} endRef={endRef} gameRef={gameRef} />
+      <PhoneJoinBar buttonsRef={buttonsRef} endRef={endRef} worldRef={worldRef} />
       {intro && <DotIntro kind={intro} onDone={(then) => { setIntro(null); setGuide(then) }} />}
       {guide && <DotGuide from={guide} onClose={() => setGuide(null)} />}
     </div>

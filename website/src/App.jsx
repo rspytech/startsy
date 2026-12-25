@@ -34,10 +34,18 @@ const HqSetup = lazy(() => import('./pages/app/hq/HqSetup'))
 const HqJoin = lazy(() => import('./pages/app/hq/HqJoin'))
 const Hq = lazy(() => import('./pages/app/hq/Hq'))
 const HqItem = lazy(() => import('./pages/app/hq/HqItem'))
+// startsy world (docs/WORLD.md)
+const World = page(() => import('./pages/app/world/World'))
+const India = lazy(() => import('./pages/app/world/India'))
+const NewStartup = lazy(() => import('./pages/app/world/NewStartup'))
+const WorldStartup = page(() => import('./pages/app/world/Startup'))
+const Job = lazy(() => import('./pages/app/world/Job'))
+const Team = lazy(() => import('./pages/app/world/Team'))
+const Boards = lazy(() => import('./pages/app/world/Boards'))
 
 // The code of the page you open starts loading at once, while the sign-in is being checked; the other main pages
 // follow when nothing else is going on, so moving between them never waits for code.
-const MAIN = { home: Home, messages: Messages, notifications: Notifications, u: Profile, post: PostPage, settings: Settings, search: Search }
+const MAIN = { home: Home, messages: Messages, notifications: Notifications, u: Profile, post: PostPage, settings: Settings, search: Search, world: World }
 const ahead = (p) => p?.load().catch(() => {})
 if (tokens.hasRefresh) ahead(MAIN[window.location.pathname.split('/')[1]])
 function LoadAhead() {
@@ -95,6 +103,13 @@ export default function App() {
               <Route path="/messages/:id" element={<Chat />} />
               <Route path="/notifications" element={<Notifications />} />
               <Route path="/search" element={<Search />} />
+              <Route path="/world" element={<World />} />
+              <Route path="/world/india" element={<India />} />
+              <Route path="/world/new" element={<NewStartup />} />
+              <Route path="/world/s/:id" element={<WorldStartup />} />
+              <Route path="/world/j/:id" element={<Job />} />
+              <Route path="/world/team" element={<Team />} />
+              <Route path="/world/boards" element={<Boards />} />
               <Route path="/settings" element={<Settings />} />
               <Route path="/feedback" element={<Feedback />} />
             </Route>

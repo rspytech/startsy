@@ -24,6 +24,7 @@ export function pagePattern(path) {
     [/^\/post\/[^/]+$/, "/post/:id"],
     [/^\/blog\/[^/]+$/, "/blog/:article"],
     [/^\/messages\/(?!new-group$)[^/]+$/, "/messages/:chat"],
+    [/^\/world\/(s|j)\/[^/]+$/, "/world/$1/:id"],
     [/^\/hq\/join\/[^/]+$/, "/hq/join/:invite"],
     [/^\/hq\/(?!new$|join$)[^/]+\/items\/[^/]+$/, "/hq/:id/items/:item"],
     [/^\/hq\/(?!new$|join$)[^/]+(\/[a-z-]+)?$/, "/hq/:id$1"],
@@ -45,7 +46,7 @@ const batch = z
     events: z
       .array(
         z.object({
-          name: z.enum(EVENT_NAMES),
+          name: z.enum(EVENT_NAMES.filter((n) => n !== "download")), // downloads are counted by the server itself (GET /app/download)
           path: short(200).default("/"),
           ago: z.number().int().min(0).max(600_000).default(0), // how long ago it happened, in ms
           props: z.record(z.string().regex(/^[a-zA-Z_]{1,24}$/), propValue).refine((o) => Object.keys(o).length <= 6).optional(),

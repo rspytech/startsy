@@ -32,6 +32,7 @@ r.get("/notifications", requireUser, h(async (req, res) => {
         actor: n.actorId ? authorCard(actors.get(String(n.actorId))) : null,
         postId: n.postId ? String(n.postId) : null,
         hqId: n.startupId ? String(n.startupId) : null,
+        worldId: n.worldId ? String(n.worldId) : null,
         itemId: n.itemId ? String(n.itemId) : null,
         postTitle: p ? (p.title || p.body).slice(0, 80) : "",
         text: n.text,

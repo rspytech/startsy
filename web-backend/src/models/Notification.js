@@ -4,12 +4,13 @@ import mongoose from "mongoose";
 const notificationSchema = new mongoose.Schema(
   {
     userId: { type: mongoose.Schema.Types.ObjectId, ref: "WebUser", required: true },
-    type: { type: String, enum: ["comment", "reply", "upvote", "moderation", "welcome", "follow", "hq_invite", "hq_added", "hq_removed", "hq_assigned", "hq_due", "hq_review", "hq_shipped", "hq_changes"], required: true },
+    type: { type: String, enum: ["comment", "reply", "upvote", "moderation", "welcome", "follow", "hq_invite", "hq_added", "hq_removed", "hq_assigned", "hq_due", "hq_review", "hq_shipped", "hq_changes", "world_offer", "world_fund", "world_job", "world_result", "world_note"], required: true },
     actorId: { type: mongoose.Schema.Types.ObjectId, ref: "WebUser", default: null }, // null = anonymous or startsy
     postId: { type: mongoose.Schema.Types.ObjectId, ref: "Post", default: null },
     commentId: { type: mongoose.Schema.Types.ObjectId, ref: "Comment", default: null },
     startupId: { type: mongoose.Schema.Types.ObjectId, ref: "Startup", default: null }, // HQ notifications
-    itemId: { type: mongoose.Schema.Types.ObjectId, ref: "ActionItem", default: null },
+    worldId: { type: mongoose.Schema.Types.ObjectId, ref: "WorldStartup", default: null }, // startsy world
+    itemId: { type: mongoose.Schema.Types.ObjectId, default: null }, // an HQ action item, or a job or an offer waiting for an answer in startsy world
     text: { type: String, default: "" },
     read: { type: Boolean, default: false },
     // Notification emails: "pending" until the email worker sends it ("sent") or decides not to ("skipped").
