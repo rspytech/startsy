@@ -44,6 +44,8 @@ const { WebUser } = await import("../src/models/WebUser.js");
 const { WorldStartup } = await import("../src/models/WorldStartup.js");
 const { sentPushes } = await import("../src/services/push.js");
 const world = await import("../src/services/world/run.js");
+const { forgetRecords } = await import("../src/services/world/records.js");
+const { forgetEverything } = await import("../src/services/cache.js");
 if (process.env.SEED !== "0") await (await import("./seed.mjs")).seed();
 if (process.env.DEMO === "1") await (await import("./demo.mjs")).seedDemo(); // made-up visits for the Insights page
 
@@ -81,12 +83,14 @@ http.createServer(async (req, res) => {
   if (url.pathname === "/world-reload") return res.end(JSON.stringify({ same: await world.reload() }));
   if (url.pathname === "/world-older") {
     await WorldStartup.collection.updateMany({}, [{ $set: { createdAt: { $subtract: ["$createdAt", Number(url.searchParams.get("days")) * 864e5] } } }]);
+    forgetRecords();
     return res.end("{}");
   }
   if (url.pathname === "/world-asleep") {
     await world.change((w) => { w.nextAt = Date.now() - Number(url.searchParams.get("hours")) * 36e5; });
     return res.end(JSON.stringify({ lived: await world.catchUp() }));
   }
+  if (url.pathname === "/forget") { forgetEverything(); return res.end("{}"); } // everybody arrives for the first time again (services/arrive.js)
   if (url.pathname === "/last-active") { // pretend this person's last visit was then
     await WebUser.updateOne({ email: url.searchParams.get("email") }, { lastActiveAt: new Date(url.searchParams.get("at")) });
     return res.end("{}");

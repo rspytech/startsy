@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Check } from 'lucide-react'
 import { useAuth } from '../../../lib/auth'
-import { useLive } from '../../../lib/live'
+import { useNewDay } from '../../../lib/live'
 import { track } from '../../../lib/track'
 import { lookNow, many, post, rupees, when } from '../../../lib/world'
 import { Avatar, ErrorState, FormError, PostSkeleton, Spinner, useLoad, useTitle } from '../../../components/ui'
@@ -22,7 +22,7 @@ export default function Job() {
   const { user } = useAuth()
   const { data: j, loading, error, retry, set } = useLoad(`/world/jobs/${id}`)
   useTitle(j?.title || 'Work')
-  useLive('world', retry)
+  useNewDay(retry, `/world/jobs/${id}`)
   const [stopping, setStopping] = useState(false)
   const [busy, setBusy] = useState(false)
   const [fail, setFail] = useState('')

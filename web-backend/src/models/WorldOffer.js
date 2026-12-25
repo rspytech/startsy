@@ -1,6 +1,7 @@
 // Something one player asks another in startsy world, open for three real days: a seat in the team, a builder who wants to
 // join, a supply deal between two startups, money from the fund, or a founder asking the fund.
 import mongoose from "mongoose";
+import { offerCache, onWrite } from "../services/cache.js";
 
 const Id = mongoose.Schema.Types.ObjectId;
 const worldOfferSchema = new mongoose.Schema(
@@ -20,4 +21,5 @@ const worldOfferSchema = new mongoose.Schema(
 worldOfferSchema.index({ toId: 1, status: 1 });
 worldOfferSchema.index({ startupId: 1, status: 1 });
 worldOfferSchema.index({ status: 1, expiresAt: 1 });
+onWrite(worldOfferSchema, () => offerCache.clear());
 export const WorldOffer = mongoose.model("WorldOffer", worldOfferSchema);

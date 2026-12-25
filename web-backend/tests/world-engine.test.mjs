@@ -6,6 +6,8 @@ import { barred, income30, live, weigh } from "../src/services/world/mind.js";
 import { addPeople, alike, ask, buyFrom, changePeople, economy, oneSale, preview, removePeople, safeOffer, setBasics, setDials } from "../src/services/world/control.js";
 import { TWISTS, allIdeas, borrow, checkCatalog, twist } from "../src/services/world/economy.js";
 import { NEEDS, PLACES, TYPES, startDials } from "../src/services/world/config.js";
+import { daily, forgetSums, livesIn, personOf } from "../src/services/world/kept.js";
+import { some } from "../src/services/world/view.js";
 import { days, IDEAS, listed, median, middle, open, place, world } from "./world-founder.mjs";
 
 test("the people match India's official figures", () => {
@@ -173,4 +175,26 @@ test("twenty startups in one world stay quick", () => {
   days(w, 60);
   const t = performance.now(); for (let i = 0; i < 20; i++) live(w);
   assert.ok((performance.now() - t) / 20 < 100);
+});
+
+test("what is added up once a day is made anew when something changed, and a few are picked without mixing everybody", () => {
+  const w = { day: 3, people: makePeople("kept", 300) }, c = { id: "c1", price: 100, made: 0.5, name: "Test", raisedDay: null, offer: { claim: "honest", places: [1] } };
+  assert.equal(personOf(w, "7").id, 7);
+  assert.equal(personOf(w, null), undefined);
+  assert.equal(PLACES.reduce((n, _, p) => n + livesIn(w, p).length, 0), w.people.length);
+  w.people = w.people.filter((a) => a.id !== 7);
+  assert.equal(personOf(w, 7), undefined, "somebody who moved away");
+  let made = 0;
+  const look = () => daily(w, c, "sum", () => ++made);
+  assert.deepEqual([look(), look()], [1, 1]);
+  w.day = 4;
+  assert.equal(look(), 2, "a new day");
+  c.price = 120;
+  assert.equal(look(), 3, "another price");
+  forgetSums();
+  assert.equal(look(), 4, "the owner changed the world");
+  const list = w.people.slice(0, 40), five = some(list, "key", 5);
+  assert.equal(new Set(five).size, 5);
+  assert.deepEqual(some(list, "key", 5), five, "the same ones for the same question");
+  assert.equal(some(list, "key", 100).length, 40);
 });

@@ -3,6 +3,7 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { startServer } from "./helpers.mjs";
+import { inTurn, lightHash, samePassword, strengthen } from "../src/services/passwords.js";
 
 let s;
 // Grace 0: any reuse of a swapped refresh token counts as a stolen copy (live: after one minute).
@@ -30,6 +31,32 @@ test("30 wrong passwords from different addresses lock that account's login for 
   assert.equal(r.status, 429);
   const someoneElse = await s.api("/auth/login", { method: "POST", body: { email: "founder6@example.com", password: "Test@12345" }, headers: { "cf-connecting-ip": "10.9.9.9" } });
   assert.equal(someoneElse.status, 200, "other accounts are not affected");
+});
+
+test("password checks take turns, and one that fails doesn't stop the next", async () => {
+  let now = 0, most = 0;
+  const job = (fails) => inTurn(async () => {
+    most = Math.max(most, ++now);
+    await new Promise((ok) => setTimeout(ok, 5));
+    now--;
+    if (fails) throw new Error("no");
+    return "done";
+  });
+  const all = await Promise.allSettled([job(), job(true), job(), job()]);
+  assert.equal(most, 1, "never two at once");
+  assert.deepEqual(all.map((r) => r.value), ["done", undefined, "done", "done"]);
+});
+
+test("a new password is stored light and works at once; the strong one follows", async () => {
+  const both = (hash) => Promise.all([samePassword("Test@12345", hash), samePassword("test@12345", hash)]);
+  const light = await lightHash("Test@12345");
+  assert.deepEqual(await both(light), [true, false]);
+  strengthen("fails", "Test@12345", light, () => { throw new Error("made up: the database did not answer"); });
+  const strong = await new Promise((save) => strengthen("works", "Test@12345", light, save));
+  assert.match(strong, /^\$2b\$11\$/);
+  assert.deepEqual(await both(strong), [true, false]);
+  await strengthen("strong already", "Test@12345", strong, () => assert.fail("nothing to do"));
+  assert.equal(await samePassword("Test@12345"), false, "no account");
 });
 
 test("a wrong email and a wrong password get the same answer", async () => {

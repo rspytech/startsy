@@ -1,7 +1,7 @@
 // /world/boards (docs/WORLD.md): who stands where. Five boards, one at a time, ten rows at most.
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useLive } from '../../../lib/live'
+import { useNewDay } from '../../../lib/live'
 import { inWords, many } from '../../../lib/world'
 import { Avatar, ErrorState, PostSkeleton, useLoad, useTitle } from '../../../components/ui'
 import { Mark, Small } from '../../../components/world/parts'
@@ -18,7 +18,7 @@ const BOARDS = [
 export default function Boards() {
   useTitle('Boards of startsy world')
   const { data, loading, error, retry } = useLoad('/world/boards')
-  useLive('world', retry)
+  useNewDay(retry, '/world/boards')
   const [on, setOn] = useState('valuable')
   if (error && !data) return <ErrorState error={error} onRetry={retry} />
   if (loading && !data) return <><Top title="Boards" /><PostSkeleton count={3} /></>

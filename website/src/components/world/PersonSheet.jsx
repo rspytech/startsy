@@ -20,8 +20,9 @@ export default function PersonSheet({ id, onClose, onTalked }) {
     setBusy(q.kind)
     setFail('')
     try {
-      set(await api(`/world/people/${id}/talk`, { method: 'POST', body: { kind: q.kind } }))
-      onTalked?.(id)
+      const d = await api(`/world/people/${id}/talk`, { method: 'POST', body: { kind: q.kind } })
+      set(d)
+      onTalked?.(id, d.state)
     } catch (e) { setFail(e.message) }
     setBusy('')
   }

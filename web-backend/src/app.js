@@ -3,9 +3,9 @@
 import express from "express";
 import helmet from "helmet";
 import cors from "cors";
-import compression from "compression";
 import env from "./config/env.js";
 import { generalLimit } from "./middleware/limits.js";
+import { packed } from "./middleware/packed.js";
 import auth from "./routes/auth.js";
 import users from "./routes/users.js";
 import posts from "./routes/posts.js";
@@ -38,15 +38,34 @@ export const allowedOrigins = [
 const app = express();
 app.disable("x-powered-by");
 // Not trusting X-Forwarded-For: the visitor address comes from cf-connecting-ip (see middleware/limits.js).
-app.use(helmet());
 app.use(cors({ origin: (o, cb) => cb(null, !o || allowedOrigins.includes(o)), maxAge: 7200 })); // maxAge: how long a browser remembers that it may call an address, instead of asking first
-app.use(compression());
+// Every answer is JSON, never a page: nothing in it may load or be framed. The headers that only pages need are left out (they
+// were a third of each small answer).
+app.use(helmet({
+  contentSecurityPolicy: { useDefaults: false, directives: { "default-src": ["'none'"], "frame-ancestors": ["'none'"] } },
+  crossOriginOpenerPolicy: false, originAgentCluster: false, xDnsPrefetchControl: false, xDownloadOptions: false, xPermittedCrossDomainPolicies: false, xXssProtection: false,
+}));
+app.use(packed);
 app.use(express.json({ limit: "100kb" }));
 
 // Health: Render's check and the website's early wake-up call. commit = the deployed git commit.
 app.get(["/", "/web/v1/health"], (req, res) => res.json({ ok: true, commit: env.commit }));
 
+// The whole game behind one address: POST /w { path, method, body } is answered as if it had been sent to that path. A browser asks
+// for permission (a request of its own) before the first call to every address, and the game has one for each person, town and job.
+app.post("/web/v1/w", (req, res, next) => {
+  const { path, method, body } = req.body || {};
+  if (!/^\/world(\/|\?|$)/.test(path) || !["GET", "POST"].includes(method)) return res.status(400).json({ error: "Bad request." });
+  req.method = method;
+  req.url = `/web/v1${path}`;
+  req.query = Object.fromEntries(new URL(req.url, "http://x").searchParams);
+  req.body = (method === "POST" && body) || {};
+  next();
+});
+
 app.use("/web/v1", generalLimit);
+app.use("/web/v1", world); // startsy world, the game: first, because its players ask most
+app.use("/web/v1", home); // the whole Community page in one answer
 app.use("/web/v1/auth", auth);
 app.use("/web/v1", push); // phone notifications for the startsy app
 app.use("/web/v1", events); // the site's own visit counter (admin Insights)
@@ -54,8 +73,6 @@ app.use("/web/v1", game); // the home-page game
 app.use("/web/v1", play); // the levels game on /search
 app.use("/web/v1", appUpdate); // the newest version of the Android app
 app.use("/web/v1", pulse); // totals for the phone widget
-app.use("/web/v1", home); // the whole Community page in one answer
-app.use("/web/v1", world); // startsy world, the game
 app.use("/web/v1", discover); // before users and posts: /users/suggested and /posts/pinned are not a username or post id
 app.use("/web/v1", users);
 app.use("/web/v1", posts);

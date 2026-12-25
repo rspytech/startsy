@@ -1,5 +1,6 @@
 // An in-app notification (comment on your post, reply to your comment, upvote, new follower, moderation).
 import mongoose from "mongoose";
+import { onWrite, unreadCache } from "../services/cache.js";
 
 const notificationSchema = new mongoose.Schema(
   {
@@ -31,6 +32,7 @@ notificationSchema.post("save", function (doc) {
   import("../services/live.js").then((m) => m.emitTo([doc.userId], "notification", {})).catch(() => {}); // open tabs update their number
   import("../services/push.js").then((m) => m.pushForNotification(doc)).catch(() => {});
 });
+onWrite(notificationSchema, (q) => { const id = q.userId || q.getFilter?.().userId; if (id) unreadCache.forget(String(id)); else unreadCache.clear(); });
 notificationSchema.index({ email: 1, createdAt: 1 }, { partialFilterExpression: { email: "pending" } });
 
 export const Notification = mongoose.model("Notification", notificationSchema);

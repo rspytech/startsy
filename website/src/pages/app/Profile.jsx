@@ -10,7 +10,7 @@ import { fullDate, STAGES } from '../../lib/format'
 import RoleTag from '../../components/RoleTag'
 import FeedList from '../../components/FeedList'
 import HqCards from '../../components/HqCard'
-import { Avatar, Empty, ErrorState, useLoad, useTitle } from '../../components/ui'
+import { Avatar, Empty, ErrorState, Stuck, useLoad, useTitle } from '../../components/ui'
 
 // Follow / Following, Message (when you follow each other) and a menu with Block.
 function Actions({ username, name, social, onSocial }) {
@@ -59,7 +59,7 @@ export default function Profile() {
   const isMe = me.username === username
   useEffect(() => setSocial(null), [username])
 
-  if (loading) return <div className="space-y-3 p-4" aria-busy="true"><div className="skel size-20 rounded-full" /><div className="skel h-5 w-40" /><div className="skel h-3 w-56" /></div>
+  if (loading) return <div className="space-y-3 p-4" aria-busy="true"><Stuck /><div className="skel size-20 rounded-full" /><div className="skel h-5 w-40" /><div className="skel h-3 w-56" /></div>
   if (error) return error.status === 404 ? <Empty title="No one here">There's no member with the username {username}.</Empty> : <ErrorState error={error} onRetry={retry} />
 
   return (

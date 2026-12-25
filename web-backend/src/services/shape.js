@@ -2,7 +2,7 @@
 // email, password hash and an anonymous author's identity are never included (admins see the author).
 import { WebUser } from "../models/WebUser.js";
 import { isOwnerEmail } from "../config/admins.js";
-import { cardCache } from "./cache.js";
+import { cardCache, votedCache } from "./cache.js";
 import { Vote } from "../models/Vote.js";
 
 export const publicUser = (u) =>
@@ -38,13 +38,23 @@ export async function cardsById(ids) {
   return new Map(list.map((id, i) => [id, cards[i]]).filter(([, u]) => u));
 }
 
+// The posts among these (and maybe others) that this person has upvoted, as a set of ids. No post is asked about twice.
+async function votedBy(userId, ids) {
+  const known = await votedCache.get(String(userId), () => ({ asked: new Set(), yes: new Set() })), missing = ids.map(String).filter((id) => !known.asked.has(id));
+  if (missing.length) {
+    const rows = await Vote.find({ userId, targetId: { $in: missing } }).select("targetId").lean();
+    for (const id of missing) known.asked.add(id);
+    for (const v of rows) known.yes.add(String(v.targetId));
+  }
+  return known.yes;
+}
+
 // posts: lean Post records. viewer: req.user or null.
 export async function shapePosts(posts, viewer, { full = false, votes = true } = {}) {
-  const [authors, mine] = await Promise.all([
+  const [authors, voted] = await Promise.all([
     cardsById(posts.map((p) => p.authorId)),
-    viewer && votes && posts.length ? Vote.find({ userId: viewer._id, targetId: { $in: posts.map((p) => p._id) } }).select("targetId").lean() : [],
+    viewer && votes ? votedBy(viewer._id, posts.map((p) => p._id)) : new Set(),
   ]);
-  const voted = new Set(mine.map((v) => String(v.targetId)));
   return posts.map((p) => {
     const mine = viewer && String(p.authorId) === String(viewer._id);
     const hideAuthor = p.anonymous && !viewer?.isAdmin;

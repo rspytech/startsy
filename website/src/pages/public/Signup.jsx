@@ -8,6 +8,7 @@ import { Check, Hammer, Rocket } from 'lucide-react'
 import { api } from '../../lib/api'
 import { track } from '../../lib/track'
 import { useAuth } from '../../lib/auth'
+import { useStuck } from '../../lib/waiting'
 import AuthFrame from '../../components/AuthFrame'
 import { Says } from '../../components/Dot'
 import { Field, FormError, Spinner, useTitle } from '../../components/ui'
@@ -43,7 +44,6 @@ function AccountStep({ play }) {
   const role = ROLE_NAME[params.get('role')] ? params.get('role') : null
   const other = role === 'founder' ? 'builder' : 'founder'
   const [stage, setStage] = useState('email')
-  const [slow, setSlow] = useState(false) // the free server can take up to a minute to wake
   const [wait, setWait] = useState(0) // seconds until "Send a new code" works again
   useEffect(() => {
     if (!wait) return
@@ -54,6 +54,7 @@ function AccountStep({ play }) {
   const [proof, setProof] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  useStuck(busy)
   const run = (fn) => async (e) => {
     e?.preventDefault()
     setError('')
@@ -61,13 +62,7 @@ function AccountStep({ play }) {
     try { await fn() } catch (err) { setError(err.message) } finally { setBusy(false) }
   }
   const send = run(async () => {
-    const timer = setTimeout(() => setSlow(true), 3000)
-    try {
-      await api('/auth/start', { method: 'POST', body: { email: form.email }, auth: false })
-    } finally {
-      clearTimeout(timer)
-      setSlow(false)
-    }
+    await api('/auth/start', { method: 'POST', body: { email: form.email }, auth: false })
     setWait(RESEND_WAIT)
     setStage('code')
     track('signup', { step: 'code_sent' })
@@ -96,9 +91,6 @@ function AccountStep({ play }) {
           <Field label="Email" type="email" autoComplete="email" inputMode="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
           <FormError>{error}</FormError>
           <button className="btn btn-go h-12" disabled={busy || !/.+@.+\..+/.test(form.email)}>{busy ? 'Sending…' : 'Send code'}</button>
-          {busy && slow && (
-            <p role="status" className="text-sm text-soft">Waking up startsy after a quiet spell. This can take up to a minute; keep this page open.</p>
-          )}
         </form>
       )}
       {stage === 'code' && (
@@ -152,6 +144,7 @@ function ProfileSteps({ play }) {
   const [nameState, setNameState] = useState(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  useStuck(busy)
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
   const toggle = (r) => setRoles((rs) => (rs.includes(r) ? rs.filter((x) => x !== r) : [...rs, r]))
 

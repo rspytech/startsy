@@ -9,17 +9,11 @@ import { requireUser } from "../middleware/auth.js";
 import { h, query } from "../middleware/validate.js";
 import { activeTopics, listPosts, listQuery } from "./posts.js";
 import { checklistFor, pinnedFor, suggestedFor, waitingFor } from "./discover.js";
-import { unreadNotifications } from "./notifications.js";
-import { unreadChats } from "./chats.js";
 import { topThree } from "./play.js";
 import { worldCard } from "./world.js";
+import { unreadFor } from "../services/unread.js";
 
 const r = Router();
-
-async function unreadFor(userId) {
-  const [notifications, chats] = await Promise.all([unreadNotifications(userId), unreadChats(userId)]);
-  return { notifications, chats };
-}
 
 r.get("/me/unread", requireUser, h(async (req, res) => res.json(await unreadFor(req.user._id))));
 

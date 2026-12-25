@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { MessageCircle } from 'lucide-react'
-import { useLive } from '../../../lib/live'
+import { useLive, useNewDay } from '../../../lib/live'
 import { forget, inWords, lasts, lookNow, many, nextMove, post, rupees } from '../../../lib/world'
 import { Avatar, ErrorState, Field, FormError, PostSkeleton, Spinner, useLoad, useTitle } from '../../../components/ui'
 import { MoreMenu, reportContent } from '../../../components/PostCard'
@@ -22,7 +22,7 @@ export default function Startup() {
   const { id } = useParams()
   const { data: s, loading, error, retry, set } = useLoad(`/world/startups/${id}`)
   useTitle(s?.name || 'Startup')
-  useLive('world', retry)
+  useNewDay(retry, `/world/startups/${id}`)
   useLive('notification', retry) // somebody said yes to a seat, a deal, money
   const [params, setParams] = useSearchParams()
   const { state: came } = useLocation()

@@ -6,9 +6,10 @@ import { CalendarDays, ChevronDown, Map as MapIcon, Route, Trophy, Users, X } fr
 import { Link } from 'react-router-dom'
 import { api } from '../../../lib/api'
 import { isFresh } from '../../../lib/seen'
-import { useLive } from '../../../lib/live'
+import { useLive, useNewDay } from '../../../lib/live'
 import { track } from '../../../lib/track'
-import { BUILDING, PLACE_KINDS, STATE, forget, inWords, keepLook, lasts, many } from '../../../lib/world'
+import { BUILDING, PLACE_KINDS, STATE, forget, inWords, keepLook, keepTown, lasts, many } from '../../../lib/world'
+import { useStuck } from '../../../lib/waiting'
 import { Says } from '../../../components/Dot'
 import { ErrorState, useLoad, useTitle } from '../../../components/ui'
 import PersonSheet from '../../../components/world/PersonSheet'
@@ -48,7 +49,7 @@ export default function World() {
   const chosen = params.get('town')
   const path = `/world${chosen != null ? `?town=${chosen}` : ''}`
   const { loading, data, error, retry, set } = useLoad(path)
-  useLive('world', retry)
+  useNewDay(retry, path)
   useLive('resync', () => { if (!isFresh(path)) retry() })
   const [sheet, setSheet] = useState(null)
   const [away, setAway] = useState(null)
@@ -63,6 +64,7 @@ export default function World() {
 
   useEffect(() => { if (data?.away) setAway(data.away) }, [data?.away])
   useEffect(() => { if (data?.player) keepLook(data.player.look) }, [data?.player])
+  useEffect(() => { if (data?.player && chosen == null) keepTown(data.town) }, [data?.player, data?.town, chosen])
   const mine = data?.mine
   const opened = came?.opened && mine?.id
   useEffect(() => { if (opened) setPop({ id: opened, text: 'Open', key: 'open' }) }, [opened]) // the shutter just went up
@@ -86,6 +88,10 @@ export default function World() {
     setTour(false)
     if (!player.toured) { api('/world/player/tour', { method: 'POST', body: { done: true } }).catch(() => {}); set({ ...data, player: { ...player, toured: true } }) }
     track('click', { cta: how === 'skip' ? 'world_skip' : 'world_toured' })
+  }
+  const met = (id, state) => { // they are not a stranger any more: only their colour changes, so the town isn't asked for again
+    setTalked((n) => n + 1)
+    set({ ...data, town: { ...town, people: town.people.map((x) => (x[0] === id ? [id, state, x[2]] : x)) } })
   }
   const next = nextStep(data, came?.opened)
   const touring = tour || !player.toured
@@ -153,7 +159,7 @@ export default function World() {
       </nav>
       <Small />
 
-      {sheet?.what === 'person' && <PersonSheet id={sheet.id} onClose={close} onTalked={() => { setTalked((n) => n + 1); retry() }} />}
+      {sheet?.what === 'person' && <PersonSheet id={sheet.id} onClose={close} onTalked={met} />}
       {sheet?.what === 'building' && <BuildingSheet id={sheet.id} prices={prices} onClose={close} />}
       {sheet?.what === 'today' && <TodaySheet data={data} onClose={close} />}
       {sheet?.what === 'towns' && <TownsSheet places={data.places} now={town.place.id} home={player.home} onClose={close} onPick={(id) => { setParams({ town: id }, { replace: true }); close() }} />}
@@ -163,6 +169,7 @@ export default function World() {
 }
 
 function Loading() {
+  useStuck()
   return (
     <div aria-busy="true" aria-label="Loading the world">
       <div className="skel h-[min(60vh,450px)] !rounded-none" />

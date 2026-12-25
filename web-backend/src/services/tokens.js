@@ -8,6 +8,7 @@ import env from "../config/env.js";
 import { RefreshToken } from "../models/RefreshToken.js";
 import { isAdminUser } from "../config/admins.js";
 
+const KEY = crypto.createSecretKey(Buffer.from(env.jwtSecret)); // ready-made: given plain text, the library first tries to read it as a certificate, every time
 const AUD = "startsy-web";
 const ACCESS_TTL = "15m";
 const REFRESH_DAYS = 30;
@@ -15,12 +16,21 @@ const REFRESH_DAYS = 30;
 export const sha256 = (s) => crypto.createHash("sha256").update(s).digest("hex");
 
 export const signAccess = (user) =>
-  jwt.sign({ sub: String(user._id), adm: isAdminUser(user) || undefined }, env.jwtSecret, {
+  jwt.sign({ sub: String(user._id), adm: isAdminUser(user) || undefined }, KEY, {
     audience: AUD,
     expiresIn: ACCESS_TTL,
   });
 
-export const verifyAccess = (token) => jwt.verify(token, env.jwtSecret, { audience: AUD, algorithms: ["HS256"] });
+// A token found right is remembered until it runs out: the same one comes with every request of a visit.
+const checked = new Map();
+export function verifyAccess(token) {
+  const known = checked.get(token);
+  if (known?.exp * 1000 > Date.now()) return known;
+  const t = jwt.verify(token, KEY, { audience: AUD, algorithms: ["HS256"] });
+  if (checked.size >= 2000) checked.clear();
+  checked.set(token, t);
+  return t;
+}
 
 // The id of the person a request is signed in as ("" = nobody, or a login that is wrong or ran out).
 export function signedInAs(req) {
@@ -37,17 +47,12 @@ export function signedInAs(req) {
 
 // Short token proving an email passed the sign-up code (used for the "set password" step).
 export const signEmailProof = (email) =>
-  jwt.sign({ email, p: "signup" }, env.jwtSecret, { audience: AUD + "-signup", expiresIn: "30m" });
-export const verifyEmailProof = (token) => jwt.verify(token, env.jwtSecret, { audience: AUD + "-signup", algorithms: ["HS256"] });
+  jwt.sign({ email, p: "signup" }, KEY, { audience: AUD + "-signup", expiresIn: "30m" });
+export const verifyEmailProof = (token) => jwt.verify(token, KEY, { audience: AUD + "-signup", algorithms: ["HS256"] });
 
 export async function issueTokens(user, family = crypto.randomUUID()) {
   const refreshToken = crypto.randomBytes(48).toString("base64url");
-  await RefreshToken.create({
-    userId: user._id,
-    tokenHash: sha256(refreshToken),
-    family,
-    expiresAt: new Date(Date.now() + REFRESH_DAYS * 864e5),
-  });
+  await RefreshToken.collection.insertOne({ userId: user._id, tokenHash: sha256(refreshToken), family, expiresAt: new Date(Date.now() + REFRESH_DAYS * 864e5), usedAt: null }); // straight to the database: this runs at every arrival
   return { accessToken: signAccess(user), refreshToken };
 }
 
@@ -58,7 +63,7 @@ const REUSE_GRACE_MS = Number(process.env.REFRESH_REUSE_GRACE_MS ?? 60_000); // 
 export async function consumeRefresh(refreshToken) {
   const hash = sha256(String(refreshToken || ""));
   const now = new Date();
-  const row = await RefreshToken.findOneAndUpdate({ tokenHash: hash, usedAt: null }, { usedAt: now });
+  const row = await RefreshToken.findOneAndUpdate({ tokenHash: hash, usedAt: null }, { usedAt: now }).lean();
   if (!row) {
     const used = await RefreshToken.findOne({ tokenHash: hash }).lean();
     if (used && now - used.usedAt > REUSE_GRACE_MS) await RefreshToken.deleteMany({ family: used.family });

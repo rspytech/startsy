@@ -2,6 +2,7 @@
 // members holds only the current members; someone who leaves or is removed no longer sees the chat.
 // lastReadAt per member decides what is unread.
 import mongoose from "mongoose";
+import { unreadCache } from "../services/cache.js";
 
 const memberSchema = new mongoose.Schema(
   {
@@ -36,5 +37,6 @@ const chatSchema = new mongoose.Schema(
   { timestamps: true }
 );
 chatSchema.index({ "members.userId": 1, lastMessageAt: -1 });
+for (const w of ["deleteOne", "deleteMany"]) chatSchema.post(w, () => { unreadCache.clear(); }); // everything else about a chat is told to its members (services/live.js)
 
 export const Chat = mongoose.model("Chat", chatSchema);

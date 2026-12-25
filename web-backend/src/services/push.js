@@ -44,11 +44,14 @@ async function deliver(messages) {
 }
 
 // Sends one notification to every phone of these people. data says what to open when it is tapped.
-export async function sendPush(userIds, { title, body, data }) {
+// text: { title, body, data }, or a function that puts it together, asked only when somebody has the app.
+export async function sendPush(userIds, text) {
   try {
     const ids = [...new Set(userIds.map(String))];
     if (!ids.length) return;
     const users = await WebUser.find({ _id: { $in: ids }, status: "active", "pushTokens.0": { $exists: true } }).select("+pushTokens").lean();
+    if (!users.length) return;
+    const { title, body, data } = typeof text === "function" ? await text() : text;
     const messages = users.flatMap((u) =>
       (u.pushTokens || []).map((t) => ({ to: t.token, title: short(title, 80), body: short(body), data, sound: "default", channelId: "default", priority: "high" })),
     );
@@ -61,6 +64,9 @@ export async function sendPush(userIds, { title, body, data }) {
 // What a notification says on the phone. Same sentences as the app's Notifications screen.
 export async function pushForNotification(n) {
   if (n.type === "upvote" || n.type === "welcome") return;
+  await sendPush([n.userId], () => textFor(n));
+}
+async function textFor(n) {
   const [actor, post, startup] = await Promise.all([
     n.actorId ? WebUser.findById(n.actorId).select("name username").lean() : null,
     n.postId ? Post.findById(n.postId).select("title body").lean() : null,
@@ -74,7 +80,7 @@ export async function pushForNotification(n) {
     moderation: "startsy",
   }[n.type] || startup?.name || "startsy";
   const body = n.type === "follow" ? "See their profile" : n.text || about || "Open startsy to see it";
-  await sendPush([n.userId], {
+  return {
     title,
     body,
     data: {
@@ -87,7 +93,7 @@ export async function pushForNotification(n) {
       worldId: n.worldId ? String(n.worldId) : null,
       itemId: n.itemId ? String(n.itemId) : null,
     },
-  });
+  };
 }
 
 // A new chat message, to everyone in the chat except the sender.

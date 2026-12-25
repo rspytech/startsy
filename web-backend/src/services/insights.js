@@ -94,6 +94,8 @@ const CTA_LABEL = {
   world_open: ["startsy world: opened a startup", "member"],
   world_launch: ["startsy world: opened to customers", "member"],
   world_take: ["startsy world: took a job", "member"],
+  wait_play: ["While waiting: helped Dot at his stall", "member"],
+  wait_again: ["While waiting: played once more", "member"],
 };
 const SECTION_LABEL = { world: "startsy world", join_buttons: "Join buttons", preview: "Community preview", articles: "Articles", page_end: "End of page" };
 

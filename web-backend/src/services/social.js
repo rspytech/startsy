@@ -3,17 +3,16 @@
 // - Adding someone to a group needs the same between the person adding and the person added.
 import { Follow } from "../models/Follow.js";
 import { Block } from "../models/Block.js";
-import { blockCache } from "./cache.js";
+import { blockCache, followCache } from "./cache.js";
 
 export const blockedEitherWay = async (a, b) =>
   !!(await Block.exists({ $or: [{ blockerId: a, blockedId: b }, { blockerId: b, blockedId: a }] }));
 
 // Ids (as text) of everyone this person blocked or was blocked by.
-export const blockedIds = (userId) =>
-  blockCache.get(String(userId), async () => {
-    const rows = await Block.find({ $or: [{ blockerId: userId }, { blockedId: userId }] }).lean();
-    return rows.map((b) => String(String(b.blockerId) === String(userId) ? b.blockedId : b.blockerId));
-  });
+export const blockedBy = (rows, userId) => rows.map((b) => String(String(b.blockerId) === String(userId) ? b.blockedId : b.blockerId));
+export const blockedIds = (userId) => blockCache.get(String(userId), async () => blockedBy(await Block.find({ $or: [{ blockerId: userId }, { blockedId: userId }] }).lean(), userId));
+// Ids (as text) of everyone this person follows.
+export const followedIds = (userId) => followCache.get(String(userId), async () => (await Follow.find({ followerId: userId }).select("followingId").limit(5000).lean()).map((f) => String(f.followingId)));
 
 export async function isMutual(a, b) {
   const n = await Follow.countDocuments({ $or: [{ followerId: a, followingId: b }, { followerId: b, followingId: a }] });

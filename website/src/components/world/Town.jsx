@@ -92,7 +92,7 @@ export default function Town({ town, look = '', prices, onPerson, onBuilding, on
         </button>
       ))}
       {pop && tags?.shops[pop.id] && (
-        <span key={pop.key} aria-hidden="true" style={place(tags.shops[pop.id], 34)} className="sold pointer-events-none absolute whitespace-nowrap font-display text-lg text-go">{pop.text}</span>
+        <span key={pop.key} aria-hidden="true" style={place(tags.shops[pop.id], 34)} className="sold pointer-events-none absolute font-display text-lg text-go">{pop.text}</span>
       )}
     </div>
   )

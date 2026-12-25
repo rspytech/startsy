@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import { useAuth } from '../../../lib/auth'
-import { useLive } from '../../../lib/live'
+import { useLive, useNewDay } from '../../../lib/live'
 import { amounts, inWords, many, post, rupees } from '../../../lib/world'
 import { Avatar, ErrorState, FormError, PostSkeleton, Spinner, useLoad, useTitle } from '../../../components/ui'
 import Builders, { OfferSeat } from '../../../components/world/Builders'
@@ -26,7 +26,7 @@ export default function TeamUp() {
   const jobs = useLoad('/world/jobs')
   const open = useLoad('/world/startups')
   const again = () => { offers.retry(); jobs.retry(); open.retry() }
-  useLive('world', again)
+  useNewDay(again, '/world/jobs')
   useLive('notification', offers.retry)
   const [seat, setSeat] = useState(null) // { user, text }: a seat being offered
   const [asked, setAsked] = useState([])

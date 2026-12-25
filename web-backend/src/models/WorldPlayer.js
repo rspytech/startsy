@@ -1,6 +1,7 @@
 // A member's player card in startsy world, made the first time they press Play. `tour`: where the guided tour stands
 // (null = not finished yet).
 import mongoose from "mongoose";
+import { forgetOne, onWrite, playerCache } from "../services/cache.js";
 
 const worldPlayerSchema = new mongoose.Schema(
   {
@@ -12,4 +13,5 @@ const worldPlayerSchema = new mongoose.Schema(
   },
   { timestamps: true, versionKey: false },
 );
+onWrite(worldPlayerSchema, (q) => forgetOne(playerCache, q));
 export const WorldPlayer = mongoose.model("WorldPlayer", worldPlayerSchema);

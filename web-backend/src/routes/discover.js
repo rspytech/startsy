@@ -12,7 +12,7 @@ import { requireUser } from "../middleware/auth.js";
 import { z } from "zod";
 import { h, query } from "../middleware/validate.js";
 import { feedCache, peopleCache } from "../services/cache.js";
-import { blockedIds } from "../services/social.js";
+import { blockedIds, followedIds } from "../services/social.js";
 import { shapePosts } from "../services/shape.js";
 
 const r = Router();
@@ -114,7 +114,7 @@ export function scoreCandidate(me, u) {
 
 export async function suggestedFor(me) {
   const [following, blocked, pool] = await Promise.all([
-    Follow.find({ followerId: me._id }).select("followingId").limit(5000).lean(),
+    followedIds(me._id),
     blockedIds(me._id),
     peopleCache.get("pool", () =>
       WebUser.find({ status: "active", username: { $exists: true, $ne: "" }, "roles.0": { $exists: true } })
@@ -124,7 +124,7 @@ export async function suggestedFor(me) {
         .lean()
     ),
   ]);
-  const skip = new Set([String(me._id), ...following.map((f) => String(f.followingId)), ...blocked]);
+  const skip = new Set([String(me._id), ...following, ...blocked]);
   const people = pool
     .filter((u) => !skip.has(String(u._id)))
     .map((u) => ({ u, score: scoreCandidate(me, u) }))
@@ -177,7 +177,7 @@ export async function checklistFor(me) {
   const [posted, asked, following] = await Promise.all([
     Post.exists({ authorId: me._id, type: "post", status: { $ne: "removed" } }),
     Post.exists({ authorId: me._id, type: "question", status: { $ne: "removed" } }),
-    Follow.countDocuments({ followerId: me._id }),
+    followedIds(me._id).then((ids) => ids.length),
   ]);
   const steps = {
     profile: !!(me.avatarUrl || me.bio), // the signup basics are done; a photo or a bio completes it

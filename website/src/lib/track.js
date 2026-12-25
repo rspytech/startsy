@@ -79,7 +79,7 @@ export function track(name, props, path = location.pathname) {
   if (off()) return
   queue.push({ name, path: String(path).slice(0, 200), at: Date.now(), props })
   if (queue.length >= 20) flush()
-  else timer ??= setTimeout(flush, 4000)
+  else timer ??= setTimeout(flush, 20_000) // whoever leaves sooner sends the rest on the way out (startPage)
 }
 
 export function flush() {

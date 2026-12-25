@@ -1,12 +1,14 @@
 // Starts a private test server (in-memory database, made-up data) for one test file and gives small helpers.
 import { spawn } from "node:child_process";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
+const flags = JSON.parse(readFileSync(path.join(root, "package.json"), "utf8")).scripts.start.split(" ").slice(1, -1); // as on Render
 
 export async function startServer({ port, env = {} }) {
-  const child = spawn(process.execPath, ["scripts/test-server.mjs"], { cwd: root, env: { ...process.env, PORT: String(port), ...env }, stdio: ["ignore", "pipe", "pipe"] });
+  const child = spawn(process.execPath, [...flags, "scripts/test-server.mjs"], { cwd: root, env: { ...process.env, PORT: String(port), ...env }, stdio: ["ignore", "pipe", "pipe"] });
   await new Promise((resolve, reject) => {
     let out = "";
     const onData = (d) => {

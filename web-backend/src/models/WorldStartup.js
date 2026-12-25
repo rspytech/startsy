@@ -2,6 +2,7 @@
 // company in World.companies, where the money, quality, trust and customers live. `final` keeps the last numbers and the
 // five closing lines once it has closed.
 import mongoose from "mongoose";
+import { forgetOne, lastCache, onWrite, startupCache, workCache } from "../services/cache.js";
 
 const Any = mongoose.Schema.Types.Mixed, Id = mongoose.Schema.Types.ObjectId;
 const seatSchema = new mongoose.Schema(
@@ -35,4 +36,5 @@ const worldStartupSchema = new mongoose.Schema(
 worldStartupSchema.index({ founderId: 1, createdAt: -1 });
 worldStartupSchema.index({ "team.userId": 1, status: 1 });
 worldStartupSchema.index({ status: 1, createdAt: -1 });
+onWrite(worldStartupSchema, (q) => { forgetOne(startupCache, q); if (q.founderId) lastCache.forget(String(q.founderId)); else lastCache.clear(); workCache.clear(); });
 export const WorldStartup = mongoose.model("WorldStartup", worldStartupSchema);

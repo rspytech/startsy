@@ -7,6 +7,7 @@ import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import path from 'node:path'
 import { chromium } from '@playwright/test'
+import { hand, open, over, pass } from '../src/lib/stall.js'
 import { cameFrom } from '../src/pages/public/dotLines.js'
 
 const API_PORT = 5320
@@ -134,10 +135,24 @@ async function playMoments(page) {
     if (!(await box.count())) return
     const label = await box.getAttribute('aria-label')
     for (let i = 0; i < (Number(label.match(/\d/)?.[0]) || 1); i++) await box.getByRole('button').nth(i).click()
-    await Promise.all([page.waitForResponse(/\/moment$/), page.getByRole('button', { name: 'Do it' }).click()])
+    await Promise.all([page.waitForResponse((r) => /\/moment"/.test(r.request().postData() || '')), page.getByRole('button', { name: 'Do it' }).click()])
     await page.getByRole('button', { name: /^(Do it|One moment)$/ }).waitFor({ state: 'detached' })
   }
 }
+
+test("Dot's stall: people come, pay what it costs, tip when it was quick, and three that walk off end the round", () => {
+  const always = () => 0 // the first spot, the first good, one thing each
+  let s = open()
+  while (!s.spots.some(Boolean)) s = pass(s, 0.1, always)
+  const [p] = s.spots.filter(Boolean)
+  assert.equal(hand(s, p.wants[0] === 'chai' ? 'coconut' : 'chai'), s, 'nobody asked for that')
+  const paid = hand(s, p.wants[0])
+  assert.ok(paid.served === 1 && paid.sold > 0 && paid.tips === 5, 'served at once: the price and a tip')
+  while (!over(s)) s = pass(s, 0.1, always)
+  assert.equal(s.lost, 3)
+  assert.equal(s.sold, 0)
+  assert.equal(pass(s, 0.1, always), s, 'and then time stands still')
+})
 
 test('Dot knows where a visitor came from', () => {
   globalThis.window ??= { location: { hostname: 'www.startsy.in' } }
@@ -224,7 +239,9 @@ for (const screen of Object.keys(screens)) {
     await composer.getByRole('button', { name: 'Remove image' }).nth(1).waitFor()
     await composer.getByRole('button', { name: 'Post', exact: true }).click()
     await page.getByText(`Shipping our beta ${tag}`).waitFor()
-    assert.equal(await page.locator('article', { hasText: `Shipping our beta ${tag}` }).locator('img[loading="lazy"]').count(), 2, 'both photos posted')
+    const photos = page.locator('article', { hasText: `Shipping our beta ${tag}` }).locator('img[loading="lazy"]')
+    await photos.nth(1).waitFor({ state: 'attached' })
+    assert.equal(await photos.count(), 2, 'both photos posted')
 
     for (const anon of [false, true]) {
       await composer.getByRole('tab', { name: 'Question' }).click()
@@ -424,6 +441,59 @@ for (const screen of Object.keys(screens)) {
     await page.getByText('Taken back').first().waitFor()
     await page.getByRole('button', { name: 'People', exact: true }).click()
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'no sideways scroll')
+  }))
+
+  test(`${screen}: while the server wakes up: the waiting place, Dot's stall, and straight on to the page`, () => withPage(screen, async (page) => {
+    await uiLogin(page, 'founder9@example.com')
+    const asleep = async () => { // whatever is asked now waits until the server is up
+      let wake
+      const up = new Promise((r) => { wake = r })
+      await page.unrouteAll({ behavior: 'ignoreErrors' })
+      await page.route('**/web/v1/**', async (r) => { await up; await r.continue().catch(() => {}) })
+      await page.reload({ waitUntil: 'commit' })
+      return wake
+    }
+    const place = page.getByRole('dialog')
+    let wake = await asleep()
+    await place.getByRole('heading', { name: 'startsy is waking up' }).waitFor()
+    await place.getByText('This is a pilot on a small free server.').waitFor()
+    wake() // whoever only watched goes on by themselves
+    await place.getByRole('heading', { name: 'startsy is up' }).waitFor()
+    await place.waitFor({ state: 'hidden' })
+    await page.getByRole('article').first().waitFor()
+
+    wake = await asleep()
+    await place.getByRole('button', { name: 'Help Dot at his chai stall' }).click()
+    for (let served = 0; served < 2;) {
+      const wants = await place.getByRole('img', { name: /^Wants/ }).first().getAttribute('aria-label')
+      const money = await place.getByText(/^₹[\d,]+$/).first().innerText()
+      await place.getByRole('button', { name: new RegExp(`^${wants.match(/^Wants (\w+)/)[1]}`) }).click()
+      if ((await place.getByText(/^₹[\d,]+$/).first().innerText()) !== money) served++
+    }
+    wake() // whoever plays is not pulled out of it
+    await place.getByRole('heading', { name: 'startsy is up' }).waitFor()
+    await page.waitForTimeout(1500)
+    await place.getByRole('button', { name: 'Go on' }).click()
+    await place.waitFor({ state: 'hidden' })
+    await page.getByRole('article').first().waitFor()
+
+    wake = await asleep()
+    await place.getByRole('button', { name: 'Close' }).click() // closed by hand: from then on only a note, and the game if they want it
+    await page.getByText('startsy is waking up. The small free server of this pilot needs about a minute.').waitFor()
+    await page.getByRole('button', { name: 'Play meanwhile' }).click()
+    await place.getByRole('heading', { name: 'startsy is waking up' }).waitFor()
+    wake()
+    await place.waitFor({ state: 'hidden' })
+  }))
+
+  test(`${screen}: a server that is starting again signs nobody out`, () => withPage(screen, async (page) => {
+    await uiLogin(page, 'builder9@example.com')
+    let asked = 0
+    await page.route('**/auth/refresh', (r) => (++asked < 3 ? r.fulfill({ status: 503, headers: { 'access-control-allow-origin': '*' }, json: { error: 'Starting.' } }) : r.continue()))
+    await page.reload()
+    await page.getByRole('article').first().waitFor()
+    assert.equal(asked, 3)
+    assert.match(page.url(), /\/home/)
   }))
 
   test(`${screen}: Search: Settings in the corner, a level of the game round, the ranking, finding and following people`, () => withPage(screen, async (page) => {

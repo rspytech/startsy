@@ -2,10 +2,9 @@
 // to never leaves the server (docs/WORLD.md, 3.5).
 import { CALENDAR, PLACES } from "./config.js";
 import { BASICS, prices } from "./economy.js";
-import { economy } from "./control.js";
+import { economy, inWork } from "./control.js";
+import { daily, livesIn, personOf } from "./kept.js";
 import { clamp, hash, rng } from "./people.js";
-import { WorldTalk } from "../../models/WorldTalk.js";
-import { memo } from "../cache.js";
 import { nameOf } from "./names.js";
 import { JOB, KIND, hello } from "./voice.js";
 
@@ -24,11 +23,12 @@ export function pricesOf(w) {
   const now = prices(w.basics);
   return Object.entries(BASICS).map(([id, [name, unit, base]]) => ({ id, name, unit, price: +(base * now[id]).toFixed(base < 20 ? 1 : 0), start: base, up: now[id] > 1.005 ? 1 : now[id] < 0.995 ? -1 : 0, works: w.basics[id].works }));
 }
-export const economyOf = (w) => economy(w);
+export const economyOf = (w) => economy(w, daily(w, null, "work", () => inWork(w)));
 
 // ---------- places ----------
 export const placeName = (p) => PLACES[p]?.[0] || "";
-export const placeList = () => PLACES.map(([name, , kind, lat, lon, language], id) => ({ id, name, kind, kindName: KIND[kind], lat, lon, language }));
+const EVERY = PLACES.map(([name, , kind, lat, lon, language], id) => ({ id, name, kind, kindName: KIND[kind], lat, lon, language }));
+export const placeList = () => EVERY;
 
 // ---------- whose startup ----------
 export const openOnes = (w) => w.companies.filter((c) => !c.closed);
@@ -43,11 +43,6 @@ export const step = (what, v) => STEPS[what].filter((x) => v >= x).length;
 export const word = (what, v) => WORDS[what][step(what, v)];
 
 // ---------- people ----------
-const metCache = memo(10 * 60_000);
-export const metBy = (userId) => metCache.get(String(userId), async () => new Set(await WorldTalk.distinct("personId", { userId })));
-export const nowMet = async (userId, id) => { (await metBy(userId)).add(id); };
-export const forgetMet = (userId) => metCache.forget(String(userId));
-
 // "" a stranger, "met" someone I talked to, "mine" my customer, "left" an unhappy customer or someone who left me in the last two weeks
 export function stateOf(w, a, c, met) {
   const b = c && a.buys[c.id];
@@ -69,10 +64,10 @@ export const historyOf = (w, a, c) => (c ? a.mem.filter((m) => m[1] === c.id).sl
 const SEEN = 70, TALKERS = 5;
 let said = { day: -1, who: new Set() }; // who spoke on the street in the last two days
 export function spoke(w, ids) { said = { day: w.day, who: new Set([...(said.day === w.day - 1 ? said.last || [] : []), ...ids]), last: ids }; }
+const talkers = (w, p) => daily(w, null, `talk|${p}`, () => new Set(livesIn(w, p).filter((a) => said.who.has(a.id) || a.life).map((a) => [said.who.has(a.id) ? 0 : 1 + rng(`${a.id}|${w.day}`)(), a.id]).sort((x, y) => x[0] - y[0]).slice(0, TALKERS).map((x) => x[1])));
+const RANK = { left: 0, mine: 1, met: 2, "": 4 };
 export function town(w, p, c, met) {
-  const rank = { left: 0, mine: 1, met: 2, "": 4 }, all = w.people.filter((a) => a.p === p).map((a) => ({ a, s: stateOf(w, a, c, met) }));
-  const wants = all.filter(({ a }) => said.who.has(a.id) || a.life).map(({ a }) => [said.who.has(a.id) ? 0 : 1 + rng(`${a.id}|${w.day}`)(), a.id]).sort((x, y) => x[0] - y[0]).slice(0, TALKERS).map((x) => x[1]), talks = new Set(wants);
-  all.sort((x, y) => rank[x.s] - (talks.has(x.a.id) ? 1.5 : 0) - (rank[y.s] - (talks.has(y.a.id) ? 1.5 : 0)) || x.a.id - y.a.id);
+  const talks = talkers(w, p), all = livesIn(w, p).map((a) => { const s = stateOf(w, a, c, met); return { a, s, at: RANK[s] - (talks.has(a.id) ? 1.5 : 0) }; }).sort((x, y) => x.at - y.at || x.a.id - y.a.id);
   const shops = openOnes(w).filter((x) => inTown(x, p)).sort((x, y) => (y === c) - (x === c) || (y.customers || 0) - (x.customers || 0)).slice(0, 5);
   const [name, , kind] = PLACES[p];
   return {
@@ -83,11 +78,22 @@ export function town(w, p, c, met) {
 }
 
 // ---------- the map of lights ----------
-const LIGHT = { "": 0, met: 1, mine: 2, left: 3 };
-export const lightsAt = (w) => w.people.map((a) => [a.id, a.lat, a.lon, a.p]);
-export const lightStates = (w, c, met) => w.people.flatMap((a) => { const s = LIGHT[stateOf(w, a, c, met)]; return s ? [[a.id, s]] : []; });
+const LIGHT = { met: 1, mine: 2, left: 3 }, NOBODY = new Set();
+let homes = { of: null, n: 0, text: "" }; // where everybody lives, ready to send: the same for all players
+export const lightsAt = (w) => { if (homes.of !== w.people || homes.n !== w.people.length) homes = { of: w.people, n: w.people.length, text: JSON.stringify(w.people.map((a) => [a.id, a.lat, a.lon, a.p])) }; return homes.text; };
+export function lightStates(w, c, met) {
+  const own = c ? daily(w, c, "lights", () => new Map(w.people.flatMap((a) => { const s = LIGHT[stateOf(w, a, c, NOBODY)]; return s ? [[a.id, s]] : []; }))) : new Map();
+  return [...own, ...[...met].filter((id) => !own.has(id) && personOf(w, id)).map((id) => [id, LIGHT.met])];
+}
 
-// A fixed random order for one person and one thing, so a page shows the same thing when it is opened again.
+// A fixed random order for one person and one thing, so a page shows the same thing when it is opened again. some() takes only
+// a few of them, without mixing them all.
 export const shuffled = (list, key) => { const r = rng(String(key)); return list.map((x) => [r(), x]).sort((a, b) => a[0] - b[0]).map((x) => x[1]); };
+export function some(list, key, n) {
+  if (n * 2 >= list.length) return shuffled(list, key).slice(0, n);
+  const r = rng(String(key)), out = new Set();
+  while (out.size < n) out.add((r() * list.length) | 0);
+  return [...out].map((i) => list[i]);
+}
 export const noise = (key) => (hash(String(key)) >>> 0) / 4294967296;
 export const share = (x) => clamp(Math.round(x * 100), 0, 100);

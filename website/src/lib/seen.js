@@ -4,32 +4,38 @@ import { api } from './api'
 
 export const FRESH_MS = 5000 // younger than this, no request at all
 const seen = new Map() // address -> { at, data }
-const pending = new Map() // address -> the request on its way, so two parts of a page share one
-let changes = 0
+const pending = new Map() // address -> { p, old }: the request on its way, so two parts of a page share one
 
 export const peek = (path) => seen.get(path)
 export const isFresh = (path, ms = FRESH_MS) => Date.now() - (seen.get(path)?.at || 0) < ms
 export const keep = (path, data, at = Date.now()) => { seen.set(path, { at, data }) }
-export const age = () => { changes++; seen.forEach((v) => { v.at = 0 }); pending.clear() } // still shown, but asked again
-export const forgetAll = () => { changes++; seen.clear(); pending.clear() }
+// Still shown, but asked again: everything, or only the addresses that start with `under`. An answer already on its way may
+// be from before the change, so it is shown and not kept.
+export const age = (under = '') => {
+  seen.forEach((v, path) => { if (path.startsWith(under)) v.at = 0 })
+  pending.forEach((r, path) => { if (path.startsWith(under)) { r.old = true; pending.delete(path) } })
+}
+export const forgetAll = () => { age(); seen.clear() }
 
-// Called after everything you send. Votes, read marks and messages change little; anything else (a post, a follow,
-// your profile) can show in many places, so nothing old is shown again.
-const SMALL = /\/(vote|read|messages)$|^\/(messages|reports|events|game|play|auth|world)\b/
-export const changed = (path) => (SMALL.test(path) ? age() : forgetAll())
-
-function track(path, request) {
-  const before = changes
-  const p = request.then((data) => {
-    if (before === changes) keep(path, data) // not if something changed while it was on its way
-    return data
-  }).finally(() => { if (pending.get(path) === p) pending.delete(path) })
-  pending.set(path, p)
-  p.catch(() => {})
-  return p
+// Called after everything you send. Votes, read marks and messages change little, and the game only its own pages; anything
+// else (a post, a follow, your profile) can show in many places, so nothing old is shown again.
+const SMALL = /\/(vote|read|messages)$|^\/(messages|reports|events|game|play|auth)\b/
+export const changed = (path, body) => {
+  if (path === '/world/ideas/read' || body?.dry) return // only asked, nothing done
+  if (path.startsWith('/world')) age('/world')
+  else if (SMALL.test(path)) age()
+  else forgetAll()
 }
 
-export const get = (path) => pending.get(path) || track(path, api(path))
+function track(path, request) {
+  const r = { old: false }
+  r.p = request.then((data) => { if (!r.old) keep(path, data); return data }).finally(() => { if (pending.get(path) === r) pending.delete(path) })
+  pending.set(path, r)
+  r.p.catch(() => {})
+  return r.p
+}
+
+export const get = (path) => pending.get(path)?.p || track(path, api(path))
 
 // The whole Community page in one request. Its parts ask for their own address as usual and find it on its way here.
 // If the server can't answer it, each part is asked for by itself.

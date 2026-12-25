@@ -2,19 +2,15 @@
 // On Render it goes through Brevo's web API (BREVO_API_KEY): Render's free plan blocks direct Gmail
 // sending (found 2026-12-03: "Connection timeout"). Without that key it falls back to Gmail (works on a PC).
 // On the test server the code is printed and kept in memory instead (see scripts/test-server.mjs).
-import nodemailer from "nodemailer";
 import env from "../config/env.js";
 
 export const sentCodes = new Map(); // test server only: last code per email
 
-const transporter =
-  env.isTest || env.brevoApiKey
-    ? null
-    : nodemailer.createTransport({
-        service: "gmail",
-        auth: { user: env.emailUser, pass: env.emailPass },
-        connectionTimeout: 15000, // fail in 15 s instead of hanging for 2 minutes
-      });
+async function sendWithGmail(to, subject, html) { // never on Render, so its package is only loaded here
+  const { default: nodemailer } = await import("nodemailer");
+  const mailbox = nodemailer.createTransport({ service: "gmail", auth: { user: env.emailUser, pass: env.emailPass }, connectionTimeout: 15000 }); // fail in 15 s instead of hanging for 2 minutes
+  await mailbox.sendMail({ from: `startsy <${env.emailUser}>`, to, subject, html });
+}
 
 async function sendWithBrevo(to, subject, html) {
   const res = await fetch("https://api.brevo.com/v3/smtp/email", {
@@ -38,6 +34,5 @@ export async function sendCode(email, code, purpose) {
     <p style="margin:0 0 8px">Your code is</p>
     <p style="font-size:32px;letter-spacing:6px;font-weight:bold;color:#1FD65C;margin:0 0 16px">${code}</p>
     <p style="color:#aaa;font-size:13px;margin:0">It works for 10 minutes. If you didn't ask for it, ignore this email.</p></div>`;
-  if (env.brevoApiKey) return sendWithBrevo(email, SUBJECT[purpose], html);
-  await transporter.sendMail({ from: `startsy <${env.emailUser}>`, to: email, subject: SUBJECT[purpose], html });
+  await (env.brevoApiKey ? sendWithBrevo : sendWithGmail)(email, SUBJECT[purpose], html);
 }

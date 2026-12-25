@@ -7,10 +7,9 @@ import { Post } from "../models/Post.js";
 import { requireUser } from "../middleware/auth.js";
 import { body, h, isId } from "../middleware/validate.js";
 import { authorCard, cardsById } from "../services/shape.js";
+import { unreadNotifications } from "../services/unread.js";
 
 const r = Router();
-
-export const unreadNotifications = (userId) => Notification.countDocuments({ userId, read: false });
 
 // Only the number, for the badge.
 r.get("/notifications/unread", requireUser, h(async (req, res) => res.json({ unread: await unreadNotifications(req.user._id) })));
