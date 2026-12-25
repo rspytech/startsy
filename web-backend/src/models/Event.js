@@ -29,4 +29,21 @@ eventSchema.index({ campaign: 1, at: 1 }, { partialFilterExpression: { campaign:
 eventSchema.index({ visitorId: 1, at: 1 });
 eventSchema.index({ userId: 1, at: -1 }, { partialFilterExpression: { userId: { $type: "objectId" } } });
 
+// New records wait up to 5 seconds and are written together: one call to the database instead of one for every browser's batch.
+// Whoever reads them (Insights, Links, the phone widget) has the waiting ones written first.
+let waiting = [], timer = null, writing = Promise.resolve();
+export function addEvents(rows) { // plain records with every field of the schema
+  waiting.push(...rows);
+  timer ??= setTimeout(flushEvents, 5000).unref();
+}
+export function flushEvents() {
+  clearTimeout(timer);
+  timer = null;
+  const rows = waiting;
+  waiting = [];
+  if (rows.length) writing = writing.then(() => Event.collection.insertMany(rows, { ordered: false })).catch((e) => console.error("Visits not saved:", e.message));
+  return writing;
+}
+for (const read of ["aggregate", "find", "distinct", "countDocuments", "updateMany"]) eventSchema.pre(read, () => flushEvents());
+
 export const Event = mongoose.model("Event", eventSchema);

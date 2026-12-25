@@ -4,10 +4,12 @@ import { userCache } from "../services/cache.js";
 import { WebUser } from "../models/WebUser.js";
 import { isAdminUser, isOwnerEmail } from "../config/admins.js";
 
+export const memberById = (id) => userCache.get(id, () => WebUser.findById(id).lean()); // kept in memory; changed or suspended members are looked up again
+
 async function load(req) {
   const id = signedInAs(req);
   if (!id) return null;
-  const known = await userCache.get(id, () => WebUser.findById(id).lean());
+  const known = await memberById(id);
   if (!known || known.status !== "active") return null;
   // Weekly-active metric: remember the last visit (at most once an hour).
   if (!known.lastActiveAt || Date.now() - new Date(known.lastActiveAt) > 36e5) {

@@ -6,7 +6,7 @@ import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 export const clientIp = (req) => req.headers["cf-connecting-ip"] || req.ip;
 const ipKey = (req) => ipKeyGenerator(clientIp(req));
 const message = { error: "Too many attempts. Please wait a little and try again." };
-const base = { standardHeaders: "draft-7", legacyHeaders: false, message };
+const base = { standardHeaders: false, legacyHeaders: false, message }; // nothing reads the limits' own headers
 
 // Signed-in people are counted one by one: a whole college or phone network can share one address. Visitors share
 // their address's count, so it is four times as high.

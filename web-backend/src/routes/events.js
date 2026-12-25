@@ -3,17 +3,18 @@
 // No login needed (visitors count too); with a valid login the events are tied to the member. Admins are never
 // counted. Nothing here is echoed back, and bad batches are simply refused.
 import { Router } from "express";
+import mongoose from "mongoose";
 import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 import { z } from "zod";
-import { Event, EVENT_NAMES } from "../models/Event.js";
+import { addEvents, EVENT_NAMES } from "../models/Event.js";
 import { verifyAccess } from "../services/tokens.js";
 import { clientIp } from "../middleware/limits.js";
-import { body, h } from "../middleware/validate.js";
+import { body } from "../middleware/validate.js";
 
 const r = Router();
 
 // One tab sends a batch every few seconds at most. 600 a minute leaves room for a whole college behind one address.
-const eventLimit = rateLimit({ windowMs: 60_000, limit: 600, standardHeaders: "draft-7", legacyHeaders: false, keyGenerator: (req) => ipKeyGenerator(clientIp(req)), message: { error: "Too many." } });
+const eventLimit = rateLimit({ windowMs: 60_000, limit: 600, standardHeaders: false, legacyHeaders: false, keyGenerator: (req) => ipKeyGenerator(clientIp(req)), message: { error: "Too many." } });
 
 // Page addresses are stored as patterns, never with a username, post id or chat id in them.
 export function pagePattern(path) {
@@ -57,7 +58,7 @@ const batch = z
   })
   .strict();
 
-r.post("/events", eventLimit, body(batch), h(async (req, res) => {
+r.post("/events", eventLimit, body(batch), (req, res) => {
   let userId = null;
   const auth = req.headers.authorization || "";
   if (auth.startsWith("Bearer ")) {
@@ -69,23 +70,22 @@ r.post("/events", eventLimit, body(batch), h(async (req, res) => {
   }
   const b = req.body;
   const now = Date.now();
-  await Event.insertMany(
+  addEvents(
     b.events.map((e) => ({
       name: e.name,
       visitorId: b.visitorId,
       sessionId: b.sessionId,
-      userId,
+      userId: userId && new mongoose.Types.ObjectId(userId),
       path: pagePattern(e.path),
       source: b.source.toLowerCase(),
       medium: b.medium.toLowerCase(),
       campaign: b.campaign,
       device: b.device,
-      props: e.props && Object.keys(e.props).length ? e.props : undefined,
+      ...(e.props && Object.keys(e.props).length && { props: e.props }),
       at: new Date(now - e.ago),
-    })),
-    { ordered: false }
+    }))
   );
   res.status(204).end();
-}));
+});
 
 export default r;

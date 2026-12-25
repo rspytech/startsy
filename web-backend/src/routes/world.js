@@ -123,7 +123,7 @@ r.get("/world/town/:place", member, run(async (req, res) => {
 r.get("/world/lights", member, query(z.object({ at: z.coerce.number().optional() })), run(async (req, res) => {
   const w = await getWorld(), c = mineOf(w, req.user._id), met = await metBy(req.user._id);
   const now = JSON.stringify({ at: w.peopleAt, states: lightStates(w, c, met), shops: openOnes(w).map((x) => ({ id: x.id, name: x.name, placeId: x.base, mine: x === c })) });
-  res.type("json").send(req.q.at === w.peopleAt ? now : `${now.slice(0, -1)},"people":${lightsAt(w)}}`); // where 5,000 people live is kept as text, ready to send
+  res.jsonText(req.q.at === w.peopleAt ? now : `${now.slice(0, -1)},"people":${lightsAt(w)}}`); // where 5,000 people live is kept as text, ready to send
 }));
 
 const findPerson = (w, v) => { const a = personOf(w, v); if (!a) throw say("They have moved away.", 404); return a; };

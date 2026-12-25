@@ -9,6 +9,7 @@ import { startAwayWorker } from "./services/email/away.js";
 import { startDueChecks } from "./services/hq.js";
 import { startWorld, stopWorld } from "./services/world/run.js";
 import { Topic } from "./models/Topic.js";
+import { flushEvents } from "./models/Event.js";
 import { DEFAULT_TOPICS } from "./config/topics.js";
 
 process.on("unhandledRejection", (e) => console.error("Unhandled error (server kept running):", e?.message || e));
@@ -34,6 +35,6 @@ await seedTopics();
 
 process.on("SIGTERM", () => {
   const saved = stopWorld().catch((e) => console.error("World not saved:", e.message));
-  server.close(() => saved.then(() => mongoose.disconnect()).finally(() => process.exit(0)));
+  server.close(() => Promise.all([saved, flushEvents()]).then(() => mongoose.disconnect()).finally(() => process.exit(0)));
   setTimeout(() => process.exit(0), 10000).unref();
 });

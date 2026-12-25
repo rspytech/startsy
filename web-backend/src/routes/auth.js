@@ -4,6 +4,7 @@ import { Router } from "express";
 import bcrypt from "bcrypt";
 import { z } from "zod";
 import { WebUser } from "../models/WebUser.js";
+import { memberById } from "../middleware/auth.js";
 import { body, h } from "../middleware/validate.js";
 import { authLimit, accountLimit, codeLimits } from "../middleware/limits.js";
 import { createCode, checkCode } from "../services/otp.js";
@@ -79,7 +80,7 @@ r.post("/refresh", body(z.object({ refreshToken: z.string().min(10).max(200) }))
   if (!used) {
     return res.status(401).json({ error: "Please sign in again." });
   }
-  const user = await WebUser.findById(used.userId);
+  const user = await memberById(String(used.userId));
   if (!user || user.status !== "active") {
     await RefreshToken.deleteMany({ family: used.family });
     return res.status(401).json({ error: "Please sign in again." });

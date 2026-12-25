@@ -13,13 +13,14 @@ import { unreadNotifications } from "./notifications.js";
 import { unreadChats } from "./chats.js";
 import { topThree } from "./play.js";
 import { worldCard } from "./world.js";
+import { unreadCache } from "../services/cache.js";
 
 const r = Router();
 
-async function unreadFor(userId) {
+const unreadFor = (userId) => unreadCache.get(String(userId), async () => {
   const [notifications, chats] = await Promise.all([unreadNotifications(userId), unreadChats(userId)]);
   return { notifications, chats };
-}
+});
 
 r.get("/me/unread", requireUser, h(async (req, res) => res.json(await unreadFor(req.user._id))));
 

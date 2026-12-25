@@ -30,6 +30,7 @@ export const gameCache = memo(60_000); // number of players and the ranking
 export const feedCache = memo(30_000); // first page of the feed, pinned posts, posts waiting for a reply
 export const topicCache = memo(5 * 60_000);
 export const blockCache = memo(60_000); // who a person blocked, or was blocked by
+export const unreadCache = memo(2 * 60_000); // the numbers on somebody's Messages and Notifications tabs; services/live.js drops them
 // startsy world, services/world/records.js: player cards, startups, somebody's last closed startup, open offers, records of work
 export const playerCache = memo(10 * 60_000), startupCache = memo(10 * 60_000), lastCache = memo(10 * 60_000), offerCache = memo(10 * 60_000), workCache = memo(10 * 60_000);
 
