@@ -6,10 +6,11 @@ import { alike } from "./control.js";
 import { uses } from "./economy.js";
 import { barred, sees, weigh } from "./mind.js";
 import { clamp } from "./people.js";
-import { WorldJob } from "../../models/WorldJob.js";
 import { WorldStartup } from "../../models/WorldStartup.js";
 import { authorCard, cardsById } from "../shape.js";
-import { record, stepMs, touch } from "./run.js";
+import { workCache } from "../cache.js";
+import { later, record, stepMs, touch } from "./run.js";
+import { jobById, newJob, saveJob, startupById } from "./records.js";
 import { free, money } from "./books.js";
 import { daily, livesIn, personOf } from "./kept.js";
 import { CHANNEL, JOB, KIND, NEED, because, channelName, inShort, rupees } from "./voice.js";
@@ -212,19 +213,19 @@ export async function startMove(w, c, doc, founder, x) {
   if (open && Object.keys(c.posted || {}).length >= 3) throw say("Three open jobs at once are enough.", 409);
   if (w.moves.some((m) => m.c === c.id && m.kind === p.move.kind && ["place", "grow", "change"].includes(m.kind))) throw say("That is already under way.", 409);
   if (p.money + fee > free(w, c)) throw say(`You have ${rupees(free(w, c))} to spend. This needs ${rupees(p.money + fee)}.`, 409);
-  const title = x.title || p.title, job = new WorldJob({ startupId: doc._id, kind: p.kind, title, byId: founder._id, toId: hands === "me" ? founder._id : mate ? mate.userId : null, open, fee, money: p.money, days: p.days, params: { ...p.params, move: p.move } });
+  const title = x.title || p.title, job = newJob({ startupId: doc._id, kind: p.kind, title, byId: founder._id, toId: hands === "me" ? founder._id : mate ? mate.userId : null, open, fee, money: p.money, days: p.days, params: { ...p.params, move: p.move } });
   if (open) {
     job.status = "offered";
     c.posted = { ...c.posted, [job._id]: [p.money, fee] };
-    await job.save();
+    await saveJob(job);
     record({ kind: "news", startupId: c.id, userId: founder._id, text: `${c.name} is looking for somebody: ${title}. Fee ${rupees(fee)}.` });
     return job;
   }
   const name = mate ? who((await cardsById([mate.userId])).get(hands)) : hands === "helper" ? "Your helper" : "";
   await begin(w, c, job, hands === "helper" ? helperOf(c) : hands === "me" ? uid : hands, name);
   if (mate) {
-    await chatLine(doc, `${who(founder)} gave ${name} ${rupees(p.money)} for: ${title}`, { type: "job", id: job._id });
-    await notify([mate.userId], { type: "world_job", worldId: doc._id, itemId: job._id, actorId: founder._id, text: `${who(founder)} gave you a job at ${doc.name}: ${title}` });
+    later(() => chatLine(doc, `${who(founder)} gave ${name} ${rupees(p.money)} for: ${title}`, { type: "job", id: job._id }));
+    later(() => notify([mate.userId], { type: "world_job", worldId: doc._id, itemId: job._id, actorId: founder._id, text: `${who(founder)} gave you a job at ${doc.name}: ${title}` }));
   }
   return job;
 }
@@ -232,9 +233,9 @@ async function begin(w, c, job, by, name) {
   const { move, ...rest } = job.params;
   if (rest.bold) c.offer.claim = "bold"; else if (job.kind === "tell") c.offer.claim = "honest";
   if (job.kind === "tell") c.via = rest.via; // next time the form starts from here
-  job.set({ status: "working", startDay: w.day, endDay: w.day + job.days, moments: by.startsWith("helper") ? [] : moments(w, c, { kind: job.kind, money: job.money, params: rest }, String(job._id)) });
+  Object.assign(job, { status: "working", startDay: w.day, endDay: w.day + job.days, moments: by.startsWith("helper") ? [] : moments(w, c, { kind: job.kind, money: job.money, params: rest }, String(job._id)) });
   job.quality = by.startsWith("helper") ? 0.5 : job.moments.length ? qualityOf(job.moments) : 0.5;
-  await job.save();
+  await saveJob(job); // first the record, then the work: money never goes into work nobody knows of
   w.moves.push({ ...move, id: String(job._id), c: c.id, money: job.money, days: job.days, left: job.days, quality: job.quality, by, name, title: job.title, todo: todo(job.moments), from: { made: c.made, service: c.service, customers: c.customers || 0 }, noticed: 0, won: 0, lost: 0 });
 }
 export async function takeJob(w, job, user) {
@@ -245,13 +246,14 @@ export async function takeJob(w, job, user) {
   job.toId = user._id;
   c.posted = { ...c.posted, [job._id]: [0, job.fee] }; // the money is with the work now; the fee waits until it is done
   await begin(w, c, job, uid, who(user));
-  await notify([job.byId], { type: "world_job", worldId: job.startupId, itemId: job._id, actorId: user._id, text: `${who(user)} took your job: ${job.title}` });
+  later(() => notify([job.byId], { type: "world_job", worldId: job.startupId, itemId: job._id, actorId: user._id, text: `${who(user)} took your job: ${job.title}` }));
   return job;
 }
-export async function cancelJob(w, c, job) { // what was not spent simply stays in the company
+export function cancelJob(w, c, job) { // what was not spent simply stays in the company
   w.moves = w.moves.filter((m) => m.id !== String(job._id));
   if (c?.posted?.[job._id]) { c.posted = { ...c.posted }; delete c.posted[job._id]; }
-  await WorldJob.updateOne({ _id: job._id }, { $set: { status: "cancelled", endDay: w.day } });
+  Object.assign(job, { status: "cancelled", endDay: w.day });
+  later(() => saveJob(job));
 }
 
 // ---------- playing a moment ----------
@@ -325,7 +327,7 @@ const PLAY = {
   },
 };
 
-export async function playMoment(w, job, n, chosen) {
+export function playMoment(w, job, n, chosen) {
   const c = companyOf(w, job.startupId), m = w.moves.find((x) => x.id === String(job._id)), list = structuredClone(job.moments), x = list[n];
   if (!c || !m || job.status !== "working") throw say("This work is finished.", 409);
   if (!x || x.score != null || list.slice(0, n).some((y) => y.score == null)) throw say("That part is already done.", 409);
@@ -335,12 +337,11 @@ export async function playMoment(w, job, n, chosen) {
   if (r.more) Object.assign(x, r.more, { first: picked });
   else Object.assign(x, { chosen: picked, score: +clamp(r.score).toFixed(2), said: r.said });
   job.moments = list;
-  job.markModified("moments");
   job.title = m.title;
   m.todo = todo(list);
   job.quality = m.quality = qualityOf(list);
   job.endDay = w.day + m.left;
-  await job.save();
+  later(() => saveJob(job));
   return job;
 }
 
@@ -355,7 +356,7 @@ function outcome(w, c, m) {
   return { place: `${c.name} is open in ${placeName(m.place)} now.`, grow: "There is room for more customers now.", change: `${c.name} has a new idea now.` }[m.kind];
 }
 export async function finish(w, c, m) {
-  const job = await WorldJob.findById(m.id);
+  const job = await jobById(m.id);
   if (!job) return;
   if (m.kind === "place" && !c.offer.places.includes(job.params.place)) c.offer.places.push(m.place = job.params.place);
   if (m.kind === "grow") c.size = (c.size || 1) + 1;
@@ -365,23 +366,26 @@ export async function finish(w, c, m) {
     c.trust *= 0.6;
     Object.assign(c, { offer: structuredClone(p.offer), price: p.price, mark: p.industry, listed: p.listed, idea: p.own ? p.line : "", base: p.offer.places[0] ?? c.base, via: null, trade: 1, supply: Object.fromEntries(Object.entries(c.supply || {}).filter(([k]) => uses(p.offer.type).includes(k))) });
     for (const x of w.companies) for (const [k, seller] of Object.entries(x.supply || {})) if (seller === c.id && c.offer.gives !== k) delete x.supply[k];
-    await WorldStartup.updateOne({ _id: c.id }, { $set: { industry: p.industry, listed: p.listed, twist: p.twist, idea: p.own ? p.line : "", first: p.first } });
+    later(() => WorldStartup.updateOne({ _id: c.id }, { $set: { industry: p.industry, listed: p.listed, twist: p.twist, idea: p.own ? p.line : "", first: p.first } }));
   }
   const result = outcome(w, c, m), fee = c.posted?.[m.id]?.[1] || 0;
   if (c.posted?.[m.id]) { c.posted = { ...c.posted }; delete c.posted[m.id]; }
   if (fee) money(w, c, -fee, `Fee for ${m.name}: ${m.title}`, { userId: job.toId, what: "team" });
-  job.set({ status: "done", endDay: w.day, result, quality: m.quality });
-  await job.save();
-  const builder = job.toId && String(job.toId) !== String(job.byId), doc = builder && (await WorldStartup.findById(job.startupId).lean());
-  if (doc) await chatLine(doc, `Done${job.open ? ` by ${m.name}` : ""}: ${job.title}. ${result}`, { type: "result", id: job._id });
-  await notify([job.byId, ...(builder ? [job.toId] : [])], { type: "world_result", worldId: job.startupId, itemId: job._id, text: `Done: ${job.title}. ${result}` });
+  Object.assign(job, { status: "done", endDay: w.day, result, quality: m.quality });
+  later(async () => {
+    await saveJob(job);
+    workCache.clear();
+    const builder = job.toId && String(job.toId) !== String(job.byId), doc = builder && (await startupById(job.startupId));
+    if (doc) await chatLine(doc, `Done${job.open ? ` by ${m.name}` : ""}: ${job.title}. ${result}`, { type: "result", id: job._id });
+    await notify([job.byId, ...(builder ? [job.toId] : [])], { type: "world_result", worldId: job.startupId, itemId: job._id, text: `Done: ${job.title}. ${result}` });
+  });
 }
 
 // ---------- a job as its page shows it ----------
 const NAME = { pieces: "What to aim for", trouble: "Something goes wrong", show: "Is it any good?", lead: "What to say first", channels: "Where to say it", replies: "Which question to answer", waiting: "Who needs you", stop: "What to stop", angry: "The angriest one" };
 export async function jobView(w, job, viewer) {
   const c = companyOf(w, job.startupId), m = w.moves.find((x) => x.id === String(job._id)), uid = String(viewer._id), cards = await cardsById([job.byId, job.toId]), faces = (id) => { const a = personOf(w, id); return a ? face(a) : null; };
-  const doc = c ? null : await WorldStartup.findById(job.startupId).select("name industry").lean(), mine = String(job.toId) === uid;
+  const doc = c ? null : await startupById(job.startupId), mine = String(job.toId) === uid;
   return {
     id: String(job._id), kind: job.kind, title: job.title, line: LINES[job.kind], status: job.status, open: job.open, fee: job.fee, money: job.money, days: job.days, daysLeft: m?.left ?? null, readyAt: m ? readyAt(w, m.left) : null, result: job.result, quality: ["done", "working"].includes(job.status) && (mine || String(job.byId) === uid) ? Math.round(job.quality * 100) : null,
     startup: { id: String(job.startupId), name: c?.name || doc?.name || "", mark: c?.mark || doc?.industry || "", line: c ? c.offer.serves.map((s) => NEED[s.need][0].toLowerCase()).join(", ") : "", place: c ? (c.offer.online ? "all over India" : placeName(c.offer.places[0])) : "", placeId: c?.base ?? null }, started: job.startDay != null ? dateOf(w, job.startDay) : null,

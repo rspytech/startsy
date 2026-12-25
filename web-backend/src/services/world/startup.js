@@ -4,14 +4,13 @@ import { CHANNELS, NEEDS, PLACES, TYPES } from "./config.js";
 import { BASICS, INDUSTRIES, TWISTS, allIdeas, borrow, prices, twist, uses } from "./economy.js";
 import { alike, buyFrom, oneSale, safeOffer } from "./control.js";
 import { barred, income30, valueOf, weigh } from "./mind.js";
-import { WorldJob } from "../../models/WorldJob.js";
-import { WorldLine } from "../../models/WorldLine.js";
-import { WorldPlayer } from "../../models/WorldPlayer.js";
 import { WorldStartup } from "../../models/WorldStartup.js";
 import { authorCard, cardsById } from "../shape.js";
 import { record } from "./run.js";
 import { closeBooks, daysLeft, free, money, openBooks, promised } from "./books.js";
 import { daily, livesIn, personOf } from "./kept.js";
+import { newestLines } from "./lines.js";
+import { jobsOf, lastOf, playerOf } from "./records.js";
 import { CHANNEL, NEED, answerTo, because, inShort, rupees } from "./voice.js";
 import { companyOf, dateOf, face, foundedBy, openOnes, placeName, shuffled, some, step, word } from "./view.js";
 import { nameOf } from "./names.js";
@@ -116,10 +115,10 @@ export function readIdea(w, userId, asked) {
 // ---------- opening ----------
 export const foundedAgain = (doc) => new Date(+doc.closedAt + REOPEN_DAYS * 864e5); // after closing one, the next can open from here
 export async function openStartup(w, user, { readingId, name }) {
-  const r = takeReading(readingId, user._id), player = await WorldPlayer.findById(user._id).lean();
+  const r = takeReading(readingId, user._id), player = await playerOf(user._id);
   if (!player) throw say("Make your player card first.", 428);
   if (foundedBy(w, user._id)) throw say("You already run a startup. One at a time.", 409);
-  const last = await WorldStartup.findOne({ founderId: user._id, status: "closed" }).sort({ closedAt: -1 }).lean(), again = last && foundedAgain(last);
+  const last = await lastOf(user._id), again = last && foundedAgain(last);
   if (again > new Date()) { const n = Math.ceil((again - Date.now()) / 864e5); throw say(`Take a breath first. You can open again in ${n} real day${n === 1 ? "" : "s"}.`, 409); } // not a date: the world has its own
   if (w.basics.office.works < 0.3) throw say("The government office is closed at the moment, so nobody can register a startup. Try again later.", 409);
   if (openOnes(w).some((c) => c.name.toLowerCase() === name.toLowerCase())) throw say("There is already a startup with that name. Pick another one.", 409);
@@ -210,7 +209,7 @@ export const short = (w, c) => ({ id: c.id, name: c.name, mark: c.mark, line: li
 // seat still counts as its team).
 export async function startupPage(w, doc, c, viewer) {
   const uid = String(viewer._id), seats = doc.status === "closed" ? [...new Map(doc.team.map((t) => [String(t.userId), t])).values()] : doc.team.filter((t) => t.leftDay == null), isFounder = String(doc.founderId) === uid, isTeam = isFounder || seats.some((t) => String(t.userId) === uid);
-  const [cards, voices] = await Promise.all([cardsById([doc.founderId, ...doc.team.map((t) => t.userId)]), WorldLine.find({ startupId: doc._id, kind: "street" }).sort({ _id: -1 }).limit(8).lean()]);
+  const [cards, voices] = await Promise.all([cardsById([doc.founderId, ...doc.team.map((t) => t.userId)]), newestLines(`voices|${doc._id}`, 8)]);
   const base = {
     id: String(doc._id), name: doc.name, mark: doc.industry, industry: INDUSTRIES[doc.industry]?.[0] || "", listed: doc.listed, line: c ? lineOf(c, w) : doc.final?.line || doc.idea, twist: TWISTS[doc.twist]?.[0] || "", first: doc.first,
     status: doc.status, opened: dateOf(w, doc.openedDay), closed: doc.closedDay != null ? dateOf(w, doc.closedDay) : null, founder: authorCard(cards.get(String(doc.founderId))), isFounder, isTeam,
@@ -227,7 +226,7 @@ export async function startupPage(w, doc, c, viewer) {
   });
   if (!isTeam && !viewer.isOwner) return base;
 
-  const [lines, jobs] = await Promise.all([WorldLine.find({ startupId: doc._id, kind: "money" }).sort({ _id: -1 }).limit(20).lean(), WorldJob.find({ startupId: doc._id }).sort({ createdAt: -1 }).limit(12).lean()]);
+  const [lines, jobs] = await Promise.all([newestLines(`money|${doc._id}`, 20), jobsOf(doc._id)]);
   const people = await cardsById(jobs.flatMap((j) => [j.toId, j.byId])), t = TYPES[c.offer.type], last = jobs.find((j) => j.status === "done" && String(j.toId) === uid);
   // Work that lasts until the next visit, with room for the day or two a moment can add: half a real day, or a whole one for
   // somebody who found the last work long done (6 and 12 world days at pace 14).

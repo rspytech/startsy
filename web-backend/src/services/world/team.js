@@ -10,6 +10,7 @@ import { WorldStartup } from "../../models/WorldStartup.js";
 import { WorldTalk } from "../../models/WorldTalk.js";
 import { ADMIN_EMAILS } from "../../config/admins.js";
 import { pushChat } from "../../routes/chats.js";
+import { memo, workCache } from "../cache.js";
 import { matchChat, notify, systemMessage } from "../hq.js";
 import { authorCard, cardsById } from "../shape.js";
 import { blockedIds } from "../social.js";
@@ -17,20 +18,24 @@ import { BASICS } from "./economy.js";
 import { buyFrom } from "./control.js";
 import { valueOf } from "./mind.js";
 import { clamp } from "./people.js";
-import { record, saveEverythingNext } from "./run.js";
+import { later, record, saveEverythingNext } from "./run.js";
 import { closeBooks, money } from "./books.js";
 import { forgetSums } from "./kept.js";
+import { flushLines, forgetLines } from "./lines.js";
+import { jobsBy, lateOffers, openOffers, startupById } from "./records.js";
+import { forgetTalks } from "./talks.js";
 import { HELPER_PAY, busy, cancelJob } from "./jobs.js";
 import { earned, employed, lineOf, say, who } from "./startup.js";
 import { inShort, rupees } from "./voice.js";
-import { companyOf, dateOf, forgetMet, openOnes, word } from "./view.js";
+import { companyOf, dateOf, openOnes, word } from "./view.js";
 
 export const TEAM = 6, SEATS = 2; // people in a team; teams a builder can be in
 const WAIT = 3 * 864e5;
 const ends = () => new Date(Date.now() + WAIT);
 const active = (doc) => doc.team.filter((t) => t.leftDay == null);
 const seatOf = (doc, userId) => active(doc).find((t) => String(t.userId) === String(userId));
-const tell = (offer, ids, doc, text, more = {}) => notify(ids, { type: "world_offer", worldId: doc._id || doc.id, itemId: offer._id, text, ...more }); // with itemId: it waits for an answer
+const notice = (ids, note) => later(async () => notify(await ids, note)); // it goes out when the next one is at work already
+const tell = (offer, ids, doc, text, more = {}) => notice(ids, { type: "world_offer", worldId: doc._id || doc.id, itemId: offer._id, text, ...more }); // with itemId: it waits for an answer
 export const chatLine = (doc, text, card) => systemMessage(doc, text, card && { type: card.type, id: String(card.id) });
 export const ownerIds = async () => (await WebUser.find({ email: { $in: ADMIN_EMAILS } }).select("_id").lean()).map((u) => u._id);
 
@@ -63,7 +68,7 @@ export async function offerSeat(c, doc, founder, { username, title, pay, shares 
   if (active(doc).length + open.length >= TEAM) throw say(`A team has ${TEAM} people at most, open offers included.`, 409);
   const offer = await WorldOffer.create({ kind: "seat", startupId: doc._id, fromId: founder._id, toId: person._id, title, pay, shares, expiresAt: ends() });
   if (asked) await asked.set({ status: "accepted" }).save();
-  await tell(offer, [person._id], doc, `${who(founder)} offers you a seat at ${doc.name}: ${title}`, { actorId: founder._id });
+  tell(offer, [person._id], doc, `${who(founder)} offers you a seat at ${doc.name}: ${title}`, { actorId: founder._id });
   return offer;
 }
 export async function askToJoin(w, c, doc, user, text) {
@@ -74,7 +79,7 @@ export async function askToJoin(w, c, doc, user, text) {
   if (await WorldOffer.exists({ kind: "join", startupId: doc._id, fromId: user._id, status: "open" })) throw say("They have your request. They have three days to answer.", 409);
   if ((await WorldOffer.countDocuments({ kind: "join", fromId: user._id, status: "open" })) >= 5) throw say("Five open requests at once are enough. Wait for an answer first.", 409);
   const offer = await WorldOffer.create({ kind: "join", startupId: doc._id, fromId: user._id, toId: doc.founderId, text, expiresAt: ends() });
-  await tell(offer, [doc.founderId], doc, `${who(user)} wants to join ${doc.name}${text ? `: "${text}"` : ""}`, { actorId: user._id });
+  tell(offer, [doc.founderId], doc, `${who(user)} wants to join ${doc.name}${text ? `: "${text}"` : ""}`, { actorId: user._id });
   return offer;
 }
 async function takeSeat(w, c, doc, user, offer) {
@@ -87,8 +92,7 @@ async function takeSeat(w, c, doc, user, offer) {
   doc.team.push({ userId: user._id, title: offer.title, pay: offer.pay, granted, sinceDay: w.day });
   setTeam(c, doc);
   await doc.save();
-  await syncChat(doc);
-  await chatLine(doc, `${who(user)} joined as ${offer.title}`);
+  later(async () => { await syncChat(doc); await chatLine(doc, `${who(user)} joined as ${offer.title}`); });
   record({ kind: "news", startupId: doc._id, userId: user._id, text: `${who(user)} joined ${doc.name} as ${offer.title}.` });
 }
 // Somebody leaves, or the founder ends the seat. They keep the shares they earned; the rest disappears.
@@ -97,17 +101,17 @@ export async function endSeat(w, c, doc, userId, by) {
   if (!seat) throw say("They aren't in this team.", 404);
   seat.leftDay = w.day;
   doc.shares.total -= seat.granted - earned(seat, w.day);
-  for (const m of w.moves.filter((x) => x.by === uid && x.c === c.id)) { const job = await WorldJob.findById(m.id); if (job) await cancelJob(w, c, job); }
+  await cancelAll(w, c, w.moves.filter((x) => x.by === uid && x.c === c.id).map((m) => m.id));
   setTeam(c, doc);
   await doc.save();
-  await chatLine(doc, self ? `${who(person)} left the team` : `${who(by)} ended ${who(person)}'s seat`);
-  await syncChat(doc);
-  await notify([self ? doc.founderId : userId], { type: "world_note", worldId: doc._id, actorId: by._id, text: self ? `${who(person)} left ${doc.name}.` : `Your seat at ${doc.name} has ended. You keep the shares you earned.` });
+  later(async () => { await chatLine(doc, self ? `${who(person)} left the team` : `${who(by)} ended ${who(person)}'s seat`); await syncChat(doc); });
+  notice([self ? doc.founderId : userId], { type: "world_note", worldId: doc._id, actorId: by._id, text: self ? `${who(person)} left ${doc.name}.` : `Your seat at ${doc.name} has ended. You keep the shares you earned.` });
 }
+async function cancelAll(w, c, ids) { for (const job of await jobsBy(ids)) cancelJob(w, c, job); }
 export async function setHelper(w, c, doc, on) {
   if (on && active(doc).length) throw say("The helper is for founders who work alone. Your team can do it now.", 409);
   if (on && c.cash < HELPER_PAY) throw say(`A helper costs ${rupees(HELPER_PAY)} a month. There isn't enough money.`, 409);
-  if (!on) for (const m of w.moves.filter((x) => x.by === `helper|${c.id}`)) { const job = await WorldJob.findById(m.id); if (job) await cancelJob(w, c, job); }
+  if (!on) await cancelAll(w, c, w.moves.filter((x) => x.by === `helper|${c.id}`).map((m) => m.id));
   doc.helper = on;
   setTeam(c, doc);
   await doc.save();
@@ -123,7 +127,7 @@ export async function offerSupply(w, user, { buyerId, sellerId, basic }) {
   if (buyer.supply?.[basic] === seller.id) throw say("You have this deal already.", 409);
   if (await WorldOffer.exists({ kind: "supply", startupId: buyer.id, sellerId: seller.id, basic, status: "open" })) throw say("They haven't answered your last offer yet.", 409);
   const to = buyer.owner === uid ? seller : buyer, offer = await WorldOffer.create({ kind: "supply", startupId: buyer.id, sellerId: seller.id, basic, fromId: user._id, toId: to.owner, expiresAt: ends() });
-  await tell(offer, [to.owner], to, buyer.owner === uid ? `${buyer.name} wants to buy ${BASICS[basic][0].toLowerCase()} from you` : `${seller.name} offers ${buyer.name} ${BASICS[basic][0].toLowerCase()} at ${Math.round((seller.trade || 1) * 100)}% of the usual price`, { actorId: user._id });
+  tell(offer, [to.owner], to, buyer.owner === uid ? `${buyer.name} wants to buy ${BASICS[basic][0].toLowerCase()} from you` : `${seller.name} offers ${buyer.name} ${BASICS[basic][0].toLowerCase()} at ${Math.round((seller.trade || 1) * 100)}% of the usual price`, { actorId: user._id });
   return offer;
 }
 export async function endSupply(w, user, { buyerId, basic }) {
@@ -131,7 +135,7 @@ export async function endSupply(w, user, { buyerId, basic }) {
   if (!seller || ![buyer.owner, seller.owner].includes(uid)) throw say("There is no such deal.", 404);
   buyFrom(w, buyer, basic, null);
   const other = buyer.owner === uid ? seller : buyer;
-  await notify([other.owner], { type: "world_note", worldId: other.id, actorId: user._id, text: other === buyer ? `${seller.name} doesn't supply you any more. You buy ${BASICS[basic][0].toLowerCase()} from the game again.` : `${buyer.name} doesn't buy from you any more.` });
+  notice([other.owner], { type: "world_note", worldId: other.id, actorId: user._id, text: other === buyer ? `${seller.name} doesn't supply you any more. You buy ${BASICS[basic][0].toLowerCase()} from the game again.` : `${buyer.name} doesn't buy from you any more.` });
 }
 
 // ---------- the fund ----------
@@ -141,7 +145,7 @@ export async function offerMoney(w, owner, c, doc, { amount, shares, later }) {
   if (await WorldOffer.exists({ kind: "money", startupId: doc._id, status: "open" })) throw say("They haven't answered your last offer yet.", 409);
   await WorldOffer.updateMany({ kind: "ask", startupId: doc._id, status: "open" }, { $set: { status: "countered" } }); // an offer answers a request
   const offer = await WorldOffer.create({ kind: "money", startupId: doc._id, fromId: owner._id, toId: doc.founderId, amount, shares, later: part(later), day: w.day, expiresAt: ends() });
-  await tell(offer, [doc.founderId], doc, `The startsy fund offers ${rupees(amount)} for ${shares}% of ${doc.name}`);
+  tell(offer, [doc.founderId], doc, `The startsy fund offers ${rupees(amount)} for ${shares}% of ${doc.name}`);
   return offer;
 }
 export async function askFund(w, c, doc, founder, { amount, shares, text }) {
@@ -149,7 +153,7 @@ export async function askFund(w, c, doc, founder, { amount, shares, text }) {
   if (last?.status === "open") throw say("The fund has your request. It has three days to answer.", 409);
   if (last && last.day + 14 > w.day) throw say(`You can ask again on ${dateOf(w, last.day + 14)}.`, 409);
   const offer = await WorldOffer.create({ kind: "ask", startupId: doc._id, fromId: founder._id, amount, shares, text, day: w.day, expiresAt: ends() });
-  await notify(await ownerIds(), { type: "world_fund", worldId: doc._id, actorId: founder._id, text: `${doc.name} asks the fund for ${rupees(amount)} for ${shares}%` });
+  notice(ownerIds(), { type: "world_fund", worldId: doc._id, actorId: founder._id, text: `${doc.name} asks the fund for ${rupees(amount)} for ${shares}%` });
   return offer;
 }
 async function takeMoney(w, c, doc, offer) {
@@ -187,13 +191,13 @@ export async function accept(w, user, id) {
   }
   await settleOffer(offer, "accepted");
   const text = { seat: `${who(user)} joined ${doc.name}`, money: `The fund's ${rupees(offer.amount || 0)} are in ${doc.name}'s bank`, ask: `The fund said yes: ${rupees(offer.amount || 0)} for ${offer.shares}% of ${doc.name}`, supply: `${who(user)} said yes to your supply deal` }[offer.kind];
-  await notify([offer.fromId], { type: "world_offer", worldId: offer.kind === "supply" && String(offer.fromId) !== c.owner ? offer.sellerId : doc._id, actorId: offer.kind === "ask" || offer.kind === "money" ? null : user._id, text });
+  notice([offer.fromId], { type: "world_offer", worldId: offer.kind === "supply" && String(offer.fromId) !== c.owner ? offer.sellerId : doc._id, actorId: offer.kind === "ask" || offer.kind === "money" ? null : user._id, text });
   return offer;
 }
 export async function decline(w, user, id) {
-  const offer = await openOffer(id, user), doc = await WorldStartup.findById(offer.startupId).select("name").lean();
+  const offer = await openOffer(id, user), doc = await startupById(offer.startupId);
   await settleOffer(offer, "declined");
-  await notify([offer.fromId], { type: "world_offer", worldId: offer.startupId, actorId: offer.toId ? user._id : null, text: offer.kind === "ask" ? "The fund is passing this time." : offer.kind === "join" ? `${doc?.name || "The startup"} has no seat for you at the moment` : `${who(user)} said no to your offer` });
+  notice([offer.fromId], { type: "world_offer", worldId: offer.startupId, actorId: offer.toId ? user._id : null, text: offer.kind === "ask" ? "The fund is passing this time." : offer.kind === "join" ? `${doc?.name || "The startup"} has no seat for you at the moment` : `${who(user)} said no to your offer` });
 }
 export async function withdraw(user, id) {
   const r = await WorldOffer.updateOne({ _id: id, fromId: user._id, status: "open" }, { $set: { status: "withdrawn" } });
@@ -204,25 +208,24 @@ export async function counter(w, user, id, { amount, shares }) {
   const offer = await openOffer(id, user);
   if (offer.kind !== "money") throw say("Only the fund's offers can be countered.", 409);
   await settleOffer(offer, "countered");
-  const doc = await WorldStartup.findById(offer.startupId).select("name").lean();
+  const doc = await startupById(offer.startupId);
   const next = await WorldOffer.create({ kind: "ask", startupId: offer.startupId, fromId: user._id, amount, shares, later: offer.later, counterOf: offer._id, day: w.day, expiresAt: ends() });
-  await notify(await ownerIds(), { type: "world_fund", worldId: offer.startupId, actorId: user._id, text: `${doc.name} says: ${rupees(amount)} for ${shares}%` });
+  notice(ownerIds(), { type: "world_fund", worldId: offer.startupId, actorId: user._id, text: `${doc.name} says: ${rupees(amount)} for ${shares}%` });
   return next;
 }
 export async function expireOffers() {
-  const old = await WorldOffer.find({ status: "open", expiresAt: { $lt: new Date() } }).limit(50).lean();
-  for (const o of old) {
+  for (const o of await lateOffers()) {
     const r = await settleOffer(o, "expired");
     if (r.modifiedCount) await notify([o.fromId], { type: "world_offer", worldId: o.startupId, text: { ask: "The fund is passing this time.", join: "Your request to join ran out without an answer.", seat: "Your seat offer ran out without an answer.", supply: "Your supply offer ran out without an answer.", money: "The founder didn't answer the fund's offer." }[o.kind] });
   }
 }
 export async function offersFor(w, user) {
-  const rows = await WorldOffer.find({ status: "open", expiresAt: { $gt: new Date() }, $or: [{ toId: user._id }, { fromId: user._id }, ...(user.isOwner ? [{ toId: null }] : [])] }).sort({ createdAt: -1 }).limit(60).lean();
-  const [cards, docs] = await Promise.all([cardsById(rows.flatMap((o) => [o.fromId, o.toId])), WorldStartup.find({ _id: { $in: rows.flatMap((o) => [o.startupId, o.sellerId]).filter(Boolean) } }).select("name industry").lean()]), names = new Map(docs.map((d) => [String(d._id), { id: String(d._id), name: d.name, mark: d.industry }]));
+  const uid = String(user._id), rows = (await openOffers()).filter((o) => (o.toId ? String(o.toId) === uid : user.isOwner) || String(o.fromId) === uid).slice(0, 60);
+  const [cards, docs] = await Promise.all([cardsById(rows.flatMap((o) => [o.fromId, o.toId])), Promise.all(rows.flatMap((o) => [o.startupId, o.sellerId]).filter(Boolean).map(startupById))]), names = new Map(docs.filter(Boolean).map((d) => [String(d._id), { id: String(d._id), name: d.name, mark: d.industry }]));
   return rows.map((o) => {
     const c = companyOf(w, o.startupId), seller = o.sellerId && companyOf(w, o.sellerId);
     return {
-      id: String(o._id), kind: o.kind, isMine: String(o.fromId) === String(user._id), from: o.kind === "money" ? null : authorCard(cards.get(String(o.fromId))), to: o.toId ? authorCard(cards.get(String(o.toId))) : null, startup: names.get(String(o.startupId)) || null, seller: o.sellerId ? names.get(String(o.sellerId)) || null : null,
+      id: String(o._id), kind: o.kind, isMine: String(o.fromId) === uid, from: o.kind === "money" ? null : authorCard(cards.get(String(o.fromId))), to: o.toId ? authorCard(cards.get(String(o.toId))) : null, startup: names.get(String(o.startupId)) || null, seller: o.sellerId ? names.get(String(o.sellerId)) || null : null,
       title: o.title || "", text: o.text, pay: o.pay ?? null, shares: o.shares ?? null, amount: o.amount ?? null, later: o.later ? { ...o.later, by: dateOf(w, o.later.byDay) } : null, basic: o.basic ? { id: o.basic, name: BASICS[o.basic][0] } : null, trade: seller ? Math.round((seller.trade || 1) * 100) : null, isCounter: !!o.counterOf, open: !!c, expiresAt: o.expiresAt,
     };
   });
@@ -251,7 +254,7 @@ export async function closeStartup(w, c, why, { lastPay = false, buyers = openOn
   if (!doc) { w.companies = w.companies.filter((x) => x !== c); return null; }
   const team = active(doc);
   if (lastPay) for (const t of team) { const pay = Math.min(t.pay, Math.max(0, Math.floor(c.cash))); if (pay) { t.bonus = (t.bonus || 0) + pay; money(w, c, -pay, `Last pay for ${who((await cardsById([t.userId])).get(String(t.userId)))}`, { userId: t.userId, what: "team" }); } }
-  for (const id of [...w.moves.filter((m) => m.c === c.id).map((m) => m.id), ...Object.keys(c.posted || {})]) { const job = await WorldJob.findById(id); if (job) await cancelJob(w, c, job); }
+  await cancelAll(w, c, [...new Set([...w.moves.filter((m) => m.c === c.id).map((m) => m.id), ...Object.keys(c.posted || {})])]);
   closeBooks(w, c);
   if (c.closed == null) { // what the engine does when the money runs out: customers go, and the people who worked there lose the job
     c.closed = w.day;
@@ -268,31 +271,42 @@ export async function closeStartup(w, c, why, { lastPay = false, buyers = openOn
   for (const t of team) t.leftDay = w.day;
   await doc.save();
   w.companies = w.companies.filter((x) => x !== c);
-  await WorldOffer.updateMany({ $or: [{ startupId: doc._id }, { sellerId: doc._id }], status: "open" }, { $set: { status: "withdrawn" } });
+  later(() => WorldOffer.updateMany({ $or: [{ startupId: doc._id }, { sellerId: doc._id }], status: "open" }, { $set: { status: "withdrawn" } }));
   const age = w.day - doc.openedDay;
   record({ kind: "news", startupId: doc._id, text: `${doc.name} closed after ${age} days. ${most ? `It had ${most.toLocaleString("en-IN")} customers at its best.` : "It never found a customer."}` });
-  if (doc.chatId) await chatLine(doc, `${doc.name} has closed. Everyone keeps their record.`);
-  await notify([...team.map((t) => t.userId), ...(why === "founder" || why === "account" ? [] : [doc.founderId])], { type: "world_note", worldId: doc._id, text: `${doc.name} has closed. See what happened, in five lines.` });
-  for (const x of buyers) await notify([x.owner], { type: "world_note", worldId: x.id, text: `${doc.name} has closed. You buy from the game again.` });
+  if (doc.chatId) later(() => chatLine(doc, `${doc.name} has closed. Everyone keeps their record.`));
+  notice([...team.map((t) => t.userId), ...(why === "founder" || why === "account" ? [] : [doc.founderId])], { type: "world_note", worldId: doc._id, text: `${doc.name} has closed. See what happened, in five lines.` });
+  for (const x of buyers) notice([x.owner], { type: "world_note", worldId: x.id, text: `${doc.name} has closed. You buy from the game again.` });
   return doc;
 }
 
 // ---------- builders, records and boards ----------
-// What someone did in the world: jobs for others with their average quality, and game money earned.
-export async function recordsOf(w, ids) {
+// What someone did in the world: jobs for others with their average quality, and game money earned. Kept until a job is done or a
+// team changes (workCache).
+async function workOf(ids) {
   const [jobs, docs] = await Promise.all([
     WorldJob.aggregate([{ $match: { toId: { $in: ids }, status: "done", $expr: { $ne: ["$byId", "$toId"] } } }, { $group: { _id: "$toId", n: { $sum: 1 }, quality: { $avg: "$quality" }, fees: { $sum: "$fee" } } }]),
     WorldStartup.find({ "team.userId": { $in: ids } }).select("team").lean(),
-  ]), by = new Map(ids.map((id) => [String(id), { jobs: 0, quality: null, earned: 0, teams: 0 }]));
-  for (const j of jobs) Object.assign(by.get(String(j._id)), { jobs: j.n, quality: Math.round(j.quality * 100), earned: j.fees });
-  for (const d of docs) for (const t of d.team) { const x = by.get(String(t.userId)); if (x) { x.earned += Math.round((t.pay * ((t.leftDay ?? w.day) - t.sinceDay)) / 30) + (t.bonus || 0); if (t.leftDay == null) x.teams++; } }
+  ]), by = new Map(ids.map((id) => [String(id), { jobs: 0, quality: null, fees: 0, seats: [] }]));
+  for (const j of jobs) Object.assign(by.get(String(j._id)), { jobs: j.n, quality: Math.round(j.quality * 100), fees: j.fees });
+  for (const d of docs) for (const t of d.team) by.get(String(t.userId))?.seats.push(t);
   return by;
 }
+export async function recordsOf(w, ids) {
+  const missing = ids.filter((id) => !workCache.has(String(id)));
+  if (missing.length) { const all = workOf(missing); for (const id of missing) workCache.put(String(id), all.then((by) => by.get(String(id)))); }
+  const list = await Promise.all(ids.map((id) => workCache.get(String(id), async () => (await workOf([id])).get(String(id)))));
+  return new Map(ids.map((id, i) => { const { jobs, quality, fees, seats } = list[i]; return [String(id), { jobs, quality, earned: seats.reduce((s, t) => s + Math.round((t.pay * ((t.leftDay ?? w.day) - t.sinceDay)) / 30) + (t.bonus || 0), fees), teams: seats.filter((t) => t.leftDay == null).length }]; }));
+}
+const lookingCache = memo(30_000, 1); // who is looking for a team, the same list for everybody who doesn't search
+async function looking(find = {}, n = 100) {
+  const people = await WebUser.find({ status: "active", username: { $gt: "" }, roles: "builder", "builder.openToJoin": true, ...find }).select("username name avatarUrl roles levels city builder").sort({ lastActiveAt: -1 }).limit(n).lean();
+  return { people, plays: new Map((await WorldPlayer.find({ _id: { $in: people.map((u) => u._id) } }).select("path").lean()).map((p) => [String(p._id), p.path])) };
+}
 export async function builders(w, viewer, q = "") {
-  const blocked = await blockedIds(viewer._id), match = { status: "active", username: { $gt: "" }, roles: "builder", "builder.openToJoin": true, _id: { $nin: [...blocked, viewer._id] } };
-  if (q) { const x = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i"); match.$or = [{ name: x }, { username: x }, { "builder.skills": x }, { city: x }]; }
-  const people = await WebUser.find(match).select("username name avatarUrl roles levels city builder").sort({ lastActiveAt: -1 }).limit(60).lean(), ids = people.map((u) => u._id);
-  const [records, players] = await Promise.all([recordsOf(w, ids), WorldPlayer.find({ _id: { $in: ids } }).select("path").lean()]), plays = new Map(players.map((p) => [String(p._id), p.path]));
+  const hidden = [...(await blockedIds(viewer._id)), String(viewer._id)], x = q && new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
+  const { people: all, plays } = await (q ? looking({ $or: [{ name: x }, { username: x }, { "builder.skills": x }, { city: x }] }) : lookingCache.get("all", looking)), people = all.filter((u) => !hidden.includes(String(u._id))).slice(0, 60);
+  const records = await recordsOf(w, people.map((u) => u._id));
   return people.map((u) => { const x = records.get(String(u._id)); return { user: authorCard(u), city: u.city || "", skills: u.builder?.skills || [], hours: u.builder?.hoursPerWeek || null, plays: plays.has(String(u._id)), busy: busy(w, u._id), free: x.teams < SEATS, jobs: x.jobs, quality: x.quality, wants: plays.get(String(u._id)) === "join" }; }).sort((a, b) => b.wants - a.wants || b.plays - a.plays || (b.quality || 0) - (a.quality || 0));
 }
 export async function boards(w) {
@@ -312,8 +326,8 @@ export async function boards(w) {
 export async function canBeReal(w, doc) {
   const old = active(doc).filter((t) => w.day - t.sinceDay >= 60);
   if (!old.length) return new Set();
-  const rows = await WorldJob.aggregate([{ $match: { startupId: doc._id, status: "done", toId: { $in: old.map((t) => t.userId) } } }, { $group: { _id: "$toId", n: { $sum: 1 } } }]);
-  return new Set(rows.filter((r) => r.n >= 3).map((r) => String(r._id)));
+  const rows = await workCache.get(`startup|${doc._id}`, () => WorldJob.aggregate([{ $match: { startupId: doc._id, status: "done", toId: { $ne: null } } }, { $group: { _id: "$toId", n: { $sum: 1 } } }]));
+  return new Set(old.map((t) => String(t.userId)).filter((id) => rows.some((r) => String(r._id) === id && r.n >= 3)));
 }
 export async function makeReal(w, doc, user, userId) {
   const isFounder = String(doc.founderId) === String(user._id), seat = seatOf(doc, isFounder ? userId : user._id);
@@ -322,7 +336,7 @@ export async function makeReal(w, doc, user, userId) {
   seat.real[isFounder ? "founder" : "builder"] = true;
   await doc.save();
   const both = seat.real.founder && seat.real.builder;
-  if (first || both) await notify([isFounder ? seat.userId : doc.founderId], { type: "world_note", worldId: doc._id, actorId: user._id, text: both ? (isFounder ? `You both said yes. ${who(user)} can open a real HQ for ${doc.name} and invite you.` : `You both said yes. Open a real HQ for ${doc.name} and invite ${who(user)}.`) : `${who(user)} would like to make ${doc.name} real with you` });
+  if (first || both) notice([isFounder ? seat.userId : doc.founderId], { type: "world_note", worldId: doc._id, actorId: user._id, text: both ? (isFounder ? `You both said yes. ${who(user)} can open a real HQ for ${doc.name} and invite you.` : `You both said yes. Open a real HQ for ${doc.name} and invite ${who(user)}.`) : `${who(user)} would like to make ${doc.name} real with you` });
   return both;
 }
 
@@ -330,6 +344,7 @@ export async function makeReal(w, doc, user, userId) {
 export async function dropName(w, id, name = `Startup ${String(id).slice(-4)}`) {
   const doc = await WorldStartup.findById(id), c = companyOf(w, id), old = doc?.name;
   if (!doc) return;
+  await flushLines(); // what isn't written yet gets the new name too
   doc.set({ name, idea: "", ...(doc.final ? { final: { ...doc.final, line: "" } } : {}) });
   await doc.save();
   if (c) Object.assign(c, { name, idea: "" });
@@ -337,6 +352,7 @@ export async function dropName(w, id, name = `Startup ${String(id).slice(-4)}`) 
     WorldLine.updateMany({ startupId: doc._id, text: { $exists: true } }, [{ $set: { text: { $replaceAll: { input: "$text", find: old, replacement: name } } } }]),
     doc.chatId && Chat.updateOne({ _id: doc.chatId }, { $set: { name } }),
   ]);
+  forgetLines();
 }
 export async function forgetPlayer(w, user) {
   const id = user._id, uid = String(id);
@@ -344,10 +360,12 @@ export async function forgetPlayer(w, user) {
     for (const c of openOnes(w).filter((x) => x.owner === uid)) await closeStartup(w, c, "account");
     for (const doc of await WorldStartup.find({ founderId: id }).select("_id").lean()) await dropName(w, doc._id, "A startup of a deleted member");
     for (const c of openOnes(w).filter((x) => x.crew?.includes(uid))) { const doc = await WorldStartup.findById(c.id); if (doc) await endSeat(w, c, doc, uid, user); }
-    for (const m of w.moves.filter((x) => x.by === uid)) { const job = await WorldJob.findById(m.id); if (job) await cancelJob(w, companyOf(w, m.c), job); }
+    for (const m of w.moves.filter((x) => x.by === uid)) await cancelAll(w, companyOf(w, m.c), [m.id]);
   }
+  await flushLines();
   await Promise.all([
     WorldPlayer.deleteOne({ _id: id }), WorldTalk.deleteMany({ userId: id }), WorldOffer.deleteMany({ $or: [{ fromId: id }, { toId: id }] }), WorldLine.deleteMany({ userId: id, kind: "news" }), WorldLine.updateMany({ userId: id, kind: "money" }, { $set: { userId: null, text: "Work by somebody who has left startsy" } }),
   ]);
-  forgetMet(uid);
+  forgetLines();
+  forgetTalks(uid);
 }

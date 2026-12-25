@@ -23,27 +23,30 @@ export function memo(ttl, max = 2000) {
   };
 }
 
-export const userCache = memo(30_000); // the signed-in person, read on every request
-export const cardCache = memo(60_000); // name, photo and roles shown beside posts, comments and chats
+export const userCache = memo(10 * 60_000); // the signed-in person, read on every request
+export const cardCache = memo(10 * 60_000); // name, photo and roles shown beside posts, comments and chats
 export const peopleCache = memo(60_000); // the pool "People you may want to know" picks from
 export const gameCache = memo(60_000); // number of players and the ranking
 export const feedCache = memo(30_000); // first page of the feed, pinned posts, posts waiting for a reply
 export const topicCache = memo(5 * 60_000);
 export const blockCache = memo(60_000); // who a person blocked, or was blocked by
+// startsy world, services/world/records.js: player cards, startups, somebody's last closed startup, open offers, records of work
+export const playerCache = memo(10 * 60_000), startupCache = memo(10 * 60_000), lastCache = memo(10 * 60_000), offerCache = memo(10 * 60_000), workCache = memo(10 * 60_000);
 
 const WRITES = ["save", "insertMany", "updateOne", "updateMany", "findOneAndUpdate", "findOneAndDelete", "replaceOne", "deleteOne", "deleteMany"];
 // Runs fn after anything is written through this schema's model.
 export const onWrite = (schema, fn) => WRITES.forEach((w) => schema.post(w, function () { fn(this); }));
+// Drops the one record that was written, or everything when several were.
+export function forgetOne(cache, q) {
+  const id = q._id || q.getFilter?.()._id;
+  if (id && !id.$in) cache.forget(String(id)); else cache.clear();
+}
 
 // A member changed. `q` is the saved record or the query that changed it.
 export function memberChanged(q) {
   const update = q.getUpdate?.();
   // The hourly "last visit" note changes nothing anyone sees.
   if (update && Object.keys({ ...update.$set, ...update }).every((k) => ["$set", "$setOnInsert", "lastActiveAt", "updatedAt"].includes(k))) return;
-  const id = q._id || q.getFilter?.()._id;
-  for (const c of [userCache, cardCache]) {
-    if (id && !id.$in) c.forget(String(id));
-    else c.clear();
-  }
+  for (const c of [userCache, cardCache]) forgetOne(c, q);
   peopleCache.clear();
 }

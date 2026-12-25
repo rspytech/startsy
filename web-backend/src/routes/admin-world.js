@@ -17,6 +17,7 @@ import { BASICS, INDUSTRIES } from "../services/world/economy.js";
 import { income30, valueOf } from "../services/world/mind.js";
 import { change, getWorld, isCatchingUp, record, stepMs } from "../services/world/run.js";
 import { daysLeft } from "../services/world/books.js";
+import { flushLines } from "../services/world/lines.js";
 import { LINE, PLURAL, READY, TRAITS, YEAR, applyChange, bounds, dialList, fits, lineFor, ownersCard, tryChange, tryState, undoChange } from "../services/world/owner.js";
 import { everyIdea, ideaFrom, questions, say } from "../services/world/startup.js";
 import { offerMoney, offersFor } from "../services/world/team.js";
@@ -47,7 +48,7 @@ const changes = z.discriminatedUnion("type", [
 const step = z.object({ change: changes }).strict();
 
 // ---------- the control room ----------
-const logOf = async (w, n = 30) => (await WorldLine.find({ kind: "admin" }).sort({ _id: -1 }).limit(n).lean()).map((l) => ({ id: String(l._id), text: l.text, type: l.parts?.type || "", date: dateOf(w, l.day), at: l.at, canUndo: !!l.undo && !l.undone, undone: !!l.undone }));
+const logOf = async (w, n = 30) => (await flushLines(), await WorldLine.find({ kind: "admin" }).sort({ _id: -1 }).limit(n).lean()).map((l) => ({ id: String(l._id), text: l.text, type: l.parts?.type || "", date: dateOf(w, l.day), at: l.at, canUndo: !!l.undo && !l.undone, undone: !!l.undone }));
 async function firstTen() { // members who opened a startup, admins left out: on how many more days of that week they came back
   const admins = (await WebUser.find(ADMIN_FILTER).select("_id").lean()).map((u) => u._id), first = new Map();
   for (const s of await WorldStartup.find({ founderId: { $nin: admins } }).sort({ _id: 1 }).limit(60).select("founderId createdAt back").lean()) {

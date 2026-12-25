@@ -8,6 +8,7 @@ import { addPeople, changePeople, preview, removePeople, setBasics, setDials } f
 import { link, rng } from "./people.js";
 import { forgetSums } from "./kept.js";
 import { getWorld, record, saveEverythingNext } from "./run.js";
+import { flushLines } from "./lines.js";
 import { companyOf, dateOf, placeName } from "./view.js";
 import { say } from "./startup.js";
 
@@ -143,6 +144,7 @@ export function applyChange(w, owner, x, words) {
   return line;
 }
 export async function undoChange(w, id) {
+  await flushLines();
   const l = await WorldLine.findOne({ _id: id, kind: "admin" });
   if (!l?.undo || l.undone) throw say("This can't be taken back any more.", 409);
   CHANGES[l.parts.type].back(w, JSON.parse(zlib.gunzipSync(l.undo)));

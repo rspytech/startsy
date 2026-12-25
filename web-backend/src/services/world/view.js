@@ -5,8 +5,6 @@ import { BASICS, prices } from "./economy.js";
 import { economy, inWork } from "./control.js";
 import { daily, livesIn, personOf } from "./kept.js";
 import { clamp, hash, rng } from "./people.js";
-import { WorldTalk } from "../../models/WorldTalk.js";
-import { memo } from "../cache.js";
 import { nameOf } from "./names.js";
 import { JOB, KIND, hello } from "./voice.js";
 
@@ -45,11 +43,6 @@ export const step = (what, v) => STEPS[what].filter((x) => v >= x).length;
 export const word = (what, v) => WORDS[what][step(what, v)];
 
 // ---------- people ----------
-const metCache = memo(10 * 60_000);
-export const metBy = (userId) => metCache.get(String(userId), async () => new Set(await WorldTalk.distinct("personId", { userId })));
-export const nowMet = async (userId, id) => { (await metBy(userId)).add(id); };
-export const forgetMet = (userId) => metCache.forget(String(userId));
-
 // "" a stranger, "met" someone I talked to, "mine" my customer, "left" an unhappy customer or someone who left me in the last two weeks
 export function stateOf(w, a, c, met) {
   const b = c && a.buys[c.id];

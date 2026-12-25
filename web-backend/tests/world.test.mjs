@@ -325,6 +325,18 @@ test("a reported name can be taken away", async () => {
   assert.equal((await get("owner", "/admin/queue")).worlds.length, 0);
 });
 
+test("what is kept in memory while people play is what the database holds", async () => {
+  await post("asha", `/world/startups/${S.asha}/moves`, { kind: "tell", via: "pamphlets", days: 5, money: 2000 });
+  const mine = await jobOf("asha"), first = (await get("asha", `/world/jobs/${mine.id}`)).moments[0], [person] = (await get("asha", `/world/startups/${S.asha}/notebook`)).talks;
+  await post("asha", `/world/jobs/${mine.id}/moment`, { n: first.n, chosen: first.choices.slice(0, first.pick).map((c) => c.id) });
+  await post("kabir", `/world/startups/${S.asha}/join`, { text: "Still here" }, 201);
+  const pages = () => Promise.all([["asha", "/world"], ["asha", `/world/startups/${S.asha}`], ["asha", `/world/startups/${S.asha}/notebook`], ["asha", `/world/jobs/${mine.id}`], ["asha", `/world/people/${person.who.id}`], ["asha", "/world/offers"], ["asha", "/world/lights"], ["asha", "/world/builders"], ["bina", "/world/jobs"], ["kabir", `/world/startups/${S.asha}`], ["kabir", "/world"]].map(async ([who, p]) => { const d = await get(who, p); d.states?.sort?.((a, b) => a[0] - b[0]); return d; })); // the order of the lights on the map means nothing
+  await pages(); // the first look says what happened since the last one
+  const now = await pages();
+  assert.deepEqual(await side("/world-reload"), { same: true });
+  assert.deepEqual(await pages(), now, "the same after everything was read from the database again");
+});
+
 test("closing: five lines, a last month's pay, the seats end, and a rest before the next one", async () => {
   const before = (await page("asha")).full.team.length;
   assert.equal(before, 1);
