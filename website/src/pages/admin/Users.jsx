@@ -195,16 +195,15 @@ export function UserDetail() {
 }
 
 function EditProfile({ u, onSaved }) {
-  const [f, setF] = useState({ name: u.name || '', username: u.username || '', college: u.college || '', city: u.city || '', bio: u.bio || '', founder: u.roles.includes('founder'), builder: u.roles.includes('builder') })
+  const [f, setF] = useState({ name: u.name || '', username: u.username || '', college: u.college || '', city: u.city || '', bio: u.bio || '', role: u.roles.length === 1 ? u.roles[0] : '' })
   const [msg, setMsg] = useState({ error: '', ok: '', busy: false })
-  const set = (k) => (e) => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
   const save = async (e) => {
     e.preventDefault()
     setMsg({ error: '', ok: '', busy: true })
-    const roles = [f.founder && 'founder', f.builder && 'builder'].filter(Boolean)
     const username = f.username.trim().toLowerCase()
     try {
-      const r = await api(`/admin/users/${u.id}`, { method: 'PATCH', body: { name: f.name.trim(), college: f.college.trim(), city: f.city.trim(), bio: f.bio.trim(), ...(roles.length ? { roles } : {}), ...(username && username !== u.username ? { username } : {}) } })
+      const r = await api(`/admin/users/${u.id}`, { method: 'PATCH', body: { name: f.name.trim(), college: f.college.trim(), city: f.city.trim(), bio: f.bio.trim(), ...(f.role && { roles: [f.role] }), ...(username && username !== u.username ? { username } : {}) } })
       onSaved(r.user)
       setMsg({ error: '', ok: 'Saved.', busy: false })
     } catch (err) { setMsg({ error: err.message, ok: '', busy: false }) }
@@ -219,8 +218,8 @@ function EditProfile({ u, onSaved }) {
         <Field label="City" value={f.city} onChange={set('city')} maxLength={60} />
         <Field label="Bio" as="textarea" rows={3} className="sm:col-span-2" value={f.bio} onChange={set('bio')} maxLength={500} />
       </div>
-      <div className="mt-4 flex flex-wrap gap-5 text-soft">
-        {['founder', 'builder'].map((r) => <label key={r} className="flex items-center gap-2"><input type="checkbox" className="size-4 accent-[#00de62]" checked={f[r]} onChange={set(r)} />{r === 'founder' ? 'Founder' : 'Builder'}</label>)}
+      <div className="mt-4 flex flex-wrap gap-5 text-soft" role="radiogroup" aria-label="Role">
+        {['founder', 'builder'].map((r) => <label key={r} className="flex items-center gap-2"><input type="radio" name="role" value={r} className="size-4 accent-[#00de62]" checked={f.role === r} onChange={set('role')} />{r === 'founder' ? 'Founder' : 'Builder'}</label>)}
       </div>
       <div className="mt-4"><FormError>{msg.error}</FormError></div>
       <div className="mt-4 flex items-center gap-3">

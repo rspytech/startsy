@@ -1,5 +1,5 @@
 // /search (2026-12-21): first the levels game, then its ranking, then people to follow.
-// The game: each member plays the role they picked at sign-up (both roles: a switch). Three levels, Easy, Medium and Hard;
+// The game: each member plays the role on their profile (a switch for those who still have both, from before 2026-12-25). Three levels, Easy, Medium and Hard;
 // a round is five situations that fit any industry, new ones every time, marked one by one on the server
 // (web-backend/src/config/play.js, routes/play.js). Four right passes the level and opens the next. Passing puts the level
 // in the member's tag everywhere (RoleTag: L1 as is, L2 green, L3 gold). Points: the best passed round on each level.
@@ -281,7 +281,7 @@ function LevelGame({ onScore }) {
       </div>
       {info.error ? <ErrorState error={info.error} onRetry={info.retry} />
         : !d ? <div className="mt-4 grid grid-cols-3 gap-2"><Stuck />{[0, 1, 2].map((i) => <div key={i} className="skel h-24 rounded-xl" />)}</div>
-        : !t ? <Empty title="Pick a role first" action={<Link to="/settings" className="btn btn-go">Open Settings</Link>}>The game follows the role on your profile: Founder, Builder or both.</Empty>
+        : !t ? <Empty title="Pick a role first" action={<Link to="/settings" className="btn btn-go">Open Settings</Link>}>The game follows the role on your profile: Founder or Builder.</Empty>
         : round ? <Round key={round.id} round={round} onDone={done} />
         : res ? <Result res={res} track={res.track} user={user} onNext={(l) => play(res.track, l)} onAgain={() => play(res.track, res.played)} onBack={() => setRes(null)} />
         : <LevelMap info={d} track={t} onTrack={setTrack} onPlay={play} busy={busy} error={error} />}

@@ -22,7 +22,7 @@ export const profile = z
   .object({
     name: text(60).optional(),
     username: z.string().trim().toLowerCase().regex(USERNAME, "3 to 24 lowercase letters, numbers, . or _ (not at the start or end).").optional(),
-    roles: z.array(z.enum(["founder", "builder"])).min(1, "Pick Founder, Builder or both.").max(2).optional(),
+    roles: z.array(z.enum(["founder", "builder"])).length(1, "Pick one: Founder or Builder. You can switch later.").optional(), // a list of one: members from before 2026-12-25 can still have both, until they pick
     college: text(100).optional(),
     city: text(60).optional(),
     bio: text(500).optional(),
@@ -49,7 +49,6 @@ export async function saveProfile(userId, fields) {
     else set[k] = v;
   }
   if (set.username && (RESERVED.has(set.username) || (await WebUser.exists({ username: set.username, _id: { $ne: userId } })))) return null;
-  if (set.roles) set.roles = [...new Set(set.roles)];
   return WebUser.findByIdAndUpdate(userId, { $set: set }, { new: true }).lean();
 }
 

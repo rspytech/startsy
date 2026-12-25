@@ -49,7 +49,7 @@ export const SCRIPTS = {
     ["Hi, I'm Dot. Small thing.", 'You can delete your own messages. Typos, second thoughts, 3 am ideas. Gone.', SLY],
     ["Hi, I'm Dot. Good to know.", 'Someone being weird? Block them. It removes the follows both ways. Peace restored.', BOSS],
     ["Hi, I'm Dot. Here's a thing.", 'Three reports and a post hides itself until a human checks it. The internet, but polite.', IDEA],
-    ["Hi, I'm Dot. Did you know?", 'You can sign up as a Founder, a Builder, or both. Indecisive is also a role. Unofficially.', SLY],
+    ["Hi, I'm Dot. Did you know?", 'You sign up as a Founder or a Builder, and you can switch any time. I switch about hourly.', SLY],
     ["Hi, I'm Dot. Fun fact.", 'Signing up is an email and a 6-digit code. Less effort than ordering chai.', THUMB],
     ["Hi, I'm Dot. New here?", 'Newcomers\' intros get a "Waiting for a reply" spot, so you are not left on read.', LOVE],
     ["Hi, I'm Dot. Here's one.", 'Your first post can be an intro. We even give you endings. "I\'m here to find a co-founder."', IDEA],

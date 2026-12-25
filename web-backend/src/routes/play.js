@@ -29,10 +29,10 @@ const shuffle = (a) => {
   return a;
 };
 
-// Top `n` of one role (cached for a minute, dropped whenever someone's points change).
+// Top `n` of those who have this role now (whoever switches back finds their points again; cached for a minute, dropped whenever someone's points change).
 export const leaders = (t, n = 10) =>
   boardCache.get(t, async () => {
-    const rows = await WebUser.find({ status: "active", [`xp.${t}`]: { $gt: 0 } })
+    const rows = await WebUser.find({ status: "active", roles: t, [`xp.${t}`]: { $gt: 0 } })
       .sort({ [`xp.${t}`]: -1, [`xpAt.${t}`]: 1, _id: 1 })
       .limit(10)
       .select(`username name avatarUrl roles levels xp.${t}`)
@@ -45,10 +45,11 @@ export const topThree = async () => ({ founder: await leaders("founder", 3), bui
 
 const mine = async (me, t) => {
   const xp = me.xp?.[t] || 0;
-  if (!xp) return null;
+  if (!xp || !me.roles?.includes(t)) return null;
   const at = me.xpAt?.[t] || new Date(0);
   const ahead = await WebUser.countDocuments({
     status: "active",
+    roles: t,
     $or: [{ [`xp.${t}`]: { $gt: xp } }, { [`xp.${t}`]: xp, [`xpAt.${t}`]: { $lt: at } }],
   });
   return { rank: ahead + 1, level: me.levels?.[t] || 0, xp };
@@ -84,7 +85,7 @@ r.get("/play/board", requireUser, query(z.object({ track })), h(async (req, res)
   const [top, me, players] = await Promise.all([
     leaders(t),
     mine(req.user, t),
-    boardCache.get(`n:${t}`, () => WebUser.countDocuments({ status: "active", [`xp.${t}`]: { $gt: 0 } })),
+    boardCache.get(`n:${t}`, () => WebUser.countDocuments({ status: "active", roles: t, [`xp.${t}`]: { $gt: 0 } })),
   ]);
   res.json({ track: t, top, me, players });
 }));
@@ -92,7 +93,7 @@ r.get("/play/board", requireUser, query(z.object({ track })), h(async (req, res)
 r.post("/play/start", requireUser, playLimit, body(z.object({ track, level: z.number().int().min(1).max(3) }).strict()), h(async (req, res) => {
   const me = req.user;
   const { track: t, level } = req.body;
-  if (!me.roles?.includes(t)) return res.status(403).json({ error: `This game is for ${t}s. Add the role in Settings to play it.` });
+  if (!me.roles?.includes(t)) return res.status(403).json({ error: `This game is for ${t}s. You can switch your role in Settings.` });
   if ((me.levels?.[t] || 0) < level - 1) return res.status(403).json({ error: `Pass level ${level - 1} first.` });
   const pool = QUESTIONS[t][level];
   // Situations from the last rounds are left out, so every round is a new set (15 in a list = 3 rounds before any repeat).

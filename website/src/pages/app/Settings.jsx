@@ -13,7 +13,7 @@ export default function Settings() {
   const fileRef = useRef(null)
   const [f, setF] = useState({
     name: user.name, college: user.college, city: user.city, bio: user.bio, links: (user.links || []).join('\n'),
-    founder: user.roles.includes('founder'), builder: user.roles.includes('builder'),
+    role: user.roles.length === 1 ? user.roles[0] : '', // '' = both, from before 2026-12-25: they keep both until they pick one
     startupName: user.founder?.startupName || '', oneLiner: user.founder?.oneLiner || '', stage: user.founder?.stage || '',
     skills: (user.builder?.skills || []).join(', '), hoursPerWeek: user.builder?.hoursPerWeek || '', proofLink: user.builder?.proofLink || '', openToJoin: user.builder?.openToJoin ?? true,
   })
@@ -21,16 +21,17 @@ export default function Settings() {
   const [busy, setBusy] = useState(false)
   const set = (k) => (e) => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
 
+  const has = (r) => (f.role ? f.role === r : user.roles.includes(r))
+
   const save = async (e) => {
     e.preventDefault()
     setBusy(true)
     setMsg({ error: '', ok: '' })
     try {
-      const roles = [f.founder && 'founder', f.builder && 'builder'].filter(Boolean)
       const { user: saved } = await api('/me', {
         method: 'PATCH',
         body: {
-          name: f.name.trim(), college: f.college.trim(), city: f.city.trim(), bio: f.bio.trim(), roles,
+          name: f.name.trim(), college: f.college.trim(), city: f.city.trim(), bio: f.bio.trim(), ...(f.role && { roles: [f.role] }),
           links: f.links.split(/\s+/).map((s) => s.trim()).filter(Boolean).slice(0, 5),
           founder: { startupName: f.startupName.trim(), oneLiner: f.oneLiner.trim(), stage: f.stage },
           builder: { skills: f.skills.split(',').map((s) => s.trim()).filter(Boolean).slice(0, 12), hoursPerWeek: Number(f.hoursPerWeek) || 0, proofLink: f.proofLink.trim(), openToJoin: f.openToJoin },
@@ -77,11 +78,12 @@ export default function Settings() {
         <Field label="Bio" as="textarea" rows={3} value={f.bio} onChange={set('bio')} maxLength={500} />
         <Field label="Links (one per line, up to 5)" as="textarea" rows={2} value={f.links} onChange={set('links')} placeholder="https://linkedin.com/in/you" />
         <fieldset className="flex flex-col gap-3 border-t border-line pt-4">
-          <legend className="mb-2 font-display text-lg">Roles</legend>
-          <label className="flex items-center gap-2 text-soft"><input type="checkbox" className="size-4 accent-[#00de62]" checked={f.founder} onChange={set('founder')} />Founder: I'm building something</label>
-          <label className="flex items-center gap-2 text-soft"><input type="checkbox" className="size-4 accent-[#00de62]" checked={f.builder} onChange={set('builder')} />Builder: I want to join or help a startup</label>
+          <legend className="mb-2 font-display text-lg">Founder or builder</legend>
+          <label className="flex items-center gap-2 text-soft"><input type="radio" name="role" value="founder" className="size-4 accent-[#00de62]" checked={f.role === 'founder'} onChange={set('role')} />Founder: I'm building something</label>
+          <label className="flex items-center gap-2 text-soft"><input type="radio" name="role" value="builder" className="size-4 accent-[#00de62]" checked={f.role === 'builder'} onChange={set('role')} />Builder: I want to join or help a startup</label>
+          <p className="text-sm text-muted">{f.role ? 'Switch whenever you like. The levels of your other role wait for you.' : 'You have both today. Pick the one that fits you now.'}</p>
         </fieldset>
-        {f.founder && (
+        {has('founder') && (
           <fieldset className="flex flex-col gap-4 border-t border-line pt-4">
             <legend className="mb-2 font-display text-lg">Your startup</legend>
             <Field label="Startup name" value={f.startupName} onChange={set('startupName')} maxLength={80} />
@@ -93,7 +95,7 @@ export default function Settings() {
             </div>
           </fieldset>
         )}
-        {f.builder && (
+        {has('builder') && (
           <fieldset className="flex flex-col gap-4 border-t border-line pt-4">
             <legend className="mb-2 font-display text-lg">What you bring</legend>
             <Field label="Skills" hint="Separate with commas" value={f.skills} onChange={set('skills')} />
@@ -104,7 +106,7 @@ export default function Settings() {
         )}
         <FormError>{msg.error}</FormError>
         <div className="flex items-center gap-3">
-          <button className="btn btn-go" disabled={busy || !f.name.trim() || (!f.founder && !f.builder)}>{busy ? 'Saving…' : 'Save changes'}</button>
+          <button className="btn btn-go" disabled={busy || !f.name.trim()}>{busy ? 'Saving…' : 'Save changes'}</button>
           {msg.ok && <span role="status" className="text-sm text-go">{msg.ok}</span>}
         </div>
       </form>
