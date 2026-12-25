@@ -1,11 +1,18 @@
 // Image uploads: checks the file really is a JPEG, PNG, WebP or GIF under 5 MB, then stores it on Cloudinary.
-import multer from "multer";
-import { v2 as cloudinary } from "cloudinary";
+// The two packages it needs are loaded with the first upload: together they take as long as a fifth of the whole start, and
+// everybody waits for a server that wakes up.
+import { createRequire } from "node:module";
 import env from "../config/env.js";
 
-if (!env.isTest) cloudinary.config(env.cloudinary);
+const load = createRequire(import.meta.url);
+let cloud = null;
+const cloudinary = () => { if (!cloud) { cloud = load("cloudinary").v2; cloud.config(env.cloudinary); } return cloud; };
+const upTo = (mb) => {
+  let form = null;
+  return { single: (field) => (req, res, next) => { if (!form) { const multer = load("multer"); form = multer({ storage: multer.memoryStorage(), limits: { fileSize: mb * 1024 * 1024, files: 1 } }); } form.single(field)(req, res, next); } };
+};
 
-export const imageUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024, files: 1 } });
+export const imageUpload = upTo(5);
 
 // Looks at the first bytes, not the file name or the browser's claim.
 export function sniffImage(buf) {
@@ -18,14 +25,14 @@ export function sniffImage(buf) {
 }
 
 // Files handed in with HQ work: an image (above) or a PDF, up to 10 MB.
-export const fileUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024, files: 1 } });
+export const fileUpload = upTo(10);
 export const sniffFile = (buf) => sniffImage(buf) || (buf?.slice(0, 5).toString() === "%PDF-" ? "pdf" : null);
 
 export async function storeFile(buffer, folder, kind) {
   if (kind !== "pdf") return storeImage(buffer, folder);
   if (env.isTest) return "https://res.cloudinary.com/test/raw/upload/test.pdf";
   return new Promise((resolve, reject) => {
-    cloudinary.uploader
+    cloudinary().uploader
       .upload_stream({ folder: `startsy_web/${folder}`, resource_type: "raw", format: "pdf" }, (err, r) => (err ? reject(err) : resolve(r.secure_url)))
       .end(buffer);
   });
@@ -34,7 +41,7 @@ export async function storeFile(buffer, folder, kind) {
 export async function storeImage(buffer, folder) {
   if (env.isTest) return `https://placehold.co/800x500/0A0A0A/1FD65C/png?text=test+image`;
   return new Promise((resolve, reject) => {
-    cloudinary.uploader
+    cloudinary().uploader
       .upload_stream({ folder: `startsy_web/${folder}`, resource_type: "image" }, (err, r) =>
         err ? reject(err) : resolve(r.secure_url)
       )

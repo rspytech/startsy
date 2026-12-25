@@ -1,9 +1,13 @@
 // Cleans what people type before it is saved: HTML tags are dropped (the site shows text and its own safe
 // markdown, never stored HTML). Entities that sanitize-html adds are turned back, so "a < b" stays as typed.
-import sanitizeHtml from "sanitize-html";
+import { createRequire } from "node:module";
 
-export const clean = (s) =>
-  sanitizeHtml(String(s ?? ""), { allowedTags: [], allowedAttributes: {}, disallowedTagsMode: "discard" })
+const load = createRequire(import.meta.url);
+let sanitizeHtml = null; // loaded with the first text that has a "<" or a "&": without either there is nothing to clean
+
+export const clean = (s) => (/[<&]/.test(s) ? strip(String(s)) : String(s ?? "").trim());
+const strip = (s) =>
+  (sanitizeHtml ||= load("sanitize-html"))(s, { allowedTags: [], allowedAttributes: {}, disallowedTagsMode: "discard" })
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')
