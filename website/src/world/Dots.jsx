@@ -42,7 +42,7 @@ export default function Dots({ mine, cities, home = [], news, picked, onPick }) 
   }, [])
   useEffect(() => { const id = setInterval(() => !document.hidden && live(), still() ? 1000 : 60); return () => clearInterval(id) }, [live])
   useEffect(() => { // the wheel; React's own wheel event can't stop the page from scrolling
-    const el = over.current, wheel = (e) => { e.preventDefault(); const r = el.getBoundingClientRect(), n = now.current; setLook((o) => closer(o, Math.exp(-e.deltaY * 0.0016), n.w, n.h, e.clientX - r.left, e.clientY - r.top)) }
+    const el = box.current, wheel = (e) => { e.preventDefault(); const r = el.getBoundingClientRect(), n = now.current; setLook((o) => closer(o, Math.exp(-e.deltaY * 0.0016), n.w, n.h, e.clientX - r.left, e.clientY - r.top)) }
     el.addEventListener('wheel', wheel, { passive: false })
     return () => el.removeEventListener('wheel', wheel)
   }, [])
@@ -56,7 +56,12 @@ export default function Dots({ mine, cities, home = [], news, picked, onPick }) 
   useLayoutEffect(() => { if (w) { drawDots(under.current.getContext('2d'), w, h, scale, project(w, h, look), { zoom: look.zoom, mine, cities, picked, lit }); live() } }, [w, h, scale, look, mine, cities, picked, lit, live])
 
   const point = (e) => { const r = over.current.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top } }
-  const down = (e) => { cancelAnimationFrame(run.current); e.currentTarget.setPointerCapture(e.pointerId); if (!fingers.current.size) moved.current = 0; fingers.current.set(e.pointerId, point(e)) }
+  const down = (e) => { // on the dots, or on a name: the map moves either way
+    cancelAnimationFrame(run.current)
+    e.target.setPointerCapture(e.pointerId)
+    if (!fingers.current.size) moved.current = 0
+    fingers.current.set(e.pointerId, point(e))
+  }
   const drag = (e) => {
     const old = fingers.current.get(e.pointerId), to = point(e), other = [...fingers.current].find(([id]) => id !== e.pointerId)?.[1]
     if (!old) return
@@ -68,16 +73,16 @@ export default function Dots({ mine, cities, home = [], news, picked, onPick }) 
   const up = (e) => {
     const was = fingers.current.get(e.pointerId)
     fingers.current.delete(e.pointerId)
-    if (!was || moved.current > 8 || fingers.current.size || e.type === 'pointercancel') return
+    if (!was || moved.current > 8 || fingers.current.size || e.type === 'pointercancel' || e.target !== over.current) return
     const near = CITIES.map((c) => { const [x, y] = at(c); return [Math.hypot(x - was.x, y - was.y), c.id] }).sort((a, b) => a[0] - b[0])[0]
     if (near[0] < 30) { sound('open'); onPick(near[1]) } else onPick(null)
   }
   const size = { width: Math.round(w * scale) || 1, height: Math.round(h * scale) || 1, style: { width: w, height: h } }
   return (
-    <div ref={box} className="w-scene map">
+    <div ref={box} className="w-scene map touch-none" onPointerDown={down} onPointerMove={drag} onPointerUp={up} onPointerCancel={up}>
       <canvas ref={under} {...size} aria-hidden="true" />
-      <canvas ref={over} {...size} role="img" aria-label="India, made of dots: startups are green, customers are white. Every city is in the list on this page too" className="cursor-grab touch-none active:cursor-grabbing" onPointerDown={down} onPointerMove={drag} onPointerUp={up} onPointerCancel={up} />
-      {names.map((n) => <button key={n.id} type="button" onClick={() => { sound('open'); onPick(n.id) }} style={{ transform: `translate(${n.x}px, ${n.y}px) translate(${n.left ? '-100%' : '0'}, -50%)` }} className={`absolute left-0 top-0 whitespace-nowrap rounded-md px-1 text-[11px] leading-[18px] before:absolute before:-inset-2 hover:text-ink ${n.id === picked || home.includes(n.id) ? 'bg-night/85 font-medium text-ink' : 'bg-night/65 text-soft'}`}>{n.name}</button>)}
+      <canvas ref={over} {...size} role="img" aria-label="India, made of dots: startups are green, customers are white. Every city is in the list on this page too" className="cursor-grab active:cursor-grabbing" />
+      {names.map((n) => <button key={n.id} type="button" onClick={(e) => { if (e.detail && moved.current > 8) return; sound('open'); onPick(n.id) }} style={{ transform: `translate(${n.x}px, ${n.y}px) translate(${n.left ? '-100%' : '0'}, -50%)` }} className={`absolute left-0 top-0 whitespace-nowrap rounded-md px-1 text-[11px] leading-[18px] before:absolute before:-inset-2 hover:text-ink ${n.id === picked || home.includes(n.id) ? 'bg-night/85 font-medium text-ink' : 'bg-night/65 text-soft'}`}>{n.name}</button>)}
       <p className="pointer-events-none absolute bottom-2.5 left-3 flex gap-3 lg:left-auto lg:right-20 text-[11px] text-soft">{[['#00de62', 'Startups'], home.length > 0 && ['#ffffff', 'Your customers'], ['#6f7575', home.length ? 'Not yet' : 'People']].filter(Boolean).map(([c, name]) => <span key={name} className="flex items-center gap-1.5"><i className="size-1.5" style={{ background: c }} />{name}</span>)}</p>
       <div className="absolute bottom-2 right-2 flex flex-col gap-2">
         <button type="button" className="w-icon" aria-label="Closer" disabled={look.zoom >= MOST} onClick={() => glide(closer(look, 1.8, w, h))}><Icon name="plus" size={18} /></button>
