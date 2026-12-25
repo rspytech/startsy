@@ -198,7 +198,7 @@ cd website && npm install && VITE_API_URL=http://localhost:5300 npm run dev    #
 - `DEMO=1` (set for `r1-web-api` in the main checkout's `.claude/launch.json`) adds 40 made-up demo members and 60 days
   of made-up visits, so Admin → Insights has something to show on a PC. The automated tests leave it off.
 - Checks: `npm test` in `web-backend/` (139 tests; each file starts its own server and database, so files may run side by
-  side), `npm run lint` and `npm run test:e2e` in `website/` (45 browser tests, phone 360 px and desktop 1280 px, start their own
+  side), `npm run lint` and `npm run test:e2e` in `website/` (46 browser tests, phone 360 px and desktop 1280 px, start their own
   test server; `node --test --test-name-pattern="^phone:" tests/e2e.mjs` runs a part). Lint also fails when a page uses a part it
   never imports (`startsy/jsx-known` in `eslint.config.js`): the build does not notice that, the visitor would.
 - Test server side doors (port 5301): `/code?email=`, `/pushes`, `/forget` (empties the short-term memory: everybody arrives for the
@@ -554,7 +554,8 @@ The founder: "should not load even at 100 concurrent users. Its loading really s
   database, unused (`docs/WORLD.md`, last lines). Undoing the release would bring them back.
 - Insights: `world_play` and `world_save` (counted as Join), `world_home`, `world_visit`, `world_open`, `world_guest`, `world_invite`,
   `world_posted`, `world_deal`, `world_over`, `world_back`, section "startsy world".
-- Tests: `tests/world-engine.test.mjs`, `tests/world.test.mjs`, and five browser tests, each on phone and desktop. The Android app does not have the game.
+- Tests: `tests/world-engine.test.mjs`, `tests/world.test.mjs`, five browser tests, each on phone and desktop, and one for
+  zooming the map with two fingers. The Android app does not have the game.
 
 ### The startup game (on `/` from 2026-12-20, PR #33, to 2026-12-25, PR #38)
 - **Gone from `/`** (founder, 2026-12-25: "you can skip the quiz on the main page"). Its page is in git history
