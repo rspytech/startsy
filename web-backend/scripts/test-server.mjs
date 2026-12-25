@@ -8,9 +8,21 @@ import { monitorEventLoopDelay } from "node:perf_hooks";
 import mongoose from "mongoose";
 import net from "node:net";
 import crypto from "node:crypto";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 
 const port = Number(process.env.PORT || 5300);
-const mongod = await MongoMemoryServer.create();
+// Tests end this server by killing it, so it can never tidy up itself, and every database left behind takes 300 MB: the next one
+// started removes those whose server is gone.
+const DB = path.join(os.tmpdir(), "startsy-test-db-"), dbPath = DB + process.pid;
+for (const name of fs.readdirSync(os.tmpdir())) {
+  const pid = Number(/^startsy-test-db-(\d+)$/.exec(name)?.[1]);
+  if (!pid) continue;
+  try { process.kill(pid, 0); } catch (e) { if (e.code === "ESRCH") try { fs.rmSync(DB + pid, { recursive: true, force: true }); } catch { /* its database is just closing: next time */ } }
+}
+fs.mkdirSync(dbPath, { recursive: true });
+const mongod = await MongoMemoryServer.create({ instance: { dbPath } });
 // DB_DELAY=ms (load tests): every answer from the database takes that much longer, like the live one in another city.
 let mongoUri = mongod.getUri();
 const dbDelay = Number(process.env.DB_DELAY) || 0;
