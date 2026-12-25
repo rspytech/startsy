@@ -197,8 +197,8 @@ cd website && npm install && VITE_API_URL=http://localhost:5300 npm run dev    #
   `rajaschaudhari9@gmail.com` (admin, test copy only).
 - `DEMO=1` (set for `r1-web-api` in the main checkout's `.claude/launch.json`) adds 40 made-up demo members and 60 days
   of made-up visits, so Admin → Insights has something to show on a PC. The automated tests leave it off.
-- Checks: `npm test` in `web-backend/` (139 tests; each file starts its own server and database, so files may run side by
-  side), `npm run lint` and `npm run test:e2e` in `website/` (45 browser tests, phone 360 px and desktop 1280 px, start their own
+- Checks: `npm test` in `web-backend/` (140 tests; each file starts its own server and database, so files may run side by
+  side), `npm run lint` and `npm run test:e2e` in `website/` (46 browser tests, phone 360 px and desktop 1280 px, start their own
   test server; `node --test --test-name-pattern="^phone:" tests/e2e.mjs` runs a part). Lint also fails when a page uses a part it
   never imports (`startsy/jsx-known` in `eslint.config.js`): the build does not notice that, the visitor would.
 - Test server side doors (port 5301): `/code?email=`, `/pushes`, `/forget` (empties the short-term memory: everybody arrives for the
@@ -539,7 +539,8 @@ The founder: "should not load even at 100 concurrent users. Its loading really s
   one is an idle game: open one of 25 businesses in one of 52 cities, serve people by hand, buy levels, hire, raise money, up to the
   IPO; pages World, Product, Marketing, Finance, Admin; "Back to startsy" top left; pixel art in the pictures only.
 - **Where startsy shows it:** `/world` (`website/src/world/`), a card on top of `/home` (`components/WorldCard.jsx`), the member's startup
-  on every profile (`components/WorldProfile.jsx`), a scene on `/` right below the three cards (`pages/public/World.jsx`), notices
+  on every profile (`components/WorldProfile.jsx`), a scene on `/` right below the three cards (`pages/public/World.jsx`; in few words, founder,
+  2026-12-26: a startup simulator game to fail in instead of in real life), notices
   (`world_…`), posts with the startup's pixel picture (`src/world/share.js`), Admin -> World and Fund (owner only). Those pages never load
   the game's rules: the server sends them names and icons, `src/world/light.jsx` draws them.
 - **Getting in:** Play on `/` -> `/signup?play=1` (account, then profile; startup name and skills can wait) -> `/world`, where Dot shows the
@@ -554,7 +555,8 @@ The founder: "should not load even at 100 concurrent users. Its loading really s
   database, unused (`docs/WORLD.md`, last lines). Undoing the release would bring them back.
 - Insights: `world_play` and `world_save` (counted as Join), `world_home`, `world_visit`, `world_open`, `world_guest`, `world_invite`,
   `world_posted`, `world_deal`, `world_over`, `world_back`, section "startsy world".
-- Tests: `tests/world-engine.test.mjs`, `tests/world.test.mjs`, and five browser tests, each on phone and desktop. The Android app does not have the game.
+- Tests: `tests/world-engine.test.mjs`, `tests/world.test.mjs`, five browser tests, each on phone and desktop, and one for
+  zooming the map with two fingers. The Android app does not have the game.
 
 ### The startup game (on `/` from 2026-12-20, PR #33, to 2026-12-25, PR #38)
 - **Gone from `/`** (founder, 2026-12-25: "you can skip the quiz on the main page"). Its page is in git history
@@ -617,8 +619,8 @@ and then says so (`Broken` in `App.jsx`) instead of staying black.
 
 ### Server facts
 - Every address starts with `/web/v1/`; `GET /web/v1/health` answers `{ ok, commit }`.
-- Login: short-lived Bearer token in memory + rotating refresh token in localStorage (`startsy.web.refresh`; the one just
-  swapped counts for one more minute, section 11), strict CSP, sanitised markdown, no third-party scripts (D7).
+- Login: short-lived Bearer token in memory + rotating refresh token in localStorage (`startsy.web.refresh`; one that was
+  swapped counts until its successor is used, section 11), strict CSP, sanitised markdown, no third-party scripts (D7).
 - Code emails: 1 per 30 s and 3 per hour per email, 10 per hour per visitor; same answer whether or not the email has
   an account.
 - Chat: one-to-one only between mutual follows; groups up to 50, made by any member with mutual follows; owner renames,
@@ -710,10 +712,11 @@ sign-in; 30 wrong tries an hour per email for login, code check and reset; an un
 as a wrong password; JWTs pinned to HS256. Earlier: CSP, refuses to be framed (script stopgap), no source maps,
 code-email limits, sanitised markdown, strict input checks, owner checks on posts and comments.
 
-**Found 2026-12-25, fixed on `development-web`, still in the live version:** whoever reloaded a page in the moment its sign-in was being
-renewed, or opened two tabs at once, was signed out, because the browser came back with the key that had just been swapped. Now that
-key counts for one more minute (`REUSE_GRACE_MS` in `services/tokens.js`); later a copied one still ends the whole sign-in, and logging
-out ends all of it at once. The app gains from it too, without a new APK.
+**Found 2026-12-25, fixed on `development-web`, still in the live version:** whoever reloaded or closed a page in the moment its sign-in
+was being renewed, or opened two tabs at once, was signed out, because the browser came back with the key that had just been swapped.
+Now that key counts for one more minute (`REUSE_GRACE_MS` in `services/tokens.js`), and after that as long as nobody has used the one
+that came after it (which then is void). A copied key still ends the whole sign-in, at the latest the next time either of the two is
+used, and logging out ends all of it at once. The app gains from it too, without a new APK.
 
 Still open:
 - **The repo is public.** `backend/userdetails.csv` (53 real users' names and emails) and an old session key remain in
@@ -729,6 +732,7 @@ Still open:
 - On Linux `npm run test:e2e` prints every result but never ends (the site's dev server stays running): run it there with
   `--test-force-exit`.
 - Between 768 and 1023 px every member page's column sits left of an empty strip (the game has its own frame and does not).
+- On a phone, handing in a link with a long title in HQ made the page wider than the screen: fixed on `development-web`, still in the live version.
 
 ## 13. Open items and founder to-dos
 
@@ -762,6 +766,19 @@ Still open:
   - Not checked on a real phone (only in browsers of phone size, with real touch events). Left out for now: seats for co-founders, shares
     in other players' startups, speed and pause, the Android app (`docs/WORLD.md`, last section).
   - Rupees stay outside the game: the levels game (`config/play.js`) and the HQ card on `/`.
+- **Simpler screens for the game: proposed 2026-12-26, nothing of it is built before the founder's go-ahead** ("The game screen looks too
+  complicated"). The founder's rules, for every game screen and for Admin -> World and Fund: its purpose is clear within 3 seconds; 3 or 4
+  numbers or actions, the rest behind a tap; never more than two rows of navigation; one green button; labels of 1 to 3 words; a warning
+  leads to where it is solved; steps instead of long forms; no function is lost. The plan:
+  - Frame: the money line (a tap shows the hour's costs), people, one menu (settings, badges, how others see you, tell others). Below it at
+    most three segments, then a lower picture with one sign at a time. Above the five tabs one line of Dot with the next goal: it replaces the
+    goal strip, his tips, the verdict and most of "Best next steps". Digits in Roboto, because Alata's 1 looks like an I.
+  - World: Town, India, Ranks. Product: Products, Price, Quality. Marketing: Channels (the best three, all on a tap), Customers. Finance:
+    Overview, Funding, Books. Admin: Team, Licences, Office. People: Inbox, Friends, Deals. A row is icon, name, one number, one button;
+    a tap on it opens the rest in a sheet.
+  - A new startup shows the picture, the next line and the big button, nothing else. Opening one: businesses as tiles, details folded.
+  - Owner: the page's title opens the list of all admin pages. World is Live, Startups, Control, Fund; Control is six tiles, then three steps
+    with a preview before anything starts.
 - **One role in the app:** `development-app` has it, the next APK brings it. Until then the live app's second tick gets "Pick one".
 
 1. **Share the new APK**: every user of the old app must uninstall it first (new signing key) and sign up again on
