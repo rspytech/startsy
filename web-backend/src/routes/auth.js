@@ -90,7 +90,8 @@ r.post("/refresh", body(z.object({ refreshToken: z.string().min(10).max(200) }))
 }));
 
 r.post("/logout", body(z.object({ refreshToken: z.string().max(200).optional() })), h(async (req, res) => {
-  if (req.body.refreshToken) await RefreshToken.deleteOne({ tokenHash: sha256(req.body.refreshToken) });
+  const row = req.body.refreshToken && (await RefreshToken.findOne({ tokenHash: sha256(req.body.refreshToken) }).lean());
+  if (row) await RefreshToken.deleteMany({ family: row.family }); // the token before this one may still count for a minute
   res.json({ ok: true });
 }));
 

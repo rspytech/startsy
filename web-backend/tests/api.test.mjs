@@ -58,9 +58,10 @@ test("login, refresh rotation, logout", async () => {
   let r = await s.api("/auth/refresh", { method: "POST", body: { refreshToken: t.refreshToken } });
   assert.equal(r.status, 200);
   const again = await s.api("/auth/refresh", { method: "POST", body: { refreshToken: t.refreshToken } });
-  assert.equal(again.status, 401, "an old refresh token is used up");
+  assert.equal(again.status, 200, "the page was reloaded before the answer came: still signed in");
   r = await s.api("/auth/logout", { method: "POST", body: { refreshToken: r.data.refreshToken } });
   assert.equal(r.status, 200);
+  for (const old of [t.refreshToken, again.data.refreshToken]) assert.equal((await s.api("/auth/refresh", { method: "POST", body: { refreshToken: old } })).status, 401, "nothing of a sign-in outlives its log-out");
   assert.equal((await s.api("/me")).status, 401);
   assert.equal((await s.api("/me", { token: "garbage" })).status, 401);
 });

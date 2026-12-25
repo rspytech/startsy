@@ -1,7 +1,7 @@
 // Login tokens.
 // - Access token: a signed JWT (15 minutes), tagged aud "startsy-web" so the app's server would refuse it.
 // - Refresh token: a random string (30 days); only its hash is stored, and every refresh swaps it for a new
-//   one. If an old (already swapped) token is used again, every device of that sign-in is signed out.
+//   one. If an old (already swapped) token is used again more than a minute later, all of that sign-in ends.
 import crypto from "node:crypto";
 import jwt from "jsonwebtoken";
 import env from "../config/env.js";
@@ -56,20 +56,19 @@ export async function issueTokens(user, family = crypto.randomUUID()) {
   return { accessToken: signAccess(user), refreshToken };
 }
 
-// Returns { userId, family } for a valid refresh token and marks it used (it can be used once), or null.
-// A used token is kept until it expires: if it comes back more than a minute later, someone copied it, so every
-// device of that sign-in is signed out. (Within a minute it is just two tabs refreshing at once: refused only.)
+// Returns { userId, family } for a valid refresh token and marks it used, or null.
+// A used token still counts for a minute: the page was reloaded before the answer with the new one came, or a second tab asked
+// too. It is kept until it expires: if it comes back later than that, someone copied it, so all of that sign-in ends.
 const REUSE_GRACE_MS = Number(process.env.REFRESH_REUSE_GRACE_MS ?? 60_000); // the setting is only for tests
 export async function consumeRefresh(refreshToken) {
   const hash = sha256(String(refreshToken || ""));
   const now = new Date();
-  const row = await RefreshToken.findOneAndUpdate({ tokenHash: hash, usedAt: null }, { usedAt: now }).lean();
-  if (!row) {
-    const used = await RefreshToken.findOne({ tokenHash: hash }).lean();
-    if (used && now - used.usedAt > REUSE_GRACE_MS) await RefreshToken.deleteMany({ family: used.family });
+  const row = (await RefreshToken.findOneAndUpdate({ tokenHash: hash, usedAt: null }, { usedAt: now }).lean()) || (await RefreshToken.findOne({ tokenHash: hash }).lean());
+  if (!row || row.expiresAt < now) return null;
+  if (row.usedAt && now - row.usedAt > REUSE_GRACE_MS) {
+    await RefreshToken.deleteMany({ family: row.family });
     return null;
   }
-  if (row.expiresAt < now) return null;
   return { userId: row.userId, family: row.family };
 }
 
