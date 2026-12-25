@@ -26,6 +26,7 @@ export default function Game() {
   useLive('world', soon)
   const { game } = useWorld(), plays = game && !game.over
   if (user && !user.username) return <Navigate to="/signup?play=1" replace /> // the profile first: other founders should know who they meet
+  if (params.get('s')) return <Navigate to={`/world/s/${encodeURIComponent(params.get('s'))}`} replace /> // the address in posts and chats: share.js
   return (
     <Routes>
       <Route element={<Layout />}>

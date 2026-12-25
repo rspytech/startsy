@@ -8,7 +8,8 @@ import { timeAgo } from '../../lib/format'
 import { Avatar, Empty, ErrorState, PostSkeleton, useLoad, useTitle } from '../../components/ui'
 
 const ICON = { comment: MessageCircle, reply: Reply, upvote: ArrowBigUp, moderation: Info, welcome: Sparkles, follow: UserPlus, hq_shipped: Rocket }
-const worldLink = (n) => (n.type === 'world_fund' ? '/admin/fund' : n.type === 'world_offer' && n.itemId ? '/world/team' : n.itemId ? `/world/j/${n.itemId}` : `/world/s/${n.worldId}`)
+const WORLD = { world_invite: '/world', world_crown: '/world/india' }
+const worldLink = (n) => (n.type === 'world_fund' ? (n.actor ? '/admin/fund' : '/world') : WORLD[n.type] || '/world/friends') // with somebody's name, a fund notice is a pitch to the owner
 const hqLink = (n) => (n.itemId ? `/hq/${n.hqId}/items/${n.itemId}` : n.type === 'hq_invite' ? '/hq' : n.type === 'hq_added' ? `/hq/${n.hqId}/team` : null)
 
 function sentence(n) {
@@ -50,7 +51,7 @@ export default function Notifications() {
                 {!n.read && <span className="mt-2 size-2 shrink-0 rounded-full bg-go" aria-label="Unread" />}
               </div>
             )
-            const to = n.postId ? `/post/${n.postId}` : n.type === 'follow' && n.actor ? `/u/${n.actor.username}` : n.hqId ? hqLink(n) : n.worldId ? worldLink(n) : null
+            const to = n.postId ? `/post/${n.postId}` : n.type === 'follow' && n.actor ? `/u/${n.actor.username}` : n.hqId ? hqLink(n) : n.type.startsWith('world_') ? worldLink(n) : null
             return <li key={n.id} className="stagger" style={{ '--i': Math.min(i, 8) }}>{to ? <Link to={to} className="block hover:bg-surface">{body}</Link> : body}</li>
           })}
         </ul>

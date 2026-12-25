@@ -85,7 +85,8 @@ const CTA_LABEL = {
   play_again: ["Levels game: played again", "member"],
   search_follow: ["Search: followed someone", "member"],
   leaders_play: ["Feed top 3: Play", "member"],
-  world_home: ["Community: Play startsy world", "member"],
+  world_home: ["Community: startsy world", "member"],
+  world_visit: ["Profile: startsy world", "member"],
   world_open: ["startsy world: opened a startup", "member"],
   world_guest: ["startsy world: opened a startup without an account", "public"],
   world_save: ["startsy world: Save your startup", "public"],
@@ -93,6 +94,7 @@ const CTA_LABEL = {
   world_posted: ["startsy world: told startsy about their startup", "member"],
   world_deal: ["startsy world: asked for a deal", "member"],
   world_over: ["startsy world: started over", "member"],
+  world_back: ["startsy world: back to startsy", "member"],
   wait_play: ["While waiting: helped Dot at his stall", "member"],
   wait_again: ["While waiting: played once more", "member"],
 };

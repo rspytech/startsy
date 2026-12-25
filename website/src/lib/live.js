@@ -87,28 +87,6 @@ export function useLive(names, fn) {
   }, [key])
 }
 
-// A day has passed in startsy world: the page at `path` looks again, unless something else has already made it do so. The more
-// people are there, the wider the server spreads them, so they don't all ask in the same second. A tab in the background
-// looks when somebody comes back to it.
-export function useNewDay(look, path) {
-  const now = useRef(null)
-  useEffect(() => { now.current = { look, path } })
-  const [day] = useState(() => {
-    let timer = null
-    const run = () => {
-      timer = null
-      if (document.hidden) document.addEventListener('visibilitychange', run, { once: true })
-      else if (!peek(now.current.path)?.at) now.current.look()
-    }
-    return {
-      passed: (d) => { timer ??= setTimeout(run, Math.random() * (d?.spread || 0)) },
-      stop: () => { clearTimeout(timer); timer = null; document.removeEventListener('visibilitychange', run) },
-    }
-  })
-  useLive('world', day.passed)
-  useEffect(() => day.stop, [day])
-}
-
 // The numbers on the Messages and Notifications tabs: one request when the site opens, then only when live news
 // arrives. Going to another page asks again only if the numbers are over ten minutes old.
 export function useUnread(on, page) {

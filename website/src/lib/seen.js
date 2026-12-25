@@ -20,8 +20,7 @@ export const forgetAll = () => { age(); seen.clear() }
 // Called after everything you send. Votes, read marks and messages change little, and the game only its own pages; anything
 // else (a post, a follow, your profile) can show in many places, so nothing old is shown again.
 const SMALL = /\/(vote|read|messages)$|^\/(messages|reports|events|game|play|auth)\b/
-export const changed = (path, body) => {
-  if (path === '/world/ideas/read' || body?.dry) return // only asked, nothing done
+export const changed = (path) => {
   if (path.startsWith('/world')) age('/world')
   else if (SMALL.test(path)) age()
   else forgetAll()

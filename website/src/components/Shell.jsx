@@ -1,8 +1,7 @@
 // Layouts. PublicLayout: header + footer for the landing, blog and legal pages.
 // AppLayout: signed-in pages; bottom tabs on phones, a left rail from 1024px. Feedback and Settings sit in the top right
 // corner (founder, 2026-12-21), so Search gets the place in the tabs.
-import { useEffect } from 'react'
-import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router-dom'
 import { Bell, Home, MessageCircle, MessageSquarePlus, Search, Settings, Shield, User } from 'lucide-react'
 import { useAuth } from '../lib/auth'
 import { useUnread } from '../lib/live'
@@ -70,13 +69,7 @@ function Corner() {
 export function AppLayout({ admin = false }) {
   const { user, status } = useAuth()
   const location = useLocation()
-  const navigate = useNavigate()
   const unread = useUnread(status === 'in' && user.profileComplete, location.pathname)
-  useEffect(() => { // somebody without a player accepted an offer or took a job in startsy world: first the player, then back here
-    const go = () => navigate('/world', { state: { then: location.pathname + location.search } })
-    window.addEventListener('startsy:player', go)
-    return () => window.removeEventListener('startsy:player', go)
-  }, [navigate, location])
   if (status === 'loading') return <div className="grid min-h-dvh place-items-center"><Spinner /></div>
   if (status === 'out') return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
   if (!user.profileComplete && location.pathname !== '/signup') return <Navigate to={location.pathname.startsWith('/world') ? '/signup?play=1' : '/signup'} replace />
