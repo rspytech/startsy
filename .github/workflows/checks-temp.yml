@@ -22,10 +22,15 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - { name: "25 players", people: 25, fresh: 0, arrive: 10.5, seconds: 90 }
+          - { name: "50 players", people: 50, fresh: 0, arrive: 10.5, seconds: 90 }
           - { name: "100 players", people: 100, fresh: 0, arrive: 10.5, seconds: 90 }
+          - { name: "100 players, second time", people: 100, fresh: 0, arrive: 10.5, seconds: 90 }
+          - { name: "150 players", people: 150, fresh: 0, arrive: 10.5, seconds: 90 }
           - { name: "200 players", people: 200, fresh: 0, arrive: 10.5, seconds: 90 }
-          - { name: "100 players for five minutes", people: 100, fresh: 0, arrive: 10.5, seconds: 300 }
+          - { name: "300 players", people: 300, fresh: 0, arrive: 10.5, seconds: 90 }
           - { name: "100 players in the same second", people: 100, fresh: 0, arrive: 1, seconds: 90 }
+          - { name: "100 players for five minutes", people: 100, fresh: 0, arrive: 10.5, seconds: 300 }
           - { name: "100 people, 30 of them new, within a minute", people: 100, fresh: 30, arrive: 60, seconds: 180 }
           - { name: "100 new people within a minute", people: 100, fresh: 100, arrive: 60, seconds: 240 }
           - { name: "100 new people within ten seconds", people: 100, fresh: 100, arrive: 10.5, seconds: 240 }
@@ -51,13 +56,4 @@ jobs:
         with: { node-version: 24 }
       - run: |
           npm ci && docker pull -q node:24-slim
-          go() { echo "== $1"; shift; for i in 1 2 3; do sudo sh -c 'sync; echo 3 > /proc/sys/vm/drop_caches'; SERVER=docker PEOPLE=1 SECONDS=1 START="$*" timeout -k 10 120 node scripts/world-load.mjs | grep -E "awake|rror" || true; done; }
-          go "npm start" npm start
-          echo "update-notifier=false" > .npmrc
-          go "npm start, not looking for a newer npm" npm start
-          printf 'update-notifier=false\nlogs-max=0\nloglevel=silent\n' > .npmrc
-          go "npm start, and no log files either" npm start
-          rm .npmrc
-          go "node directly" node --single-threaded --max-old-space-size=256 src/index.js
-      - run: timeout -k 10 200 node scripts/world-load.mjs
-        env: { SERVER: docker, FIRST: "1", PEOPLE: "10" }
+          for i in 1 2 3; do sudo sh -c 'sync; echo 3 > /proc/sys/vm/drop_caches'; SERVER=docker PEOPLE=1 SECONDS=1 timeout -k 10 120 node scripts/world-load.mjs | grep -E "awake|rror" || true; done
