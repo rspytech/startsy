@@ -1,7 +1,7 @@
 // startsy world: what a goal is called, where it is reached, and what every stage opens. One place, so that the strip under the
 // picture, the road of ten stages, Dot and the celebrations always say the same.
 import { BUSINESSES } from '../../../web-backend/src/world/businesses.js'
-import { CITY, MOVE, goalOf, hash } from '../../../web-backend/src/world/engine.js'
+import { CITY, FRESHER, MOVE, TRAINED, goalOf, hash } from '../../../web-backend/src/world/engine.js'
 import { CHANNELS, HEADS, LINES, OFFICE, UPGRADES } from '../../../web-backend/src/world/numbers.js'
 import { EXIT_FROM, GIFT_FROM, PAPERS, ROUNDS, STAGES } from '../../../web-backend/src/world/path.js'
 import { num, real } from './format'
@@ -17,34 +17,36 @@ export const CHANS = { // in the order of CHANNELS
   cricket: ['Cricket sponsorship', 'Your name on the boundary rope and the shirt', 'cricket'],
 }
 export const chan = (j) => CHANS[CHANNELS[j].id]
-export const TEAM = [ // in the order of HEADS: what they are called, what they are for, what each level brings (does: how good they are, engine.js: TRAITS)
-  ['Operations manager', 'Serves customers without you', (does) => `+${round(3 * does)}% capacity`],
-  ['Marketing head', 'Gets more out of every campaign', (does) => `+${round(3 * does)}% customers`],
-  ['Finance head', 'Keeps salaries, rent and marketing down', (does) => `−${round(2 * does)}% OPEX`],
-  ['Product head', 'Makes people rate you higher', (does) => `+${round(0.02 * does, 1000)} stars`],
-  ['Customer care head', 'Looks after everybody who has bought once', (does) => `+${round(0.6 * does)}% come back`],
+export const TEAM = [ // in the order of HEADS: what they are called, what they are for, what they bring (n: their levels times how good they are, as in rates()), which issues they keep away
+  ['Operations manager', 'Serves customers without you', (n) => `+${round(3 * n, 10)}% capacity`, 'power cuts, theft and fire'],
+  ['Marketing head', 'Gets more out of every campaign', (n) => `+${round(3 * n, 10)}% customers`, 'false rumours'],
+  ['Finance head', 'Keeps salaries, rent and marketing down', (n) => `−${round((1 - 1 / (1 + 0.02 * n)) * 100, 10)}% OPEX`, 'lost suppliers, tax notices and lawsuits'],
+  ['Product head', 'Makes people rate you higher', (n) => `+${round(Math.min(0.5, 0.02 * n), 100)} stars`, 'breakdowns, bad batches and leaks'],
+  ['People and care head', 'Looks after customers and your team', (n) => `+${round(Math.min(15, 0.6 * n), 10)}% come back`, 'strikes and poaching'],
 ]
-const round = (v, by = 100) => Math.round(v * by) / by
+const round = (v, by) => Math.round(v * by) / by
 const NAMES = 'Aarav Aditi Akash Ananya Arjun Bhavna Chetan Deepa Devika Farhan Gauri Harsh Imran Isha Jaya Kabir Kavya Lakshmi Manish Meera Mohit Nandini Naveen Neha Nikhil Pooja Pranav Priya Rahul Rekha Ritu Rohan Sahil Sana Sanjay Shreya Simran Sneha Suresh Tanvi Tara Uday Varun Vidya Vikram Yash Zara Zoya'.split(' ')
-export const nameOf = (s, h, k) => NAMES[(Math.floor(hash(s.seed, h + 1, 77) * NAMES.length) + k * 17) % NAMES.length] // who applies for a job
-export const faceOf = (h, k) => 101 + h * 13 + k * 5 // how they look (art/iso.js: person)
+const same = (k) => (k === TRAINED ? FRESHER : k) // after the course it is still the same person
+export const nameOf = (s, h, k) => NAMES[(Math.floor(hash(s.seed, h + 1, 77) * NAMES.length) + same(k) * 17) % NAMES.length] // who applies for a job
+export const faceOf = (h, k) => 101 + h * 13 + same(k) * 5 // how they look (art/iso.js: person)
 export const OFFICES = ['A corner at home', 'A garage', 'A co-working desk', 'A floor of your own', 'An office building', 'A campus', 'Headquarters'] // in the order of OFFICE
 export const paperName = (biz, k) => PAPERS[k].name || BUSINESSES[biz].paper[0]
 export const paperBy = (biz, k) => PAPERS[k].by || BUSINESSES[biz].paper[1]
+export const paperWhat = (biz, k) => PAPERS[k].what || BUSINESSES[biz].paper[2]
 
-// One goal: { icon, text, page, spot, now, k } . page: '' is World; spot: what lights up there; now: how far it is; k: 0 to 1
+// One goal: { icon, text, page, spot, now, k, why } . page: '' is World; spot: what lights up there; now: how far it is; k: 0 to 1; why: for its small i
 export function goal(s, g) {
-  const G = goalOf(s, g), { kind, v, have, need, done } = G, B = BUSINESSES[s.biz], out = (icon, text, page, spot, now) => ({ ...G, icon, text, page, spot, now: done ? 'Done' : now, k: Math.min(1, have / need) })
+  const G = goalOf(s, g), { kind, v, have, need, done } = G, B = BUSINESSES[s.biz], out = (icon, text, page, spot, now, why) => ({ ...G, icon, text, page, spot, now: done ? 'Done' : now, k: Math.min(1, have / need), why })
   if (kind === 'tap') return out('hand', `Serve ${v} people by hand`, '', 'serve', `${num(have)} of ${v}`)
   if (kind === 'line') { const L = B.lines[v[0]]; return out(L.icon, v[1] === 1 ? `Start selling: ${L.name}` : `${L.name} to level ${v[1]}`, 'product', `line-${v[0]}`, v[1] === 1 ? 'Not yet' : `Level ${have}`) }
   if (kind === 'chan') { const C = chan(v[0]); return out(C[2], v[1] === 1 ? `Start: ${C[0]}` : `${C[0]} to level ${v[1]}`, 'marketing', `chan-${v[0]}`, v[1] === 1 ? 'Not yet' : `Level ${have}`) }
   if (kind === 'head') return out('person', `Hire: ${TEAM[v[0]][0]}`, 'admin', `head-${v[0]}`, 'Not yet')
-  if (kind === 'net') return out('bills', `Net profit of §${num(v)} an hour`, '', 'moves', `§${num(have)}`)
-  if (kind === 'star') return out('star', `A rating of ${v} stars`, 'product', 'rating', `${have.toFixed(1)} stars`)
-  if (kind === 'paper') { const p = s.papers.find((x) => x[0] === v); return out('stamp', `Get the ${paperName(s.biz, v)}`, 'admin', `paper-${v}`, p ? `Ready in ${real(Math.max(1, p[1] - s.t))}` : 'Not applied yet') }
-  if (kind === 'round') return out('shake', `Close the ${ROUNDS[v].name}`, 'finance', 'round', 'Open')
-  if (kind === 'cities') return out('pin', `Be in ${v} cities`, 'india', 'cities', `${have} of ${v}`)
-  return out('chart', `Be worth §${num(v)}`, 'finance', 'value', `§${num(have)}`)
+  if (kind === 'net') return out('bills', `Net profit §${num(v)} an hour`, '', 'moves', `§${num(have)}`, { term: 'net' })
+  if (kind === 'star') return out('star', `A rating of ${v} stars`, 'product', 'rating', `${have.toFixed(1)} stars`, { term: 'rating' })
+  if (kind === 'paper') { const p = s.papers.find((x) => x[0] === v); return out('stamp', `Get the ${paperName(s.biz, v)}`, 'admin', `paper-${v}`, p ? `Ready in ${real(Math.max(1, p[1] - s.t))}` : 'Not applied yet', { name: paperName(s.biz, v), what: paperWhat(s.biz, v) }) }
+  if (kind === 'round') return out('shake', `Close the ${ROUNDS[v].name}`, 'finance', 'round', 'Open', { term: 'round' })
+  if (kind === 'cities') return out('pin', `Be in ${v} cities`, 'india', 'cities', `${have} of ${v}`, { term: 'cities' })
+  return out('chart', `Be worth §${num(v)}`, 'finance', 'value', `§${num(have)}`, { term: 'valuation' })
 }
 export const goals = (s) => STAGES[s.stage].goals.map((g, i) => ({ i, ...goal(s, g), claimed: s.done.includes(i) }))
 // The next thing to do: something to claim first, then the goal that is furthest along.

@@ -2,12 +2,13 @@
 import { useState } from 'react'
 import { BUSINESSES } from '../../../../web-backend/src/world/businesses.js'
 import { MINDS } from '../../../../web-backend/src/world/cities.js'
-import { CITY, MOVE, calm, clock, crowd, doubled, levelCost, live, rates } from '../../../../web-backend/src/world/engine.js'
+import { CROWDED, MANY, willOf } from '../../../../web-backend/src/world/economy.js'
+import { CITY, MOVE, around, calm, clock, crowd, doubled, levelCost, live, rates } from '../../../../web-backend/src/world/engine.js'
 import { CHANNELS } from '../../../../web-backend/src/world/numbers.js'
 import { STAGES } from '../../../../web-backend/src/world/path.js'
 import { Street } from '../art/rooms'
 import { Person, cheer, cheering } from '../Pictures'
-import { num, pct, real, small } from '../format'
+import { lower, num, pct, real, small } from '../format'
 import { sound } from '../sound'
 import { chan } from '../steps'
 import { S, play, useWorld } from '../store'
@@ -53,7 +54,7 @@ function People({ s, r }) { // customers by geography: who lives in each of your
         <Sheet title={MINDS[open].name} onClose={() => setOpen(null)}>
           <div className="flex items-center gap-4"><Person id={open * 11 + 4} mind={open} size={6} /><p className="text-soft">{MINDS[open].say}</p></div>
           <dl className="grid grid-cols-2 gap-2">
-            <Stat name="Listen to" value={MINDS[open].likes} /><Stat name={`Like ${BUSINESSES[s.biz].name.toLowerCase()}`} value={love[open] > 1.1 ? 'More than others' : love[open] < 0.9 ? 'Less than others' : 'As much as others'} /><Stat name="Live in your cities" value={pct(mix[open])} /><Stat name="Of those who come" value={pct(r.who[open])} />
+            <Stat name="Listen to" value={MINDS[open].likes} /><Stat name={`Like ${lower(BUSINESSES[s.biz].name)}`} value={love[open] > 1.1 ? 'More than others' : love[open] < 0.9 ? 'Less than others' : 'As much as others'} /><Stat name="Live in your cities" value={pct(mix[open])} /><Stat name="Of those who come" value={pct(r.who[open])} />
           </dl>
           <Btn className="w-full" onClick={() => setOpen(null)}>Got it</Btn>
         </Sheet>
@@ -94,6 +95,16 @@ function Move({ s }) { // the business's own big day
     </Card>
   )
 }
+function News({ s }) { // what nobody but the whole market decides
+  const will = Math.round((willOf(around(s), s.biz, s.city) - 1) * 100), many = crowd(s).crowded > 1, at = CITY[s.city].name
+  if (!will && !many) return null
+  return (
+    <ul className="w-box space-y-2 px-3 py-3 text-sm text-soft">
+      {will !== 0 && <li className="flex items-start gap-2.5"><Icon name={will > 0 ? 'up' : 'down'} size={18} className={`mt-px ${will > 0 ? 'text-go' : 'text-alert'}`} />People in {at} buy {Math.abs(will)}% {will > 0 ? 'more' : 'less'} than usual at the moment.</li>}
+      {many && <li className="flex items-start gap-2.5"><Icon name="people" size={18} className="mt-px text-alert" />{MANY} or more founders do the same in {at}, so every new customer costs {Math.round((CROWDED - 1) * 100)}% more. A smaller city is waiting.</li>}
+    </ul>
+  )
+}
 export default function Marketing() {
   const s = useWorld().game, r = calm(s), [step, setStep] = useState(1), cac = cacOf(r), ltv = ltvOf(r), ratio = cac ? ltv / cac : 0
   return (
@@ -101,6 +112,7 @@ export default function Marketing() {
       <Room />
       <main className="w-page">
         <Where r={r} />
+        <News s={s} />
         <div className="grid grid-cols-3 gap-2">
           <Stat name="CAC" term="cac" value={cac ? `§${small(cac)}` : '–'} /><Stat name="LTV" term="ltv" value={`§${small(ltv)}`} /><Stat name="LTV : CAC" term="ratio" value={ratio ? `${small(ratio)} : 1` : '–'} tone={ratio >= 3 ? 'text-go' : ratio && ratio < 1 ? 'text-alert' : ''} />
         </div>

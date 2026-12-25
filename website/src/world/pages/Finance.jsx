@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useNavigate, useOutletContext } from 'react-router-dom'
 import { useAuth } from '../../lib/auth'
 import { EXIT_FROM, FREE, ROUNDS, STAGES, USES } from '../../../../web-backend/src/world/path.js'
+import { COVER } from '../../../../web-backend/src/world/economy.js'
 import { around, calm, clock, live, loanSum, netOf, offerCash, paperDone, pitch, repFor, runRate, valueOf } from '../../../../web-backend/src/world/engine.js'
 import { Statement, hourOf } from '../Books'
 import { Model, Person, cheer, cheering } from '../Pictures'
@@ -12,7 +13,7 @@ import { post } from '../share'
 import { sound } from '../sound'
 import { S, askFund, guest, play, useWorld } from '../store'
 import { runwayOf, spends } from '../terms'
-import { Bar, Btn, Card, Icon, Money, Say, Scene, Seg, Sheet, Stat, Tile, Why } from '../ui'
+import { Bar, Btn, Card, Icon, Money, Note, Say, Scene, Seg, Sheet, Stat, Tile, Why } from '../ui'
 
 const wants = (s) => { const R = pitch(s); return R && R.from <= s.stage ? R : null } // the round that is open now
 function Room() {
@@ -93,7 +94,7 @@ function Pitch({ onClose, toast }) {
       <div className="grid gap-2">
         {q.options.map((v, i) => { const ok = said !== undefined && i === q.right, no = said === i && !ok; return <button key={i} type="button" disabled={said !== undefined} onClick={() => { sound(i === q.right ? 'claim' : 'no'); setAnswers([...answers, i]) }} className={`w-box flex min-h-12 items-center justify-between px-4 text-left font-display text-lg transition-colors ${ok ? 'on' : no ? '![--edge:var(--color-alert)]' : 'enabled:hover:bg-raised'}`}><span className="tnum"><Say>{ASK[q.id][1](v)}</Say></span>{(ok || no) && <Icon name={ok ? 'tick' : 'close'} className={ok ? 'text-go' : 'text-alert'} />}</button> })}
       </div>
-      {said === undefined ? <p className="text-sm text-muted">Not sure? The question mark shows your own number. Investors want founders who look it up.</p> : <><p className="text-sm text-soft">{said === q.right ? 'Right. They trust your numbers and pay 10% more.' : 'They have looked it up, and it is another number. No bonus for this one.'}</p><Btn className="w-full" onClick={() => setStep(step + 1)}>{step < 2 ? 'Next question' : 'See the offers'}</Btn></>}
+      {said === undefined ? <p className="text-sm text-muted">Not sure? The small i shows your own number. Investors want founders who look it up.</p> : <><p className="text-sm text-soft">{said === q.right ? 'Right. They trust your numbers and pay 10% more.' : 'They have looked it up, and it is another number. No bonus for this one.'}</p><Btn className="w-full" onClick={() => setStep(step + 1)}>{step < 2 ? 'Next question' : 'See the offers'}</Btn></>}
     </Sheet>
   )
   if (offer === null) return (
@@ -118,7 +119,7 @@ function Pitch({ onClose, toast }) {
 }
 function Round({ s, open }) {
   const { show } = useOutletContext(), k = s.rounds.length, R = pitch(s), run = runRate(s), closed = s.rounds.map(([sum, part, , day], i) => <li key={i} className="flex items-center justify-between gap-3 text-[0.8125rem]"><span className="flex items-center gap-2 text-soft"><Icon name="tick" size={18} className="text-go" />{ROUNDS[i].name}, day {day}</span><span className="tnum"><Money n={sum} /> for {pct(part)}</span></li>)
-  const body = !R ? <p className="text-sm text-soft">Every round is closed. The next money comes from the stock exchange.</p>
+  const body = !R ? <p className="text-sm text-soft">Every round is closed. The next money comes from the S Exchange.</p>
     : R.from > s.stage ? <p className="flex items-center gap-2.5 text-sm text-muted"><Icon name="lock" size={18} />The {R.name} opens with the stage {STAGES[R.from].name}.</p>
       : (
         <div className="space-y-3">
@@ -127,7 +128,8 @@ function Round({ s, open }) {
           <Btn className="w-full" disabled={run < R.run || !paperDone(s, 0)} onClick={open}>Meet the investors</Btn>
         </div>
       )
-  return <Card title={R ? R.name : 'Funding'} term="round" spot="round" tone={R && R.from <= s.stage && run >= R.run && paperDone(s, 0) ? 'gold' : ''} right={R && <span className="tnum text-[0.8125rem] text-muted">Round {k + 1} of {ROUNDS.length}</span>}>{body}{closed.length > 0 && <ul className="mt-3 space-y-1.5 border-t border-line pt-3">{closed}</ul>}</Card>
+  const mood = Math.round((around(s).bank.mood - 1) * 100)
+  return <Card title={R ? R.name : 'Funding'} term="round" spot="round" tone={R && R.from <= s.stage && run >= R.run && paperDone(s, 0) ? 'gold' : ''} right={R && <span className="tnum text-[0.8125rem] text-muted">Round {k + 1} of {ROUNDS.length}</span>}>{R && mood !== 0 && <p className={`mb-3 text-sm ${mood > 0 ? 'text-go' : 'text-alert'}`}>Investors pay {Math.abs(mood)}% {mood > 0 ? 'more' : 'less'} than usual at the moment.<Why term="mood" /></p>}{body}{closed.length > 0 && <ul className="mt-3 space-y-1.5 border-t border-line pt-3">{closed}</ul>}</Card>
 }
 const Check = ({ done, text, term, now, go }) => <p className="flex items-center gap-2.5 text-sm"><Icon name={done ? 'tick' : 'lock'} size={18} className={done ? 'text-go' : 'text-muted'} /><span className={`flex-1 ${done ? 'text-soft' : ''}`}><Say>{text}</Say>{term && <Why term={term} />}</span>{!done && now && <span className="tnum text-muted"><Say>{now}</Say></span>}{!done && go && <Btn tone="quiet" small onClick={go}>Show me</Btn>}</p>
 
@@ -138,9 +140,17 @@ function Loan({ s }) {
   return (
     <Card title="Business loan" term="loan">
       {L ? <><Bar k={1 - L.owe / Math.max(L.owe, L.sum * (1 + fee))} /><div className="mt-3 flex items-center gap-3"><p className="min-w-0 flex-1 text-sm text-soft"><Money n={L.owe} className="text-ink" /> still to pay. EMI<Why term="emi" /> <Money n={L.edi} className="text-ink" /> a day.</p><Btn tone="quiet" className="shrink-0" disabled={s.cash < L.owe} onClick={() => { if (play('repay')) sound('claim') }}>Repay all</Btn></div></>
-        : !open ? <p className="flex items-center gap-2.5 text-sm text-soft"><Icon name="lock" size={18} className="text-muted" />The banks lend nothing at the moment. It will not stay like that.</p>
-        : n < 1000 ? <p className="text-sm text-soft">The bank lends you {hours} hours of your net profit. Make a profit first.</p>
+        : !open ? <p className="flex items-center gap-2.5 text-sm text-soft"><Icon name="lock" size={18} className="text-muted" />The S Bank lends nothing at the moment. It will not stay like that.</p>
+        : n < 1000 ? <p className="text-sm text-soft">The S Bank lends you {hours} hours of your net profit. Make a profit first.</p>
           : <div className="flex items-center gap-3"><p className="min-w-0 flex-1 text-sm text-soft">Pay back <Money n={(n * (1 + fee)) / days} className="text-ink" /> a day for {days} days<Why term="emi" />, {Math.round(fee * 100)}% more than you got. The company stays yours.</p><Btn className="shrink-0" snd="" onClick={() => { if (play('loan')) { sound('claim'); cheer() } }}>Borrow <Money n={n} /></Btn></div>}
+    </Card>
+  )
+}
+function Insurance({ s }) {
+  const r = calm(s)
+  return (
+    <Card title="Insurance" term="insurance" tone={s.safe ? 'on' : ''}>
+      <div className="flex items-center gap-3"><Tile icon="umbrella" hue={s.hue} dark={!s.safe} /><p className="min-w-0 flex-1 text-sm text-soft">When something breaks it pays {COVER.pays * 100}% of the repair. <Money n={r.gross * COVER.share} className="text-ink" /> an hour.</p><button type="button" role="switch" aria-checked={!!s.safe} aria-label="Insurance" onClick={() => { sound('open'); play('safe', s.safe ? 0 : 1) }} className="w-switch"><i /></button></div>
     </Card>
   )
 }
@@ -150,7 +160,7 @@ function Fund({ s }) { // the owner of startsy reads these
   const week = fund && Date.now() - fund.at < 7 * 864e5, send = async () => { setState('busy'); try { await askFund(text.trim()); setState(''); setText('') } catch (e) { setState(e.message) } }
   return (
     <Card title="The startsy fund">
-      {week ? <p className="text-sm text-soft">{fund.status === 'open' ? `The startsy team is reading your pitch, sent ${ago(fund.at)}. The answer comes as a letter, within three days.` : fund.cash ? <>The fund said yes: <Money n={fund.cash} plus className="text-go" />. You can pitch again a week after the last time.</> : 'Not this time. Pitch again next week, with better numbers.'}</p>
+      {week ? <p className="text-sm text-soft">{fund.status === 'open' ? `The startsy team is reading your pitch, sent ${ago(fund.at)}. The answer comes as a letter, within three days.` : fund.cash ? <>The fund said yes: <Money n={fund.cash} plus className="text-go" />. You can pitch again a week after the last time.</> : fund.status === 'late' ? 'Nobody got round to your pitch, and that is our fault. A present is waiting in your letters. You can pitch again a week after the last time.' : 'Not this time. You can pitch again a week after the last time.'}{fund.note && <Note text={fund.note} />}</p>
         : <div className="space-y-2.5"><p className="text-sm text-soft">A real person of the startsy team reads your pitch and may put game money into your startup. Say why you will win.</p><textarea value={text} onChange={(e) => setText(e.target.value.slice(0, 300))} rows={3} aria-label="Your pitch" placeholder="We sell…" className="field !rounded-2xl resize-none" />{state && state !== 'busy' && <p role="alert" className="text-sm text-alert">{state}</p>}<div className="flex items-center justify-between"><span className="tnum text-[0.8125rem] text-muted">{text.length} of 300</span><Btn disabled={text.trim().length < 10 || state === 'busy'} onClick={send}>Send the pitch</Btn></div></div>}
     </Card>
   )
@@ -161,7 +171,7 @@ function Exit({ s }) {
   const stake = valueOf(s) * (ipo ? 1.4 : 1) * s.own, rep = repFor(stake)
   return (
     <Card title={ipo ? 'Ring the bell' : 'Sell the company'} term={ipo ? 'ipo' : 'exit'} spot="exit" tone={ipo ? 'gold' : ''}>
-      <div className="flex items-center gap-3"><Tile icon="bell" hue={1} size={48} /><p className="min-w-0 flex-1 text-sm text-soft">{ipo ? 'The stock exchange pays 40% more than any buyer. ' : ''}Your shares: <Money n={stake} className="text-ink" />, and <b className="font-medium text-ink">+{num(rep)} reputation</b><Why term="reputation" />.</p><Btn tone={ipo ? 'gold' : 'quiet'} className="shrink-0" onClick={() => setAsk(true)}>{ipo ? 'Go public' : 'Sell'}</Btn></div>
+      <div className="flex items-center gap-3"><Tile icon="bell" hue={1} size={48} /><p className="min-w-0 flex-1 text-sm text-soft">{ipo ? 'The S Exchange pays 40% more than any buyer. ' : ''}Your shares: <Money n={stake} className="text-ink" />, and <b className="font-medium text-ink">+{num(rep)} reputation</b><Why term="reputation" />.</p><Btn tone={ipo ? 'gold' : 'quiet'} className="shrink-0" onClick={() => setAsk(true)}>{ipo ? 'Go public' : 'Sell'}</Btn></div>
       {ask && (
         <Sheet title={ipo ? `Take ${s.name} public?` : `Sell ${s.name}?`} onClose={() => setAsk(false)}>
           <p className="text-soft">This startup ends here and you open a new one. Reputation, badges and friends stay with you: everything you build next is {num((s.me.rep + rep) * 2)}% better from the first hour.{!ipo && s.stage < STAGES.length - 1 ? ' Your name grows faster the more the company is worth, so waiting can pay.' : ''}</p>
@@ -184,6 +194,7 @@ export default function Finance() {
         <Round s={s} open={() => { sound('open'); setOpen(true) }} />
         <Exit s={s} />
         <Loan s={s} />
+        <Insurance s={s} />
         <Fund s={s} />
         {s.me.exits.length > 0 && <Card title="Companies you have built"><ul className="space-y-1.5 text-sm">{s.me.exits.map((x, i) => <li key={i} className="flex items-center justify-between gap-3"><span className="truncate text-soft">{x.name}, {x.how === 'ipo' ? 'went public' : 'sold'} after {many(x.day, 'day')}</span><Money n={x.value} /></li>)}</ul></Card>}
       </main>

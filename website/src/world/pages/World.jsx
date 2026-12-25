@@ -5,36 +5,37 @@ import { RUSH, advice, calm, live, working } from '../../../../web-backend/src/w
 import { Split, hourOf } from '../Books'
 import { TownScene, serve } from '../Pictures'
 import { meOf } from '../art/picture'
-import { num, real } from '../format'
+import { lower, num, real } from '../format'
 import { nearby, pathOf, useMap } from '../map'
 import { doing } from '../steps'
 import { S, play, tapWorth, useWorld } from '../store'
-import { bottleneck } from '../terms'
+import { bottleneck, slowest } from '../terms'
 import { Bar, Btn, Buy, Card, Icon, Money, Say, Tile, Why } from '../ui'
 
-const Side = ({ icon, name, term, n, k, colour }) => ( // one side of the scales
+const Side = ({ icon, name, term, n, k, colour, more }) => ( // one side of the scales
   <div className="flex items-center gap-2.5">
     <Icon name={icon} size={22} className="text-muted" />
     <div className="min-w-0 flex-1">
       <p className="mb-1.5 flex items-baseline justify-between gap-2 text-sm"><span>{name}<Why term={term} /></span><span className="tnum text-soft">{num(n)} an hour</span></p>
       <Bar k={k} colour={colour} />
+      {more && <p className="mt-1.5 text-[0.8125rem] text-muted">{more}</p>}
     </div>
   </div>
 )
 const VERDICT = {
-  capacity: ['angry', 'People leave the line because you are too slow.', 'Serve more people', 'product'],
-  demand: ['horn', 'Your team stands around. More people must hear of you.', 'Get more people', 'marketing'],
-  '': ['tick', 'Both sides fit. Now make both of them bigger.', null],
+  capacity: ['angry', (name) => `More people want ${name} than you can serve.`, 'Serve more', (i) => ({ page: 'product', spot: `line-${i}` })],
+  demand: ['horn', () => 'Your team stands around. More people must hear of you.', 'Get more people', () => ({ page: 'marketing' })],
+  '': ['tick', () => 'Both sides fit. Now make both of them bigger.'],
 }
 function Balance({ s }) {
-  const r = live(s), cap = Math.min(...r.lines.filter(Boolean).map((l) => l.cap)), top = Math.max(cap, r.want) || 1, [icon, text, label, to] = VERDICT[bottleneck(r)], navigate = useNavigate()
+  const { show } = useOutletContext(), r = live(s), { cap, i } = slowest(r), name = lower(BUSINESSES[s.biz].lines[i].name), top = Math.max(cap, r.want) || 1, [icon, text, label, to] = VERDICT[bottleneck(r)]
   return (
     <Card title="This hour" term="bottleneck">
       <div className="space-y-3">
         <Side icon="people" name="Want to buy" term="demand" n={r.want} k={r.want / top} colour="#ffffff" />
-        <Side icon="box" name="You can serve" term="capacity" n={cap} k={cap / top} />
+        <Side icon="box" name="You can serve" term="capacity" n={cap} k={cap / top} more={r.lines.filter(Boolean).length > 1 && `with ${name}, your slowest product`} />
       </div>
-      <div className="mt-3.5 flex items-center gap-2.5"><Icon name={icon} className={icon === 'tick' ? 'text-go' : 'text-gold'} /><p className="min-w-0 flex-1 text-sm text-soft">{text}</p>{label && s.stage > 0 && <Btn tone="quiet" small className="shrink-0" onClick={() => navigate(`/world/${to}`)}>{label}</Btn>}</div>
+      <div className="mt-3.5 flex items-center gap-2.5"><Icon name={icon} className={icon === 'tick' ? 'text-go' : 'text-gold'} /><p className="min-w-0 flex-1 text-sm text-soft">{text(name)}</p>{label && s.stage > 0 && <Btn tone="quiet" small className="shrink-0" onClick={() => show(to(i))}>{label}</Btn>}</div>
     </Card>
   )
 }

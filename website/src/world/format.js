@@ -4,10 +4,10 @@ const three = (v) => (v >= 100 ? Math.round(v).toLocaleString('en-IN') : v >= 10
 export function num(v) {
   const a = Math.abs(v), sign = v < 0 ? '−' : ''
   if (a < 1e5) return sign + Math.floor(a).toLocaleString('en-IN')
-  if (a < 1e7) return `${sign}${three(a / 1e5)} L`
-  if (a < 1e12) return `${sign}${three(a / 1e7)} Cr`
-  if (a < 1e17) return `${sign}${three(a / 1e12)} L Cr`
-  return `${sign}${(a / 1e12).toExponential(2).replace('e+', 'e')} L Cr`
+  if (a < 1e7) return `${sign}${three(a / 1e5)}\u00a0L` // never a new line between a number and its unit
+  if (a < 1e12) return `${sign}${three(a / 1e7)}\u00a0Cr`
+  if (a < 1e17) return `${sign}${three(a / 1e12)}\u00a0L\u00a0Cr`
+  return `${sign}${(a / 1e12).toExponential(2).replace('e+', 'e')}\u00a0L\u00a0Cr`
 }
 export const small = (v) => (Math.abs(v) < 10 ? String(Math.round(v * 10) / 10) : num(Math.round(v))) // for numbers that can be 2.4
 export const words = (v) => { const a = Math.abs(v); return (a < 1e5 ? num(Math.round(v)) : a < 1e7 ? `${three(a / 1e5)} lakh` : a < 1e12 ? `${three(a / 1e7)} crore` : `${three(a / 1e12)} lakh crore`) + ' S bills' }
@@ -21,4 +21,5 @@ export function real(secs) { // real time: 40 s, 12 min, 3 h 20 min, 2 days
   return `${Math.floor(secs / 86_400)} days`
 }
 export const ago = (at) => { const s = (Date.now() - at) / 1000; return s < 60 ? 'just now' : `${real(s).replace(/ \d+ min$/, '')} ago` }
+export const lower = (name) => (/^([A-Z][A-Z0-9]|Indian|SpaceTech)/.test(name) ? name : name[0].toLowerCase() + name.slice(1)) // a name in the middle of a sentence: AI, EV and D2C stay as they are
 export const many = (n, one, more = `${one}s`) => `${num(n)} ${n === 1 ? one : more}`

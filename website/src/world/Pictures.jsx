@@ -1,7 +1,7 @@
 // startsy world: pictures with something of a startup in them. Dot, the people, the model of a building, and the town around it that
 // shows what the numbers say: many people in line when you are too small for them, an empty counter when nobody knows you.
 import { useEffect, useRef, useState } from 'react'
-import { calm, clock, crowd, live, working } from '../../../web-backend/src/world/engine.js'
+import { calamities, calm, clock, crowd, live, working } from '../../../web-backend/src/world/engine.js'
 import { dotRows } from './art/dot'
 import { person } from './art/iso'
 import { hashOf, meOf, model } from './art/picture'
@@ -52,9 +52,9 @@ export function serve(x, y) { // one tap: somebody gets what they came for
 export function TownScene({ others = [], onOther }) {
   const s = S.game, tier = tierOf(s.stage), due = useRef({ come: 0, serve: 0, leave: 0, first: true })
   const draw = (T, g, t, dt) => {
-    const s = S.game, r = live(s), mix = crowd(s).mix, d = due.current, on = (why) => s.boosts.some((b) => b[3] === why && b[2] > s.t)
+    const s = S.game, r = live(s), mix = crowd(s).mix, d = due.current, on = (why) => s.boosts.some((b) => b[3] === why && b[2] > s.t), sky = calamities(s).map((c) => c.what)
     here = T
-    T.set({ hour: clock(s.t).hour, me: meOf(s), others, festival: on('stage') || on('news') })
+    T.set({ hour: clock(s.t).hour, me: meOf(s), others, festival: on('stage') || on('news') || sky.includes('festival') })
     if (!working(s)) { const gap = waitingNow() - T.waiting.length; if (gap > 0) T.arrive(d.first ? gap : 1, mix, d.first) } else {
       if (d.first) T.arrive(Math.min(T.room, Math.round((r.lost / r.want) * 12) + 1), mix, true)
       const pace = Math.min(3, Math.max(0.3, 0.35 + Math.log10(Math.max(1, r.want / 60)) * 0.5)) * dt
@@ -64,7 +64,7 @@ export function TownScene({ others = [], onOther }) {
       for (; d.leave >= 1; d.leave--) if (T.waiting.length > T.room) T.leave()
     }
     d.first = false
-    T.frame(g, t, dt, { rush: on('rush'), staff: working(s) ? Math.min(3, 1 + Math.floor(s.team[0] / 8)) : 0, happy: cheering() })
+    T.frame(g, t, dt, { rush: on('rush'), staff: working(s) ? Math.min(3, 1 + Math.floor(s.team[0] / 8)) : 0, happy: cheering(), rain: sky.includes('flood') || sky.includes('cyclone') })
   }
   useEffect(() => () => { here = null }, [])
   return (

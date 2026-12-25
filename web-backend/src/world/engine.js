@@ -85,7 +85,7 @@ export const TRAITS = [
   { id: "trained", name: "Trained fresher", does: [1.05, 1.05], pay: 0.75 },
 ];
 export const FRESHER = 1, STAR = 2, VETERAN = 3, TRAINED = 4;
-const LATE = 5; // the stage from which a startup is big: Series A
+export const LATE = 5; // the stage from which a startup is big: Series A
 // Three people apply for every job: a steady one, and two of the other three kinds. Each stage brings new ones.
 export const applicants = (s, h) => { const no = h || s.stage ? 1 + Math.floor(hash(s.seed, 700 + h, s.stage) * 3) : VETERAN; return [0, FRESHER, STAR, VETERAN].filter((k) => k !== no); };
 const layer = (s) => LAYERS[BUSINESSES[s.biz].layer];

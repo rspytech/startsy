@@ -76,6 +76,8 @@
 .w-over { grid-area: scene; position: absolute; inset: 0 0 auto; height: var(--sh); overflow: hidden; pointer-events: none; z-index: 3; }
 .w-over > * > *, .w-over > button { pointer-events: auto; }
 .w-goal { grid-area: goal; order: 1; position: sticky; top: 0; flex-shrink: 0; border-block: 1px solid var(--color-line); background: #111212; z-index: 6; }
+.w-trouble { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0 14px; border-bottom: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-alert) 13%, #111212); font-size: 0.875rem; text-align: left; transition: background-color 160ms; }
+.w-trouble:hover { background: color-mix(in srgb, var(--color-alert) 20%, #111212); }
 .w-page { grid-area: page; order: 2; flex: 1 0 auto; padding: 10px 8px 20px; }
 .w-page > * + * { margin-top: 12px; }
 .w-says { grid-area: says; display: flex; align-items: center; gap: 12px; margin: 0 8px 8px; padding: 10px 12px 10px 14px; border: 1px solid rgb(0 222 98 / 0.3); border-radius: 18px; background: #111a15; }

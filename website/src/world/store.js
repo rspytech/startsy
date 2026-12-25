@@ -3,7 +3,7 @@
 // opens at once, also while the server is still waking up.
 //   useWorld()       what a page shows; it looks again every second
 //   play(kind, ...)  the player does something: null when it can't be done, else what happened
-//   on(fn)           hears what happens (a sale, a badge, a surprise), for the sounds and the pictures
+//   on(fn)           hears what happens (a badge, a surprise, an issue, a calamity), for the sounds and the notices
 import { useSyncExternalStore } from 'react'
 import * as E from '../../../web-backend/src/world/engine.js'
 import { VERSION } from '../../../web-backend/src/world/numbers.js'
@@ -19,7 +19,7 @@ const blank = () => ({
 })
 export const S = blank()
 // parts: moves in batches [[moves, second, mark]]; the first of them is number base + 1. acked: what the server has seen, kept (base): what it has saved
-let L = null, tick = 0, timer = null, busy = false, nextSync = 0, fails = 0, savedAt = 0, taps = 0, here = 0, hiddenAt = 0
+let L = null, tick = 0, timer = null, busy = false, nextSync = 0, nextNow = 0, fails = 0, savedAt = 0, taps = 0, here = 0, hiddenAt = 0
 const subs = new Set(), ears = new Set(), read = new Set()
 
 export const changed = () => { tick++; subs.forEach((f) => f()) }
@@ -45,24 +45,29 @@ window.addEventListener('storage', (e) => { // another window of this browser ha
 
 // ---- time -------------------------------------------------------------------------------------------------------------------------------------
 const move = (m) => { L.log.push([S.game.t - L.last, ...m]); L.last = S.game.t }
+function telling(f) { // whatever turns up while f runs is told
+  const s = S.game, badges = s.me.badges.length, bad = s.bad, r = f()
+  for (const id of s.me.badges.slice(badges)) tell('badge', id)
+  for (const b of s.bad) if (!bad.includes(b)) tell('bad', b)
+  return r
+}
 function catchUp() {
   const s = S.game
   if (!s || s.over || S.elsewhere || S.wall) return
   const now = Math.floor((Date.now() - L.opened) / 1000), gap = now - s.t
   if (gap <= 0) return
-  const badges = s.me.badges.length, ev = s.ev, drop = s.drop, day = E.clock(s.t).day
+  const ev = s.ev, drop = s.drop, day = E.clock(s.t).day
   if (gap > AWAY) {
-    const r = E.act(s, ['away', gap])
-    move(['away', gap])
+    const wait = s.t - L.last, r = E.act(s, ['away', gap])
+    L.log.push([wait, 'away', gap]); L.last = s.t // the only move that lets time pass itself: it begins before it and the next one after it
     if (r && gap > 300 && r.cash > 0) S.report = r
-  } else {
+  } else telling(() => {
     for (let i = 0; i < gap; i++) {
       if (taps && s.tapAt !== s.t) flush()
       E.step(s)
     }
     if (taps && s.tapAt !== s.t) flush()
-  }
-  for (const id of s.me.badges.slice(badges)) tell('badge', id)
+  })
   if (s.ev && s.ev !== ev) tell('event', s.ev[0])
   if (s.drop && !drop) tell('drop')
   if (E.clock(s.t).day !== day) tell('day')
@@ -75,6 +80,7 @@ function loop() {
   catchUp()
   if (!S.elsewhere && Date.now() - savedAt > 5000) save()
   if (!document.hidden && S.user && Date.now() > nextSync) sync()
+  if (!document.hidden && !S.user && S.game && Date.now() > nextNow) askNow()
 }
 function onHide() {
   if (document.hidden) { hiddenAt = Date.now(); catchUp(); save(); sync(true) } else { catchUp(); if (Date.now() > nextSync - SYNC + 5000) nextSync = 0 }
@@ -95,10 +101,9 @@ export function play(...m) {
   const s = S.game
   if (!s || s.over || S.elsewhere || S.wall) return null
   catchUp()
-  const badges = s.me.badges.length, r = E.act(s, m)
+  const r = telling(() => E.act(s, m))
   if (!r) return null
-  move(m[0] === 'mail' ? ['mail', m[1].id] : m)
-  for (const id of s.me.badges.slice(badges)) tell('badge', id)
+  move(m[0] === 'mail' ? ['mail', m[1].id] : m[0] === 'env' ? ['env', m[1].n] : m) // the server puts in what it knows itself
   if (['goal', 'stage', 'raise', 'city', 'exit', 'head'].includes(m[0])) { nextSync = Math.min(nextSync, Date.now() + 2500); save() }
   if (s.over) finish()
   changed()
@@ -140,6 +145,26 @@ function adopt(game, x, sent) { // the server's game is the one that counts
   S.game = game
   L = { user: S.user, by: L?.by, base: x.rev, acked: x.rev, first: E.mark(game), parts: [], log: [], last: game.t, from: game.t, opened: L ? since(x.age, sent) : (sent + Date.now()) / 2 - x.age * 1000 - 500, seed: game.seed }
 }
+function hear(env) { // things around the startups have changed: the game goes on with them, and what the player will feel is told
+  const s = S.game, old = s && E.around(s)
+  if (!s || !(env?.n > old.n)) return
+  const before = E.calamities(s), goods = E.crowd(s).goods
+  if (!play('env', env)) return
+  const now = E.calamities(s), dearer = E.crowd(s).goods / goods - 1
+  for (const c of now) if (!before.some((x) => x.id === c.id)) tell('calamity', c)
+  for (const c of before) if (!now.some((x) => x.id === c.id)) tell('over', c)
+  if (old.n && Math.abs(dearer) >= 0.05) tell('goods', dearer)
+  if (old.n && old.bank.open !== env.bank.open) tell('bank', env.bank.open)
+}
+function askNow() { // a guest has no account to save to, but the same world around them
+  nextNow = Date.now() + 120_000
+  api('/world/now', { auth: false }).then((x) => {
+    if (S.user) return
+    S.online = x.online; news(x.news); hear(x.env)
+    nextNow = Math.min(nextNow, ...x.env.now.map((c) => c.to + 3000).filter((t) => t > Date.now())) // when something is over
+    changed()
+  }, () => {}) // no connection: the next one will do
+}
 function news(list) { for (const x of list || []) if (!S.news.some((n) => n.n === x.n)) S.news = [...S.news, x].slice(-12) }
 function take(x, sent) { // what every answer brings
   if (x.name && S.game) S.game.name = x.name
@@ -147,7 +172,7 @@ function take(x, sent) { // what every answer brings
   if (x.letters) { const n = S.letters.length; S.letters = x.letters.filter((l) => !read.has(l.id)); if (S.letters.length > n) tell('letter') }
   if (x.asked) S.asked = x.asked
   for (const k of ['partners', 'fund', 'friends', 'online', 'day']) if (x[k] !== undefined) S[k] = x[k]
-  news(x.news)
+  news(x.news); hear(x.env)
   S.off = false; fails = 0
 }
 let opening = null
@@ -190,7 +215,7 @@ export async function sync(last) {
     take(x, sent); save()
   } catch (e) { trouble(e) } finally { busy = false; changed() }
 }
-export const soon = () => { nextSync = 0 }
+export const soon = (e) => { nextSync = Math.min(nextSync, Date.now() + Math.random() * (e?.within || 0) * 1000) } // something has changed for everybody: ask, but not all in the same second
 
 // ---- coming in, opening a startup, ending one ----------------------------------------------------------------------------------------------------
 // Who plays: a member's id, or null for a guest. While the sign-in is still being checked (undefined), a member's startup kept in

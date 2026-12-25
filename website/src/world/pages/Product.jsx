@@ -1,12 +1,13 @@
 // /world/product: what you sell. Six products from the first cup to the big dream, the price, and what makes people love it.
 import { useState } from 'react'
 import { BUSINESSES } from '../../../../web-backend/src/world/businesses.js'
-import { calm, clock, doubled, levelCost, lineOpen, live, most, nextDouble, rates, upgradeOpen } from '../../../../web-backend/src/world/engine.js'
+import { BASKET, GOODS, LOCAL, SCARCE, isScarce } from '../../../../web-backend/src/world/economy.js'
+import { CITY, around, calm, clock, doubled, levelCost, lineOpen, live, most, nextDouble, rates, upgradeOpen } from '../../../../web-backend/src/world/engine.js'
 import { LINES, PRICES, UPGRADES } from '../../../../web-backend/src/world/numbers.js'
 import { STAGES } from '../../../../web-backend/src/world/path.js'
 import { Workshop } from '../art/rooms'
 import { cheering } from '../Pictures'
-import { num, pct, small } from '../format'
+import { lower, num, pct, small } from '../format'
 import { sound } from '../sound'
 import { upDoes, upIcon } from '../steps'
 import { S, play, useWorld } from '../store'
@@ -31,14 +32,14 @@ function Line({ s, i, step }) {
   const L = BUSINESSES[s.biz].lines[i], open = lineOpen(s, i), n = s.line[i], r = calm(s).lines[i], count = howMany(s, 'line', i, step)
   if (!open) return (
     <li className="w-box flex items-center gap-3 px-3 py-3" data-spot={`line-${i}`}>
-      <Tile icon={L.icon} dark /><div className="min-w-0 flex-1"><p className="font-display leading-tight text-soft">{L.name}</p><p className="text-[0.8125rem] text-muted">{LINES[i].from > s.stage ? `Opens with ${STAGES[LINES[i].from].name}` : `Sell ${BUSINESSES[s.biz].lines[i - 1].name.toLowerCase()} first`}</p></div><Icon name="lock" className="mr-1 text-muted" />
+      <Tile icon={L.icon} dark /><div className="min-w-0 flex-1"><p className="font-display leading-tight text-soft">{L.name}{L.what && <Why name={L.name} what={L.what} />}</p><p className="text-[0.8125rem] text-muted">{LINES[i].from > s.stage ? `Opens with ${STAGES[LINES[i].from].name}` : `Sell ${lower(BUSINESSES[s.biz].lines[i - 1].name)} first`}</p></div><Icon name="lock" className="mr-1 text-muted" />
     </li>
   )
   return (
     <li className="w-box flex items-center gap-2.5 px-2.5 py-2.5" data-spot={`line-${i}`}>
       <Tile icon={L.icon} hue={s.hue} />
       <div className="min-w-0 flex-1">
-        <p className="flex items-baseline justify-between gap-2"><span className="truncate font-display leading-tight">{L.name}</span>{n > 0 && <span className="tnum shrink-0 text-[0.8125rem] text-muted">Lv {n}{doubled(n) > 1 && <b className="font-medium text-gold"> ×{doubled(n)}</b>}</span>}</p>
+        <p className="flex items-baseline justify-between gap-2"><span className="flex min-w-0 items-baseline font-display leading-tight"><span className="truncate">{L.name}</span>{L.what && <Why name={L.name} what={L.what} />}</span>{n > 0 && <span className="tnum shrink-0 text-[0.8125rem] text-muted">Lv {n}{doubled(n) > 1 && <b className="font-medium text-gold"> ×{doubled(n)}</b>}</span>}</p>
         {n ? <>
           <div className="my-1.5"><Doubling n={n} /></div>
           <p className="tnum flex flex-wrap items-center gap-x-3 text-[0.8125rem]"><span className="text-go" title="Revenue in an hour">+{num(r.rev)}</span><span className="text-soft" title="COGS in an hour">−{num(r.rev - r.gross)}</span><span className={r.full > 0.94 ? 'text-alert' : 'text-muted'}>{pct(r.full)} busy</span></p>
@@ -46,6 +47,25 @@ function Line({ s, i, step }) {
       </div>
       <Buy cost={levelCost(s, 'line', i, count)} label={n ? `+${count} level${count === 1 ? '' : 's'}` : 'Start selling'} onBuy={() => play('line', i, count)} />
     </li>
+  )
+}
+function Basket({ s }) { // what the COGS are made of, and what each part costs today
+  const env = around(s), r = calm(s), k = Math.round((r.goods - 1) * 100)
+  return (
+    <Card title="What goes into it" term="commodities" right={<span className={`tnum text-sm ${k > 0 ? 'text-alert' : k < 0 ? 'text-go' : 'text-soft'}`}>{k ? `${k > 0 ? '+' : '−'}${Math.abs(k)}% today` : 'As usual today'}</span>}>
+      <ul className="space-y-2.5">
+        {Object.entries(BASKET[s.biz]).map(([id, part]) => {
+          const G = GOODS.find((g) => g.id === id), far = isScarce(env, id, s.city), p = Math.round((env.goods[id] * (far ? SCARCE : 1) - 1) * 100)
+          return (
+            <li key={id} className="flex items-center gap-2.5 text-sm">
+              <Icon name={G.icon} className="text-muted" />
+              <span className="min-w-0 flex-1">{G.name}<span className="block text-[0.8125rem] text-muted">{part}% of your COGS{LOCAL[id] && (far ? `, nobody makes it in ${CITY[s.city].name}` : `, made in ${CITY[s.city].name}`)}</span></span>
+              <span className={`tnum shrink-0 ${p > 0 ? 'text-alert' : p < 0 ? 'text-go' : 'text-muted'}`}>{p ? `${p > 0 ? '+' : '−'}${Math.abs(p)}%` : 'As usual'}</span>
+            </li>
+          )
+        })}
+      </ul>
+    </Card>
   )
 }
 function Pricing({ s }) {
@@ -88,12 +108,13 @@ export default function Product() {
     <>
       <Room />
       <main className="w-page">
-        <div className="flex items-center justify-between gap-3"><h1 className="font-display text-xl">{BUSINESSES[s.biz].kind}</h1>{s.line[0] > 4 && <Seg label="How many levels at once" value={step} onChange={setStep} options={STEPS} className="flex-1 max-w-64" />}</div>
+        <div className="flex items-center justify-between gap-3"><h1 className="font-display text-xl">{BUSINESSES[s.biz].kind}<Why name={BUSINESSES[s.biz].name} what={BUSINESSES[s.biz].what} /></h1>{s.line[0] > 4 && <Seg label="How many levels at once" value={step} onChange={setStep} options={STEPS} className="max-w-64 flex-1" />}</div>
         <p className="flex items-center gap-x-3 px-1 text-[0.8125rem] text-muted"><span><span className="text-go">+</span> revenue<Why term="revenue" /></span><span><span className="text-soft">−</span> COGS<Why term="cogs" /></span><span>in an hour</span></p>
         <ul className="space-y-2">{LINES.map((_, i) => <Line key={i} s={s} i={i} step={step} />)}</ul>
         <p className="flex flex-wrap items-center justify-center gap-x-5 text-[0.8125rem] text-muted"><span>Average order <span className="tnum text-soft"><Say>{`§${small(r.basket)}`}</Say></span><Why term="basket" /></span><span>Gross margin <span className="tnum text-soft">{pct(r.gross / Math.max(1, r.rev))}</span><Why term="margin" /></span></p>
         {s.stage > 0 && <Pricing s={s} />}
         <Rating s={s} />
+        {s.stage > 0 && <Basket s={s} />}
       </main>
     </>
   )

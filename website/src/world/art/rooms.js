@@ -2,6 +2,7 @@
 // Office (your team). Each is built once from what your startup has, then the people, parcels and S bills in it move.
 import { BANG, BILL, BILL2, HEART, HUES, SPARK, Stage, T, isDark, noise, person } from './iso'
 import { dotRows } from './dot'
+import { faceOf } from '../steps'
 
 const sky = (h) => (isDark(h) ? ['#141c2c', '#1b2740'] : h < 9 || h >= 17 ? ['#e9b27c', '#d98a5b'] : ['#a9dcf0', '#7fbcd8'])
 
@@ -179,7 +180,7 @@ export class Office extends Room {
     const C = HUES[this.hue], looks = ['clip', 'horn', 'chart', 'wrench', 'heart']
     DESKS.forEach(([x, y], i) => {
       if (!this.team[i]) return
-      this.stamp(person({ id: 101 + i * 13 + (this.who?.[i] || 0) * 5, apron: i ? null : C, mind: i === 4 ? 2 : -1, step: Math.floor(t * 4 + i * 1.7) % 5 === 0 ? 1 : 0, mood: cheer ? 'happy' : '' }), x - 0.3, y - 0.12, cheer ? Math.round(Math.abs(Math.sin(t * 9 + i)) * 4) : 2, { d: x + y - 0.75 })
+      this.stamp(person({ id: faceOf(i, this.who?.[i] || 0), apron: i ? null : C, mind: i === 4 ? 2 : -1, step: Math.floor(t * 4 + i * 1.7) % 5 === 0 ? 1 : 0, mood: cheer ? 'happy' : '' }), x - 0.3, y - 0.12, cheer ? Math.round(Math.abs(Math.sin(t * 9 + i)) * 4) : 2, { d: x + y - 0.75 })
       const [X, Y] = this.at(x - 0.1, y + 0.24, 16); for (let k = 0; k < 7; k++) if ((k + Math.floor(t * 3) + i) % 3) this.px(X + 1 + k, Y + 1 + (k >> 1) + (k % 3), '#00de62', x + y + 1)
       const s = (t * 0.33 + i * 0.21) % 1; if (s < 0.4) this.stamp(looks[i] === 'heart' ? HEART : SPARK, x - 0.3, y - 0.12, Math.round(18 + s * 26), { d: 60 })
     })

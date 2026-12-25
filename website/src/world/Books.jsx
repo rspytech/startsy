@@ -4,7 +4,7 @@ import { Money, Why } from './ui'
 
 // A row of the books is [revenue, COGS, salaries, rent, marketing, loan, CAPEX, other money] (engine.js: BOOK).
 export const hourOf = (r) => [r.rev, r.cogs, r.pay, r.rent, r.ads, r.fee, 0, 0]
-const COSTS = [[1, 'COGS', '#dcdfde', 'cogs'], [2, 'Salaries', '#a9adac', 'opex'], [3, 'Rent and power', '#7f8685', 'opex'], [4, 'Marketing', '#5d6463', 'cac'], [5, 'Loan', '#444a4a', 'emi']] // one ramp of greys: green is for what stays
+const COSTS = [[1, 'COGS', '#dcdfde'], [2, 'Salaries', '#a9adac'], [3, 'Rent and bills', '#7f8685'], [4, 'Marketing', '#5d6463'], [5, 'Loan', '#444a4a']] // one ramp of greys: green is for what stays
 const net = (b) => b[0] - b[1] - b[2] - b[3] - b[4] - b[5]
 
 export function Split({ b, list = true }) { // one bar: the costs, then what stays
@@ -41,9 +41,9 @@ export function Statement({ b }) {
         {row('Revenue', 'revenue', rev, 0, rev, 'sum')}
         {row('COGS', 'cogs', cogs, gross, rev)}
         {row('Gross profit', 'gross', gross, 0, gross, 'sum')}
-        {row('Salaries', 'opex', pay, gross - pay, gross)}
-        {row('Rent and power', null, rent, gross - pay - rent, gross - pay)}
-        {row('Marketing', null, ads, ebitda, ebitda + ads)}
+        {row('Salaries', 'payroll', pay, gross - pay, gross)}
+        {row('Rent and bills', 'bills', rent, gross - pay - rent, gross - pay)}
+        {row('Marketing', 'cac', ads, ebitda, ebitda + ads)}
         {row('EBITDA', 'ebitda', ebitda, 0, ebitda, 'sum')}
         {fee >= 0.5 && row('Loan', 'emi', fee, end, ebitda)}
         {row('Net profit', 'net', end, 0, end, 'sum')}

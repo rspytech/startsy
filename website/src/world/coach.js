@@ -8,7 +8,7 @@ import { num } from './format'
 const PAGE = { // the first time on a page
   product: ['p-product', 'This is what you sell. Every level lets you serve more people an hour, and some levels double it. Make the full ones bigger.'],
   marketing: ['p-marketing', 'Here you make people come. Every city has its own mix of customers, so not every channel works everywhere.'],
-  finance: ['p-finance', 'Your books. Revenue on top, every cost below it, and what is truly yours at the bottom. Tap a question mark for any word.'],
+  finance: ['p-finance', 'Your books. Revenue on top, every cost below it, and what is truly yours at the bottom. Tap the small i for any word.'],
   admin: ['p-admin', 'Your team, your licences, your office. A company is people, and somebody has to do the paperwork.'],
   india: ['p-india', 'All of India. Green dots are startups, white dots are your customers. Tap a city to see who builds there.'],
   friends: ['p-friends', 'Founders do better together. Every friend you bring makes both of you 5% better at everything.'],
@@ -27,6 +27,7 @@ export function coach(s, page, at) {
     if (s.line[0] >= 2 && s.line[0] < 5 && page === '' && s.cash >= levelCost(s, 'line', 0)) return go('product', 'line-0', 'Level 5 is your next goal.')
     return null
   }
+  if (s.bad.length && !seen('c-bad')) return { key: 'c-bad', spot: 'trouble', say: 'Something broke. That happens in every company. Tap the red line, then pay somebody or repair it yourself.' }
   if (s.team[0] && !seen('c-auto')) return { key: 'c-auto', say: 'Look at the money on top: it comes in by itself now, also for some hours after you close this page.' }
   if (s.stage === 1 && !s.chan[0]) return go('marketing', 'chan-0', 'Your team has time, but nobody knows you yet. Start with posters.')
   if (PAGE[page] && !seen(PAGE[page][0])) return { key: PAGE[page][0], say: PAGE[page][1] }

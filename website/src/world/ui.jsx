@@ -1,5 +1,5 @@
 // startsy world: the small parts every page is made of. Money is always an S bill and a number, icons are one set of thin lines
-// (icons.jsx), and every business word has a small button that explains it (terms.js).
+// (icons.jsx), and every difficult word has a small i that explains it (founder, 2026-12-25; the words are in terms.js).
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { BUSINESSES } from '../../../web-backend/src/world/businesses.js'
 import { HUES } from './art/iso'
@@ -31,8 +31,9 @@ export const Card = ({ title, term, right, tone = '', spot, className = '', chil
   </section>
 )
 export const Stat = ({ name, term, value, tone = '', spot, children }) => ( // one number with its name
-  <div className="w-box px-3 py-2.5" data-spot={spot}><p className="text-[0.8125rem] leading-tight text-muted">{name}{term && <Why term={term} />}</p><p className={`tnum mt-1 font-display text-lg leading-tight ${tone}`}><Say>{value}</Say></p>{children}</div>
+  <div className="w-box px-3 py-2.5" data-spot={spot}><p className="text-[0.8125rem] leading-tight text-muted">{name}{term && <Why term={term} />}</p><p className={`tnum mt-1 font-display leading-tight ${String(value).length > 8 ? 'text-[0.9375rem]' : 'text-lg'} ${tone}`}><Say>{value}</Say></p>{children}</div>
 )
+export const Note = ({ text }) => <span className="mt-2.5 block whitespace-pre-line border-t border-line pt-2.5 text-ink">“{text}”<span className="mt-1 block text-[0.8125rem] text-muted">The startsy team</span></span> // what the fund has written about its answer
 // Buying something: the button fills up while the money comes in.
 export function Buy({ cost, onBuy, label, className = '', done = 'buy', spot, disabled = false }) {
   const k = cashNow() / cost, can = k >= 1 && !disabled
@@ -47,13 +48,13 @@ export function Buy({ cost, onBuy, label, className = '', done = 'buy', spot, di
 // ---- what a word means ----------------------------------------------------------------------------------------------------------------------
 const Explain = createContext(() => {})
 export const useExplain = () => useContext(Explain)
-export function Why({ term }) {
+export function Why({ term, name, what }) { // the small i. term: a word of terms.js; or name and what: a product, a licence, a business
   const open = useExplain()
-  return <button type="button" className="w-why" aria-label={`What is ${TERMS[term][0]}?`} onClick={(e) => { e.stopPropagation(); e.preventDefault(); sound('open'); open(term) }}><Icon name="doubt" size={14} /></button>
+  return <>{'\u2060'}<button type="button" className="w-why" aria-label={`What is ${term ? TERMS[term][0] : name}?`} onClick={(e) => { e.stopPropagation(); e.preventDefault(); sound('open'); open(term || { name, what }) }}><Icon name="info" size={15} /></button></> // the sign in front keeps it on the line of the word it belongs to
 }
 export function Explains({ children }) { // children: a function that gets the way to explain a word
   const [term, setTerm] = useState(null)
-  const t = term && TERMS[term], now = term && S.game && !S.game.over && nowOf(term, S.game)
+  const t = term && (term.what ? [term.name, term.what] : TERMS[term]), now = t && S.game && !S.game.over && nowOf(term, S.game)
   return (
     <Explain.Provider value={setTerm}>
       {children(setTerm)}
@@ -61,7 +62,7 @@ export function Explains({ children }) { // children: a function that gets the w
         <Sheet title={t[0]} onClose={() => setTerm(null)}>
           <p className="text-soft"><Say>{t[1]}</Say></p>
           {now && <div className="w-box on px-3 py-2.5"><p className="text-[0.8125rem] text-muted">Yours now</p><p className="font-display text-lg leading-snug"><Say>{now}</Say></p></div>}
-          <div className="flex gap-2.5"><Icon name="up" size={20} className="mt-0.5 text-go" /><p className="text-soft"><Say>{t[3]}</Say></p></div>
+          {t[3] && <div className="flex gap-2.5"><Icon name="up" size={20} className="mt-0.5 text-go" /><p className="text-soft"><Say>{t[3]}</Say></p></div>}
           <Btn onClick={() => setTerm(null)} className="w-full">Got it</Btn>
         </Sheet>
       )}
