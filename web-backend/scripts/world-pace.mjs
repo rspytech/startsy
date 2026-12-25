@@ -1,7 +1,7 @@
 // Plays startsy world with simulated players and prints how fast they get on: when each stage starts (minutes of play and real
 // days), how long they wait with nothing to buy, and what they own at the end. Run it after changing numbers.js, path.js or
 // engine.js:   node scripts/world-pace.mjs            all kinds of players, a few businesses
-//              WHO=casual BIZ=chai DAYS=10 LOG=1 node scripts/world-pace.mjs
+//              WHO=casual BIZ=kitchen DAYS=10 LOG=1 node scripts/world-pace.mjs
 import { CHANNELS, OFFICE, PRICES, UPGRADES } from "../src/world/numbers.js";
 import { PAPERS, STAGES } from "../src/world/path.js";
 import { EVENTS } from "../src/world/events.js";
@@ -90,7 +90,7 @@ export function play({ biz, city = "pune", who = "casual", days = 10, seed = 1, 
 }
 
 if (process.argv[1]?.endsWith("world-pace.mjs")) {
-  const days = Number(process.env.DAYS || 12), whos = (process.env.WHO || "casual,evening,keen,binge").split(","), list = (process.env.BIZ || "chai,sneakers,rocket").split(",");
+  const days = Number(process.env.DAYS || 12), whos = (process.env.WHO || "casual,evening,keen,binge").split(","), list = (process.env.BIZ || "kitchen,sneakers,space").split(",");
   const pc = (v, x) => Math.round((100 * v) / x.books.rev);
   for (const who of whos) for (const biz of list) {
     const t0 = performance.now(), { s, start, longest, waits, secs, buys, played, notes } = play({ biz, who, days, seed: Number(process.env.SEED || 3), city: process.env.CITY || "pune", log: !!process.env.LOG });

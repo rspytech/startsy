@@ -1,4 +1,4 @@
-// startsy world: the way from day one to the stock exchange. Ten stages, each with a few goals that show the next step on every
+// startsy world: the way from day one to the S Exchange. Ten stages, each with a few goals that show the next step on every
 // page; the papers a company needs; the rounds in which investors come in. What is written here is the same for every business.
 
 // goals: tap: customers served by hand; line, chan, head: [which one, level]; net: net profit an hour; run: revenue in a year at
@@ -14,19 +14,19 @@ export const STAGES = [
   { id: "series-b", name: "Series B", say: "Win the country", gives: 5e6, goals: [{ line: [4, 1] }, { cities: 9 }, { star: 4.1 }, { round: 3 }] },
   { id: "unicorn", name: "Unicorn", say: "Be worth §8,500 crore", gives: 4e7, goals: [{ chan: [7, 1] }, { cities: 13 }, { round: 4 }, { value: 8500e7 }] },
   { id: "decacorn", name: "Decacorn", say: "Ten times a unicorn", gives: 3e8, goals: [{ line: [5, 1] }, { paper: 5 }, { cities: 17 }, { value: 85000e7 }] },
-  { id: "ipo", name: "IPO", say: "Ring the bell at the stock exchange", gives: 2e9, goals: [{ line: [5, 50] }, { star: 4.7 }, { paper: 6 }, { value: 200000e7 }] },
+  { id: "ipo", name: "IPO", say: "Ring the bell at the S Exchange", gives: 2e9, goals: [{ line: [5, 50] }, { star: 4.7 }, { paper: 6 }, { value: 200000e7 }] },
 ];
 
 // Papers: an office somewhere has to say yes, which takes some hours of the game. own: the business has its own (businesses.js
-// names it). does: what it changes; needs: what can't be done without it.
+// names it). does: what it changes; needs: what can't be done without it; what: the plain words behind the small i.
 export const PAPERS = [
-  { id: "company", name: "Private limited company", by: "Ministry of Corporate Affairs", cost: 3e3, secs: 20, from: 2, does: null, needs: "Investors can only buy shares of a registered company." },
-  { id: "gst", name: "GST registration", by: "GST department", cost: 1e5, secs: 30, from: 4, does: null, needs: "You need it to sell in a second city." },
-  { id: "dpiit", name: "Startup India recognition", by: "DPIIT", cost: 6e5, secs: 40, from: 4, does: ["value", 1.15], needs: "" },
+  { id: "company", name: "Private limited company", by: "S Office, company desk", cost: 3e3, secs: 20, from: 2, does: null, needs: "Investors can only buy shares of a registered company.", what: "It makes your startup a person of its own on paper. If it ever owes money, your home is safe. And it has shares, which is what investors buy." },
+  { id: "tax", name: "S Tax number", by: "S Office, tax desk", cost: 1e5, secs: 30, from: 4, does: null, needs: "You need it to sell in a second city.", what: "S Tax is a small part of every price that you collect and pass on. With the number you may sell in every state." },
+  { id: "startup", name: "startsy certificate", by: "S Office, startup desk", cost: 6e5, secs: 40, from: 4, does: ["value", 1.15], needs: "", what: "It says that yours is a real startup and not a shop with an app. Investors look for it, so your company is worth more." },
   { id: "own", own: true, cost: 8e6, secs: 45, from: 5, does: ["all", 1.1], needs: "" },
-  { id: "trademark", name: "Registered trademark", by: "Trade Marks Registry", cost: 8e7, secs: 60, from: 6, does: ["want", 1.1], needs: "" },
-  { id: "iso", name: "ISO 9001 certificate", by: "An independent auditor", cost: 8e8, secs: 60, from: 8, does: ["star", 0.1], needs: "" },
-  { id: "sebi", name: "SEBI approval for the IPO", by: "SEBI, the market's watchdog", cost: 1e10, secs: 90, from: 9, does: null, needs: "Nobody may sell shares to the public without it." },
+  { id: "trademark", name: "Registered trademark", by: "S Office, name desk", cost: 8e7, secs: 60, from: 6, does: ["want", 1.1], needs: "", what: "Your name and your logo belong to you now. Nobody may open next door and call it the same." },
+  { id: "quality", name: "S 9001 certificate", by: "An independent auditor", cost: 8e8, secs: 60, from: 8, does: ["star", 0.1], needs: "", what: "Somebody from outside checks how you work, step by step, and comes back every year. An auditor is a person who does that for a living." },
+  { id: "listing", name: "S Exchange approval", by: "S Exchange, listing desk", cost: 1e10, secs: 90, from: 9, does: null, needs: "Nobody may sell shares to the public without it.", what: "The S Exchange is where shares are bought and sold. Before everybody can buy yours, it reads all your books." },
 ];
 
 // Rounds. from: the stage it opens at; run: what these investors want to see first, the revenue of a year at today's pace (the
@@ -73,6 +73,7 @@ export const BADGES = [
   { id: "round", icon: "eye", name: "Good neighbour", say: "Visit 10 other startups", visits: 10 },
   { id: "cheer", icon: "heart", name: "Cheerleader", say: "Cheer 10 founders", cheers: 10 },
   { id: "deal", icon: "shake", name: "Handshake", say: "Make a deal with another startup", deals: 1 },
+  { id: "synergy", icon: "link", name: "Synergy", say: "Make a deal in which one of you makes what the other needs", fits: 1 },
   { id: "deals", icon: "shake", name: "Dealmaker", say: "Make 10 deals", deals: 10 },
   { id: "friend", icon: "people", name: "Not alone", say: "Bring a friend into the world", friends: 1 },
   { id: "gang", icon: "people", name: "The whole gang", say: "Bring five friends", friends: 5 },

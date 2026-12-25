@@ -1,7 +1,7 @@
 // startsy world: every number of the game in one place. A day in the game lasts 24 real minutes (founder, 2026-12-25), so an hour
 // of the game is one real minute and a second is a minute. "An hour" below always means an hour of the game. Money is game money:
-// S bills, never rupees (founder, 2026-12-25); in texts the sign § stands for the picture of one. All 12 businesses share these numbers: a business only changes what is sold, for how much and through which channels
-// (businesses.js), so none of them is the easy one.
+// S bills, never rupees (founder, 2026-12-25); in texts the sign § stands for the picture of one. All 25 businesses share these numbers: a business only changes what is sold, for how much and through which
+// channels, and its layer how it grows (businesses.js), so none of them is the easy one.
 // Tuned with scripts/world-pace.mjs, which plays the game with simulated players: run it again after changing anything here.
 
 export const HOUR = 60, DAY = 24 * HOUR, OPENS = 8 * HOUR; // in seconds of play; a new startup opens its doors at 8 in the morning
