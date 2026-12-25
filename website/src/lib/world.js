@@ -126,6 +126,10 @@ export async function getLights() {
   return lights
 }
 
+// Your own town as you last saw it, for the waiting place: it rises again while the server wakes up.
+export const keepTown = (town) => localStorage.setItem('startsy.town', JSON.stringify(town))
+export const lastTown = () => { try { return JSON.parse(localStorage.getItem('startsy.town')) || SAMPLE } catch { return SAMPLE } }
+
 // ---------- a made-up town, for people who don't play yet ----------
 export const SAMPLE = {
   place: { id: 12, name: 'Kota', kind: 'C' }, festival: false,

@@ -1,6 +1,8 @@
 // Talks to the website's server (web-backend). The short login token lives only in memory; the refresh token
 // is kept in this browser so people stay signed in. A 401 triggers one refresh, then a retry.
 /* global __API__ */
+import { watch } from './waiting'
+
 export const API = (import.meta.env.VITE_API_URL || __API__).replace(/\/$/, '') + '/web/v1'
 const REFRESH_KEY = 'startsy.web.refresh'
 
@@ -30,6 +32,7 @@ export const tokens = {
   clear() {
     accessToken = null
     localStorage.removeItem(REFRESH_KEY)
+    localStorage.removeItem('startsy.town') // the last look at their town (lib/world.js)
   },
   refreshToken: () => localStorage.getItem(REFRESH_KEY),
 }
@@ -42,21 +45,27 @@ async function send(path, { method = 'GET', body, form, auth = true, old = false
   const headers = {}
   if (out) headers['Content-Type'] = 'application/json'
   if (auth && accessToken) headers.Authorization = `Bearer ${accessToken}`
-  const res = await fetch(API + (game ? '/w' : path), { method: game ? 'POST' : method, headers, body: form || (out ? JSON.stringify(out) : undefined) })
+  const done = form ? () => {} : watch() // a photo may take its time: that is not the server being slow
+  let res
+  try {
+    res = await fetch(API + (game ? '/w' : path), { method: game ? 'POST' : method, headers, body: form || (out ? JSON.stringify(out) : undefined) })
+  } finally { done(res?.status < 500) }
   // While a new version goes out, the site can be a few minutes ahead of the server.
   return game && res.status === 404 && (await res.clone().json().catch(() => null))?.error === 'Not found.' ? send(path, { method, body, auth, old: true }) : res
 }
 
+// true: still signed in, with a fresh token. false: signed out. It throws when the server could not answer (asleep, starting again,
+// too much to do, no internet): then nobody knows yet, and nobody is signed out for it.
 export async function refresh() {
   const rt = tokens.refreshToken()
   if (!rt) return false
   refreshing ??= send('/auth/refresh', { method: 'POST', body: { refreshToken: rt }, auth: false })
     .then(async (res) => {
       if (res.ok) return tokens.set(await res.json()), true
+      if (res.status >= 500 || res.status === 429) throw new ApiError(res.status, 'startsy could not answer.')
       if (res.status === 401) tokens.clear()
       return false
     })
-    .catch(() => false)
     .finally(() => setTimeout(() => (refreshing = null), 0))
   return refreshing
 }
@@ -80,10 +89,5 @@ export async function api(path, opts = {}) {
   return data
 }
 
-// Wakes the server early (free hosting sleeps when idle). onSlow fires if it takes more than 2.5 s.
-let wakePromise = null
-export function wake(onSlow) {
-  const timer = setTimeout(() => onSlow?.(true), 2500)
-  wakePromise ??= fetch(API + '/health').then((r) => r.ok).catch(() => false)
-  return wakePromise.finally(() => { clearTimeout(timer); onSlow?.(false) })
-}
+// Wakes the server early (free hosting sleeps when idle), before anybody needs it. Nobody waits for this one.
+export const wake = () => { fetch(API + '/health').catch(() => {}) }

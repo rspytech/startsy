@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { api } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
+import { useStuck } from '../../lib/waiting'
 import AuthFrame from '../../components/AuthFrame'
 import { Field, FormError, useTitle } from '../../components/ui'
 
@@ -15,6 +16,7 @@ export default function Login() {
   const [form, setForm] = useState({ email: '', password: '' })
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  useStuck(busy)
   if (status === 'in') return <Navigate to={from} replace />
 
   const submit = async (e) => {

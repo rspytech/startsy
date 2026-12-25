@@ -4,6 +4,7 @@ import { api, onAuthLost, onSent, refresh, tokens } from './api'
 import { changed, forgetAll } from './seen'
 import { setLiveWanted } from './live'
 import { stopTrackingThisBrowser } from './track'
+import { watch } from './waiting'
 
 onSent(changed)
 
@@ -21,11 +22,14 @@ export function AuthProvider({ children }) {
   }, [])
   const loadMe = useCallback(async () => enter((await api('/me')).user), [enter])
 
+  // Back on startsy: still signed in? While the server can't say, we go on asking (the waiting place is on screen meanwhile).
   useEffect(() => {
     if (!tokens.hasRefresh) return
-    refresh()
+    const done = watch()
+    const ask = () => refresh()
       .then((ok) => (!ok ? setStatus('out') : tokens.user ? enter(tokens.user) : loadMe()))
-      .catch(() => setStatus('out'))
+      .catch(() => new Promise((r) => setTimeout(r, 3000)).then(ask))
+    ask().then(() => done(true))
   }, [enter, loadMe])
 
   // Live chat updates run while someone is signed in.

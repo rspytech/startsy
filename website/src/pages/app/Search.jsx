@@ -10,7 +10,7 @@ import { api } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 import { Dot, Says } from '../../components/Dot'
 import RoleTag, { levelTone } from '../../components/RoleTag'
-import { Avatar, Empty, ErrorState, FormError, Spinner, useLoad, useTitle } from '../../components/ui'
+import { Avatar, Empty, ErrorState, FormError, Spinner, Stuck, useLoad, useTitle } from '../../components/ui'
 
 const LEVELS = [[1, 'Easy'], [2, 'Medium'], [3, 'Hard']]
 const MAX = 360 // the most points one role can have (60 + 120 + 180)
@@ -280,7 +280,7 @@ function LevelGame({ onScore }) {
         <Trophy size={20} className="mt-1 text-gold" aria-hidden="true" />
       </div>
       {info.error ? <ErrorState error={info.error} onRetry={info.retry} />
-        : !d ? <div className="mt-4 grid grid-cols-3 gap-2">{[0, 1, 2].map((i) => <div key={i} className="skel h-24 rounded-xl" />)}</div>
+        : !d ? <div className="mt-4 grid grid-cols-3 gap-2"><Stuck />{[0, 1, 2].map((i) => <div key={i} className="skel h-24 rounded-xl" />)}</div>
         : !t ? <Empty title="Pick a role first" action={<Link to="/settings" className="btn btn-go">Open Settings</Link>}>The game follows the role on your profile: Founder, Builder or both.</Empty>
         : round ? <Round key={round.id} round={round} onDone={done} />
         : res ? <Result res={res} track={res.track} user={user} onNext={(l) => play(res.track, l)} onAgain={() => play(res.track, res.played)} onBack={() => setRes(null)} />

@@ -4,7 +4,8 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-route
 import { tokens } from './lib/api'
 import { AuthProvider, useAuth } from './lib/auth'
 import { AppLayout, PublicLayout } from './components/Shell'
-import { Spinner, StatusBar } from './components/ui'
+import StatusBar from './components/StatusBar'
+import { Spinner } from './components/ui'
 import { PageTracker } from './lib/track'
 
 // The entry page carries the scroll animations; it loads on its own so the member pages stay light.

@@ -1,11 +1,11 @@
-// Small shared pieces: logo, avatar, form field, loading / empty / error states, the wake-up and offline notices.
+// Small shared pieces: logo, avatar, form field, loading / empty / error states.
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { AlertCircle, Check, ChevronDown, RefreshCw, WifiOff } from 'lucide-react'
-import { wake } from '../lib/api'
+import { AlertCircle, Check, ChevronDown, RefreshCw } from 'lucide-react'
 import { get, isFresh, keep, peek } from '../lib/seen'
 import { sized } from '../lib/format'
 import { trackError } from '../lib/track'
+import { hold, useStuck } from '../lib/waiting'
 
 export const Logo = ({ to = '/', className = '' }) => (
   <Link to={to} className={`inline-flex items-center gap-2 font-display text-xl text-ink ${className}`} aria-label="startsy home">
@@ -53,6 +53,7 @@ export function FormError({ children }) {
 }
 
 export function PostSkeleton({ count = 3 }) {
+  useStuck()
   return (
     <div aria-busy="true" aria-label="Loading">
       {Array.from({ length: count }, (_, i) => (
@@ -91,35 +92,17 @@ export function ErrorState({ error, onRetry }) {
   )
 }
 
-export const Spinner = ({ label = 'Loading' }) => (
-  <span role="status" aria-label={label} className="inline-block size-5 animate-spin rounded-full border-2 border-line-strong border-t-go" />
-)
-
-// "Waking up…" while the free server starts, and an offline notice. Shown at the top of every page.
-export function StatusBar() {
-  const [slow, setSlow] = useState(false)
-  const [online, setOnline] = useState(navigator.onLine)
-  useEffect(() => {
-    wake(setSlow)
-    const on = () => setOnline(true)
-    const off = () => setOnline(false)
-    addEventListener('online', on)
-    addEventListener('offline', off)
-    return () => { removeEventListener('online', on); removeEventListener('offline', off) }
-  }, [])
-  if (!online)
-    return (
-      <div role="status" className="flex items-center justify-center gap-2 bg-raised px-4 py-2 text-sm text-soft">
-        <WifiOff size={15} aria-hidden="true" /> You're offline. We'll reconnect when you're back.
-      </div>
-    )
-  if (slow)
-    return (
-      <div role="status" className="flex items-center justify-center gap-2.5 bg-surface px-4 py-2 text-sm text-soft">
-        <span className="size-1.5 rounded-full bg-go" aria-hidden="true" /> Waking up startsy. This takes up to a minute after a quiet spell.
-      </div>
-    )
+// Put this into a placeholder of your own: nothing to look at here until the server answers (lib/waiting.js).
+export function Stuck() {
+  useStuck()
   return null
+}
+
+// aside: there is something else on the page to look at meanwhile, as there always is with a spinner in a button (lib/waiting.js).
+export function Spinner({ label = 'Loading', aside = false }) {
+  const ref = useRef(null)
+  useEffect(() => hold(aside || ref.current.closest('button') ? 'button' : 'page'), [aside])
+  return <span ref={ref} role="status" aria-label={label} className="inline-block size-5 animate-spin rounded-full border-2 border-line-strong border-t-go" />
 }
 
 // source: an address ('/chats'), a list of addresses, or a function that loads. With addresses, what was shown last

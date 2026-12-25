@@ -28,7 +28,7 @@ export default function FeedList({ feed, topics = [], empty, insert = null }) {
       ))}
       {feed.cursor && (
         <div ref={sentinel} className="flex justify-center py-6">
-          {feed.more ? <Spinner /> : <button className="btn btn-quiet" onClick={feed.loadMore}>Show more</button>}
+          {feed.more ? <Spinner aside /> : <button className="btn btn-quiet" onClick={feed.loadMore}>Show more</button>}
         </div>
       )}
       {!feed.cursor && feed.posts.length > 5 && <p className="py-8 text-center text-sm text-muted">You're all caught up.</p>}

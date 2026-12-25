@@ -8,7 +8,8 @@ import { api } from '../../../lib/api'
 import { isFresh } from '../../../lib/seen'
 import { useLive, useNewDay } from '../../../lib/live'
 import { track } from '../../../lib/track'
-import { BUILDING, PLACE_KINDS, STATE, forget, inWords, keepLook, lasts, many } from '../../../lib/world'
+import { BUILDING, PLACE_KINDS, STATE, forget, inWords, keepLook, keepTown, lasts, many } from '../../../lib/world'
+import { useStuck } from '../../../lib/waiting'
 import { Says } from '../../../components/Dot'
 import { ErrorState, useLoad, useTitle } from '../../../components/ui'
 import PersonSheet from '../../../components/world/PersonSheet'
@@ -63,6 +64,7 @@ export default function World() {
 
   useEffect(() => { if (data?.away) setAway(data.away) }, [data?.away])
   useEffect(() => { if (data?.player) keepLook(data.player.look) }, [data?.player])
+  useEffect(() => { if (data?.player && chosen == null) keepTown(data.town) }, [data?.player, data?.town, chosen])
   const mine = data?.mine
   const opened = came?.opened && mine?.id
   useEffect(() => { if (opened) setPop({ id: opened, text: 'Open', key: 'open' }) }, [opened]) // the shutter just went up
@@ -167,6 +169,7 @@ export default function World() {
 }
 
 function Loading() {
+  useStuck()
   return (
     <div aria-busy="true" aria-label="Loading the world">
       <div className="skel h-[min(60vh,450px)] !rounded-none" />

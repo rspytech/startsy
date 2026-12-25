@@ -83,7 +83,7 @@ export default function Comments({ post, onCount }) {
     <section aria-labelledby="comments">
       <h2 id="comments" className="sr-only">Comments</h2>
       <div className="border-b border-line px-4 py-4"><CommentForm postId={post.id} canAnon={post.type === 'question'} onAdded={add} /></div>
-      {loading ? <div className="flex justify-center py-8"><Spinner /></div> : error ? <ErrorState error={error} onRetry={retry} /> : top.length === 0 ? (
+      {loading ? <div className="flex justify-center py-8"><Spinner aside /></div> : error ? <ErrorState error={error} onRetry={retry} /> : top.length === 0 ? (
         <Empty title="No comments yet">{post.type === 'question' ? 'Know the answer? Help them out.' : 'Start the conversation.'}</Empty>
       ) : (
         <ul>{top.map((c) => <CommentItem key={c.id} c={c} replies={comments.filter((r) => r.parentId === c.id)} post={post} onAdded={add} onRemoved={removed} />)}</ul>

@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../../lib/api'
+import { useStuck } from '../../lib/waiting'
 import AuthFrame from '../../components/AuthFrame'
 import { Field, FormError, useTitle } from '../../components/ui'
 
@@ -12,6 +13,7 @@ export default function Forgot() {
   const [form, setForm] = useState({ email: '', code: '', password: '' })
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  useStuck(busy)
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value })
 
   const run = (fn) => async (e) => {

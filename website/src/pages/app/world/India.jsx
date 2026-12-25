@@ -6,7 +6,7 @@ import { Minus, Plus } from 'lucide-react'
 import { useNewDay } from '../../../lib/live'
 import { PLACE_KINDS, getLights, many } from '../../../lib/world'
 import { drawIndia } from '../../../lib/world-art'
-import { ErrorState, useLoad, useTitle } from '../../../components/ui'
+import { ErrorState, Stuck, useLoad, useTitle } from '../../../components/ui'
 import { RowLink, Small } from '../../../components/world/parts'
 import { Top } from './Team'
 
@@ -60,7 +60,7 @@ export default function India() {
           ))}
           <Small />
         </>
-      ) : !lights || !places ? <div className="skel m-4 h-[calc(100dvh-220px)]" aria-busy="true" aria-label="Loading the map" /> : (
+      ) : !lights || !places ? <div className="skel m-4 h-[calc(100dvh-220px)]" aria-busy="true" aria-label="Loading the map"><Stuck /></div> : (
         <Lights lights={lights} places={places} town={data.town?.place.id} here={here} onPick={setHere}>
           {place ? (
             <div className="flex items-center gap-3">
