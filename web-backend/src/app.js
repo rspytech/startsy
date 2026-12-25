@@ -52,7 +52,7 @@ app.use(express.json({ limit: "100kb" }));
 app.get(["/", "/web/v1/health"], (req, res) => res.json({ ok: true, commit: env.commit }));
 
 // The whole game behind one address: POST /w { path, method, body } is answered as if it had been sent to that path. A browser asks
-// for permission (a request of its own) before the first call to every address, and the game has one for each person, town and job.
+// for permission (a request of its own) before the first call to every address, and the game has one for each startup, city and list.
 app.post("/web/v1/w", (req, res, next) => {
   const { path, method, body } = req.body || {};
   if (!/^\/world(\/|\?|$)/.test(path) || !["GET", "POST"].includes(method)) return res.status(400).json({ error: "Bad request." });

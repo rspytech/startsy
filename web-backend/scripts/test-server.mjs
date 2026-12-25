@@ -41,13 +41,13 @@ const { runEmailsOnce } = await import("../src/services/email/worker.js");
 const { runAwayOnce } = await import("../src/services/email/away.js");
 const { runProfileOnce } = await import("../src/services/email/profile.js");
 const { WebUser } = await import("../src/models/WebUser.js");
-const { WorldStartup } = await import("../src/models/WorldStartup.js");
 const { sentPushes } = await import("../src/services/push.js");
-const world = await import("../src/services/world/run.js");
-const { forgetRecords } = await import("../src/services/world/records.js");
+const { forgetBoard } = await import("../src/services/world/board.js");
+const { forgetGames, gameFor, touch } = await import("../src/services/world/games.js");
+const { giveStartup, seedWorld } = await import("./world-demo.mjs");
 const { forgetEverything } = await import("../src/services/cache.js");
 if (process.env.SEED !== "0") await (await import("./seed.mjs")).seed();
-if (process.env.DEMO === "1") await (await import("./demo.mjs")).seedDemo(); // made-up visits for the Insights page
+if (process.env.DEMO === "1") { await (await import("./demo.mjs")).seedDemo(); await seedWorld(); } // made-up visits for the Insights page, startups for the game
 
 if (process.env.LOAD_PEOPLE) await (await import("./seed.mjs")).seedLoad(Number(process.env.LOAD_PEOPLE)); // scripts/load.mjs
 
@@ -77,19 +77,13 @@ http.createServer(async (req, res) => {
   }
   if (url.pathname === "/run-away") return res.end(JSON.stringify(await runAwayOnce(new Date(url.searchParams.get("now") || Date.now())).catch((e) => ({ error: e.message }))));
   if (url.pathname === "/run-profile") return res.end(JSON.stringify(await runProfileOnce(new Date(url.searchParams.get("now") || Date.now())).catch((e) => ({ error: e.message }))));
-  // startsy world: /world-days?n= lives n days at once, /world-reload saves and loads it again (same: nothing was lost),
-  // /world-asleep?hours= pretends the server slept that long and lets it catch up, /world-older?days= that startups are older.
-  if (url.pathname === "/world-days") return res.end(JSON.stringify({ day: await world.runDays(Number(url.searchParams.get("n")) || 1) }));
-  if (url.pathname === "/world-reload") return res.end(JSON.stringify({ same: await world.reload() }));
-  if (url.pathname === "/world-older") {
-    await WorldStartup.collection.updateMany({}, [{ $set: { createdAt: { $subtract: ["$createdAt", Number(url.searchParams.get("days")) * 864e5] } } }]);
-    forgetRecords();
-    return res.end("{}");
-  }
-  if (url.pathname === "/world-asleep") {
-    await world.change((w) => { w.nextAt = Date.now() - Number(url.searchParams.get("hours")) * 36e5; });
-    return res.end(JSON.stringify({ lived: await world.catchUp() }));
-  }
+  // startsy world: /world-restart saves the games and empties the memory, as a new server would find them (?crash=1: without saving),
+  // /world-older?email=&seconds= pretends a startup was opened that much earlier, /world-play?email=&biz=&city=&days=&who=&name=
+  // gives somebody a startup that has been played for so many days (scripts/world-demo.mjs).
+  const mine = async () => gameFor((await WebUser.findOne({ email: url.searchParams.get("email") }).lean())._id);
+  if (url.pathname === "/world-restart") { await forgetGames(url.searchParams.get("crash") !== "1"); forgetBoard(); return res.end("{}"); }
+  if (url.pathname === "/world-older") { const d = await mine(); d.openedAt = new Date(+d.openedAt - Number(url.searchParams.get("seconds")) * 1000); touch(d, true); return res.end("{}"); }
+  if (url.pathname === "/world-play") { const { email, days, hue, ...rest } = Object.fromEntries(url.searchParams), d = await giveStartup(email, { ...rest, days: Number(days || 1), hue: Number(hue || 0) }); return res.end(JSON.stringify({ stage: d.game.stage, t: d.game.t })); }
   if (url.pathname === "/forget") { forgetEverything(); return res.end("{}"); } // everybody arrives for the first time again (services/arrive.js)
   if (url.pathname === "/last-active") { // pretend this person's last visit was then
     await WebUser.updateOne({ email: url.searchParams.get("email") }, { lastActiveAt: new Date(url.searchParams.get("at")) });

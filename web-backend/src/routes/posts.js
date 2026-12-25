@@ -6,7 +6,7 @@ import { Post } from "../models/Post.js";
 import { Comment } from "../models/Comment.js";
 import { Vote } from "../models/Vote.js";
 import { Report } from "../models/Report.js";
-import { WorldStartup } from "../models/WorldStartup.js";
+import { WorldGame } from "../models/WorldGame.js";
 import { Topic } from "../models/Topic.js";
 import { WebUser } from "../models/WebUser.js";
 import { Notification } from "../models/Notification.js";
@@ -282,11 +282,10 @@ async function reportMessage(req, res) {
   res.status(201).json({ ok: true });
 }
 
-// A startup's name or idea in startsy world. It goes to the admin's moderation queue too.
+// The name of somebody's startup in startsy world (the id is its founder's). It goes to the admin's moderation queue too.
 async function reportStartup(req, res) {
-  const s = await WorldStartup.findById(req.body.targetId).select("founderId").lean();
-  if (!s) return res.status(404).json({ error: "Not found." });
-  if (String(s.founderId) === String(req.user._id)) return res.status(400).json({ error: "You can't report your own startup." });
+  if (!(await WorldGame.exists({ _id: req.body.targetId, card: { $ne: null } }))) return res.status(404).json({ error: "Not found." });
+  if (req.body.targetId === String(req.user._id)) return res.status(400).json({ error: "You can't report your own startup." });
   res.status(201).json({ ok: true, alreadyReported: !(await file(req)) });
 }
 

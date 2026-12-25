@@ -100,12 +100,12 @@ test("whoever comes back gets everything about them in one call, and it is what 
   await send("POST", `/posts/${mine.id}/comments`, friend, { body: "Try a stall first." });
   const chat = (await send("POST", "/chats/direct", friend, { username: "founder8" })).data.chat;
   assert.equal((await send("POST", `/chats/${chat.id}/messages`, friend, { body: "Are you free on Sunday?" })).status, 201);
-  assert.equal((await send("POST", "/world/player", me, { home: 3, path: "found" })).status, 201);
+  assert.equal((await send("POST", "/world/start", me, { sid: "phone1", biz: "chai", name: "Sunday Chai", city: "pune", hue: 1 })).status, 200);
   const parts = ["/home?checklist=1", "/posts?following=1", "/me", "/me/unread", "/users/suggested", "/posts/waiting", "/world/card"], look = () => Promise.all(parts.map((p) => get(p, me)));
   await look();
   const now = await look();
   assert.ok(now[0].feed.posts.find((p) => p.id === theirs.id).viewerVoted && !now[0].feed.posts.find((p) => p.id === mine.id).viewerVoted);
-  assert.deepEqual([now[1].posts.length > 0, now[3].chats, now[3].notifications > 0, now[6].playing], [true, 1, true, true]);
+  assert.deepEqual([now[1].posts.length > 0, now[3].chats, now[3].notifications > 0, now[6].mine.name], [true, 1, true, "Sunday Chai"]);
   assert.ok(!now[4].people.some((u) => ["builder7", "builder8", "builder9"].includes(u.username)));
   await fetch("http://localhost:5421/forget");
   assert.deepEqual(await look(), now);

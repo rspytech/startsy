@@ -14,9 +14,7 @@ import { Report } from "../models/Report.js";
 import { Startup } from "../models/Startup.js";
 import { Submission } from "../models/Submission.js";
 import { Link } from "../models/Link.js";
-import { WorldPlayer } from "../models/WorldPlayer.js";
-import { WorldStartup } from "../models/WorldStartup.js";
-import { WorldJob } from "../models/WorldJob.js";
+import { WorldGame } from "../models/WorldGame.js";
 import { linkStats } from "./links.js";
 import { authorCard } from "./shape.js";
 import { ADMIN_FILTER } from "../config/admins.js";
@@ -88,12 +86,13 @@ const CTA_LABEL = {
   search_follow: ["Search: followed someone", "member"],
   leaders_play: ["Feed top 3: Play", "member"],
   world_home: ["Community: Play startsy world", "member"],
-  world_player: ["startsy world: made their player", "member"],
-  world_skip: ["startsy world: skipped the tour", "member"],
-  world_toured: ["startsy world: finished the tour", "member"],
   world_open: ["startsy world: opened a startup", "member"],
-  world_launch: ["startsy world: opened to customers", "member"],
-  world_take: ["startsy world: took a job", "member"],
+  world_guest: ["startsy world: opened a startup without an account", "public"],
+  world_save: ["startsy world: Save your startup", "public"],
+  world_invite: ["startsy world: invited a friend", "member"],
+  world_posted: ["startsy world: told startsy about their startup", "member"],
+  world_deal: ["startsy world: asked for a deal", "member"],
+  world_over: ["startsy world: started over", "member"],
   wait_play: ["While waiting: helped Dot at his stall", "member"],
   wait_again: ["While waiting: played once more", "member"],
 };
@@ -281,9 +280,7 @@ export async function buildInsights({ days = 30, now = new Date(), from: pickedF
     feature("Group chats started", Chat, { type: "group" }),
     feature("HQs set up", Startup, { ownerId: { $nin: adminIds } }),
     feature("HQ work shipped", Submission, { status: "approved" }, "updatedAt"),
-    feature("startsy world: new players", WorldPlayer, { _id: { $nin: adminIds } }),
-    feature("startsy world: startups opened", WorldStartup, { founderId: { $nin: adminIds } }),
-    feature("startsy world: moves", WorldJob, { byId: { $nin: adminIds } }),
+    feature("startsy world: new players", WorldGame, { _id: { $nin: adminIds }, openedAt: { $ne: null } }),
     feature("Reports", Report, {}),
   ]);
   for (const f of features) f.perActiveMember = activeMembers ? Math.round((f.n / activeMembers) * 10) / 10 : null;
@@ -362,7 +359,7 @@ export async function buildInsights({ days = 30, now = new Date(), from: pickedF
 export const WAY_IN = {
   founder: ["intro_founder", "end_founder"],
   builder: ["intro_builder", "end_builder"],
-  join: ["nav_join", "sticky_join", "preview_join", "article_join", "blog_join", "header_join", "intro_join", "game_join", "world_play"],
+  join: ["nav_join", "sticky_join", "preview_join", "article_join", "blog_join", "header_join", "intro_join", "game_join", "world_play", "world_save"],
   login: ["nav_login", "sticky_login"],
 };
 const ALL_WAYS_IN = Object.values(WAY_IN).flat();
@@ -392,7 +389,7 @@ async function buildDashboard({ inRange, inPrev, to, uniqDays, hourly, adminIds,
     { $group: { _id: "$_id.d", ...sums } },
   ]);
 
-  // An active member did at least one thing: posted, commented, upvoted, followed, sent a message or did HQ work.
+  // An active member did at least one thing: posted, commented, upvoted, followed, sent a message, did HQ work or played startsy world.
   const ACTIONS = [
     ["posted", Post, "authorId", {}],
     ["commented", Comment, "authorId", {}],
@@ -400,10 +397,15 @@ async function buildDashboard({ inRange, inPrev, to, uniqDays, hourly, adminIds,
     ["followed", Follow, "followerId", {}],
     ["messaged", Message, "senderId", { kind: "text" }],
     ["hq", Submission, "authorId", {}],
-    ["world", WorldJob, "byId", {}],
+    ["world"], // days played: models/WorldGame.js, `came`
   ];
+  const players = (range) => WorldGame.aggregate([ // for a single day all of it counts for the hour of the last look
+    { $match: { _id: { $nin: adminIds }, came: { $elemMatch: { $gte: dayKey(range.$gte), $lte: dayKey(range.$lt - 1) } } } },
+    ...(hourly ? [{ $project: { d: { $dateToString: { format, date: "$seenAt", timezone: "Asia/Kolkata" } } } }] : [{ $unwind: "$came" }, { $match: { came: { $gte: dayKey(range.$gte), $lte: dayKey(range.$lt - 1) } } }, { $project: { d: "$came" } }]),
+    { $group: { _id: { u: "$_id", d: "$d" }, n: { $sum: 1 } } },
+  ]);
   const doers = (range) => Promise.all(ACTIONS.map(([, Model, field, extra]) =>
-    Model.aggregate([
+    !Model ? players(range) : Model.aggregate([
       { $match: { ...extra, createdAt: range, [field]: { $ne: null, $nin: adminIds } } },
       { $group: { _id: { u: `$${field}`, d: { $dateToString: { format, date: "$createdAt", timezone: "Asia/Kolkata" } } }, n: { $sum: 1 } } },
     ])));

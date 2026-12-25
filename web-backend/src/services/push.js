@@ -9,7 +9,6 @@
 import { WebUser } from "../models/WebUser.js";
 import { Post } from "../models/Post.js";
 import { Startup } from "../models/Startup.js";
-import { WorldStartup } from "../models/WorldStartup.js";
 
 const EXPO_URL = "https://exp.host/--/api/v2/push/send";
 const driver = () => process.env.PUSH_DRIVER || (process.env.NODE_ENV === "test" ? "memory" : "expo");
@@ -70,7 +69,7 @@ async function textFor(n) {
   const [actor, post, startup] = await Promise.all([
     n.actorId ? WebUser.findById(n.actorId).select("name username").lean() : null,
     n.postId ? Post.findById(n.postId).select("title body").lean() : null,
-    n.startupId ? Startup.findById(n.startupId).select("name").lean() : n.worldId ? WorldStartup.findById(n.worldId).select("name").lean() : null,
+    n.startupId ? Startup.findById(n.startupId).select("name").lean() : null,
   ]);
   const about = post ? short(post.title || post.body || "", 80) : "";
   const title = {
@@ -78,7 +77,7 @@ async function textFor(n) {
     reply: `${who(actor)} replied to your comment`,
     follow: `${who(actor)} started following you`,
     moderation: "startsy",
-  }[n.type] || startup?.name || "startsy";
+  }[n.type] || startup?.name || (n.type.startsWith("world_") ? "startsy world" : "startsy");
   const body = n.type === "follow" ? "See their profile" : n.text || about || "Open startsy to see it";
   return {
     title,
@@ -90,7 +89,6 @@ async function textFor(n) {
       postId: n.postId ? String(n.postId) : null,
       username: n.type === "follow" ? actor?.username || null : null,
       hqId: n.startupId ? String(n.startupId) : null,
-      worldId: n.worldId ? String(n.worldId) : null,
       itemId: n.itemId ? String(n.itemId) : null,
     },
   };

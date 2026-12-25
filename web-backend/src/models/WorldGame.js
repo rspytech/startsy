@@ -1,0 +1,23 @@
+// One member's place in startsy world: the startup they run at the moment and what stays with them when it ends. The game itself
+// is kept as text: only src/world/engine.js reads it. Written by services/world/games.js, never directly.
+import mongoose from "mongoose";
+
+const Any = mongoose.Schema.Types.Mixed, Id = mongoose.Schema.Types.ObjectId;
+const worldGameSchema = new mongoose.Schema(
+  {
+    _id: { type: Id, ref: "WebUser" }, // the member's id
+    game: { type: String, default: null }, openedAt: { type: Date, default: null }, // openedAt: the real time of its first second
+    rev: { type: Number, default: 0 }, n: { type: Number, default: 0 }, // rev: batches of moves played into it; n: every change of this record
+    card: { type: Any, default: null }, // what others see of it: services/world/board.js
+    me: { type: Any, default: {} }, // reputation, badges, friends, exits: they stay when a new startup begins
+    by: { type: Id, default: null }, friends: { type: [Id], default: [] }, // whose invitation they followed, and who followed theirs
+    letters: { type: [Any], default: [] }, asked: { type: [Any], default: [] }, partners: { type: [Any], default: [] }, // services/world/letters.js
+    cheered: { type: Any, default: {} }, invited: { type: Any, default: {} }, got: { type: [String], default: [] }, // got: presents from startsy they had
+    fund: { type: Any, default: null }, // their last question to the startsy fund
+    came: { type: [String], default: [] }, // the real days they played (India's dates), for the owner's "Do they come back?"
+    seenAt: { type: Date, default: null },
+  },
+  { timestamps: true, versionKey: false, minimize: false },
+);
+worldGameSchema.index({ seenAt: -1 });
+export const WorldGame = mongoose.model("WorldGame", worldGameSchema);

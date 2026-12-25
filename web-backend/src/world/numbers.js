@@ -1,0 +1,100 @@
+// startsy world: every number of the game in one place. A day in the game lasts 24 real minutes (founder, 2026-12-25), so an hour
+// of the game is one real minute and a second is a minute. "An hour" below always means an hour of the game. Money is game money
+// in rupees. All 12 businesses share these numbers: a business only changes what is sold, for how much and through which channels
+// (businesses.js), so none of them is the easy one.
+// Tuned with scripts/world-pace.mjs, which plays the game with simulated players: run it again after changing anything here.
+
+export const HOUR = 60, DAY = 24 * HOUR, OPENS = 8 * HOUR; // in seconds of play; a new startup opens its doors at 8 in the morning
+export const MONTH = 30, YEAR = 360; // in days: a month is twelve real hours
+export const VERSION = 1; // raise it when a number or a rule changes: a page with older rules is asked to load again
+
+// What the six products of every business have in common. cap: customers one level can serve in an hour; gain: gross profit per
+// customer; cost: the first level; grow: each level costs this much more than the one before; from: the stage it opens at.
+export const LINES = [
+  { cap: 16, gain: 13, cost: 40, grow: 1.09, from: 0 },
+  { cap: 20, gain: 10, cost: 800, grow: 1.09, from: 1 },
+  { cap: 40, gain: 9, cost: 15e3, grow: 1.09, from: 3 },
+  { cap: 150, gain: 10, cost: 2e6, grow: 1.09, from: 5 },
+  { cap: 350, gain: 13, cost: 5e7, grow: 1.095, from: 6 },
+  { cap: 1200, gain: 17, cost: 8e8, grow: 1.095, from: 8 },
+];
+export const UPKEEP = 0.16; // staff and rent of a product, as a part of the gross profit it makes ...
+export const EMPTY = 0.3; // ... of which this part is due for whatever it could make: an empty shop costs money, a full one pays for itself
+export const STAFF = 0.6; // so much of the upkeep is salaries, the rest is rent and power
+
+// Ways to reach people. brings: new customers an hour per level in the home city; cac: what each of them costs (customer
+// acquisition cost); cost, grow: setting it up; from: the stage it opens at; mind: the kind of customers it speaks to, null = all.
+export const CHANNELS = [
+  { id: "posters", brings: 5, cac: 2, cost: 90, grow: 1.12, from: 1, mind: 0 },
+  { id: "social", brings: 7, cac: 3, cost: 700, grow: 1.12, from: 1, mind: 2 },
+  { id: "seminars", brings: 12, cac: 4, cost: 5e3, grow: 1.12, from: 2, mind: 3 },
+  { id: "search", brings: 24, cac: 5, cost: 3e4, grow: 1.12, from: 3, mind: 1 },
+  { id: "creators", brings: 60, cac: 7, cost: 25e4, grow: 1.12, from: 4, mind: 2 },
+  { id: "press", brings: 160, cac: 9, cost: 3e6, grow: 1.12, from: 5, mind: 3 },
+  { id: "hoardings", brings: 420, cac: 12, cost: 3e7, grow: 1.12, from: 6, mind: 0 },
+  { id: "cricket", brings: 1100, cac: 16, cost: 25e7, grow: 1.12, from: 7, mind: null },
+];
+export const WALKIN = 60; // people who come by themselves every hour in the home city
+export const AIMED = 0.6; // so much of a channel goes to the kind of customers it speaks to, the rest to everybody
+
+// How the four kinds of customers (MINDS in cities.js) differ: how much a price moves them, how much the rating moves them, and how
+// much more or less often they come back.
+export const FEELS = { price: [1.6, 0.9, 0.6, 0.8], star: [0.08, 0.45, 0.12, 0.2], back: [-0.02, 0.02, -0.08, 0.1] };
+
+// The team: one head per department. cost: hiring, then training; pay: the salary of level 1 for an hour.
+export const HEADS = [
+  { id: "ops", cost: 250, grow: 1.25, pay: 15, from: 0 },
+  { id: "growth", cost: 5e3, grow: 1.25, pay: 100, from: 3 },
+  { id: "finance", cost: 5e4, grow: 1.25, pay: 500, from: 4 },
+  { id: "product", cost: 8e5, grow: 1.25, pay: 4e3, from: 5 },
+  { id: "care", cost: 2e7, grow: 1.25, pay: 3e4, from: 6 },
+];
+export const PAY_GROW = 1.15; // what each level of training adds to the salary
+export const HEAD_STEP = 0.03; // each level makes the department this much better
+
+export const DOUBLE = [25, 50, 100, 200, 300, 400, 500, 600]; // the output doubles at each of these levels
+
+// One-time improvements, the same ladder for every business; the names are in businesses.js.
+export const UPGRADES = [
+  { cost: 600, does: ["tap", 3] },
+  { cost: 3e3, does: ["star", 0.3] },
+  { cost: 15e3, does: ["line", 0, 2] },
+  { cost: 5e4, does: ["cogs", 0.93] },
+  { cost: 13e4, does: ["line", 1, 2] },
+  { cost: 4e5, does: ["star", 0.4] },
+  { cost: 3e6, does: ["want", 1.2] },
+  { cost: 2e7, does: ["line", 2, 2] },
+  { cost: 8e7, does: ["cogs", 0.93] },
+  { cost: 3e8, does: ["star", 0.4] },
+  { cost: 9e8, does: ["line", 3, 2] },
+  { cost: 2e9, does: ["want", 1.25] },
+  { cost: 5e9, does: ["line", 4, 2] },
+  { cost: 1e10, does: ["star", 0.4] },
+  { cost: 25e9, does: ["line", 5, 2] },
+  { cost: 6e10, does: ["all", 1.25] },
+];
+
+// Prices. is: how much dearer than the market a product with a usual margin gets (MARGIN; others move by as many rupees, so no
+// business gains more from it than another), want: how many customers that costs or brings, star: how it is felt in the rating.
+export const PRICES = [
+  { name: "Penetration", is: -0.2, want: 1.28, star: 0.1 }, { name: "Discount", is: -0.1, want: 1.14, star: 0.05 }, { name: "Market", is: 0, want: 1, star: 0 },
+  { name: "Plus", is: 0.1, want: 0.87, star: -0.05 }, { name: "Premium", is: 0.2, want: 0.74, star: -0.15 }, { name: "Luxury", is: 0.35, want: 0.57, star: -0.3 },
+];
+export const MARGIN = 0.65;
+
+// More cities: the second one costs BRANCH, each next one BRANCH_GROW times more, times the city's size. Your home city counts as
+// one, whichever it is, so nobody starts behind; every other city adds BRANCH_ADDS of its size.
+export const BRANCH = 6e5, BRANCH_GROW = 1.9, BRANCH_ADDS = 0.15;
+
+// The office: for how many real hours the team keeps going while you are away, and at which part of the full speed.
+export const OFFICE = [
+  { hours: 2, pace: 0.2 }, { hours: 3, pace: 0.22, cost: 3e3, from: 1 }, { hours: 5, pace: 0.24, cost: 1e5, from: 3 }, { hours: 7, pace: 0.26, cost: 2e6, from: 4 },
+  { hours: 9, pace: 0.28, cost: 3e7, from: 6 }, { hours: 11, pace: 0.3, cost: 4e8, from: 7 }, { hours: 14, pace: 0.33, cost: 5e9, from: 8 },
+];
+
+// What investors pay for a company: [gross profit an hour, so many years of it]. A stall is worth weeks, a machine that keeps
+// growing is worth years; in between it goes up step by step.
+export const YEARS = [[0, 0.05], [2e4, 0.06], [11e4, 0.08], [55e4, 0.24], [27e5, 0.64], [1e7, 1.2], [4e7, 2.6], [14e7, 3.5], [1e9, 5]];
+
+// A loan: so many hours of your net profit, paid back every day over ten days, with a fee on top.
+export const LOAN = { hours: 30, days: 10, fee: 0.08 };

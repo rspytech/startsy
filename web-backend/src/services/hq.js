@@ -22,7 +22,7 @@ export async function syncChatMembership(startup) {
   const active = (await Membership.find({ startupId: startup._id, status: "active" }).select("userId").lean()).map((m) => String(m.userId));
   await matchChat(startup.chatId, active, startup.ownerId);
 }
-// active: ids (as text) of everyone who belongs in the chat. Also used by startsy world (services/world/team.js).
+// active: ids (as text) of everyone who belongs in the chat.
 export async function matchChat(chatId, active, ownerId) {
   const chat = await Chat.findById(chatId).lean();
   if (!chat) return;
@@ -37,11 +37,11 @@ export async function matchChat(chatId, active, ownerId) {
   await pushChat({ ...chat, members });
 }
 
-// A line from startsy in the team chat ("Asha shipped Landing page v1"). card: a job or a result from startsy world.
-export async function systemMessage(startup, text, card = null) {
+// A line from startsy in the team chat ("Asha shipped Landing page v1").
+export async function systemMessage(startup, text) {
   const chat = startup.chatId && (await Chat.findById(startup.chatId).lean());
   if (!chat) return;
-  const m = await addMessage(chat, { kind: "system", body: text, card });
+  const m = await addMessage(chat, { kind: "system", body: text });
   await pushChat(chat, m);
 }
 
