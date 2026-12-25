@@ -1,6 +1,6 @@
 // Search tab (2026-12-21): first the levels game, then its ranking, then people to follow.
-// Same as website/src/pages/app/Search.jsx. The game: each member plays the role they picked at sign-up (both roles: a
-// switch). Three levels, Easy, Medium and Hard; a round is five situations, marked one by one on the server
+// Same as website/src/pages/app/Search.jsx. The game: each member plays the role on their profile (a switch
+// for those who still have both, from before 2026-12-25). Three levels, Easy, Medium and Hard; a round is five situations, marked one by one on the server
 // (web-backend routes/play.js). Four right passes the level and opens the next, and the level shows in the member's tag
 // everywhere (RoleTag). Points: the best passed round on each level.
 import React, { useEffect, useRef, useState } from "react";
@@ -415,7 +415,7 @@ function LevelGame({ onScore, toTop }) {
                     {[0, 1, 2].map((i) => <View key={i} style={{ flex: 1, height: 96, borderRadius: radius.card, backgroundColor: colors.surface }} />)}
                 </View>
             ) : !t ? (
-                <Empty title="Pick a role first">The game follows the role on your profile: Founder, Builder or both. Choose it in Settings.</Empty>
+                <Empty title="Pick a role first">The game follows the role on your profile: Founder or Builder. Choose it in Settings.</Empty>
             ) : round ? (
                 <Round key={round.id} round={round} onDone={done} toTop={toTop} />
             ) : res ? (

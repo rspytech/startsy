@@ -1,6 +1,6 @@
 // Sign-up in 3 steps, as website/src/pages/public/Signup.jsx:
 //   1) email, 6-digit code, password  (AccountStep, signed out)
-//   2) Founder, Builder or both       (ProfileSteps, signed in with an unfinished profile)
+//   2) Founder or Builder             (ProfileSteps, signed in with an unfinished profile)
 //   3) a short profile
 import React, { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
@@ -146,7 +146,7 @@ function RoleOption({ on, onPress, Icon, title, text }) {
     return (
         <Pressable
             onPress={onPress}
-            accessibilityRole="checkbox"
+            accessibilityRole="radio"
             accessibilityState={{ checked: on }}
             style={{
                 flexDirection: "row",
@@ -187,7 +187,7 @@ function RoleOption({ on, onPress, Icon, title, text }) {
 export function ProfileSteps() {
     const { user, setUser, signOut } = useAuth();
     const [step, setStep] = useState(user.roles?.length ? 3 : 2);
-    const [roles, setRoles] = useState(user.roles?.length ? user.roles : []);
+    const [role, setRole] = useState(user.roles?.[0] || "");
     const [f, setF] = useState({
         name: user.name || "",
         username: user.username || "",
@@ -203,7 +203,6 @@ export function ProfileSteps() {
     const [error, setError] = useState("");
     const [busy, setBusy] = useState(false);
     const set = (k) => (v) => setF({ ...f, [k]: v });
-    const toggle = (r) => setRoles((rs) => (rs.includes(r) ? rs.filter((x) => x !== r) : [...rs, r]));
 
     useEffect(() => {
         const u = f.username;
@@ -220,8 +219,8 @@ export function ProfileSteps() {
         return () => clearTimeout(t);
     }, [f.username]);
 
-    const founder = roles.includes("founder");
-    const builder = roles.includes("builder");
+    const founder = role === "founder";
+    const builder = role === "builder";
     const ready =
         f.name.trim() &&
         nameState === "ok" &&
@@ -233,7 +232,7 @@ export function ProfileSteps() {
         setError("");
         setBusy(true);
         try {
-            const body = { name: f.name.trim(), username: f.username, roles, college: f.place.trim() };
+            const body = { name: f.name.trim(), username: f.username, roles: [role], college: f.place.trim() };
             if (founder) body.founder = { startupName: f.startupName.trim(), oneLiner: f.oneLiner.trim(), stage: f.stage };
             if (builder)
                 body.builder = {
@@ -262,12 +261,12 @@ export function ProfileSteps() {
 
     if (step === 2)
         return (
-            <AuthFrame title="What brings you here?" intro="Pick one or both. You can change this later." step={[2, 3]} below={leave} back={false}>
+            <AuthFrame title="What brings you here?" intro="Pick one. You can switch later in Settings." step={[2, 3]} below={leave} back={false}>
                 <View style={{ gap: 12 }} accessibilityRole="radiogroup" accessibilityLabel="Your role">
-                    <RoleOption on={founder} onPress={() => toggle("founder")} Icon={Rocket} title="Founder" text="I'm building something." />
-                    <RoleOption on={builder} onPress={() => toggle("builder")} Icon={Hammer} title="Builder" text="I want to join or help a startup." />
+                    <RoleOption on={founder} onPress={() => setRole("founder")} Icon={Rocket} title="Founder" text="I'm building something." />
+                    <RoleOption on={builder} onPress={() => setRole("builder")} Icon={Hammer} title="Builder" text="I want to join or help a startup." />
                 </View>
-                <Button size="lg" style={{ marginTop: 24 }} title="Continue" disabled={!roles.length} onPress={() => setStep(3)} />
+                <Button size="lg" style={{ marginTop: 24 }} title="Continue" disabled={!role} onPress={() => setStep(3)} />
             </AuthFrame>
         );
 

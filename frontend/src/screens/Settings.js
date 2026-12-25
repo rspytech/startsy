@@ -96,8 +96,7 @@ export default function Settings({ navigation }) {
         city: user.city || "",
         bio: user.bio || "",
         links: (user.links || []).join("\n"),
-        founder: user.roles.includes("founder"),
-        builder: user.roles.includes("builder"),
+        role: user.roles.length === 1 ? user.roles[0] : "", // "" = both, from before 2026-12-25: they keep both until they pick one
         startupName: user.founder?.startupName || "",
         oneLiner: user.founder?.oneLiner || "",
         stage: user.founder?.stage || "",
@@ -110,12 +109,12 @@ export default function Settings({ navigation }) {
     const [busy, setBusy] = useState(false);
     const [photoBusy, setPhotoBusy] = useState(false);
     const set = (k) => (v) => setF({ ...f, [k]: v });
+    const has = (r) => (f.role ? f.role === r : user.roles.includes(r));
 
     const save = async () => {
         setBusy(true);
         setMsg({ error: "", ok: "" });
         try {
-            const roles = [f.founder && "founder", f.builder && "builder"].filter(Boolean);
             const { user: saved } = await api("/me", {
                 method: "PATCH",
                 body: {
@@ -123,7 +122,7 @@ export default function Settings({ navigation }) {
                     college: f.college.trim(),
                     city: f.city.trim(),
                     bio: f.bio.trim(),
-                    roles,
+                    ...(f.role && { roles: [f.role] }),
                     links: f.links
                         .split(/\s+/)
                         .map((s) => s.trim())
@@ -181,11 +180,16 @@ export default function Settings({ navigation }) {
                 <Field label="Bio" multiline value={f.bio} onChangeText={set("bio")} maxLength={500} />
                 <Field label="Links (one per line, up to 5)" multiline inputStyle={{ minHeight: 72 }} autoCapitalize="none" keyboardType="url" value={f.links} onChangeText={set("links")} placeholder="https://linkedin.com/in/you" />
                 <View style={section}>
-                    <T display style={{ fontSize: 16, lineHeight: 22 }}>Roles</T>
-                    <Check label="Founder: I'm building something" value={f.founder} onChange={set("founder")} />
-                    <Check label="Builder: I want to join or help a startup" value={f.builder} onChange={set("builder")} />
+                    <T display style={{ fontSize: 16, lineHeight: 22 }}>Founder or builder</T>
+                    <Select
+                        label="Founder or builder"
+                        value={f.role}
+                        onChange={set("role")}
+                        options={[...(f.role ? [] : [{ value: "", label: "Choose" }]), { value: "founder", label: "Founder: I'm building something" }, { value: "builder", label: "Builder: I want to join or help a startup" }]}
+                    />
+                    <T muted style={type.small}>{f.role ? "Switch whenever you like. The levels of your other role wait for you." : "You have both today. Pick the one that fits you now."}</T>
                 </View>
-                {f.founder && (
+                {has("founder") && (
                     <View style={section}>
                         <T display style={{ fontSize: 16, lineHeight: 22 }}>Your startup</T>
                         <Field label="Startup name" value={f.startupName} onChangeText={set("startupName")} maxLength={80} />
@@ -201,7 +205,7 @@ export default function Settings({ navigation }) {
                         </View>
                     </View>
                 )}
-                {f.builder && (
+                {has("builder") && (
                     <View style={section}>
                         <T display style={{ fontSize: 16, lineHeight: 22 }}>What you bring</T>
                         <Field label="Skills" hint="Separate with commas" value={f.skills} onChangeText={set("skills")} />
@@ -212,7 +216,7 @@ export default function Settings({ navigation }) {
                 )}
                 <FormError>{msg.error}</FormError>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-                    <Button title={busy ? "Saving…" : "Save changes"} busy={busy} disabled={!f.name.trim() || (!f.founder && !f.builder)} onPress={save} />
+                    <Button title={busy ? "Saving…" : "Save changes"} busy={busy} disabled={!f.name.trim()} onPress={save} />
                     {!!msg.ok && <T style={[type.small, { color: colors.go }]}>{msg.ok}</T>}
                 </View>
             </View>
