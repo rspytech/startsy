@@ -34,6 +34,15 @@ const TALKS = 6; // conversations a real day
 const KOTA = 12; // the town a newcomer sees first
 const today = () => new Date(Date.now() + 5.5 * 36e5).toISOString().slice(0, 10); // India's date
 
+// The days a founder looks in during the first week, for the owner's "Do they come back?". One small write a day.
+const cameOn = new Map();
+function came(c) {
+  const d = today();
+  if (cameOn.get(c.id) === d) return;
+  cameOn.set(c.id, d);
+  WorldStartup.updateOne({ _id: c.id, createdAt: { $gt: new Date(Date.now() - 7 * 864e5) } }, { $addToSet: { back: d } }).catch(() => cameOn.delete(c.id));
+}
+
 const member = [requireUser, (req, res, next) => (req.user.username ? next() : res.status(403).json({ error: "Finish your profile first." })), worldLimit];
 const run = (fn) => h(async (req, res) => { // an error made with say() is an answer for the player
   try { await fn(req, res); } catch (e) { if (!e.say) throw e; res.status(e.status).json({ error: e.say }); }
@@ -66,6 +75,7 @@ r.get("/world", member, query(z.object({ town: place.optional() })), run(async (
       if (days >= 7) away = { days, won, lost };
       own.away = { day: w.day, won: 0, lost: 0 };
       own.seenAt = Date.now();
+      came(own);
       own.notes = 0;
     }
   }
@@ -192,7 +202,7 @@ const page = async (w, doc, user) => {
 const startupOf = async (v) => { const doc = await WorldStartup.findById(id(v)); if (!doc) throw say("This startup isn't here any more.", 404); return doc; };
 r.get("/world/startups/:id", member, run(async (req, res) => {
   const [w, doc] = await Promise.all([getWorld(), startupOf(req.params.id)]), c = companyOf(w, doc._id);
-  if (c?.owner === String(req.user._id)) { visited(w); catchUp(); }
+  if (c?.owner === String(req.user._id)) { visited(w); catchUp(); came(c); }
   res.json({ ...(await page(w, doc, req.user)), day: w.day, date: dateOf(w), canJoin: !!c && !!req.user.roles?.includes("builder") && c.owner !== String(req.user._id) && !c.crew.includes(String(req.user._id)), asked: !!c && !!(await WorldOffer.exists({ kind: "join", startupId: doc._id, fromId: req.user._id, status: "open" })) });
 }));
 r.get("/world/startups/:id/notebook", member, run(async (req, res) => {

@@ -41,6 +41,7 @@ const { runEmailsOnce } = await import("../src/services/email/worker.js");
 const { runAwayOnce } = await import("../src/services/email/away.js");
 const { runProfileOnce } = await import("../src/services/email/profile.js");
 const { WebUser } = await import("../src/models/WebUser.js");
+const { WorldStartup } = await import("../src/models/WorldStartup.js");
 const { sentPushes } = await import("../src/services/push.js");
 const world = await import("../src/services/world/run.js");
 if (process.env.SEED !== "0") await (await import("./seed.mjs")).seed();
@@ -75,9 +76,13 @@ http.createServer(async (req, res) => {
   if (url.pathname === "/run-away") return res.end(JSON.stringify(await runAwayOnce(new Date(url.searchParams.get("now") || Date.now())).catch((e) => ({ error: e.message }))));
   if (url.pathname === "/run-profile") return res.end(JSON.stringify(await runProfileOnce(new Date(url.searchParams.get("now") || Date.now())).catch((e) => ({ error: e.message }))));
   // startsy world: /world-days?n= lives n days at once, /world-reload saves and loads it again (same: nothing was lost),
-  // /world-asleep?hours= pretends the server slept that long and lets it catch up.
+  // /world-asleep?hours= pretends the server slept that long and lets it catch up, /world-older?days= that startups are older.
   if (url.pathname === "/world-days") return res.end(JSON.stringify({ day: await world.runDays(Number(url.searchParams.get("n")) || 1) }));
   if (url.pathname === "/world-reload") return res.end(JSON.stringify({ same: await world.reload() }));
+  if (url.pathname === "/world-older") {
+    await WorldStartup.collection.updateMany({}, [{ $set: { createdAt: { $subtract: ["$createdAt", Number(url.searchParams.get("days")) * 864e5] } } }]);
+    return res.end("{}");
+  }
   if (url.pathname === "/world-asleep") {
     await world.change((w) => { w.nextAt = Date.now() - Number(url.searchParams.get("hours")) * 36e5; });
     return res.end(JSON.stringify({ lived: await world.catchUp() }));

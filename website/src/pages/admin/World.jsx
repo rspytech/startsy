@@ -53,6 +53,7 @@ export default function AdminWorld() {
           <div key={l} className="py-3"><dt className="text-sm text-muted">{l}</dt><dd className="tnum font-display text-2xl leading-tight">{v}</dd><dd className="text-xs text-muted">{more}</dd></div>
         ))}
       </dl>
+      <ComeBack first={data.first} />
       <div className="mt-4 flex flex-wrap gap-1.5 px-4" role="group" aria-label="What to change">
         {PARTS.map(([k, l]) => <button key={k} type="button" className="chip" aria-pressed={part === k} onClick={() => { setParams({ part: k }, { replace: true }); setState({ busy: '', error: '', ok: '' }) }}>{l}</button>)}
       </div>
@@ -61,6 +62,21 @@ export default function AdminWorld() {
       <Small>Game people and game money. Players never see what a person wants or earns: only you do, here.</Small>
       {trial && <Trial change={trial.change} onClose={() => setTrial(null)} onDone={applied} />}
     </div>
+  )
+}
+
+// The number to watch with the first players (docs/WORLD.md, step 4): one square for each of the first ten founders.
+function ComeBack({ first }) {
+  const back = first.filter((x) => x.back >= 3).length, on = first.filter((x) => x.back < 3 && x.on).length, gone = first.length - back - on
+  const far = [back && `${back} did`, on && many(on, 'is still in that week', 'are still in that week'), gone && `${gone} did not`].filter(Boolean)
+  return (
+    <section className="mx-4 border-b border-line py-4">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <h3 className="font-display text-lg">Do they come back?</h3>
+        <span aria-hidden="true" className="flex gap-0.5">{Array.from({ length: 10 }, (_, i) => <span key={i} className={`h-4 w-3 ${i < back ? 'bg-go' : i < back + on ? 'bg-ink' : i < first.length ? 'bg-[#5b6161]' : 'border border-line-strong'}`} />)}</span>
+      </div>
+      <p className="mt-1 max-w-prose text-sm text-muted">Of the first ten members who open a startup, at least five should come back on three more days of their first week. <span className="text-soft">{far.length ? `So far: ${far.join(', ')}.` : 'Nobody has opened one yet.'}</span> Admins are not counted.</p>
+    </section>
   )
 }
 

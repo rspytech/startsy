@@ -28,6 +28,7 @@ const worldStartupSchema = new mongoose.Schema(
     status: { type: String, enum: ["open", "closed"], default: "open" },
     openedDay: Number, closedDay: { type: Number, default: null }, closedAt: { type: Date, default: null },
     final: { type: Any, default: null },
+    back: { type: [String], default: [] }, // India's dates in the first week on which its founder looked in (Admin -> World)
   },
   { timestamps: true, versionKey: false },
 );

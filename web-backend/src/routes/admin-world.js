@@ -2,14 +2,17 @@
 // services/world/owner.js; the forms of a change are checked here.
 import { Router } from "express";
 import { z } from "zod";
+import { WebUser } from "../models/WebUser.js";
 import { WorldLine } from "../models/WorldLine.js";
 import { WorldPlayer } from "../models/WorldPlayer.js";
 import { WorldStartup } from "../models/WorldStartup.js";
 import { WorldTalk } from "../models/WorldTalk.js";
+import { ADMIN_FILTER } from "../config/admins.js";
 import { requireOwner } from "../middleware/auth.js";
 import { body, h, isId, query } from "../middleware/validate.js";
 import { authorCard, cardsById } from "../services/shape.js";
 import { DIALS, NEEDS, PLACES, TYPES } from "../services/world/config.js";
+import { cameBack } from "../services/world/control.js";
 import { BASICS, INDUSTRIES } from "../services/world/economy.js";
 import { income30, valueOf } from "../services/world/mind.js";
 import { change, getWorld, isCatchingUp, record, stepMs } from "../services/world/run.js";
@@ -45,12 +48,21 @@ const step = z.object({ change: changes }).strict();
 
 // ---------- the control room ----------
 const logOf = async (w, n = 30) => (await WorldLine.find({ kind: "admin" }).sort({ _id: -1 }).limit(n).lean()).map((l) => ({ id: String(l._id), text: l.text, type: l.parts?.type || "", date: dateOf(w, l.day), at: l.at, canUndo: !!l.undo && !l.undone, undone: !!l.undone }));
+async function firstTen() { // members who opened a startup, admins left out: on how many more days of that week they came back
+  const admins = (await WebUser.find(ADMIN_FILTER).select("_id").lean()).map((u) => u._id), first = new Map();
+  for (const s of await WorldStartup.find({ founderId: { $nin: admins } }).sort({ _id: 1 }).limit(60).select("founderId createdAt back").lean()) {
+    const k = String(s.founderId), had = first.get(k);
+    if (had) had.days.push(...(s.back || [])); // a second startup in the same week
+    else if (first.size < 10) first.set(k, { at: s.createdAt, days: [...(s.back || [])] });
+  }
+  return [...first.values()].map((x) => cameBack(x.at, x.days));
+}
 async function control(w) {
   const open = openOnes(w), hidden = new Set(w.ideas.hidden), at = {}, work = {};
   for (const a of w.people) { at[a.p] = (at[a.p] || 0) + 1; work[a.job] = (work[a.job] || 0) + 1; }
-  const [log, players, talks] = await Promise.all([logOf(w), WorldPlayer.countDocuments(), WorldTalk.estimatedDocumentCount()]);
+  const [log, players, talks, first] = await Promise.all([logOf(w), WorldPlayer.countDocuments(), WorldTalk.estimatedDocumentCount(), firstTen()]);
   return {
-    day: w.day, date: dateOf(w), year: yearOf(w), pace: w.pace, paused: !!w.paused, catchingUp: isCatchingUp(), nextAt: new Date(w.nextAt), festivals: festivals(w), players, talks,
+    day: w.day, date: dateOf(w), year: yearOf(w), pace: w.pace, paused: !!w.paused, catchingUp: isCatchingUp(), nextAt: new Date(w.nextAt), festivals: festivals(w), players, talks, first,
     people: { total: w.people.length, ...bounds, places: placeList().map((p) => ({ id: p.id, name: p.name, n: at[p.id] || 0 })), jobs: Object.entries(PLURAL).map(([id, name]) => ({ id, name, n: work[id] || 0 })) },
     basics: pricesOf(w).map((b) => ({ ...b, index: w.basics[b.id].price, unitPrice: BASICS[b.id][2] })), dials: dialList(w), needs: NEEDS.map((id) => ({ id, name: NEED[id][0] })), traits: TRAITS,
     events: w.events.filter((e) => w.day < e.from + e.days).map((e) => ({ id: e.id, name: e.name, where: e.places.map(placeName), from: dateOf(w, e.from), to: dateOf(w, e.from + e.days - 1), on: w.day >= e.from })), ready: READY, calendar: YEAR,

@@ -2,6 +2,7 @@
 // jobs and ideas that can't be cheated, a server that slept, and a world that is the same after saving and loading.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
+import { cameBack } from "../src/services/world/control.js";
 import { startServer } from "./helpers.mjs";
 
 const PORT = 5490, KOTA = 12, PUNE = 6;
@@ -359,6 +360,22 @@ test("a sleeping server catches up, and a saved world is the same when it is loa
   await post("owner", "/admin/world/pause", { paused: true });
   assert.equal((await side("/world-asleep?hours=20")).lived, 0, "a paused world stands still");
   await post("owner", "/admin/world/pause", { paused: false });
+});
+
+test("the owner sees whether the first founders come back in their first week", async () => {
+  const at = new Date("2026-12-25T20:00:00Z"); // half past one at night on the 26th in India
+  const look = (days, now) => cameBack(at, days, +new Date(now));
+  assert.deepEqual(look(["2026-12-26"], "2026-12-26T10:00:00Z"), { back: 0, on: true }, "the first day is no return");
+  assert.deepEqual(look(["2026-12-26", "2026-12-27", "2026-12-27", "2026-12-30", "2027-01-01"], "2027-01-01T10:00:00Z"), { back: 3, on: true });
+  assert.deepEqual(look(["2026-12-27", "2027-01-02", "2027-01-05"], "2027-01-03T10:00:00Z"), { back: 1, on: false }, "the second week doesn't count");
+  let first = (await get("owner", "/admin/world")).first;
+  assert.ok(first.length >= 3 && first.length <= 10 && first.every((x) => x.back === 0 && x.on), JSON.stringify(first));
+  await side("/world-older?days=1"); // they opened yesterday, so today is a day they came back
+  await get("ravi", "/world");
+  first = (await get("owner", "/admin/world")).first;
+  assert.ok(first.some((x) => x.back === 1 && x.on), JSON.stringify(first));
+  await side("/world-older?days=7");
+  assert.ok((await get("owner", "/admin/world")).first.every((x) => !x.on));
 });
 
 test("a deleted account takes its startup along", async () => {

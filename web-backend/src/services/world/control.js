@@ -110,3 +110,8 @@ export function alike(x, y) {
   const share = (p, q) => (!p?.length && !q?.length ? 1 : p?.length && q?.length ? p.filter((z) => q.includes(z)).length / Math.max(p.length, q.length) : 0.5);
   return dot * (x.type === y.type ? 1 : 0.7) * (0.6 + 0.4 * share(x.who?.jobs, y.who?.jobs));
 }
+
+// docs/WORLD.md, step 4: of the first ten who open a startup, at least five should come back on three more days of their first
+// week. `days`: India's dates on which they looked in. `on`: that week isn't over yet.
+const dateIn = (t) => new Date(+t + 5.5 * 36e5).toISOString().slice(0, 10), WEEK = 7 * 864e5;
+export const cameBack = (at, days, now = Date.now()) => ({ back: new Set(days.filter((d) => d > dateIn(at) && d < dateIn(+at + WEEK))).size, on: now < +at + WEEK });
