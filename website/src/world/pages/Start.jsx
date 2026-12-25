@@ -16,7 +16,7 @@ import { lower, num } from '../format'
 import { useMap } from '../map'
 import { sound } from '../sound'
 import { TEAM, brief, listed } from '../steps'
-import { by, open, start, useWorld } from '../store'
+import { by, kept, open, start, useWorld } from '../store'
 import { Btn, Card, Explains, Icon, Say, Scene, Seg, Sheet, Tile, Why, hueOf } from '../ui'
 
 const STYLES = [ // the three ways to play of the founder's blueprint: its layers and what it is like
@@ -76,10 +76,10 @@ function Where({ biz, home, picked, pick, map, env }) {
 }
 
 export default function Start() {
-  const W = useWorld(), { user } = useAuth(), { business } = useParams(), [params] = useSearchParams(), navigate = useNavigate(), map = useMap(), { data } = useLoad('/world/now')
+  const W = useWorld(), { user, status } = useAuth(), { business } = useParams(), [params] = useSearchParams(), navigate = useNavigate(), map = useMap(), { data } = useLoad('/world/now')
   const biz = BUSINESSES[business] ? business : null, city = CITY[params.get('city')] ? params.get('city') : null, step = !biz ? 0 : !city ? 1 : 2, mid = useRef(null)
   const home = user && CITIES.find((c) => new RegExp(`\\b${c.name}\\b`, 'i').test(`${user.city} ${user.college}`))?.id // people write "VJTI Mumbai"
-  const [picked, setPicked] = useState(null), [name, setName] = useState(''), [hue, setHue] = useState(0), [turn, setTurn] = useState(0), [busy, setBusy] = useState(false), [error, setError] = useState(''), friend = by(), rep = W.me.rep || 0
+  const [picked, setPicked] = useState(null), [name, setName] = useState(''), [hue, setHue] = useState(0), [turn, setTurn] = useState(0), [busy, setBusy] = useState(false), [error, setError] = useState(''), [mine] = useState(kept), friend = by(), rep = W.me.rep || 0
   useEffect(() => { mid.current?.scrollTo(0, 0); mid.current?.querySelector('.w-page')?.scrollTo(0, 0) }, [step])
   useEffect(() => { document.title = 'Open a startup · startsy world' }, [])
   useEffect(() => { if (biz) return; const t = setInterval(() => setTurn((n) => n + 1), 11_000); return () => clearInterval(t) }, [biz]) // the next building grows on the first page
@@ -91,7 +91,7 @@ export default function Start() {
     try { await start({ biz, name: name.trim(), city, hue }); sound('stage') } catch (x) { if (x.status === 409) await open(); setError(x.message); setBusy(false) }
   }
   const says = step === 1 ? 'Every city decides in its own way. Tap one and see who lives there.' : step === 2 ? 'Last question: what do people read over your door?'
-    : friend ? `@${friend} sent you. Open a startup, and you both run at double speed for a while.` : rep ? `People remember you. Everything you open now is ${num(rep * 2)}% better from its first hour.` : 'Pick something you would tell your friends about. I carry the boxes.'
+    : status === 'out' && mine ? `${mine} is safe in your account. Log in and go on where you stopped.` : friend ? `@${friend} sent you. Open a startup, and you both run at double speed for a while.` : rep ? `People remember you. Everything you open now is ${num(rep * 2)}% better from its first hour.` : 'Pick something you would tell your friends about. I carry the boxes.'
   const show = biz || BUSINESS_IDS[(turn * 7 + 13) % BUSINESS_IDS.length] // on the first page one business after the other
   return (
     <Explains>{() => (
@@ -107,6 +107,7 @@ export default function Start() {
             {biz && <Tile biz={biz} hue={step === 2 ? hue : 0} />}
             <div className="min-w-0 flex-1"><h1 className="font-display text-xl leading-tight">{['What do you want to build?', 'Where do you open?', 'Put your name on it'][step]}</h1>{biz && <p className="truncate text-[0.8125rem] text-muted">{brief(biz)}{city && ` in ${CITY[city].name}`}</p>}</div>
             {biz && <Link to={step === 2 ? `/world/new/${biz}` : `/world/new${query}`} className="w-btn quiet small">Change</Link>}
+            {!biz && status === 'out' && <Link to="/login" state={{ from: '/world' }} className="w-btn quiet small">Log in</Link>}
           </div>
           <main className="w-page">
             {step === 0 && <What pick={(b) => { setHue(0); navigate(`/world/new/${b}${query}`) }} />}

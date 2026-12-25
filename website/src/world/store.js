@@ -38,6 +38,7 @@ function save() {
   try { localStorage.setItem(KEY, JSON.stringify({ ...L, v: VERSION, sid, game: S.game })); localStorage.setItem('startsy.town', JSON.stringify({ ...meOf(S.game), city: S.game.city })) } catch { /* the browser keeps nothing: the server still does */ }
 }
 export function forget() { localStorage.removeItem(KEY); L = null }
+export const kept = () => { const x = stored(); return x?.user ? x.game?.name : '' } // the startup of the member who was signed in here last
 window.addEventListener('storage', (e) => { // another window of this browser has taken over
   if (e.key !== KEY || !L || !e.newValue) return
   try { if (JSON.parse(e.newValue).sid !== sid && timer) { S.elsewhere = true; changed() } } catch { /* not ours */ }
