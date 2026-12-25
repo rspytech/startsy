@@ -6,7 +6,7 @@ Part 1 is for Rajas. Parts 2 to 5 are for Claude Code to build from.
 
 **What the founder's message of 25 December 2026 changed.** Where this file says something else, this wins:
 
-1. "I want this built": the steps in 3.13 were not stopped at one by one. Steps 1 to 4, 6 and 7 were built together on `development-web`, and nothing goes live without the founder's "Release".
+1. "I want this built": the steps in 3.13 were not stopped at one by one. Steps 1 to 4, 6 and 7 were built together, and went live on 2026-12-25 with the founder's "Release" (PR #38).
 2. On Home the world stands at the very top, in place of the top 3 of the levels game (which stays on `/search`).
 3. On the landing page the world is shown just below the three cards, and the seven-situation game is no longer on that page. Its records and addresses stay on the server.
 4. "Once the user hits play his profile creation should start, his profile should be created and initially he should be taken through a tour": Play leads to joining startsy, then a player card (home town, how you want to play), then a guided tour on the real town. One small record is added for it, `WorldPlayer`.

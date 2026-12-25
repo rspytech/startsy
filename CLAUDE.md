@@ -101,11 +101,11 @@ As of **2026-12-25** (one server for the app and the website):
 |---|---|---|
 | App `frontend/` | `production-app` @ 15c16a6 (PR #35, 2026-12-21): login first with Dot, calmer type, update popup, saved feed, Search tab with the levels game; version 1.1.0, APK build 20ff9bbc | `development-app` @ same app code |
 | Old app server `backend/` | removed from `production-app` (PR #22); Render `startsy` **suspended** 2026-12-16 (Render → startsy → Resume brings it back) | removed |
-| Website `website/` | `production-web` @ 769e9c7 (PR #37, 2026-12-25: profile reminder emails in Admin → Emails; #34 speed work, Search page with the levels game, level tags, top 3 in the feed, Settings top right; #33 the startup game; #29 admin controls, feedback, links, Emails page) | `development-web`, **not released**: startsy world, the game (section 9); Download the Android app button with downloads in Insights (section 9) |
-| Server `web-backend/` (website and app) | Render `startsy-web` runs 769e9c7 (PR #37: profile reminders, off until switched on; #36: `GET /public/pulse`, the totals for the phone widget) | `development-web`, not released (startsy world; `GET /app/download`) |
+| Website `website/` | `production-web` @ b95fc43 (PR #38, 2026-12-25: startsy world, the game, on top of the Community and on `/`; #37 profile reminder emails in Admin → Emails; #34 speed work, Search page with the levels game, level tags, Settings top right; #29 admin controls, feedback, links, Emails page) | `development-web` @ same code |
+| Server `web-backend/` (website and app) | Render `startsy-web` runs b95fc43 (PR #38: startsy world; `GET /app/download`; #37: profile reminders, switched on; #36: `GET /public/pulse`, the totals for the phone widget) | `development-web` @ same code |
 | Notification emails | **off** (`EMAIL_NOTIFICATIONS` not set) | built and tested |
 
-Release history (all merged at the founder's request: up to #35 and #37 in the browser, #36 by Claude through GitHub):
+Release history (all merged at the founder's request: up to #35, #37 and #38 in the browser, #36 by Claude through GitHub):
 
 | PR | Into | What | Merge |
 |---|---|---|---|
@@ -142,12 +142,13 @@ Release history (all merged at the founder's request: up to #35 and #37 in the b
 | #35 | production-app | app 1.1.0: login first screen with animated Dot, calmer type and spacing, in-app dialogs, update popup, opens on the saved feed, Search tab (levels game, ranking, people search), level tags, top 3 on Home, Settings gear top right; APK build 20ff9bbc | 15c16a6 |
 | #36 | production-web | public totals for the founder's phone widget (`GET /public/pulse`), released alone from `release/web-2026-12-24`; website unchanged; the profile reminder emails and the Download the Android app button stay unreleased | 0e4bc70 |
 | #37 | production-web | automatic profile reminder emails (off until the owner switches them on in Admin → Emails), released alone from `release/web-2026-12-25`; the Download the Android app button stays unreleased | 769e9c7 |
+| #38 | production-web | startsy world, the game: on top of the Community in place of the top 3, on `/` below the three cards in place of the quiz, Play through profile, player and tour; Admin → World and Fund; the Download the Android app button goes along, hidden while Admin → App is empty | b95fc43 |
 
 Rollback tags (local only, never pushed): `pre-r1-20261203-1759-web` / `-app`, `pre-chat-20261203-web`,
 `pre-qafix-20261203-web`, `pre-hq-20261206-web` (851c1b2), `pre-crop-20261206-web` (4fac1f9),
 `pre-insights-20261210-web` (5162e4c), `pre-security-20261211-web` (069b99d),
 `pre-security-20261211-app` (e183202), `pre-cards-20261215-web` (b30bb2f), `pre-dashboard-20261215-web` (717f60b), `pre-oneserver-20261216-web` (12c9c21),
-`pre-oneserver-20261216-app` (e6ba615), `pre-phonecards-20261216-web` (3b501c9), `pre-dot-20261217-web` (3cb5037), `pre-dot3-20261217-web` (627bdef), `pre-dotlines-20261217-web` (f6ad621), `pre-paragraph-20261218-web` (c7e40b0), `pre-admin-20261220-web` (0dbfb8c), `pre-emaillook-20261220-web` (b755754), `pre-emaildms-20261220-web` (b1c9a51), `pre-uniquelinks-20261220-web` (0c5892a), `pre-game-20261220-web` (c3c5e3b), `pre-levels-20261221-web` (25495ce), `pre-search-20261221-app` (ee643fa), `pre-profile-20261225-web` (0e4bc70). PR #36 has no tag: the live code before it was 1b8c511. To undo a release,
+`pre-oneserver-20261216-app` (e6ba615), `pre-phonecards-20261216-web` (3b501c9), `pre-dot-20261217-web` (3cb5037), `pre-dot3-20261217-web` (627bdef), `pre-dotlines-20261217-web` (f6ad621), `pre-paragraph-20261218-web` (c7e40b0), `pre-admin-20261220-web` (0dbfb8c), `pre-emaillook-20261220-web` (b755754), `pre-emaildms-20261220-web` (b1c9a51), `pre-uniquelinks-20261220-web` (0c5892a), `pre-game-20261220-web` (c3c5e3b), `pre-levels-20261221-web` (25495ce), `pre-search-20261221-app` (ee643fa), `pre-profile-20261225-web` (0e4bc70), `pre-world-20261225-web` (769e9c7). PR #36 has no tag: the live code before it was 1b8c511. To undo a release,
 revert its PR on GitHub (with the founder's OK); for the app server, Render → startsy → Events → Rollback.
 
 Older snapshot tags: `production-snapshot-2026-11-07` (old back end 0b9f871), `production-snapshot-2026-11-10-frontend`
@@ -400,7 +401,7 @@ The founder: "should not load even at 100 concurrent users. Its loading really s
 - The tag (`components/RoleTag.jsx`): "L2 Founder · L1 Builder" wherever a role shows (posts, comments, profiles, chats,
   lists, articles, search); L1 in the normal colour, L2 startsy green, L3 gold `#f0bf45` (founder's choice).
 - Top 3 at the top of the Community (`GET /play/leaders`, also in `/home`): a podium (2nd, 1st, 3rd) that rises once, a gold
-  crown on number one; Founders and Builders. Live on the website until startsy world is released (it takes that place;
+  crown on number one; Founders and Builders. On the website until 2026-12-25, when startsy world took that place (PR #38;
   `components/Leaders.jsx` is in git history at 1b8c511); the Android app keeps it.
 - People search: `GET /users/search?q=` (name, username, college, city, startup, skill; 20 at most; blocked people and
   yourself left out), Follow right there; without a search, the suggestions.
@@ -408,12 +409,12 @@ The founder: "should not load even at 100 concurrent users. Its loading really s
   its rounds.
 - The Android app has the same (version 1.1.0, PR #35; section 7).
 
-### Profile reminder emails (released 2026-12-25, PR #37; off until switched on)
+### Profile reminder emails (released 2026-12-25, PR #37; on since the same day)
 - Founder (2026-12-21): "send an automated mail to people who left their profile incomplete in a HTML template, the mail
   should be convincing enough for them to complete their profile". For people who made an account (email, code,
   password) but stopped before the profile step (no username), so nobody can find them.
-- **Off until the owner switches it on** in Admin -> Emails -> Profile reminders (`Setting` "profile"; switching on asks
-  first and says how many get one). Then automatic, every 30 minutes with the summary worker: up to three per person, a
+- **The owner's switch**: Admin -> Emails -> Profile reminders (`Setting` "profile"; switching on asks first and says how
+  many get one). Found on in the morning of 2026-12-25, the first five sent. While it is on: automatic, every 30 minutes with the summary worker: up to three per person, a
   day after sign-up, then 3 and 7 days after the one before (`NUDGES` in `services/email/profile.js`); they stop once
   the profile is done or the person unsubscribes (`emailPrefs.profile`, only through the email's link, not a setting).
   Oldest sign-ups first. From teamstartsy@gmail.com like the summary, sharing its daily limit (`SUMMARY_PER_DAY`, 80).
@@ -427,7 +428,9 @@ The founder: "should not load even at 100 concurrent users. Its loading really s
 - Admin shows: profile not finished, due now, sent today, reminded so far, finished after one, unsubscribed; a preview
   of each of the three and "Send me a test".
 
-### Download the Android app button (2026-12-21, not released)
+### Download the Android app button (released 2026-12-25 with PR #38, hidden)
+- **Hidden on purpose** (founder, 2026-12-21: "leave the apk as of now, dont put it on the website yet"). It shows by itself as
+  soon as Admin → App has a version and a link, so filling those in for the app's update popup also puts it on the website.
 - Founder (2026-12-21): "a button on my website as download apk and it should automatically download the app on the
   users phone, also put a metric in the insights for apk downloads".
 - "Download the Android app" (`components/AppDownload.jsx`): on `/` under the Join buttons and in the closing section,
@@ -461,7 +464,7 @@ The founder: "should not load even at 100 concurrent users. Its loading really s
   totals. On `production-web` the test is not in the `npm test` list yet; the next full release adds it (adding it
   alone would have caused a merge conflict).
 
-### startsy world, the game (built 2026-12-25, not released)
+### startsy world, the game (released 2026-12-25, PR #38)
 - Founder (2026-12-25): "I want this built, This should pop out in the top of the home page instead of the the winners of
   the startup quiz thing, This should also be shown on the mail website with some good animations just below the 3 cards,
   you can skip the quiz on the main page. Once the user hits play his profile creation should start, his profile should be
@@ -511,10 +514,9 @@ The founder: "should not load even at 100 concurrent users. Its loading really s
   `world_launch`, `world_take`, section "startsy world".
 - Tests: `tests/world-engine.test.mjs`, `tests/world.test.mjs`, six browser tests. The Android app does not have it yet.
 
-### The startup game (released 2026-12-20, PR #33; leaves the entry page with startsy world)
-- **On `development-web` it is gone from `/`** (founder, 2026-12-25: "you can skip the quiz on the main page"). Its page is in
-  git history (`git show 25495ce:website/src/pages/public/Game.jsx`); the server side and the players' records stay. Below:
-  how it works on the live site until that release.
+### The startup game (on `/` from 2026-12-20, PR #33, to 2026-12-25, PR #38)
+- **Gone from `/`** (founder, 2026-12-25: "you can skip the quiz on the main page"). Its page is in git history
+  (`git show 25495ce:website/src/pages/public/Game.jsx`); the server side and the players' records stay. Below: how it worked.
 - "Put your business sense to the test", on `/` between the cards and "Starting made easy." (`pages/public/Game.jsx`): seven
   situations for any industry (testing an idea, first customers, pricing, money per sale, runway, keeping customers, sharing
   ownership), four options each, no account needed. Dot stands on a path of seven squares and hops on with each answer; at the end he
@@ -579,7 +581,7 @@ startsy world has its own folders: `pages/app/world/`, `components/world/` and `
   adds, removes; an owner who leaves hands over to the longest member. Delete own messages; report others' (admin
   queue); block removes follows both ways. Live events on Socket.IO path `/web/v1/live` (`message`, `message:update`,
   `chat`, `chat:removed`, `read`), at most 10 tabs per person, closed after a tab is hidden 5 minutes.
-- Phone notifications for the new app (`services/push.js`, `routes/push.js`; not released yet): `POST`/`DELETE
+- Phone notifications for the new app (`services/push.js`, `routes/push.js`; live since PR #21): `POST`/`DELETE
   /me/push-token` keeps up to 5 Expo push tokens per account (`pushTokens`, never sent out; a token moves to the account
   that registers it last). Every new in-app notification except upvotes and the welcome note (hook in
   `models/Notification.js`, new ones only) and every chat message (to the other members) is sent through Expo's free push
@@ -699,20 +701,20 @@ Still open:
   (Startsy's Org) and the old cluster both still hold a copy: delete them once you're happy (ask the old cluster's
   owner for that one). Free-tier clusters pause after 60 days with no connections (the live server keeps it active).
 
-- **startsy world, before and after its release** (it goes live only when the founder says "Release"):
-  - Releasing `development-web` as it is also carries the Download the Android app button (hidden until Admin -> App is
-    filled in); to leave it out, use a release branch (section 5).
+- **startsy world, live since 2026-12-25** (PR #38):
   - The plan's advice: let ten real founders play first (Admin -> World shows whether they come back), and move `startsy-web` to the $7 plan before that. On the free one a
     first visitor can wait about a minute, and a game keeps the server awake longer (750 free hours a month).
   - The fund needs the founder every day or two: a request nobody answers closes after three real days.
   - Later: the AI (key needed), own ideas (switch them on in Admin -> World -> Ideas), the Android app.
   - Not checked on a real phone; the pinch on the map of India was only imitated.
+  - After the release everything around the game was checked live, but not the game itself: whoever opens `/world` (or
+    Admin -> World) first creates the world's record in the live database, and that was left to the founder.
 
 1. **Share the new APK**: every user of the old app must uninstall it first (new signing key) and sign up again on
    the new app (old accounts are gone). Decide where users get it (link or Play Store). Version 1.1.0 (build 20ff9bbc)
    installs over 1.0.0 without uninstalling (same signing key), but 1.0.0 has no update popup, so send 1.1.0 by hand
    once; after that, put each new version and its APK link in Admin → App and the app asks members itself. **Admin → App
-   is empty on the live site (2026-12-21)**: until the founder fills it in, the website's Download button stays hidden.
+   is empty on the live site (2026-12-25)**: until the founder fills it in, the website's Download button stays hidden.
 2. Make the repo private (section 11).
 3. Render hours: pay for an always-on `startsy-web` if the 50-second wake-up hurts (the app now uses it too). The
    2026-12-21 speed work makes each page much lighter, but cannot stop the sleep; $7/month also gives 5x the processor.
