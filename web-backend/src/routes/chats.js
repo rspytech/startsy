@@ -16,6 +16,7 @@ import { clean } from "../services/text.js";
 import { authorCard, cardsById } from "../services/shape.js";
 import { canMessage, mutualIds } from "../services/social.js";
 import { emitTo } from "../services/live.js";
+import { isUnread, unreadChats } from "../services/unread.js";
 import { pushForMessage } from "../services/push.js";
 
 const r = Router();
@@ -29,7 +30,6 @@ const displayName = (u) => u?.name || u?.username || "Someone";
 
 // What the website receives for a chat. cards: Map of user id -> user (members and last senders).
 function shapeChat(chat, viewer, cards) {
-  const me = chat.members.find((m) => String(m.userId) === String(viewer._id));
   const others = chat.members.filter((m) => String(m.userId) !== String(viewer._id));
   const other = chat.type === "direct" ? cards.get(String(others[0]?.userId)) : null;
   const lm = chat.lastMessage || {};
@@ -48,7 +48,7 @@ function shapeChat(chat, viewer, cards) {
       ? { body: lm.body, kind: lm.kind, senderName: lastSender ? (String(lastSender._id) === String(viewer._id) ? "You" : displayName(lastSender)) : "", isMine: String(lm.senderId) === String(viewer._id) }
       : null,
     lastMessageAt: chat.lastMessageAt,
-    unread: !!me && !!lm.kind && new Date(chat.lastMessageAt) > new Date(me.lastReadAt) && String(lm.senderId) !== String(viewer._id),
+    unread: isUnread(chat, viewer._id),
   };
 }
 
@@ -127,10 +127,6 @@ r.get("/chats", requireUser, h(async (req, res) => {
 }));
 
 // How many chats have something new. Only your own line of each member list is fetched; the count needs no more.
-export async function unreadChats(userId) {
-  const chats = await Chat.find({ "members.userId": userId }).select({ members: { $elemMatch: { userId } }, type: 1, ownerId: 1, lastMessageAt: 1, "lastMessage.senderId": 1, "lastMessage.kind": 1 }).limit(500).lean();
-  return chats.filter((c) => shapeChat(c, { _id: userId }, new Map()).unread).length;
-}
 r.get("/chats/unread", requireUser, h(async (req, res) => res.json({ unread: await unreadChats(req.user._id) })));
 
 r.get("/chats/:id", requireUser, h(async (req, res) => {

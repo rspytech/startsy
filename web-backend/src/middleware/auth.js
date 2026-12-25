@@ -1,10 +1,11 @@
 // Who is calling. requireUser: a valid website login and an active account. requireAdmin: also an admin.
 import { signedInAs } from "../services/tokens.js";
+import { arrive } from "../services/arrive.js";
 import { userCache } from "../services/cache.js";
 import { WebUser } from "../models/WebUser.js";
 import { isAdminUser, isOwnerEmail } from "../config/admins.js";
 
-export const memberById = (id) => userCache.get(id, () => WebUser.findById(id).lean()); // kept in memory; changed or suspended members are looked up again
+export const memberById = (id) => userCache.get(String(id), () => arrive(String(id))); // kept in memory; changed or suspended members are looked up again
 
 async function load(req) {
   const id = signedInAs(req);
@@ -28,7 +29,8 @@ export const optionalUser = async (req, res, next) => {
 };
 
 export const requireUser = async (req, res, next) => {
-  req.user = await load(req).catch(() => null);
+  // The database didn't answer: that is not a wrong login, which would sign them out of the website.
+  try { req.user = await load(req); } catch { return res.status(503).json({ error: "startsy is very busy right now. Try again in a moment." }); }
   // No login at all (a visitor) reads "Please sign in."; an expired or revoked one reads "Please sign in again."
   if (!req.user) return res.status(401).json({ error: req.headers.authorization ? "Please sign in again." : "Please sign in." });
   next();

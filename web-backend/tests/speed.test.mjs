@@ -88,6 +88,29 @@ test("the Community page in one answer says the same as its parts", async () => 
   assert.equal((await s.api("/me/unread")).status, 401);
 });
 
+test("whoever comes back gets everything about them in one call, and it is what the parts say", async () => {
+  const [me, friend] = await Promise.all(["founder8@example.com", "builder8@example.com"].map(async (e) => (await s.login(e)).accessToken));
+  await send("POST", "/users/builder8/follow", me);
+  await send("POST", "/users/founder8/follow", friend);
+  await send("POST", "/users/builder7/follow", me);
+  await send("POST", "/users/builder9/block", me);
+  const theirs = (await send("POST", "/posts", friend, { type: "question", title: "Who fixes sewing machines in Pune?" })).data.post;
+  await send("POST", `/posts/${theirs.id}/vote`, me);
+  const mine = (await send("POST", "/posts", me, { type: "question", title: "Is it worth renting a shop?" })).data.post;
+  await send("POST", `/posts/${mine.id}/comments`, friend, { body: "Try a stall first." });
+  const chat = (await send("POST", "/chats/direct", friend, { username: "founder8" })).data.chat;
+  assert.equal((await send("POST", `/chats/${chat.id}/messages`, friend, { body: "Are you free on Sunday?" })).status, 201);
+  assert.equal((await send("POST", "/world/player", me, { home: 3, path: "found" })).status, 201);
+  const parts = ["/home?checklist=1", "/posts?following=1", "/me", "/me/unread", "/users/suggested", "/posts/waiting", "/world/card"], look = () => Promise.all(parts.map((p) => get(p, me)));
+  await look();
+  const now = await look();
+  assert.ok(now[0].feed.posts.find((p) => p.id === theirs.id).viewerVoted && !now[0].feed.posts.find((p) => p.id === mine.id).viewerVoted);
+  assert.deepEqual([now[1].posts.length > 0, now[3].chats, now[3].notifications > 0, now[6].playing], [true, 1, true, true]);
+  assert.ok(!now[4].people.some((u) => ["builder7", "builder8", "builder9"].includes(u.username)));
+  await fetch("http://localhost:5421/forget");
+  assert.deepEqual(await look(), now);
+});
+
 test("signing in brings your own profile along, and only yours", async () => {
   const session = await s.login("builder3@example.com");
   const me = (await get("/me", session.accessToken)).user;

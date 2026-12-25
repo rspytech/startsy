@@ -10,7 +10,6 @@ import { WorldStartup } from "../models/WorldStartup.js";
 import { Topic } from "../models/Topic.js";
 import { WebUser } from "../models/WebUser.js";
 import { Notification } from "../models/Notification.js";
-import { Follow } from "../models/Follow.js";
 import { Message } from "../models/Message.js";
 import { Chat } from "../models/Chat.js";
 import { requireUser, optionalUser } from "../middleware/auth.js";
@@ -18,7 +17,9 @@ import { body, query, h, isId } from "../middleware/validate.js";
 import { postLimit, commentLimit, uploadLimit } from "../middleware/limits.js";
 import { imageUpload, sniffImage, storeImage } from "../services/upload.js";
 import { clean, slugify } from "../services/text.js";
+import { firstPage } from "../services/arrive.js";
 import { feedCache, topicCache } from "../services/cache.js";
+import { followedIds } from "../services/social.js";
 import { shapePosts, shapeComments } from "../services/shape.js";
 
 const r = Router();
@@ -57,8 +58,8 @@ export async function listPosts(q, viewer) {
     if (!viewer || String(viewer._id) !== String(a._id)) filter.anonymous = { $ne: true };
   }
   if (q.following && viewer) {
-    const ids = (await Follow.find({ followerId: viewer._id }).select("followingId").limit(5000).lean()).map((f) => f.followingId);
-    filter.authorId = q.author ? (ids.some((id) => String(id) === String(filter.authorId)) ? filter.authorId : null) : { $in: ids };
+    const ids = await followedIds(viewer._id);
+    filter.authorId = q.author ? (ids.includes(String(filter.authorId)) ? filter.authorId : null) : { $in: ids };
     filter.anonymous = { $ne: true };
   }
   // The first page is the same for everyone (only the upvoted marks differ), so it is loaded once for all.
@@ -86,6 +87,7 @@ export async function listPosts(q, viewer) {
     }
   }
   rows = rows.slice(0, q.limit);
+  if (shared && !q.type && !q.topic && q.sort === "latest") firstPage.ids = rows.map((p) => p._id);
   return { posts: await shapePosts(rows, viewer), nextCursor };
 }
 

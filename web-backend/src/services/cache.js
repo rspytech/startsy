@@ -1,8 +1,11 @@
 // Short-lived memory of things many requests ask for at the same moment, so 100 people opening startsy together
 // cost the database a few calls instead of thousands. Every entry is dropped at once when its record changes (the
 // hooks at the bottom), and after its time limit in any case. One server process, so memory is enough.
+const every = [];
+export const forgetEverything = () => every.forEach((map) => map.clear()); // as if the server had just started (for the tests)
 export function memo(ttl, max = 2000) {
   const map = new Map(); // key -> { until, value: a promise }, so people asking at the same time share one load
+  every.push(map);
   return {
     get(key, load) {
       const hit = map.get(key);
@@ -29,7 +32,9 @@ export const peopleCache = memo(60_000); // the pool "People you may want to kno
 export const gameCache = memo(60_000); // number of players and the ranking
 export const feedCache = memo(30_000); // first page of the feed, pinned posts, posts waiting for a reply
 export const topicCache = memo(5 * 60_000);
-export const blockCache = memo(60_000); // who a person blocked, or was blocked by
+export const blockCache = memo(10 * 60_000); // who a person blocked, or was blocked by
+export const followCache = memo(10 * 60_000); // whom a person follows
+export const votedCache = memo(10 * 60_000, 500); // which posts a person has upvoted, of those they were shown
 export const unreadCache = memo(2 * 60_000); // the numbers on somebody's Messages and Notifications tabs; services/live.js drops them
 // startsy world, services/world/records.js: player cards, startups, somebody's last closed startup, open offers, records of work
 export const playerCache = memo(10 * 60_000), startupCache = memo(10 * 60_000), lastCache = memo(10 * 60_000), offerCache = memo(10 * 60_000), workCache = memo(10 * 60_000);
