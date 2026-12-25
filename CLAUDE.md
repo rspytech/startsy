@@ -197,7 +197,7 @@ cd website && npm install && VITE_API_URL=http://localhost:5300 npm run dev    #
   `rajaschaudhari9@gmail.com` (admin, test copy only).
 - `DEMO=1` (set for `r1-web-api` in the main checkout's `.claude/launch.json`) adds 40 made-up demo members and 60 days
   of made-up visits, so Admin → Insights has something to show on a PC. The automated tests leave it off.
-- Checks: `npm test` in `web-backend/` (139 tests; each file starts its own server and database, so files may run side by
+- Checks: `npm test` in `web-backend/` (140 tests; each file starts its own server and database, so files may run side by
   side), `npm run lint` and `npm run test:e2e` in `website/` (46 browser tests, phone 360 px and desktop 1280 px, start their own
   test server; `node --test --test-name-pattern="^phone:" tests/e2e.mjs` runs a part). Lint also fails when a page uses a part it
   never imports (`startsy/jsx-known` in `eslint.config.js`): the build does not notice that, the visitor would.
@@ -618,8 +618,8 @@ and then says so (`Broken` in `App.jsx`) instead of staying black.
 
 ### Server facts
 - Every address starts with `/web/v1/`; `GET /web/v1/health` answers `{ ok, commit }`.
-- Login: short-lived Bearer token in memory + rotating refresh token in localStorage (`startsy.web.refresh`; the one just
-  swapped counts for one more minute, section 11), strict CSP, sanitised markdown, no third-party scripts (D7).
+- Login: short-lived Bearer token in memory + rotating refresh token in localStorage (`startsy.web.refresh`; one that was
+  swapped counts until its successor is used, section 11), strict CSP, sanitised markdown, no third-party scripts (D7).
 - Code emails: 1 per 30 s and 3 per hour per email, 10 per hour per visitor; same answer whether or not the email has
   an account.
 - Chat: one-to-one only between mutual follows; groups up to 50, made by any member with mutual follows; owner renames,
@@ -711,10 +711,11 @@ sign-in; 30 wrong tries an hour per email for login, code check and reset; an un
 as a wrong password; JWTs pinned to HS256. Earlier: CSP, refuses to be framed (script stopgap), no source maps,
 code-email limits, sanitised markdown, strict input checks, owner checks on posts and comments.
 
-**Found 2026-12-25, fixed on `development-web`, still in the live version:** whoever reloaded a page in the moment its sign-in was being
-renewed, or opened two tabs at once, was signed out, because the browser came back with the key that had just been swapped. Now that
-key counts for one more minute (`REUSE_GRACE_MS` in `services/tokens.js`); later a copied one still ends the whole sign-in, and logging
-out ends all of it at once. The app gains from it too, without a new APK.
+**Found 2026-12-25, fixed on `development-web`, still in the live version:** whoever reloaded or closed a page in the moment its sign-in
+was being renewed, or opened two tabs at once, was signed out, because the browser came back with the key that had just been swapped.
+Now that key counts for one more minute (`REUSE_GRACE_MS` in `services/tokens.js`), and after that as long as nobody has used the one
+that came after it (which then is void). A copied key still ends the whole sign-in, at the latest the next time either of the two is
+used, and logging out ends all of it at once. The app gains from it too, without a new APK.
 
 Still open:
 - **The repo is public.** `backend/userdetails.csv` (53 real users' names and emails) and an old session key remain in

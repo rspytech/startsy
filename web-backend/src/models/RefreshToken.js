@@ -7,6 +7,7 @@ const refreshTokenSchema = new mongoose.Schema({
   family: { type: String, required: true, index: true }, // all tokens from one sign-in
   expiresAt: { type: Date, required: true },
   usedAt: { type: Date, default: null }, // set when swapped for a new token; kept to spot a stolen copy
+  void: Boolean, // never reached the browser: the one before it came back (services/tokens.js)
 });
 refreshTokenSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
