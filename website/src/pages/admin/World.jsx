@@ -79,13 +79,18 @@ function Now() {
         <Count name="Came back" value={data.returned.share === null ? '–' : `${data.returned.share}%`} more={`${data.returned.n} of ${data.returned.of} the next day`} q={{ state: 'back' }} />
         <Count name="Through a friend" value={data.invited} more="of all who play" q={{ state: 'friend' }} />
       </div>
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]"><Map open={open} env={data.env} /><OnNow /></div>
-      <Card title="All startups together, in an hour of the game">
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
-          {[['Revenue', rev], ['Expenses', spend], ['Net profit', rev - spend], ['Cash in the bank', sum(open, (x) => x.cash)], ['Owed to the S Bank', sum(open, (x) => x.loan)], ['Worth', sum(open, (x) => x.value)]].map(([name, v]) => <div key={name}><dt className="text-sm text-muted">{name}</dt><dd className={`font-display text-lg ${v < 0 ? 'text-alert' : ''}`}><Money n={v} /></dd></div>)}
-        </dl>
-        <div className="mt-3 flex flex-wrap gap-1.5 border-t border-line pt-3">{['red', 'issue', 'loan', 'quiet'].map((k) => <Link key={k} to={to({ state: k })} className="chip">{STATES[k][0]}<span className="tnum text-ink">{n(k)}</span></Link>)}</div>
-      </Card>
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+        <Map open={open} env={data.env} />
+        <div className="min-w-0 space-y-4">
+          <OnNow />
+          <Card title="All startups together, in an hour of the game">
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3 lg:grid-cols-2">
+              {[['Revenue', rev], ['Expenses', spend], ['Net profit', rev - spend], ['Cash in the bank', sum(open, (x) => x.cash)], ['Owed to the S Bank', sum(open, (x) => x.loan)], ['Worth', sum(open, (x) => x.value)]].map(([name, v]) => <div key={name}><dt className="text-sm text-muted">{name}</dt><dd className={`font-display text-lg ${v < 0 ? 'text-alert' : ''}`}><Money n={v} /></dd></div>)}
+            </dl>
+            <div className="mt-3 flex flex-wrap gap-1.5 border-t border-line pt-3">{['red', 'issue', 'loan', 'quiet'].map((k) => <Link key={k} to={to({ state: k })} className="chip">{STATES[k][0]}<span className="tnum text-ink">{n(k)}</span></Link>)}</div>
+          </Card>
+        </div>
+      </div>
       <div className="grid gap-4 lg:grid-cols-2">
         <Card title="How far they are">{STAGES.map((s, k) => <Line key={s.name} q={{ stage: k }} name={s.name} n={stages[k]} most={Math.max(...stages)} />)}</Card>
         <ComeBack first={data.first} />
@@ -109,7 +114,7 @@ function Map({ open, env }) {
   const here = city && (cities[city] || { n: 0, top: [] }), on = city ? env.now.filter((x) => x.kind === 'calamity' && isIn(x.at, city)) : []
   return (
     <section className="w-box overflow-hidden">
-      <div style={{ '--sh': 'clamp(300px, 46svh, 430px)' }}><Dots cities={cities} picked={city} onPick={setCity} /></div>
+      <div className="[&>.w-scene]:h-[clamp(300px,46svh,430px)]"><Dots cities={cities} picked={city} onPick={setCity} /></div>
       <div className="border-t border-line p-4">
         {!city ? <p className="text-sm text-muted">Every green dot is a startup, a bigger one is worth more. Tap a city to look into it.</p> : (
           <div className="space-y-3">
