@@ -23,6 +23,7 @@ import { ask } from "../services/world/control.js";
 import { clamp } from "../services/world/people.js";
 import { catchUp, change, getWorld, isCatchingUp, peek, touch, visited } from "../services/world/run.js";
 import { daysLeft } from "../services/world/books.js";
+import { personOf } from "../services/world/kept.js";
 import { KINDS, busy, cancelJob, jobView, menu, plan, planView, playMoment, startMove, takeJob } from "../services/world/jobs.js";
 import { buyFromGame, foundedAgain, ideaList, launch, loan, openStartup, readIdea, say, setPrice, setTrade, short, startupPage } from "../services/world/startup.js";
 import * as team from "../services/world/team.js";
@@ -58,8 +59,8 @@ const no = z.object({}).strict();
 // ---------- the first look ----------
 const newsOf = async (w, n) => (await WorldLine.find({ kind: "news" }).sort({ _id: -1 }).limit(n).lean()).map((l) => ({ id: String(l._id), text: l.text, startupId: l.startupId ? String(l.startupId) : null, date: w ? dateOf(w, l.day) : null, at: l.at }));
 async function streetOf(w, n, filter = {}) {
-  const lines = await WorldLine.find({ kind: "street", ...filter }).sort({ _id: -1 }).limit(n).lean(), ids = new Set(lines.map((l) => l.personId)), people = new Map(w.people.filter((a) => ids.has(a.id)).map((a) => [a.id, face(a)]));
-  return lines.filter((l) => people.has(l.personId)).map((l) => ({ id: String(l._id), text: l.text, mood: l.mood, who: people.get(l.personId), startupId: l.startupId ? String(l.startupId) : null }));
+  const lines = await WorldLine.find({ kind: "street", ...filter }).sort({ _id: -1 }).limit(n).lean();
+  return lines.filter((l) => personOf(w, l.personId)).map((l) => ({ id: String(l._id), text: l.text, mood: l.mood, who: face(personOf(w, l.personId)), startupId: l.startupId ? String(l.startupId) : null }));
 }
 const summary = (w, c) => ({ ...short(w, c), cash: Math.round(c.cash), daysLeft: daysLeft(c), happy: c.customers ? word("happy", c.today?.happy || 0) : null, made: word("made", c.made), work: w.moves.filter((m) => m.c === c.id).length });
 const jobOf = (w, uid) => { const m = w.moves.find((x) => x.by === uid); return m && { id: m.id, title: m.title, daysLeft: m.left, todo: m.todo || 0 }; };
@@ -123,10 +124,11 @@ r.get("/world/town/:place", member, run(async (req, res) => {
 // Where everybody lives is sent once; after that only who changed colour. at = the number the browser already has.
 r.get("/world/lights", member, query(z.object({ at: z.coerce.number().optional() })), run(async (req, res) => {
   const w = await getWorld(), c = mineOf(w, req.user._id), met = await metBy(req.user._id);
-  res.json({ at: w.peopleAt, ...(req.q.at === w.peopleAt ? {} : { people: lightsAt(w) }), states: lightStates(w, c, met), shops: openOnes(w).map((x) => ({ id: x.id, name: x.name, placeId: x.base, mine: x === c })) });
+  const now = JSON.stringify({ at: w.peopleAt, states: lightStates(w, c, met), shops: openOnes(w).map((x) => ({ id: x.id, name: x.name, placeId: x.base, mine: x === c })) });
+  res.type("json").send(req.q.at === w.peopleAt ? now : `${now.slice(0, -1)},"people":${lightsAt(w)}}`); // where 5,000 people live is kept as text, ready to send
 }));
 
-const findPerson = (w, v) => { const a = w.people.find((x) => x.id === Number(v)); if (!a) throw say("They have moved away.", 404); return a; };
+const findPerson = (w, v) => { const a = personOf(w, v); if (!a) throw say("They have moved away.", 404); return a; };
 const YOUR = (need) => NEED[need][1].replace(/\bmy\b/g, "your"), QUESTION = { life: () => "What is on your mind these days?", today: (need) => `How do you ${YOUR(need)} today?`, where: () => "Where do you hear about new things?", opinion: (n, c) => `Would you buy ${c.name}?`, why: (n, c, left) => (left ? "Why did you stop?" : "Why didn't you take it?") };
 const saidNo = (a, c) => c && a.mem.findLast((m) => m[1] === c.id && /^(no|left)_/.test(m[2]))?.[2];
 async function personView(w, a, user) {
@@ -210,7 +212,7 @@ r.get("/world/startups/:id/notebook", member, run(async (req, res) => {
   if (String(doc.founderId) !== uid && !doc.team.some((t) => t.leftDay == null && String(t.userId) === uid)) throw say("Only the team can read this.", 403);
   const talks = await WorldTalk.find({ startupId: doc._id }).sort({ createdAt: -1 }).limit(60).lean(), count = {};
   for (const t of talks) for (const l of t.lines) if (l.kind === "where" || l.kind === "life") count[l.fact] = (count[l.fact] || 0) + 1;
-  res.json({ talks: talks.map((t) => { const a = w.people.find((x) => x.id === t.personId); return { id: String(t._id), date: dateOf(w, t.day), who: a ? face(a) : null, facts: t.lines.map((l) => ({ kind: l.kind, text: l.fact })) }; }).filter((t) => t.who), often: Object.entries(count).filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([t, n]) => ({ text: t, n })), of: talks.length });
+  res.json({ talks: talks.map((t) => { const a = personOf(w, t.personId); return { id: String(t._id), date: dateOf(w, t.day), who: a ? face(a) : null, facts: t.lines.map((l) => ({ kind: l.kind, text: l.fact })) }; }).filter((t) => t.who), often: Object.entries(count).filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([t, n]) => ({ text: t, n })), of: talks.length });
 }));
 
 // What only the founder decides. Each answers with the startup's page as it is afterwards.

@@ -6,6 +6,7 @@ import { CALENDAR, DIALS, NEEDS, PLACES } from "./config.js";
 import { BASICS } from "./economy.js";
 import { addPeople, changePeople, preview, removePeople, setBasics, setDials } from "./control.js";
 import { link, rng } from "./people.js";
+import { forgetSums } from "./kept.js";
 import { getWorld, record, saveEverythingNext } from "./run.js";
 import { companyOf, dateOf, placeName } from "./view.js";
 import { say } from "./startup.js";
@@ -136,6 +137,7 @@ export function applyChange(w, owner, x, words) {
   change.check(w, x);
   const auto = change.line(w, x), undo = change.run(w, x), line = words || (x.type === "remove" ? change.line(w, x, undo) : auto);
   if (PEOPLE.includes(x.type)) moved(w);
+  forgetSums();
   record({ kind: "admin", userId: owner._id, text: line, parts: { type: x.type }, undo: zlib.gzipSync(JSON.stringify(undo)) });
   record({ kind: "news", text: line });
   return line;
@@ -145,6 +147,7 @@ export async function undoChange(w, id) {
   if (!l?.undo || l.undone) throw say("This can't be taken back any more.", 409);
   CHANGES[l.parts.type].back(w, JSON.parse(zlib.gunzipSync(l.undo)));
   if (PEOPLE.includes(l.parts.type)) moved(w);
+  forgetSums();
   l.set({ undone: true, undo: undefined });
   await l.save();
   record({ kind: "news", text: `Taken back: ${l.text}` });

@@ -7,6 +7,7 @@ import { emitTo, liveIds } from "../live.js";
 import { notify } from "../hq.js";
 import { record } from "./run.js";
 import { closeBooks, daysLeft, keepBooks, money } from "./books.js";
+import { forgetSums, personOf } from "./kept.js";
 import { finish } from "./jobs.js";
 import { closeStartup } from "./team.js";
 import { aloud, rupees } from "./voice.js";
@@ -25,14 +26,15 @@ export async function settle(w, before, street) {
   for (const name of festivals(w)) if (!known.has(name)) record({ kind: "news", text: `${name} ${/s$|and/.test(name) ? "have" : "has"} begun.` });
 
   // The street: a few voices about each startup, and a few wishes
-  const name = new Map(w.companies.map((c) => [c.id, c.name])), n = {}, loud = [], people = new Map(w.people.map((a) => [a.id, a]));
+  const name = new Map(w.companies.map((c) => [c.id, c.name])), n = {}, loud = [];
   for (const x of street) {
-    const key = x.c || "wish", a = people.get(x.who);
+    const key = x.c || "wish", a = personOf(w, x.who);
     if (!a || (x.c && !name.has(x.c)) || (n[key] = (n[key] || 0) + 1) > (x.c ? 5 : 4) || loud.length >= 40) continue;
     loud.push(a.id);
     record({ kind: "street", startupId: x.c || null, personId: a.id, place: a.p, mood: x.why === "love" || x.why === "hired" ? "good" : x.why === "angry" || x.why === "fired" || x.why.startsWith("left_") ? "bad" : "", text: aloud(x, a, name.get(x.c)) });
   }
   spoke(w, loud);
+  forgetSums();
 }
 
 async function settleOne(w, c, before) {

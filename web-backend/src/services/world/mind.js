@@ -46,11 +46,13 @@ export function weigh(a, c, d) {
   return { value, worth, pinch, why, need: top.need, yes: 1 / (1 + Math.exp(-score)), helps: look.reduce((s, x) => s + x.wants * x.lift, 0) / Math.max(0.01, look.reduce((s, x) => s + x.wants, 0)), takes: Math.max(0, cost - today) };
 }
 
-export function sees(a, via) { // how likely this channel is to reach this person
-  const young = a.age < 30, village = PLACES[a.p][2] === "V", shop = a.job === "business";
-  return { whatsapp: a.net * (a.job === "homemaker" ? 0.9 : 0.7), instagram: a.net * (young ? 0.95 : a.age < 45 ? 0.45 : 0.12) * (village ? 0.65 : 1), youtube: a.net * (young ? 0.85 : 0.65), search: a.net * (village ? 0.35 : 0.65), creators: a.net * (young ? 0.8 : 0.35), doors: ["homemaker", "retired", "business"].includes(a.job) ? 0.85 : 0.45,
-    stall: 0.55, shopkeepers: shop ? 0.95 : village ? 0.6 : 0.4, pamphlets: village ? 0.4 : 0.55, radiotv: a.age > 40 ? 0.7 : 0.4, campus: a.job === "student" ? 0.95 : a.kids ? 0.2 : 0.03, mandi: a.job === "farmer" ? 0.95 : village ? 0.35 : 0.03, temple: a.need[N.faith] }[via];
-}
+const young = (a) => a.age < 30, village = (a) => PLACES[a.p][2] === "V";
+const SEES = { // how likely each channel is to reach a person
+  whatsapp: (a) => a.net * (a.job === "homemaker" ? 0.9 : 0.7), instagram: (a) => a.net * (young(a) ? 0.95 : a.age < 45 ? 0.45 : 0.12) * (village(a) ? 0.65 : 1), youtube: (a) => a.net * (young(a) ? 0.85 : 0.65), search: (a) => a.net * (village(a) ? 0.35 : 0.65), creators: (a) => a.net * (young(a) ? 0.8 : 0.35),
+  doors: (a) => (["homemaker", "retired", "business"].includes(a.job) ? 0.85 : 0.45), stall: () => 0.55, shopkeepers: (a) => (a.job === "business" ? 0.95 : village(a) ? 0.6 : 0.4), pamphlets: (a) => (village(a) ? 0.4 : 0.55), radiotv: (a) => (a.age > 40 ? 0.7 : 0.4),
+  campus: (a) => (a.job === "student" ? 0.95 : a.kids ? 0.2 : 0.03), mandi: (a) => (a.job === "farmer" ? 0.95 : village(a) ? 0.35 : 0.03), temple: (a) => a.need[N.faith],
+};
+export const sees = (a, via) => SEES[via](a);
 
 const LIFE = [ // what happens to people: [how common, to whom, needs it raises, free money left, days, in words]
   [3, (a) => a.job === "student", { learn: 0.3, calm: 0.25 }, 0.9, 30, "exams are close"], [1.2, (a) => a.job === "salaried", { job: 0.5, money: 0.3, calm: 0.3 }, 0.4, 60, "lost the job"], [1.5, (a) => a.job === "salaried" || a.job === "jobseeker", { status: 0.2, move: 0.2 }, 1.35, 60, "started a better job"],

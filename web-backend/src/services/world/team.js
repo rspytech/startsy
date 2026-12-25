@@ -19,6 +19,7 @@ import { valueOf } from "./mind.js";
 import { clamp } from "./people.js";
 import { record, saveEverythingNext } from "./run.js";
 import { closeBooks, money } from "./books.js";
+import { forgetSums } from "./kept.js";
 import { HELPER_PAY, busy, cancelJob } from "./jobs.js";
 import { earned, employed, lineOf, say, who } from "./startup.js";
 import { inShort, rupees } from "./voice.js";
@@ -260,6 +261,7 @@ export async function closeStartup(w, c, why, { lastPay = false, buyers = openOn
     }
     for (const x of buyers) for (const k of Object.keys(x.supply)) if (x.supply[k] === c.id) delete x.supply[k];
     saveEverythingNext();
+    forgetSums();
   }
   const most = (c.past || []).reduce((m, x) => Math.max(m, x[1]), 0), every = Math.max(1, Math.ceil((c.past || []).length / 90));
   doc.set({ status: "closed", closedDay: w.day, closedAt: new Date(), helper: false, final: { why, line: lineOf(c, w), customers: most, lines: closingLines(w, c), past: (c.past || []).filter((_, i) => i % every === 0).map(([day, customers, income]) => ({ day, date: dateOf(w, day), customers, income })), made: word("made", c.made) } });

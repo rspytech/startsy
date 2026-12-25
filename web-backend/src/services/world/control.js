@@ -60,9 +60,13 @@ export function oneSale(world, c) {
 }
 
 // The state of the economy in four numbers, for everyone to see.
-export function economy(world) {
-  const want = world.people.filter((a) => !["homemaker", "student", "retired"].includes(a.job)), open = world.companies.filter((c) => !c.closed);
-  return { living: costOfLiving(prices(world.basics)), jobs: Math.round((1000 * want.filter((a) => a.job !== "jobseeker").length) / want.length) / 10, sales: open.reduce((s, c) => s + income30(c), 0), open: open.length };
+export function inWork(world) { // of those who want work, how many have it, in %
+  const want = world.people.filter((a) => !["homemaker", "student", "retired"].includes(a.job));
+  return Math.round((1000 * want.filter((a) => a.job !== "jobseeker").length) / want.length) / 10;
+}
+export function economy(world, jobs = inWork(world)) {
+  const open = world.companies.filter((c) => !c.closed);
+  return { living: costOfLiving(prices(world.basics)), jobs, sales: open.reduce((s, c) => s + income30(c), 0), open: open.length };
 }
 
 // "Try it first": runs two copies ahead, with and without the change, and compares every company. Touches nothing.
