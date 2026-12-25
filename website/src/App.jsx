@@ -1,12 +1,12 @@
 // Every address on startsy.in. Public pages load first; the signed-in area and admin load when opened.
-import { lazy, Suspense, useEffect } from 'react'
+import { Component, lazy, Suspense, useEffect } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { tokens } from './lib/api'
 import { AuthProvider, useAuth } from './lib/auth'
 import { AppLayout, PublicLayout } from './components/Shell'
 import StatusBar from './components/StatusBar'
-import { Spinner } from './components/ui'
-import { PageTracker } from './lib/track'
+import { ErrorState, Spinner } from './components/ui'
+import { PageTracker, trackError } from './lib/track'
 
 // The entry page carries the scroll animations; it loads on its own so the member pages stay light.
 const page = (load) => Object.assign(lazy(load), { load })
@@ -55,6 +55,21 @@ function LoadAhead() {
 
 const Loading = () => <div className="grid min-h-[50dvh] place-items-center"><Spinner /></div>
 
+// A page that breaks would leave a black screen. Mostly it is a tab from before a release, whose files are gone by now: loading the
+// page once more brings the new ones.
+const BROKE = new Error('Something on this page broke. Loading it again usually helps.')
+class Broken extends Component {
+  state = { broke: false }
+  static getDerivedStateFromError() { return { broke: true } }
+  componentDidCatch({ message }) {
+    trackError(message)
+    if (!/dynamically imported|module script|preload/i.test(message) || Date.now() - sessionStorage.getItem('startsy.again') < 60_000) return
+    sessionStorage.setItem('startsy.again', Date.now())
+    window.location.reload()
+  }
+  render() { return this.state.broke ? <main className="grid min-h-dvh place-items-center"><ErrorState error={BROKE} onRetry={() => window.location.reload()} /></main> : this.props.children }
+}
+
 function ScrollToTop() {
   const { pathname } = useLocation()
   useEffect(() => { window.scrollTo(0, 0) }, [pathname])
@@ -69,7 +84,7 @@ export default function App() {
         <PageTracker />
         <LoadAhead />
         <StatusBar />
-        <Suspense fallback={<Loading />}>
+        <Broken><Suspense fallback={<Loading />}>
           <Routes>
             <Route path="/" element={<Landing />} />
             <Route element={<PublicLayout />}>
@@ -110,7 +125,7 @@ export default function App() {
               <Route path="*" element={<NotFound />} />
             </Route>
           </Routes>
-        </Suspense>
+        </Suspense></Broken>
       </AuthProvider>
     </BrowserRouter>
   )
