@@ -732,6 +732,7 @@ Still open:
 - On Linux `npm run test:e2e` prints every result but never ends (the site's dev server stays running): run it there with
   `--test-force-exit`.
 - Between 768 and 1023 px every member page's column sits left of an empty strip (the game has its own frame and does not).
+- On a phone, handing in a link with a long title in HQ made the page wider than the screen: fixed on `development-web`, still in the live version.
 
 ## 13. Open items and founder to-dos
 
@@ -765,6 +766,19 @@ Still open:
   - Not checked on a real phone (only in browsers of phone size, with real touch events). Left out for now: seats for co-founders, shares
     in other players' startups, speed and pause, the Android app (`docs/WORLD.md`, last section).
   - Rupees stay outside the game: the levels game (`config/play.js`) and the HQ card on `/`.
+- **Simpler screens for the game: proposed 2026-12-26, nothing of it is built before the founder's go-ahead** ("The game screen looks too
+  complicated"). The founder's rules, for every game screen and for Admin -> World and Fund: its purpose is clear within 3 seconds; 3 or 4
+  numbers or actions, the rest behind a tap; never more than two rows of navigation; one green button; labels of 1 to 3 words; a warning
+  leads to where it is solved; steps instead of long forms; no function is lost. The plan:
+  - Frame: the money line (a tap shows the hour's costs), people, one menu (settings, badges, how others see you, tell others). Below it at
+    most three segments, then a lower picture with one sign at a time. Above the five tabs one line of Dot with the next goal: it replaces the
+    goal strip, his tips, the verdict and most of "Best next steps". Digits in Roboto, because Alata's 1 looks like an I.
+  - World: Town, India, Ranks. Product: Products, Price, Quality. Marketing: Channels (the best three, all on a tap), Customers. Finance:
+    Overview, Funding, Books. Admin: Team, Licences, Office. People: Inbox, Friends, Deals. A row is icon, name, one number, one button;
+    a tap on it opens the rest in a sheet.
+  - A new startup shows the picture, the next line and the big button, nothing else. Opening one: businesses as tiles, details folded.
+  - Owner: the page's title opens the list of all admin pages. World is Live, Startups, Control, Fund; Control is six tiles, then three steps
+    with a preview before anything starts.
 - **One role in the app:** `development-app` has it, the next APK brings it. Until then the live app's second tick gets "Pick one".
 
 1. **Share the new APK**: every user of the old app must uninstall it first (new signing key) and sign up again on
