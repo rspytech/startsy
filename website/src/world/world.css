@@ -1,7 +1,8 @@
 /* startsy world: the look of the game. The pictures are pixels; everything you press or read is startsy's own calm style (founder,
    2026-12-25: "make the buttons more modern and classy this is very boxy and looks like minecraft", "use proper icons"): round,
    flat, thin lines, one green, gold only for what can be claimed. Colours and fonts are in styles.css, the icons in icons.jsx. */
-.w-app { --edge: var(--color-line-strong); --panel: var(--color-surface); --hue: var(--color-go); --hue2: #00a84a; --sh: clamp(168px, 31svh, 330px); position: relative; height: 100dvh; display: grid; grid-template: "hud" auto "mid" minmax(0, 1fr) "says" auto "dock" auto / 100%; background: var(--color-night); overflow: hidden; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+:root { --edge: var(--color-line-strong); --panel: var(--color-surface); --hue: var(--color-go); --hue2: #00a84a; }
+.w-app { --sh: clamp(168px, 31svh, 330px); position: relative; height: 100dvh; display: grid; grid-template: "hud" auto "mid" minmax(0, 1fr) "says" auto "dock" auto / 100%; background: var(--color-night); overflow: hidden; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 .w-app[data-scene="town"] { --sh: clamp(230px, 40svh, 400px); }
 .w-app[data-scene="map"] { --sh: clamp(260px, 50svh, 560px); }
 .w-mid { grid-area: mid; position: relative; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
@@ -93,7 +94,7 @@
 @media (min-width: 1024px) {
   .w-app { grid-template: "hud hud" auto "scene goal" auto "scene page" minmax(0, 1fr) "dock dock" auto / minmax(0, 1fr) 456px; }
   .w-mid { display: contents; }
-  .w-scene { height: auto; }
+  .w-app .w-scene { height: auto; }
   .w-over { position: relative; inset: auto; height: auto; }
   .w-goal { position: relative; border-block-start: 0; }
   .w-goal, .w-page { border-left: 1px solid var(--color-line); }

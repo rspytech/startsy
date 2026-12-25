@@ -4,6 +4,8 @@
 import crypto from "node:crypto";
 import { Notification } from "../../models/Notification.js";
 import { Setting } from "../../models/Setting.js";
+import { WebUser } from "../../models/WebUser.js";
+import { ADMIN_EMAILS } from "../../config/admins.js";
 import { canPromote, dealOf } from "../../world/businesses.js";
 import { STAR, calm, valueOf } from "../../world/engine.js";
 import { FREE } from "../../world/path.js";
@@ -127,6 +129,7 @@ export async function askFund(me, text) {
   const r = calm(s);
   d.fund = { status: "open", text, at: Date.now(), name: s.name, biz: s.biz, city: s.city, stage: s.stage, value: Math.round(valueOf(s)), rev: Math.round(r.rev), net: Math.round(r.net), own: Math.round(s.own * 100) };
   touch(d, true);
+  for (const x of await WebUser.find({ email: { $in: ADMIN_EMAILS } }).select("_id").lean()) note(x._id, "world_fund", me._id, `${s.name} pitches to the startsy fund`); // with an actor it is for the owner, without one for the founder
   return d.fund;
 }
 export const PARTS = { no: 0, small: 0.03, medium: 0.06, large: 0.1 }; // the share of the company the fund takes
@@ -138,4 +141,5 @@ export async function answerFund(id, size, words = "") { // words: a note from t
   touch(d, true);
   if (d.game && (part || words)) post(d, { ...letterFor("fund", null, size, part ? [["fund", cash, part], ["boost", "want", 1.3, 1440, "startsy fund"]] : []), ...(words && { note: words }) });
   note(id, "world_fund", null, part ? "The startsy fund said yes. The money is waiting in startsy world." : words ? "The startsy fund said no this time and wrote you why. Read it in startsy world." : "The startsy fund said no this time. Pitch again next week with better numbers.");
+  return d.fund;
 }

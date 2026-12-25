@@ -46,7 +46,7 @@ export default function Admin() {
         <Route path="insights" element={<Insights />} />
         <Route path="links" element={<Links />} />
         <Route path="feedback" element={<FeedbackInbox />} />
-        {user.isOwner && <Route path="world" element={<World />} />}
+        {user.isOwner && <Route path="world/*" element={<World />} />}
         {user.isOwner && <Route path="fund" element={<Fund />} />}
         {user.isOwner && <Route path="emails" element={<Emails />} />}
         {user.isOwner && <Route path="app" element={<AppUpdate />} />}
@@ -128,7 +128,7 @@ function Queue() {
       {x.title && <p className="mt-1 font-display text-lg">{x.title}</p>}
       <p className="mt-1 line-clamp-4 whitespace-pre-line text-soft">{x.body}</p>
       {x.reports?.length > 0 && <p className="mt-2 text-sm text-muted">{x.reports.length} report{x.reports.length === 1 ? '' : 's'}: {x.reports.join('; ')}</p>}
-      {['posts', 'worlds'].includes(kind) && <Link to={kind === 'posts' ? `/post/${x.id}` : `/world/s/${x.id}`} className="mt-1 inline-block text-sm text-go hover:underline">Open</Link>}
+      {['posts', 'worlds'].includes(kind) && <Link to={kind === 'posts' ? `/post/${x.id}` : `/world/s/${x.author?.username}`} className="mt-1 inline-block text-sm text-go hover:underline">Open</Link>}
       <Decide kind={kind} item={x} onDone={drop(kind)} />
     </li>
   )

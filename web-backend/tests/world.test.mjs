@@ -209,7 +209,8 @@ test("the fund: a pitch, the owner's answer, and only the owner may give one", a
   await new Promise((ok) => setTimeout(ok, 4500)); // it is saved within seconds
   const ask = (await as(owner)("/admin/world/fund")).data.asks[0];
   assert.equal(ask.status, "open");
-  assert.equal((await as(owner)(`/admin/world/fund/${ask.id}`, { size: "small" })).status, 200);
+  assert.ok((await as(owner)("/notifications")).data.notifications.some((n) => n.type === "world_fund" && n.actor && /Kadak Corner/.test(n.text)), "the owner hears about a pitch");
+  assert.equal((await as(owner)(`/admin/world/fund/${ask.id}`, { size: "small" })).data.fund.status, "small");
   assert.equal((await as(owner)(`/admin/world/fund/${ask.id}`, { size: "small" })).status, 404);
   const letter = (await as(a)("/world/open", { sid: "phone1" })).data.letters.find((l) => l.kind === "fund");
   assert.equal(letter.does[0][0], "fund");
@@ -297,6 +298,7 @@ test("the owner's numbers, a reported name, and starting over", async () => {
   assert.equal((await as(a)(`/admin/world/startup/${row.who.id}`)).status, 403);
   assert.ok(!("rev" in (await as(b)("/world/s/founder1")).data));
   assert.equal(w.players, 3);
+  assert.ok(Array.isArray(w.news));
   assert.equal(w.stages[0].n, 3);
   const aId = (await as(a)("/me")).data.user.id;
   assert.equal((await as(c)("/reports", { targetType: "world", targetId: aId, reason: "rude" })).status, 201);

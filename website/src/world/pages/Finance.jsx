@@ -26,7 +26,7 @@ function Room() {
 
 // ---- the books ---------------------------------------------------------------------------------------------------------------------------------
 const add = (a, b) => a.map((v, i) => v + b[i])
-function Books({ s }) {
+export function Books({ s }) {
   const [span, setSpan] = useState('hour'), last = s.days.at(-1), month = s.months.at(-1)
   const rows = { hour: ['An average hour', hourOf(calm(s))], today: ['Today', s.today], day: last && [`Day ${last[0]}`, last.slice(1)], month: s.days.length > 1 && ['This month', add(s.month, s.today)], before: month && [`Month ${month[0]}`, month.slice(1)] }, at = rows[span] ? span : 'hour'
   return (
@@ -36,7 +36,7 @@ function Books({ s }) {
     </Card>
   )
 }
-function Days({ s }) { // net profit of the last two weeks
+export function Days({ s }) { // net profit of the last two weeks
   const [on, setOn] = useState(null), days = s.days.map((d) => [d[0], netOf(d.slice(1)), d[1]]), at = days.find((d) => d[0] === on) || days.at(-1), top = Math.max(0, ...days.map((d) => d[1])), low = Math.min(0, ...days.map((d) => d[1])), all = top - low || 1
   if (days.length < 2) return null
   return (

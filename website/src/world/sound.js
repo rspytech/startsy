@@ -28,6 +28,7 @@ const SOUNDS = {
 }
 const BUZZ = { tap: 6, buy: 12, double: [15, 40, 25], claim: [10, 30, 20], stage: [20, 50, 20, 50, 60], rush: [30, 30, 30], no: 30 }
 export function sound(kind) {
+  if (!document.querySelector('.w-app')) return // only in the game: the owner's pages borrow its buttons
   if (set.buzz && BUZZ[kind] && navigator.userActivation?.hasBeenActive) navigator.vibrate?.(BUZZ[kind])
   if (!set.sound || !navigator.userActivation?.hasBeenActive && !ctx) return
   try {

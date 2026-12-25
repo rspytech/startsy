@@ -53,9 +53,9 @@ export function Why({ term, name, what }) { // the small i. term: a word of term
   const open = useExplain()
   return <>{'\u2060'}<button type="button" className="w-why" aria-label={`What is ${term ? TERMS[term][0] : name}?`} onClick={(e) => { e.stopPropagation(); e.preventDefault(); sound('open'); open(term || { name, what }) }}><Icon name="info" size={15} /></button></> // the sign in front keeps it on the line of the word it belongs to
 }
-export function Explains({ children }) { // children: a function that gets the way to explain a word
+export function Explains({ children, of = S.game }) { // children: a function that gets the way to explain a word; of: whose numbers it shows with it
   const [term, setTerm] = useState(null)
-  const t = term && (term.what ? [term.name, term.what] : TERMS[term]), now = t && S.game && !S.game.over && nowOf(term, S.game)
+  const t = term && (term.what ? [term.name, term.what] : TERMS[term]), now = t && of && !of.over && nowOf(term, of)
   return (
     <Explain.Provider value={setTerm}>
       {children(setTerm)}

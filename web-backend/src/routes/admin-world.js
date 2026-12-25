@@ -14,7 +14,7 @@ import { BUSINESS_IDS } from "../world/businesses.js";
 import { MINDS } from "../world/cities.js";
 import { CALAMITY, GOODS, ISSUE, LIMITS, placeName } from "../world/economy.js";
 import { STAGES } from "../world/path.js";
-import { online } from "../services/world/board.js";
+import { newsSince, online } from "../services/world/board.js";
 import { change, changes, economy, end, envFor } from "../services/world/economy.js";
 import { gameOf } from "../services/world/games.js";
 import { PARTS, PRESENTS, answerFund, givePresent, presents } from "../services/world/letters.js";
@@ -34,8 +34,8 @@ r.get("/world", h(async (req, res) => {
   res.json({
     players: rows.length, today: rows.filter((x) => x.came.includes(now)).length, online: online(), invited: rows.filter((x) => x.by).length, returned: { n: back.length, of: could.length, share: share(back.length, could.length) }, first,
     stages: STAGES.map((s, k) => ({ name: s.name, n: rows.filter((x) => far(x) >= k).length })),
-    list: latest.map((x) => ({ who: authorCard(people.get(String(x._id))), name: x.card?.name || null, biz: x.card?.biz, city: x.card?.city, hue: x.card?.hue, stage: x.card?.stage, value: x.card?.value || 0, at: x.card?.at.length, ...x.books, days: x.came.length, exits: exits(x), seenAt: x.seenAt })),
-    env: envFor(null), log: changes(),
+    list: latest.map((x) => ({ who: authorCard(people.get(String(x._id))), name: x.card?.name || null, biz: x.card?.biz, city: x.card?.city, hue: x.card?.hue, stage: x.card?.stage, value: x.card?.value || 0, at: x.card?.at.length, ...x.books, days: x.came.length, exits: exits(x), friend: !!x.by, seenAt: x.seenAt })),
+    env: envFor(null), log: changes(), news: newsSince(0, 12).reverse(),
     presents: await presents(), waiting: await WorldGame.countDocuments({ "fund.status": "open" }),
   });
 }));
@@ -75,6 +75,6 @@ r.get("/world/fund", h(async (req, res) => {
   const rows = await WorldGame.find({ fund: { $ne: null } }).select("fund").sort({ "fund.at": -1 }).limit(60).lean(), people = await cardsById(rows.map((x) => x._id));
   res.json({ asks: rows.map((x) => ({ id: String(x._id), who: authorCard(people.get(String(x._id))), ...x.fund })), parts: PARTS });
 }));
-r.post("/world/fund/:id", body(z.object({ size: z.enum(Object.keys(PARTS)), note: words(400).optional() }).strict()), answer(async (req) => { await answerFund(req.params.id, req.body.size, req.body.note); return { ok: true }; }));
+r.post("/world/fund/:id", body(z.object({ size: z.enum(Object.keys(PARTS)), note: words(400).optional() }).strict()), answer(async (req) => ({ fund: await answerFund(req.params.id, req.body.size, req.body.note) })));
 
 export default r;
