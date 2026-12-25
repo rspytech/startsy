@@ -8,8 +8,9 @@ import { pictureOf } from './art/picture'
 import { words } from './format'
 
 const SITE = 'https://www.startsy.in/world/' // a page that exists as a file (scripts/postbuild.mjs): no detour, and chats show its picture
-export const invite = (username) => `${SITE}${username ? `?by=${username}` : ''}`
-export const addressOf = (username) => `${SITE}${username ? `?s=${username}` : ''}` // Game.jsx leads on to /world/s/<username>
+// Game.jsx leads on: ?open=<business> to opening one, ?s=<username> to a startup
+export const invite = (username, biz) => `${SITE}${username ? `?by=${username}${biz ? `&open=${biz}` : ''}` : ''}`
+export const addressOf = (username) => `${SITE}${username ? `?s=${username}` : ''}`
 export function saying(s, what) { // the words of a post; they can be changed before it is posted
   const b = BUSINESSES[s.biz], where = CITY[s.city].name
   if (what === 'raise') { const [sum] = s.rounds.at(-1); return `${s.name} has closed its ${ROUNDS[s.rounds.length - 1].name} in startsy world: ${words(sum)} on day ${clock(s.t).day}. Who builds next to me?` }

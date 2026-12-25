@@ -108,7 +108,7 @@ function Scene({ sectionRef }) {
     const paint = (now) => {
       raf = requestAnimationFrame(paint)
       const p = scrollYProgress.get(), dt = Math.min(0.25, (now - last) / 1000), beat = dt > 0.055
-      if (!s || document.hidden || (p === was && !beat)) return
+      if (!s || !street.current || document.hidden || (p === was && !beat)) return // no street: the page was just left
       // One camera move from start to end: close to the cart, then the whole town, then all of India.
       const close = 1 - inOut(part(p, 0.03, 0.42)), away = inOut(part(p, 0.75, 0.91))
       const zoom = CLOSE ** close * FAR ** -away, px = s.scale * zoom

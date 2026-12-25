@@ -121,7 +121,7 @@ function Deals({ s, map, me }) {
       {!list.some((c) => fit.includes(c.biz)) && fit.length > 0 && (
         <div className="mt-3 rounded-2xl bg-white/5 px-3 py-3 text-sm text-soft">
           <p>Best for you: {listed(fit)}. Nobody has opened one yet.<Why term="synergy" /></p>
-          <Btn small className="mt-2.5" data-cta="world_invite" onClick={() => send({ text: `I run ${s.name} in startsy world and need a partner for ${listed(fit)}. Open one, and we both earn more.`, url: `${invite(me).replace('/world?', `/world/new/${fit[0]}?`)}` })}><Icon name="send" size={16} />Ask a friend to open one</Btn>
+          <Btn small className="mt-2.5" data-cta="world_invite" onClick={() => send({ text: `I run ${s.name} in startsy world and need a partner for ${listed(fit)}. Open one, and we both earn more.`, url: invite(me, fit[0]) })}><Icon name="send" size={16} />Ask a friend to open one</Btn>
         </div>
       )}
       <ul className="mt-2">{list.slice(0, all ? 60 : 6).map((c) => <Offer key={c.id + way} c={c} s={s} way={way} />)}</ul>

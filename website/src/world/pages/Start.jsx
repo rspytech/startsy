@@ -78,7 +78,7 @@ function Where({ biz, home, picked, pick, map, env }) {
 export default function Start() {
   const W = useWorld(), { user } = useAuth(), { business } = useParams(), [params] = useSearchParams(), navigate = useNavigate(), map = useMap(), { data } = useLoad('/world/now')
   const biz = BUSINESSES[business] ? business : null, city = CITY[params.get('city')] ? params.get('city') : null, step = !biz ? 0 : !city ? 1 : 2, mid = useRef(null)
-  const home = CITIES.find((c) => c.name.toLowerCase() === user?.city?.trim().toLowerCase())?.id
+  const home = user && CITIES.find((c) => new RegExp(`\\b${c.name}\\b`, 'i').test(`${user.city} ${user.college}`))?.id // people write "VJTI Mumbai"
   const [picked, setPicked] = useState(null), [name, setName] = useState(''), [hue, setHue] = useState(0), [turn, setTurn] = useState(0), [busy, setBusy] = useState(false), [error, setError] = useState(''), friend = by(), rep = W.me.rep || 0
   useEffect(() => { mid.current?.scrollTo(0, 0); mid.current?.querySelector('.w-page')?.scrollTo(0, 0) }, [step])
   useEffect(() => { document.title = 'Open a startup · startsy world' }, [])

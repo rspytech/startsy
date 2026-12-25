@@ -32,7 +32,6 @@ export const guest = () => S.phase === 'ready' && !S.user
 
 // ---- this browser's copy ----------------------------------------------------------------------------------------------------------------
 function stored() { try { const x = JSON.parse(localStorage.getItem(KEY)); return x?.v === VERSION ? x : null } catch { return null } }
-export const lastSeen = () => { const x = stored(); return x?.game ? { game: x.game, user: x.user } : null } // for a card outside the game
 function save() {
   savedAt = Date.now()
   if (!L) return

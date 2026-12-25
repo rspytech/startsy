@@ -291,7 +291,7 @@ export default function Layout() {
     if (kind === 'calamity') { const C = CALAMITY[what.what]; sound(C.good ? 'claim' : 'event'); toast(C.good ? 'gift' : 'alert', `${what.title || C.name} in ${placeName(what.at)}. ${what.hits.length ? what.hits.map((h) => change(...h)).join(', ') : 'Your business does not feel it'}.`) }
     if (kind === 'over') toast('tick', `Over: ${lower(what.title || CALAMITY[what.what].name)} in ${placeName(what.at)}.`)
     if (kind === 'goods') toast(what > 0 ? 'alert' : 'tick', `Everything you need costs ${pct(Math.abs(what))} ${what > 0 ? 'more' : 'less'} now.`)
-    if (kind === 'bank') toast(what ? 'tick' : 'lock', what ? 'The banks lend money again.' : 'The banks lend nothing at the moment.')
+    if (kind === 'bank') toast(what ? 'tick' : 'lock', what ? 'The S Bank lends money again.' : 'The S Bank lends nothing at the moment.')
     if (kind === 'letter') { sound('letter'); toast('letter', 'Something has come for you.') }
     if (kind === 'rush') sound('rush')
     if (kind === 'toast') toast(...what)
