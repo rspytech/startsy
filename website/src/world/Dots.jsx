@@ -1,0 +1,88 @@
+// startsy world: the map of India, made of dots. Drag it, pinch it, turn the wheel or use the two buttons; every name is a button.
+// With a city picked it comes closer to it, without one it shows all of India again.
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { CITIES } from '../../../web-backend/src/world/cities.js'
+import { PLACE, drawDots, drawLife, project } from './art/india'
+import { sound } from './sound'
+import { Icon, still } from './ui'
+
+const ALL = { zoom: 1, dx: 0, dy: 0 }, MOST = 9
+const held = (v, most) => Math.max(-most, Math.min(most, v))
+const hold = ({ zoom, dx, dy }, w, h) => { const z = Math.min(MOST, Math.max(1, zoom)), k = (1 - 1 / z) / 2; return { zoom: z, dx: held(dx, w * k), dy: held(dy, h * k) } } // India never gets out of sight
+const closer = (o, by, w, h, x = w / 2, y = h / 2) => { const z = Math.min(MOST, Math.max(1, o.zoom * by)), k = 1 / z - 1 / o.zoom; return hold({ zoom: z, dx: o.dx + (x - w / 2) * k, dy: o.dy + (y - h / 2) * k }, w, h) } // what is under the finger stays there
+function namesOf(at, w, h, weight) { // the important ones first; one that would cover another waits until you come closer
+  const taken = [[0, 0, 170, 46], [w - 60, 0, w, 60], [w - 62, h - 112, w, h], [0, h - 36, 270, h]], out = [] // the corners: buttons and notices lie there
+  for (const c of [...CITIES].sort((a, b) => weight(b) - weight(a))) for (const left of [false, true]) {
+    const [x, y] = at(c), wide = c.name.length * 6.2 + 10, a = left ? x - 7 - wide : x + 7, b = [a, y - 9, a + wide, y + 9]
+    if (b[0] < 2 || b[2] > w - 2 || b[1] < 2 || b[3] > h - 2 || taken.some((o) => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] + 2 && b[3] > o[1] - 2)) continue
+    taken.push(b); out.push({ id: c.id, name: c.name, left, x: left ? b[2] : a, y }); break
+  }
+  return out
+}
+
+// mine: { city: which part of it buys from you }; cities: who builds where (map.js); home: your cities, the first one is home; news: the city where something has just happened
+export default function Dots({ mine, cities, home = [], news, picked, onPick }) {
+  const box = useRef(null), under = useRef(null), over = useRef(null), fingers = useRef(new Map()), moved = useRef(0), run = useRef(0), now = useRef({})
+  const [{ w, h }, setSize] = useState({ w: 0, h: 0 }), [look, setLook] = useState(ALL), [lit, setLit] = useState(() => (still() ? 1 : 0)), scale = window.devicePixelRatio || 1, ready = w > 0
+  const at = project(w, h, look), names = ready ? namesOf(at, w, h, (c) => (c.id === picked ? 9 : c.id === home[0] ? 8 : home.includes(c.id) ? 7 : c.id === news ? 6 : c.size)) : []
+  const live = useCallback(() => { const n = now.current; if (n.w) drawLife(over.current.getContext('2d'), n.w, n.h, scale, n.at, performance.now() / 1000, { cities: n.home, news: n.news, picked: n.picked, still: still() }) }, [scale])
+  const glide = useCallback((to) => { // a short move to somewhere
+    cancelAnimationFrame(run.current)
+    const from = now.current.look, t0 = performance.now()
+    if (still()) return setLook(to)
+    run.current = requestAnimationFrame(function step(t) { const k = Math.min(1, (t - t0) / 320), e = 1 - (1 - k) ** 4, mid = (key) => from[key] + (to[key] - from[key]) * e; setLook({ zoom: mid('zoom'), dx: mid('dx'), dy: mid('dy') }); if (k < 1) run.current = requestAnimationFrame(step) })
+  }, [])
+
+  useLayoutEffect(() => { now.current = { at, look, w, h, home, news, picked } })
+  useEffect(() => { const el = box.current, ro = new ResizeObserver(() => setSize({ w: el.clientWidth, h: el.clientHeight })); ro.observe(el); return () => { ro.disconnect(); cancelAnimationFrame(run.current) } }, [])
+  useEffect(() => { // the lights come on once
+    if (still()) return
+    const t0 = performance.now(); let id = requestAnimationFrame(function step(t) { const k = Math.min(1, (t - t0) / 900); setLit(k); if (k < 1) id = requestAnimationFrame(step) })
+    return () => cancelAnimationFrame(id)
+  }, [])
+  useEffect(() => { const id = setInterval(() => !document.hidden && live(), still() ? 1000 : 60); return () => clearInterval(id) }, [live])
+  useEffect(() => { // the wheel; React's own wheel event can't stop the page from scrolling
+    const el = over.current, wheel = (e) => { e.preventDefault(); const r = el.getBoundingClientRect(), n = now.current; setLook((o) => closer(o, Math.exp(-e.deltaY * 0.0016), n.w, n.h, e.clientX - r.left, e.clientY - r.top)) }
+    el.addEventListener('wheel', wheel, { passive: false })
+    return () => el.removeEventListener('wheel', wheel)
+  }, [])
+  useEffect(() => { // to the city that was picked, here or in a list, or back to all of India
+    const n = now.current, o = n.look
+    if (!ready) return
+    if (!picked) { if (o.zoom > 1) glide(ALL); return }
+    const [x, y] = n.at(PLACE[picked])
+    glide(hold({ zoom: Math.max(o.zoom, 2.4), dx: o.dx - (x - n.w / 2) / o.zoom, dy: o.dy - (y - n.h / 2) / o.zoom }, n.w, n.h))
+  }, [picked, ready, glide])
+  useLayoutEffect(() => { if (w) { drawDots(under.current.getContext('2d'), w, h, scale, project(w, h, look), { zoom: look.zoom, mine, cities, picked, lit }); live() } }, [w, h, scale, look, mine, cities, picked, lit, live])
+
+  const point = (e) => { const r = over.current.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top } }
+  const down = (e) => { cancelAnimationFrame(run.current); e.currentTarget.setPointerCapture(e.pointerId); if (!fingers.current.size) moved.current = 0; fingers.current.set(e.pointerId, point(e)) }
+  const drag = (e) => {
+    const old = fingers.current.get(e.pointerId), to = point(e), other = [...fingers.current].find(([id]) => id !== e.pointerId)?.[1]
+    if (!old) return
+    moved.current += Math.abs(to.x - old.x) + Math.abs(to.y - old.y)
+    fingers.current.set(e.pointerId, to)
+    if (other) setLook((o) => closer(o, Math.hypot(to.x - other.x, to.y - other.y) / Math.max(1, Math.hypot(old.x - other.x, old.y - other.y)), w, h, (to.x + other.x) / 2, (to.y + other.y) / 2))
+    else setLook((o) => hold({ ...o, dx: o.dx + (to.x - old.x) / o.zoom, dy: o.dy + (to.y - old.y) / o.zoom }, w, h))
+  }
+  const up = (e) => {
+    const was = fingers.current.get(e.pointerId)
+    fingers.current.delete(e.pointerId)
+    if (!was || moved.current > 8 || fingers.current.size || e.type === 'pointercancel') return
+    const near = CITIES.map((c) => { const [x, y] = at(c); return [Math.hypot(x - was.x, y - was.y), c.id] }).sort((a, b) => a[0] - b[0])[0]
+    if (near[0] < 30) { sound('open'); onPick(near[1]) } else onPick(null)
+  }
+  const size = { width: Math.round(w * scale) || 1, height: Math.round(h * scale) || 1, style: { width: w, height: h } }
+  return (
+    <div ref={box} className="w-scene map">
+      <canvas ref={under} {...size} aria-hidden="true" />
+      <canvas ref={over} {...size} role="img" aria-label="India, made of dots: startups are green, customers are white. Every city is in the list on this page too" className="cursor-grab touch-none active:cursor-grabbing" onPointerDown={down} onPointerMove={drag} onPointerUp={up} onPointerCancel={up} />
+      {names.map((n) => <button key={n.id} type="button" onClick={() => { sound('open'); onPick(n.id) }} style={{ transform: `translate(${n.x}px, ${n.y}px) translate(${n.left ? '-100%' : '0'}, -50%)` }} className={`absolute left-0 top-0 whitespace-nowrap rounded-md px-1 text-[11px] leading-[18px] before:absolute before:-inset-2 hover:text-ink ${n.id === picked || home.includes(n.id) ? 'bg-night/85 font-medium text-ink' : 'bg-night/65 text-soft'}`}>{n.name}</button>)}
+      <p className="pointer-events-none absolute bottom-2.5 left-3 flex gap-3 text-[11px] text-soft">{[['#00de62', 'Startups'], home.length > 0 && ['#ffffff', 'Your customers'], ['#6f7575', home.length ? 'Not yet' : 'People']].filter(Boolean).map(([c, name]) => <span key={name} className="flex items-center gap-1.5"><i className="size-1.5" style={{ background: c }} />{name}</span>)}</p>
+      <div className="absolute bottom-2 right-2 flex flex-col gap-2">
+        <button type="button" className="w-icon" aria-label="Closer" disabled={look.zoom >= MOST} onClick={() => glide(closer(look, 1.8, w, h))}><Icon name="plus" size={18} /></button>
+        <button type="button" className="w-icon" aria-label="Further away" disabled={look.zoom <= 1} onClick={() => glide(closer(look, 1 / 1.8, w, h))}><Icon name="minus" size={18} /></button>
+      </div>
+    </div>
+  )
+}

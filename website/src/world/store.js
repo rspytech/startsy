@@ -252,10 +252,10 @@ export async function start({ biz, name, city, hue }) {
 }
 async function saveGuest() { // a guest has made an account: the startup comes along
   S.phase = 'ready'; S.wall = false
-  const s = S.game
+  const s = S.game, send = (name) => api('/world/start', { method: 'POST', body: { sid, biz: s.biz, name, city: s.city, hue: s.hue, by: L.by, guest: { seed: L.seed, parts: L.parts.slice(0, 6) } } })
   try {
     seal()
-    const sent = Date.now(), x = await api('/world/start', { method: 'POST', body: { sid, biz: s.biz, name: s.name, city: s.city, hue: s.hue, by: L.by, guest: { seed: L.seed, parts: L.parts.slice(0, 6) } } })
+    const sent = Date.now(), x = await send(s.name).catch((e) => { if (e.status === 400) return send('My startup'); throw e }) // a name startsy doesn't allow must not cost them everything
     L = null; adopt(x.game, x, sent); take(x, sent); S.saved = true
   } catch (e) {
     if (e.status === 409 || e.status === 400) { forget(); S.game = null; S.phase = 'loading'; open() } else { S.off = true; setTimeout(saveGuest, 5000) }

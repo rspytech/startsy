@@ -13,7 +13,7 @@ import { post } from '../share'
 import { sound } from '../sound'
 import { S, askFund, guest, play, useWorld } from '../store'
 import { runwayOf, spends } from '../terms'
-import { Bar, Btn, Card, Icon, Money, Note, Say, Scene, Seg, Sheet, Stat, Tile, Why } from '../ui'
+import { Bar, Btn, Card, Icon, Money, Note, Say, Scene, Seg, Sheet, Stat, Switch, Tile, Why } from '../ui'
 
 const wants = (s) => { const R = pitch(s); return R && R.from <= s.stage ? R : null } // the round that is open now
 function Room() {
@@ -150,7 +150,7 @@ function Insurance({ s }) {
   const r = calm(s)
   return (
     <Card title="Insurance" term="insurance" tone={s.safe ? 'on' : ''}>
-      <div className="flex items-center gap-3"><Tile icon="umbrella" hue={s.hue} dark={!s.safe} /><p className="min-w-0 flex-1 text-sm text-soft">When something breaks it pays {COVER.pays * 100}% of the repair. <Money n={r.gross * COVER.share} className="text-ink" /> an hour.</p><button type="button" role="switch" aria-checked={!!s.safe} aria-label="Insurance" onClick={() => { sound('open'); play('safe', s.safe ? 0 : 1) }} className="w-switch"><i /></button></div>
+      <div className="flex items-center gap-3"><Tile icon="umbrella" hue={s.hue} dark={!s.safe} /><p className="min-w-0 flex-1 text-sm text-soft">When something breaks it pays {COVER.pays * 100}% of the repair. <Money n={r.gross * COVER.share} className="text-ink" /> an hour.</p><Switch on={!!s.safe} label="Insurance" onChange={(v) => play('safe', v ? 1 : 0)} /></div>
     </Card>
   )
 }

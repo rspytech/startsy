@@ -2,7 +2,7 @@
 // bottom the five pages (founder, 2026-12-25: World, Product or Service, Marketing, Finance, Admin). It also shows what can happen
 // at any moment: a surprise, an issue that has to be repaired, a calamity, a falling gift, the way up to the next stage, Dot.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { BUSINESSES } from '../../../web-backend/src/world/businesses.js'
 import { CALAMITY, EASE, FOREVER, FORCES, ISSUE, issueText, placeName } from '../../../web-backend/src/world/economy.js'
 import { MOVE, calamities, clock, live, repairCost, working, worthOf } from '../../../web-backend/src/world/engine.js'
@@ -12,6 +12,7 @@ import { useAuth } from '../lib/auth'
 import { Stuck } from '../components/ui'
 import { DotFace, Model, cheer } from './Pictures'
 import { coach } from './coach'
+import { change, effects, helps } from './effects'
 import { clockOf, lower, many, num, pct, real, words } from './format'
 import { post } from './share'
 import { sound } from './sound'
@@ -56,7 +57,7 @@ function Dock({ page, toast }) {
         const label = name || BUSINESSES[s.biz].kind, pic = to === 'product' ? BUSINESSES[s.biz].lines[0].icon : icon
         if (!s.stage && (to === 'marketing' || to === 'finance')) return <button key={to} type="button" onClick={() => { sound('no'); toast('lock', `${label} opens with the next stage, First customers.`) }}><i><Icon name="lock" size={22} /></i><span>{label}</span></button>
         const at = page === to || (to === '' && page === 'india')
-        return <NavLink key={to} to={`/world${to && `/${to}`}`} end data-spot={`dock-${to || 'world'}`} aria-current={at ? 'page' : undefined} onClick={() => sound('open')}><i><Icon name={pic} size={22} /></i><span>{label}</span></NavLink>
+        return <Link key={to} to={`/world${to && `/${to}`}`} data-spot={`dock-${to || 'world'}`} aria-current={at ? 'page' : undefined} onClick={() => sound('open')}><i><Icon name={pic} size={22} /></i><span>{label}</span></Link>
       })}
     </nav>
   )
@@ -125,18 +126,7 @@ function Road({ onClose, show }) { // the whole way, from day one to the S Excha
 
 // ---- what is going on over the picture ----------------------------------------------------------------------------------------------------------
 const WHY = { rush: ['bolt', 'Rush hour'], stage: ['flag', 'New stage'], news: ['news', 'In the news'], move: ['bell', 'Your campaign'], gift: ['gift', 'Gift'] }
-const KIND = { all: 'Everything', want: 'Customers', cap: 'Capacity', cogs: 'COGS' }
-const change = (k, m) => (k === 'star' ? `${m > 0 ? '+' : '−'}${Math.round(Math.abs(m) * 10) / 10} stars` : `${KIND[k]} ${m >= 2 ? `×${Math.round(m * 10) / 10}` : `${m > 1 ? '+' : '−'}${Math.round(Math.abs(m - 1) * 100)}%`}`)
-const helps = ([k, m]) => (k === 'cogs' ? m < 1 : k === 'star' ? m > 0 : m > 1)
 const Hits = ({ list }) => <ul className="flex flex-wrap gap-x-5 font-display text-lg">{list.map((h) => <li key={h[0]} className={helps(h) ? 'text-go' : 'text-alert'}>{change(...h)}</li>)}</ul>
-export const effect = (d, s) => { // what a surprise or a letter brings, in a few words
-  if (d[0] === 'secs') return `${d[1] < 0 ? '−' : '+'}§${num(worthOf(s, Math.abs(d[1])))}`
-  if (d[0] === 'cash') return `+§${num(d[1])}`
-  if (d[0] === 'boost') return `${change(d[1], d[2])} for ${real(d[3])}`
-  if (d[0] === 'friend') return '5% better at everything, for good'
-  if (d[0] === 'fund') return `+§${num(d[1])}`
-  return ''
-}
 const left = (c) => (c.to < FOREVER ? `, ${real((c.to - Date.now()) / 1000)}` : '')
 function Over({ toast, explain, openEvent, openCalamity }) {
   const { game: s, day, off } = useWorld(), c = clock(s.t), dark = c.hour < 6 || c.hour >= 19, gift = s.stage >= GIFT_FROM && day > s.me.gift[0], ready = s.stage >= MOVE.from && s.t >= s.moveAt, [name, text] = BUSINESSES[s.biz].move
@@ -182,7 +172,7 @@ function Event({ onClose }) {
       <div className="flex items-center gap-3.5"><Tile icon={e.icon} hue={s.hue} size={56} /><p className="text-soft"><Say>{e.text}</Say></p></div>
       <Bar k={(ev[1] - s.t) / 60} colour="#f26d6d" thin />
       {e.options.map((o, k) => {
-        const cost = o.costs ? worthOf(s, o.costs) : 0, texts = (list) => (list || []).map((d) => effect(d, s)).filter(Boolean)
+        const cost = o.costs ? worthOf(s, o.costs) : 0, texts = (list) => effects(list, s)
         return (
           <button key={o.label} type="button" disabled={cost > s.cash} onClick={() => { const r = play('ev', k); if (!r) return sound('no'); sound(r.lucky ? 'claim' : 'no'); setDone({ ...r, does: texts(r.lucky ? o.does : o.else) }) }} className="w-box flex w-full items-center gap-3 px-3 py-3 text-left transition-colors hover:bg-raised disabled:opacity-60">
             <span className="min-w-0 flex-1"><span className="block font-display leading-tight">{o.label}</span><span className="mt-1 block text-[0.8125rem] text-go"><Say>{texts(o.does).join(', ')}</Say></span>{o.odds && <span className="block text-[0.8125rem] text-muted">Works {Math.round(o.odds * 100)} times in 100{texts(o.else).length > 0 && <>, else <Say>{texts(o.else).join(', ')}</Say></>}</span>}</span>

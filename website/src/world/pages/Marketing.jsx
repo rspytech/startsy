@@ -6,6 +6,7 @@ import { CROWDED, MANY, willOf } from '../../../../web-backend/src/world/economy
 import { CITY, MOVE, around, calm, clock, crowd, doubled, levelCost, live, rates } from '../../../../web-backend/src/world/engine.js'
 import { CHANNELS } from '../../../../web-backend/src/world/numbers.js'
 import { STAGES } from '../../../../web-backend/src/world/path.js'
+import { MIND } from '../City'
 import { Street } from '../art/rooms'
 import { Person, cheer, cheering } from '../Pictures'
 import { lower, num, pct, real, small } from '../format'
@@ -16,7 +17,6 @@ import { cacOf, ltvOf } from '../terms'
 import { Btn, Buy, Card, Icon, Say, Scene, Seg, Sheet, Stat, Tile, Why } from '../ui'
 import { Doubling, STEPS, howMany } from './Product'
 
-const MIND = ['#f4c64f', '#8fd0ea', '#e4605e', '#dcdfde'] // one colour for each kind of customer, always with their name
 function Room() {
   const draw = (R, g, t, dt) => {
     const s = S.game, r = live(s)

@@ -11,7 +11,7 @@ import { num, pct, real } from '../format'
 import { sound } from '../sound'
 import { OFFICES, TEAM, faceOf, nameOf, paperBy, paperName, paperWhat, upDoes } from '../steps'
 import { S, play, useWorld } from '../store'
-import { Bar, Btn, Buy, Card, Icon, Money, Say, Scene, Sheet, Tile, Why } from '../ui'
+import { Bar, Btn, Buy, Card, Icon, Money, Say, Scene, Sheet, Switch, Tile, Why } from '../ui'
 
 const salary = (h, level, k) => ((HEADS[h].pay * (PAY_GROW ** level - 1)) / (PAY_GROW - 1)) * TRAITS[k].pay
 function Room() {
@@ -81,7 +81,7 @@ function Head({ s, h, hire }) {
       {can && (
         <div className="mt-2.5 flex items-center gap-3 border-t border-line pt-2.5 text-[0.8125rem]">
           <span className={`flex-1 ${level < AUTO_FROM ? 'text-muted' : 'text-soft'}`}>{level < AUTO_FROM ? `From level ${AUTO_FROM} they buy ${h ? 'marketing' : 'product'} levels without asking you.` : `Buys ${h ? 'marketing' : 'product'} levels without asking you`}<Why term="autopilot" /></span>
-          {level >= AUTO_FROM && <button type="button" role="switch" aria-checked={s.auto[h] === 1} aria-label={`${title} buys without asking`} onClick={() => { sound('open'); play('auto', h, s.auto[h] ? 0 : 1) }} className="w-switch"><i /></button>}
+          {level >= AUTO_FROM && <Switch on={s.auto[h] === 1} label={`${title} buys without asking`} onChange={(v) => play('auto', h, v ? 1 : 0)} />}
         </div>
       )}
     </li>

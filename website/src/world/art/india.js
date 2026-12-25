@@ -14,10 +14,14 @@ export const reach = (s) => { const k = Math.min(0.95, Math.max(0.08, Math.log10
 const GREEN = '#00de62', GREY = '#6f7575', DIM = '#3d4242'
 // Where the startups of a city stand: a small swirl around its middle, the biggest one first.
 const around = (i, r) => { const a = i * 2.4 + 0.6, d = i ? r * Math.sqrt(i) : 0; return [Math.cos(a) * d, Math.sin(a) * d] }
-// look: { zoom, dx, dy }; draws on g, which is w x h CSS pixels at `scale`. Returns where a place is, for names and taps.
-export function drawDots(g, w, h, scale, { zoom = 1, dx = 0, dy = 0, pad = 14, mine = {}, cities = {}, picked = null, lit = 1, big = 1 } = {}) {
-  const k = Math.min((w - 2 * pad) / 27.2, (h - 2 * pad) / 29.2) * zoom, X = w / 2 + dx * zoom, Y = h / 2 + dy * zoom, grow = Math.sqrt(zoom) * big
-  const at = (p) => [X + ((p.lon - 68.2) * 0.92 - 12.51) * k, Y + (36.2 - p.lat - 14.6) * k]
+// Where a place is on a picture of w x h CSS pixels: for the dots, the names and the taps.
+export function project(w, h, { zoom = 1, dx = 0, dy = 0, pad = 14 } = {}) {
+  const k = Math.min((w - 2 * pad) / 27.2, (h - 2 * pad) / 29.2) * zoom, X = w / 2 + dx * zoom, Y = h / 2 + dy * zoom
+  return (p) => [X + ((p.lon - 68.2) * 0.92 - 12.51) * k, Y + (36.2 - p.lat - 14.6) * k]
+}
+// Draws on g, which is w x h CSS pixels at `scale`. mine: which part of a city buys from you; cities: who builds there (map.js).
+export function drawDots(g, w, h, scale, at, { zoom = 1, mine = {}, cities = {}, picked = null, lit = 1 } = {}) {
+  const grow = Math.sqrt(zoom) * Math.max(1, Math.min(w / 27.2, h / 29.2) / 13)
   const dot = (x, y, s, c) => { const n = Math.max(1, Math.round(s * scale)); g.fillStyle = c; g.fillRect(Math.round(x * scale - n / 2), Math.round(y * scale - n / 2), n, n) }
   g.clearRect(0, 0, w * scale, h * scale)
   for (const white of [false, true]) for (const p of everybody()) {
@@ -29,7 +33,6 @@ export function drawDots(g, w, h, scale, { zoom = 1, dx = 0, dy = 0, pad = 14, m
     const [x, y] = at(PLACE[id]), n = Math.min(c.n, 3 + Math.round(9 * Math.min(1, zoom / 3)))
     for (let i = n - 1; i >= 0; i--) { const [a, b] = around(i, 3.4 * grow), s = (2.4 + Math.min(2.4, Math.log10(1 + (c.top[i]?.value || 0) / 1e6) * 0.62)) * grow; dot(x + a, y + b, s + 1.6, '#0a0a0a'); dot(x + a, y + b, s, GREEN) }
   }
-  return at
 }
 // What moves on top: goods on their way between your cities, a ring where something has just happened, and Dot at home.
 const DOTTY = ['1111111', '1011101', '1011101', '1111111', '1100011', '1111111', '.1...1.']

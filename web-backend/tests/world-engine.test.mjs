@@ -320,3 +320,11 @@ test("ringing the bell: the startup ends, what the founder is known for stays an
   assert.equal(E.act(kitchen({ stage: 2 }), ["exit", "sold"]), null, "nobody buys an idea");
   assert.ok(HOUR * 24 === DAY);
 });
+
+test("Dot's tips can be switched off, and then start again from the beginning", () => {
+  const s = kitchen({});
+  for (const key of ["p-world", "quiet"]) assert.ok(E.act(s, ["seen", key]));
+  assert.equal(E.act(s, ["seen", "quiet"]), null, "once is enough");
+  assert.ok(E.act(s, ["seen", "again"]));
+  assert.deepEqual(s.seen, []);
+});

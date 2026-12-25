@@ -523,7 +523,7 @@ const ACTS = {
     return { streak: s.me.gift[1], cash: give(s, [["secs", GIFTS[Math.min(GIFTS.length, s.me.gift[1]) - 1] * HOUR]]) };
   },
   mail(s, letter) { return Array.isArray(letter?.does) ? { cash: give(s, letter.does) } : null; }, // something another player, the fund or startsy sent. The server only lets letters through that it wrote itself
-  seen(s, key) { if (typeof key !== "string" || key.length > 24 || s.seen.length > 80 || s.seen.includes(key)) return null; s.seen.push(key); return { seen: key }; },
+  seen(s, key) { if (key === "again") { s.seen = []; return { seen: key }; } if (typeof key !== "string" || key.length > 24 || s.seen.length > 80 || s.seen.includes(key)) return null; s.seen.push(key); return { seen: key }; },
   visit(s) { s.tot.visits++; return { visits: s.tot.visits }; },
   away(s, secs) { // the player was gone for so many seconds
     if (!whole(secs, 1, 1e8)) return null;

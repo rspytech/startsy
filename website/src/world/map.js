@@ -14,7 +14,7 @@ function build(x) { // { cities: { id: { n, top: [cards, the most valuable first
   made = { cities, players: x?.players || 0, online: x?.online || 0, news: x?.news || [], real: !!x }
   subs.forEach((f) => f())
 }
-const look = () => { if (Date.now() - asked < 60_000) return; asked = Date.now(); api('/world/map', { auth: false }).then(build, () => { asked = Date.now() - 45_000 }) }
+const look = () => { if (Date.now() - asked < 60_000) return; asked = Date.now(); api('/world/map', S.user ? {} : { auth: false }).then(build, () => { asked = Date.now() - 45_000 }) }
 const subscribe = (f) => (subs.add(f), () => subs.delete(f))
 export function useMap() {
   if (!made) build(null)
