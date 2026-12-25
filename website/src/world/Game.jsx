@@ -24,6 +24,7 @@ export default function Game() {
   useEffect(() => { if (!user || user.username) enter(id) }, [id, user])
   useEffect(run, [])
   useLive('world', soon)
+  useLive('resync', () => soon({ within: 4 })) // a letter may have come while the connection was being made
   const { game } = useWorld(), plays = game && !game.over
   if (user && !user.username) return <Navigate to="/signup?play=1" replace /> // the profile first: other founders should know who they meet
   for (const [q, to] of [['s', 's'], ['open', 'new']]) if (params.get(q)) return <Navigate to={`/world/${to}/${encodeURIComponent(params.get(q))}`} replace /> // the addresses in posts and chats: share.js
