@@ -3,7 +3,7 @@
 // empty streets and grey lines, then the houses rise.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useLive } from '../lib/live'
+import { useNewDay } from '../lib/live'
 import { SAMPLE, lookNow, many, useWidth } from '../lib/world'
 import Town from './world/Town'
 import { useLoad } from './ui'
@@ -13,7 +13,7 @@ let risen = false // the town rises out of the card once a visit, not every time
 
 export default function WorldCard() {
   const { data: d, loading, error, retry } = useLoad('/world/card')
-  useLive('world', retry)
+  useNewDay(retry, '/world/card')
   const box = useRef(null)
   const width = useWidth(box)
   const wide = width >= 560

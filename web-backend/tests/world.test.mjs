@@ -11,8 +11,10 @@ const T = {}, S = {};
 const side = async (p) => (await fetch(`http://localhost:${PORT + 1}${p}`)).json();
 const secret = /^(need|ok|got|purse|biz|open|thrift|wary|hurt|chatty|loyal|showy|know|links|seed|yes|value|worth|net|upi|right|fits)$/;
 const seen = []; // every answer a player got, for the test about secrets
-async function call(who, method, p, body) {
-  const r = await s.api(p, { method, token: T[who], ...(method === "POST" ? { body: body || {} } : {}) });
+let calls = 0;
+async function call(who, method, p, body) { // every second call goes the way the website takes: the whole game behind one address
+  const direct = { method, token: T[who], ...(method === "POST" ? { body: body || {} } : {}) }, one = { method: "POST", token: T[who], body: { path: p, method, body } };
+  const r = calls++ % 2 && p.startsWith("/world") ? await s.api("/w", one) : await s.api(p, direct);
   if (who !== "owner") seen.push([p, r.data]);
   return r;
 }
@@ -51,6 +53,16 @@ test("signing in and a finished profile come first, then a player card", async (
   await post("asha", "/world/player/tour", { done: true });
   assert.equal((await get("asha", "/world")).player.toured, true);
   assert.equal((await call("asha", "POST", "/world/player", { home: 99, path: "found" })).status, 400);
+});
+
+test("one address for the whole game, and for nothing else", async () => {
+  const w = (body, token = T.asha) => s.api("/w", { method: "POST", token, body });
+  for (const p of ["/world/ideas", "/world?town=6", "/world/people/12"]) assert.deepEqual((await w({ path: p, method: "GET" })).data, (await s.api(p, { token: T.asha })).data, p);
+  assert.equal((await w({ path: "/world", method: "GET" }, null)).status, 401);
+  assert.equal((await w({ path: "/world/startups", method: "POST", body: {} })).status, 400, "checked like any other call");
+  for (const bad of [{ path: "/me", method: "GET" }, { path: "/worlds", method: "GET" }, { path: "/admin/world", method: "GET" }, { path: "/world", method: "DELETE" }, { method: "GET" }, {}]) assert.equal((await w(bad)).status, 400, JSON.stringify(bad));
+  assert.equal((await w({ path: "/world/../me", method: "GET" })).status, 404);
+  assert.equal((await s.api("/w", { token: T.asha })).status, 404);
 });
 
 test("an idea is read by ten people, and only its founder can open it, once", async () => {

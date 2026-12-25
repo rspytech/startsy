@@ -8,6 +8,7 @@ import { notify } from "../hq.js";
 import { later, record } from "./run.js";
 import { closeBooks, daysLeft, keepBooks, money } from "./books.js";
 import { forgetSums, personOf } from "./kept.js";
+import { forgetJobs } from "./records.js";
 import { finish } from "./jobs.js";
 import { closeStartup } from "./team.js";
 import { aloud, rupees } from "./voice.js";
@@ -80,7 +81,8 @@ export async function afterDays(w) {
     c.notes = (c.notes || 0) + 1;
     note(c, `While you were away: ${[won ? `${won} new customers` : "", lost ? `${lost} left` : "", left != null ? `money for ${left} days` : ""].filter(Boolean).join(", ")}.`);
   }
-  emitTo(liveIds(), "world", { day: w.day });
+  const here = liveIds();
+  emitTo(here, "world", { day: w.day, spread: here.length * 200 }); // spread: within how many ms their pages look again, each at a moment of its own
 }
 
 // Once, when the world is loaded: records that don't fit it, because a server stopped at a bad moment.
@@ -90,4 +92,5 @@ export async function repair(w) {
   for (const d of open) if (!here.has(String(d._id))) await WorldStartup.updateOne({ _id: d._id }, { $set: { status: "closed", closedDay: w.day, closedAt: new Date(+d.createdAt - 30 * 864e5), final: { why: "lost", customers: 0, lines: [], past: [] } } }); // they can open again at once
   w.moves = w.moves.filter((m) => docs.has(m.c));
   await WorldJob.updateMany({ status: "working", _id: { $nin: w.moves.map((m) => m.id) } }, { $set: { status: "cancelled" } });
+  forgetJobs();
 }

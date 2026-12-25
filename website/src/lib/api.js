@@ -6,7 +6,7 @@ const REFRESH_KEY = 'startsy.web.refresh'
 
 let accessToken = null
 let onChange = () => {}
-export const onSent = (fn) => { onChange = fn } // told the address after anything but a read (lib/auth.jsx)
+export const onSent = (fn) => { onChange = fn } // told the address and what was sent, after anything but a read (lib/auth.jsx)
 let refreshing = null
 const listeners = new Set()
 export const getAccessToken = () => accessToken
@@ -34,11 +34,17 @@ export const tokens = {
   refreshToken: () => localStorage.getItem(REFRESH_KEY),
 }
 
-async function send(path, { method = 'GET', body, form, auth = true } = {}) {
+// startsy world has an address for every person, town and job, and before the first call to each a browser asks the server for
+// permission: a second trip. So the whole game goes to one address, /w, which answers as if it had gone to its own.
+async function send(path, { method = 'GET', body, form, auth = true, old = false } = {}) {
+  const game = !old && path.startsWith('/world')
+  const out = game ? { path, method, body } : body
   const headers = {}
-  if (body) headers['Content-Type'] = 'application/json'
+  if (out) headers['Content-Type'] = 'application/json'
   if (auth && accessToken) headers.Authorization = `Bearer ${accessToken}`
-  return fetch(API + path, { method, headers, body: form || (body ? JSON.stringify(body) : undefined) })
+  const res = await fetch(API + (game ? '/w' : path), { method: game ? 'POST' : method, headers, body: form || (out ? JSON.stringify(out) : undefined) })
+  // While a new version goes out, the site can be a few minutes ahead of the server.
+  return game && res.status === 404 && (await res.clone().json().catch(() => null))?.error === 'Not found.' ? send(path, { method, body, auth, old: true }) : res
 }
 
 export async function refresh() {
@@ -69,7 +75,7 @@ export async function api(path, opts = {}) {
   let data = null
   try { data = await res.json() } catch { /* empty body */ }
   if (res.status === 401 && opts.auth !== false) listeners.forEach((fn) => fn())
-  if (opts.method && opts.method !== 'GET') onChange(path)
+  if (opts.method && opts.method !== 'GET') onChange(path, opts.body)
   if (!res.ok) throw new ApiError(res.status, data?.error || 'Something went wrong. Please try again.')
   return data
 }

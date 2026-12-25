@@ -13,7 +13,7 @@ let hiddenTimer = null
 let wanted = false
 
 function fire(name, data) {
-  if (name !== 'resync') age() // pages shown before may be out of date now
+  if (name !== 'resync') age(name === 'world' ? '/world' : '') // pages shown before may be out of date now
   handlers.get(name)?.forEach((fn) => fn(data))
 }
 
@@ -87,8 +87,30 @@ export function useLive(names, fn) {
   }, [key])
 }
 
+// A day has passed in startsy world: the page at `path` looks again, unless something else has already made it do so. The more
+// people are there, the wider the server spreads them, so they don't all ask in the same second. A tab in the background
+// looks when somebody comes back to it.
+export function useNewDay(look, path) {
+  const now = useRef(null)
+  useEffect(() => { now.current = { look, path } })
+  const [day] = useState(() => {
+    let timer = null
+    const run = () => {
+      timer = null
+      if (document.hidden) document.addEventListener('visibilitychange', run, { once: true })
+      else if (!peek(now.current.path)?.at) now.current.look()
+    }
+    return {
+      passed: (d) => { timer ??= setTimeout(run, Math.random() * (d?.spread || 0)) },
+      stop: () => { clearTimeout(timer); timer = null; document.removeEventListener('visibilitychange', run) },
+    }
+  })
+  useLive('world', day.passed)
+  useEffect(() => day.stop, [day])
+}
+
 // The numbers on the Messages and Notifications tabs: one request when the site opens, then only when live news
-// arrives. Going to another page asks again only if the numbers are over a minute old.
+// arrives. Going to another page asks again only if the numbers are over ten minutes old.
 export function useUnread(on, page) {
   const [n, setN] = useState({ notifications: 0, chats: 0 })
   const timer = useRef(null)
@@ -100,7 +122,7 @@ export function useUnread(on, page) {
     }, 300)
   }
   useEffect(() => {
-    if (on) load(60_000)
+    if (on) load(10 * 60_000)
     return () => clearTimeout(timer.current)
   }, [on, page])
   useLive(['message', 'read', 'chat', 'chat:removed', 'notification', 'resync'], () => load(0))

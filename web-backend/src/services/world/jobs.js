@@ -12,7 +12,7 @@ import { workCache } from "../cache.js";
 import { later, record, stepMs, touch } from "./run.js";
 import { jobById, newJob, saveJob, startupById } from "./records.js";
 import { free, money } from "./books.js";
-import { daily, livesIn, personOf } from "./kept.js";
+import { daily, forgetSums, livesIn, personOf } from "./kept.js";
 import { CHANNEL, JOB, KIND, NEED, because, channelName, inShort, rupees } from "./voice.js";
 import { companyOf, dateOf, face, noise, placeName, shuffled, some, step, word } from "./view.js";
 import { nameOf } from "./names.js";
@@ -309,6 +309,7 @@ const PLAY = {
     if (!worst.length) return { score: 0.6, said: "They had already left." };
     const score = them.reduce((s, a) => s + sad(a), 0) / Math.max(0.01, worst.reduce((s, a) => s + sad(a), 0));
     for (const a of them) { a.buys[c.id].happy = clamp(a.buys[c.id].happy + 0.15); touch(a); }
+    forgetSums();
     return { score, said: `${them.map(nameOf).join(" and ")} ${them.length > 1 ? "feel" : "feels"} heard.${them.length === worst.length && them.every((a) => worst.includes(a)) ? "" : " Somebody else needed you more."}` };
   },
   stop(w, c, m, x, [id]) {

@@ -6,10 +6,12 @@
 //   FIRST=1                         instead: how long the very first opening takes, when the 5,000 people are made
 //   SERVER=docker                   runs the server in a container with 512 MB (Linux); on Windows the limit is a job object
 // Each player does what the website does: signs in, keeps a live connection, opens the town, talks to people, starts work,
-// plays its moments, walks around. A "wait" is the time from a tap until everything for it has arrived.
+// plays its moments, walks around. A "wait" is the time from a tap until everything for it has arrived. When the website asks
+// for things in another way, change it here too (`player` below).
 import { MongoMemoryServer } from "mongodb-memory-server-core";
 import { execFile, spawn } from "node:child_process";
 import crypto from "node:crypto";
+import fs from "node:fs";
 import http from "node:http";
 import net from "node:net";
 import os from "node:os";
@@ -26,7 +28,7 @@ const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms)), any = (list) => l
 
 // ---------- the database, far away and small ----------
 const mongod = await MongoMemoryServer.create(), dbPort = mongod.instanceInfo.port;
-const db = { calls: 0, held: 0, names: {}, recent: [], most: 0 };
+const db = { calls: 0, held: 0, names: {}, recent: [], most: 0, to: 0, from: 0 }; // to, from: bytes
 const QUIET = new Set(["hello", "ismaster", "isMaster", "ping", "endSessions", "saslStart", "saslContinue", "buildInfo"]);
 const lane = (to) => { // hands data on after a while, in order
   const list = [];
@@ -39,16 +41,17 @@ const proxy = net.createServer((app) => {
   let buf = Buffer.alloc(0);
   app.setNoDelay(); real.setNoDelay();
   app.on("data", (d) => {
+    db.to += d.length;
     buf = buf.length ? Buffer.concat([buf, d]) : d;
     while (buf.length >= 16 && buf.length >= buf.readInt32LE(0)) {
       const msg = buf.subarray(0, buf.readInt32LE(0));
       buf = buf.subarray(msg.length);
       let extra = 0;
-      if (msg.readInt32LE(12) === 2013) { // one call; its name is the first field of the document
-        const name = msg.toString("latin1", 26, msg.indexOf(0, 26));
+      if (msg.readInt32LE(12) === 2013) { // one call; the first field of the document is its name and the collection
+        const end = msg.indexOf(0, 26), name = msg.toString("latin1", 26, end);
         if (!QUIET.has(name)) {
-          const now = Date.now();
-          db.calls++; db.names[name] = (db.names[name] || 0) + 1;
+          const now = Date.now(), what = msg[25] === 2 ? `${name} ${msg.toString("latin1", end + 5, msg.indexOf(0, end + 5))}` : name;
+          db.calls++; db.names[what] = (db.names[what] || 0) + 1;
           while (db.recent.length && db.recent[0] <= now - 1000) db.recent.shift();
           if (OPS && db.recent.length >= OPS) { extra = 1000; db.held++; } // too many in this second: this connection waits one
           db.recent.push(now); db.most = Math.max(db.most, db.recent.length);
@@ -57,7 +60,7 @@ const proxy = net.createServer((app) => {
       there(msg, DELAY + extra);
     }
   });
-  real.on("data", (d) => back(d, DELAY));
+  real.on("data", (d) => { db.from += d.length; back(d, DELAY); });
   for (const [a, b] of [[app, real], [real, app]]) a.on("close", () => b.destroy()).on("error", () => b.destroy());
 }).listen(PORT + 1, DOCKER ? "0.0.0.0" : "127.0.0.1");
 
@@ -102,7 +105,7 @@ db.calls = 0; db.names = {};
 // ---------- the real server, in its own process, held to its share of the processor ----------
 const inside = "data:text/javascript," + encodeURIComponent(`import { monitorEventLoopDelay } from "node:perf_hooks";
 const d = monitorEventLoopDelay({ resolution: 10 }); d.enable(); await new Promise((ok) => process.once("message", ok));
-process.on("message", (m) => { if (m === "bye") process.exit(0); process.send({ cpu: process.cpuUsage(), rss: process.memoryUsage().rss, pause: d.max / 1e6 }); d.reset(); });`);
+process.on("message", (m) => { if (m === "bye") process.exit(0); process.send({ cpu: process.cpuUsage(), main: process.threadCpuUsage?.(), rss: process.memoryUsage().rss, pause: d.max / 1e6 }); d.reset(); });`);
 const hold = (pid) => new Promise((ok, no) => execFile("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", `
 Add-Type -TypeDefinition @'
 using System; using System.Runtime.InteropServices;
@@ -121,7 +124,7 @@ public static class Cap {
 '@
 [Cap]::Hold(${pid}, ${Math.max(1, Math.round((1e4 * CORES) / os.cpus().length))})`], (e, out) => (String(out).trim() === "ok" ? ok() : no(e || new Error(`processor limit: ${out}`)))));
 const env = { ...process.env, NODE_ENV: "test", MONGODB_URI: `mongodb://127.0.0.1:${PORT + 1}/?directConnection=true`, WEB_DB_NAME: dbName, WEB_JWT_SECRET: secret, PORT: String(PORT), ...(COST ? { RATE_LIMIT_PER_MIN: "100000" } : {}) };
-const args = (process.env.NODE_FLAGS || "--max-old-space-size=256").split(" ");
+const args = process.env.NODE_FLAGS?.split(" ") || JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8")).scripts.start.split(" ").slice(1, -1);
 let server = null, usage = async () => ({ cpu: { user: 0, system: 0 }, rss: 0, pause: 0 });
 if (DOCKER) {
   server = spawn("docker", ["run", "--rm", "--name", "world-load", "--network", "host", `--cpus=${CORES || 1}`, "--memory=512m", "-v", `${root}:/app`, "-w", "/app", ...["NODE_ENV", "MONGODB_URI", "WEB_DB_NAME", "WEB_JWT_SECRET", "PORT"].flatMap((k) => ["-e", `${k}=${env[k]}`]), process.env.IMAGE || "node:24", "npm", "start"], { stdio: ["ignore", "inherit", "inherit"] });
@@ -136,10 +139,10 @@ const bootAt = performance.now();
 if (!DOCKER) server.send("go");
 
 // ---------- browsers ----------
-const agent = new http.Agent({ keepAlive: true, maxSockets: 2000 });
-const all = { requests: 0, bytes: 0, failed: {}, refused: {} };
+const agent = new http.Agent({ keepAlive: true, maxSockets: 2000 }), wires = new Set();
+const all = { requests: 0, failed: {}, refused: {} }, sent = () => [...wires].reduce((n, s) => n + s.bytesRead, 0); // every byte the server sent, headers and live news too
 const short = (p) => p.split("?")[0].replace(/[0-9a-f]{24}/, ":id").replace(/people\/\d+/, "people/:id").replace(/person\d+/, ":name");
-const request = (method, p, { token, body } = {}) => new Promise((ok) => {
+const request = (method, p, { token, body, name = `${method} ${short(p)}` } = {}) => new Promise((ok) => {
   all.requests++;
   const headers = { Origin: "https://startsy.in", "Accept-Encoding": "gzip" }, text = body && JSON.stringify(body);
   if (method === "OPTIONS") Object.assign(headers, { "Access-Control-Request-Method": "GET", "Access-Control-Request-Headers": "authorization" });
@@ -147,20 +150,25 @@ const request = (method, p, { token, body } = {}) => new Promise((ok) => {
   if (text) Object.assign(headers, { "Content-Type": "application/json", "Content-Length": Buffer.byteLength(text) });
   const req = http.request({ port: PORT, path: "/web/v1" + p, method, headers, agent }, (res) => {
     const parts = [];
-    res.on("data", (d) => { parts.push(d); all.bytes += d.length; });
+    res.on("data", (d) => parts.push(d));
     res.on("end", () => {
       let data = Buffer.concat(parts);
       try { data = JSON.parse(res.headers["content-encoding"] === "gzip" ? zlib.gunzipSync(data) : data); } catch { data = null; }
-      const key = `${res.statusCode} ${method} ${short(p)}`;
+      const key = `${res.statusCode} ${name}`;
       if (res.statusCode >= 500 || res.statusCode === 429 || res.statusCode === 401) all.failed[key] = (all.failed[key] || 0) + 1;
       else if (res.statusCode >= 400) all.refused[`${key}: ${data?.error}`] = (all.refused[`${key}: ${data?.error}`] || 0) + 1;
       ok({ status: res.statusCode, data });
     });
     res.on("error", () => ok({ status: 0, data: null }));
   });
-  req.on("error", (e) => { const key = `no answer ${method} ${short(p)} ${e.code || ""}`; all.failed[key] = (all.failed[key] || 0) + 1; ok({ status: 0, data: null }); });
+  req.on("socket", (s) => wires.add(s));
+  req.on("error", (e) => { const key = `no answer ${name} ${e.code || ""}`; all.failed[key] = (all.failed[key] || 0) + 1; ok({ status: 0, data: null }); });
   req.end(text);
 });
+// The whole game goes to one address (website/src/lib/api.js).
+const ask = (method, p, { token, body } = {}) => (p.startsWith("/world") ? request("POST", "/w", { token, body: { path: p, method, body }, name: `${method} ${short(p)}` }) : request(method, p, { token, body }));
+const { io } = await import("socket.io-client");
+const live = (token) => { const s = io(`http://localhost:${PORT}`, { path: "/web/v1/live", transports: ["websocket"], auth: { token }, reconnection: true, forceNew: true }); s.on("connect", () => wires.add(s.io.engine.transport.ws._socket)); return s; };
 while ((await request("GET", "/health")).status !== 200) await sleep(50);
 for (const k in all.failed) delete all.failed[k];
 const boot = Math.round(performance.now() - bootAt), used = await usage();
@@ -180,18 +188,28 @@ proxy.close(); agent.destroy(); await mongod.stop(); process.exit(0);
 
 // ---------- what each address costs ----------
 async function cost() {
-  const crowd = made.slice(1, 41).map(([u, cid]) => ({ cid: String(cid), token: jwt.sign({ sub: String(u._id) }, secret, { audience: "startsy-web", expiresIn: "1h" }) })), rows = {};
+  const crowd = made.slice(1, 41).map(([u, cid]) => ({ n: users.indexOf(u), cid: String(cid), token: jwt.sign({ sub: String(u._id) }, secret, { audience: "startsy-web", expiresIn: "1h" }) })), rows = {};
   let turn = 0;
-  const me = () => crowd[turn++ % crowd.length], get = (p, m = me()) => request("GET", p, m), post = (p, body, m = me()) => request("POST", p, { token: m.token, body });
+  const me = () => crowd[turn++ % crowd.length], get = (p, m = me()) => ask("GET", p, { token: m.token }), post = (p, body, m = me()) => ask("POST", p, { token: m.token, body });
+  const measure = async (name, list, fn) => {
+    const a = await usage(), calls = db.calls, bytes = sent(), t = performance.now();
+    let n = 0;
+    for (const x of list) n += (await fn(x)) === false ? 0 : 1;
+    const ms = performance.now() - t, b = await usage();
+    rows[name] = { "processor ms": +((b.cpu.user + b.cpu.system - a.cpu.user - a.cpu.system) / 1000 / n).toFixed(2), "database calls": +((db.calls - calls) / n).toFixed(1), "KB sent": +((sent() - bytes) / n / 1024).toFixed(1), "ms": +(ms / n).toFixed(1) };
+  };
   let lightsAt = 0;
+  for (const m of crowd) m.job = (await get("/world", m)).data.job?.id;
+  await measure("start work", crowd.filter((m) => !m.job), (m) => post(`/world/startups/${m.cid}/moves`, { kind: "build" }, m));
   for (const m of crowd) { // everybody has a job under way
-    let w = (await get("/world", m)).data;
-    if (!w.job) { await post(`/world/startups/${m.cid}/moves`, { kind: "build" }, m); w = (await get("/world", m)).data; }
+    const w = (await get("/world", m)).data;
     m.job = w.job?.id; m.people = w.town.people.map((x) => x[0]);
     lightsAt = (await get("/world/lights", m)).data.at;
   }
   const things = {
-    "health": () => get("/health"), "preflight": () => request("OPTIONS", "/world"), "me/unread": () => get("/me/unread"), "home": () => get("/home"),
+    "health": () => get("/health"), "preflight": () => request("OPTIONS", "/w"), "me/unread": () => get("/me/unread"), "home": () => get("/home"),
+    "sign in again": async (i, m = me()) => { tokens[m.n] = (await request("POST", "/auth/refresh", { body: { refreshToken: tokens[m.n] } })).data.refreshToken; },
+    "live connection": (i, m = me()) => new Promise((ok) => { const s = live(m.token); s.on("connect", () => { s.close(); ok(); }); s.on("connect_error", () => { all.failed["live connection"] = (all.failed["live connection"] || 0) + 1; s.close(); ok(); }); }),
     "world (the town)": () => get("/world"), "world?town=": (i) => get(`/world?town=${i % 46}`), "a person": (i, m = me()) => get(`/world/people/${m.people[i % m.people.length]}`, m), "ask them": (i, m = me()) => post(`/world/people/${m.people[i % 5]}/talk`, { kind: ["life", "today", "where", "opinion"][Math.floor(i / 40) % 4] }, m),
     "startup page": (i, m = me()) => get(`/world/startups/${m.cid}`, m), "someone else's": (i) => get(`/world/startups/${made[42 + (i % 15)][1]}`), "notebook": (i, m = me()) => get(`/world/startups/${m.cid}/notebook`, m), "plan of work": (i, m = me()) => post(`/world/startups/${m.cid}/moves`, { kind: "tell", via: "whatsapp", money: 2000 + 1000 * (i % 5), dry: true }, m),
     "job page": (i, m = me()) => get(`/world/jobs/${m.job}`, m), "ideas": () => get("/world/ideas"), "read an idea": (i) => post("/world/ideas/read", { name: ideas[i % 60].name, place: i % 46 }), "map, first": () => get("/world/lights"), "map, again": () => get(`/world/lights?at=${lightsAt}`),
@@ -199,37 +217,40 @@ async function cost() {
   };
   for (const [name, fn] of Object.entries(things)) {
     for (let i = 0; i < 40; i++) await fn(i); // warm
-    const n = num("TIMES", 160), a = await usage(), calls = db.calls, bytes = all.bytes, t = performance.now();
-    for (let i = 0; i < n; i++) await fn(i);
-    const ms = performance.now() - t, b = await usage();
-    rows[name] = { "processor ms": +((b.cpu.user + b.cpu.system - a.cpu.user - a.cpu.system) / 1000 / n).toFixed(2), "database calls": +((db.calls - calls) / n).toFixed(1), "KB sent": +((all.bytes - bytes) / n / 1024).toFixed(1), "ms": +(ms / n).toFixed(1) };
+    await measure(name, Array.from({ length: num("TIMES", 160) }, (_, i) => i), async (i) => { await fn(i); });
   }
+  for (const m of crowd) m.page = (await get(`/world/jobs/${m.job}`, m)).data;
+  await measure("decide something", Array.from({ length: 5 }, () => crowd).flat(), async (m) => {
+    const x = m.page?.moments?.find((y) => !y.done);
+    if (!x) return false;
+    m.page = (await post(`/world/jobs/${m.job}/moment`, { n: x.n, chosen: x.choices.slice(0, x.pick).map((c) => c.id) }, m)).data;
+  });
   console.table(rows);
   console.log("failed:", Object.keys(all.failed).length ? all.failed : "none", "\nrefused by the rules:", Object.keys(all.refused).length ? all.refused : "none");
 }
 
 // ---------- people playing ----------
 async function play() {
-  const { io } = await import("socket.io-client"), waits = {}, until = Date.now() + SECONDS * 1000, over = () => Date.now() > until;
+  const waits = {}, until = Date.now() + SECONDS * 1000, over = () => Date.now() > until;
   let pages = 0;
   const player = async (u, n) => {
-    let token = null, aged = true, unreadAt = 0, socket = null, lights = null, view = null;
+    let token = null, socket = null, lights = null, view = null, here = "/home", visits = [], batch = null, day = null;
+    const got = {}; // when each page was last asked for
     const asked = new Set(), think = (k = 1) => sleep(Math.min(THINK * k * (0.4 + 1.2 * Math.random()), Math.max(0, until - Date.now()) + 50));
     const call = async (method, p, body) => { // a browser asks once per address whether it may call it
-      const key = `${method} ${p}`;
-      if (!asked.has(key)) { asked.add(key); await request("OPTIONS", p); }
-      const r = await request(method, p, { token, body });
-      if (method !== "GET") aged = true;
-      return r;
+      const to = p.startsWith("/world") ? "/w" : p;
+      if (!asked.has(to)) { asked.add(to); await request("OPTIONS", to); }
+      got[p] = Date.now();
+      return ask(method, p, { token, body });
     };
     const get = (p) => call("GET", p), post = (p, body = {}) => call("POST", p, body);
     const tap = async (name, fn) => { const t = performance.now(), r = await fn(); (waits[name] ||= []).push(performance.now() - t); return r; };
-    const page = () => { // a new page: the unread numbers, and the visit counter a little later
-      pages++;
-      if (aged || Date.now() - unreadAt > 60_000) { aged = false; unreadAt = Date.now(); get("/me/unread"); }
-      setTimeout(() => over() || request("POST", "/events", { token, body: { visitorId: `visitor-${n}-0123456789`, sessionId: `session-${n}-0123456789`, source: "", medium: "", campaign: "", device: "phone", events: [{ name: "leave", path: "/world", ago: 4000, props: { ms: 9000, depth: 80 } }, { name: "view", path: "/world", ago: 4000 }] } }), 4000);
+    const page = (p) => { // a new page: the visit counter hears of it within 20 seconds
+      pages++; here = p;
+      visits.push({ name: "leave", path: "/world", ago: 4000, props: { ms: 9000, depth: 80 } }, { name: "view", path: "/world", ago: 4000 });
+      batch ??= setTimeout(() => { batch = null; if (!over()) call("POST", "/events", { visitorId: `visitor-${n}-0123456789`, sessionId: `session-${n}-0123456789`, source: "", medium: "", campaign: "", device: "phone", events: visits.splice(0, 20) }); }, 20_000);
     };
-    const town = async (p) => { page(); view = (await tap("open the town", () => get(`/world${p === undefined ? "" : `?town=${p}`}`))).data || view; return view; };
+    const town = async (p) => { const at = `/world${p === undefined ? "" : `?town=${p}`}`; page(at); view = (await tap("open the town", () => get(at))).data || view; return view; };
     const talk = async () => {
       if (!view?.town) await town();
       const who = any(view?.town?.people || [])?.[0];
@@ -240,11 +261,10 @@ async function play() {
         const q = d?.questions?.filter((x) => !x.done)[0];
         if (!q || (!d.started && !d.left)) break;
         d = (await tap("ask a question", () => post(`/world/people/${who}/talk`, { kind: q.kind }))).data;
-        get("/world").then((r) => { view = r.data || view; }); // the page behind the sheet looks again
       }
     };
     const moments = async (jid) => {
-      page();
+      page(`/world/jobs/${jid}`);
       let j = (await tap("open a job", () => get(`/world/jobs/${jid}`))).data;
       for (let i = 0; i < 6 && !over(); i++) {
         const m = j?.isMine && j.status === "working" && j.moments?.find((x) => !x.done);
@@ -256,7 +276,7 @@ async function play() {
     const startup = async () => {
       const sid = view?.mine?.id;
       if (!sid) return;
-      page();
+      page(`/world/startups/${sid}`);
       const s = (await tap("open my startup", () => get(`/world/startups/${sid}`))).data, f = s?.full;
       if (!f) return;
       await think();
@@ -272,18 +292,18 @@ async function play() {
       if (job && !over()) await moments(job.id);
     };
     const map = async () => {
-      page();
+      page("/world/lights");
       const r = (await tap("open the map", () => get(`/world/lights${lights ? `?at=${lights}` : ""}`))).data;
       lights = r?.at || lights;
       await think();
       if (!over()) await town(Math.floor(Math.random() * 46));
     };
-    const team = async () => { page(); await tap("team up", () => Promise.all(["/world/offers", "/world/jobs", "/world/startups"].map(get))); await think(); if (!over()) await tap("look at builders", () => get("/world/builders")); };
-    const boards = async () => { page(); await tap("boards", () => get("/world/boards")); };
-    const other = async () => { page(); await tap("someone else's startup", () => get(`/world/startups/${any(made)[1]}`)); };
-    const home = async () => { page(); await tap("the Community", () => get("/home")); };
+    const team = async () => { page("/world/jobs"); await tap("team up", () => Promise.all(["/world/offers", "/world/jobs", "/world/startups"].map(get))); await think(); if (!over()) await tap("look at builders", () => get("/world/builders")); };
+    const boards = async () => { page("/world/boards"); await tap("boards", () => get("/world/boards")); };
+    const other = async () => { const at = `/world/startups/${any(made)[1]}`; page(at); await tap("someone else's startup", () => get(at)); };
+    const home = async () => { page("/home"); await tap("the Community", () => get("/home")); };
     const begin = async () => { // Play for the first time
-      page();
+      page("/world");
       view = (await tap("open the town", () => get("/world"))).data;
       await think(1.5);
       await tap("make my player", () => post("/world/player", { home: n % 46, path: "found", look: "" }));
@@ -294,7 +314,7 @@ async function play() {
       await talk();
       await think();
       if (over()) return;
-      page();
+      page("/world/ideas");
       await tap("see the ideas", () => get("/world/ideas"));
       await think(2);
       const idea = ideas[(n * 11) % 60];
@@ -302,16 +322,16 @@ async function play() {
       for (const more of [{}, { twist: "cheaper" }, { twist: "safer" }]) { if (over()) return; r = (await tap("ask ten people", () => post("/world/ideas/read", { name: idea.name, place: n % 46, ...more }))).data; await think(); }
       if (!r?.readingId || over()) return;
       const made1 = (await tap("open a startup", () => post("/world/startups", { readingId: r.readingId, name: `New one ${n} ${idea.name}`.slice(0, 30) }))).data;
-      if (made1?.id) { view = (await get("/world")).data || view; await startup(); }
+      if (made1?.id) { view = { ...view, mine: { id: made1.id } }; await startup(); }
     };
 
     await sleep(Math.random() * Math.min(THINK * 1.5, 12_000)); // they arrive one by one within seconds
-    const t = performance.now(), r = await request("POST", "/auth/refresh", { body: { refreshToken: tokens[n] } });
+    const t = performance.now(), [, r] = await Promise.all([request("GET", "/health"), call("POST", "/auth/refresh", { refreshToken: tokens[n] })]);
     token = r.data?.accessToken;
     if (!token) return;
-    socket = io(`http://localhost:${PORT}`, { path: "/web/v1/live", transports: ["websocket"], auth: { token }, reconnection: true });
-    let again = null;
-    socket.on("world", () => { clearTimeout(again); again = setTimeout(() => over() || get("/world"), num("SPREAD", 0) * Math.random()); }); // a day has passed: the open page looks again
+    socket = live(token);
+    for (const news of ["connect", "notification"]) socket.on(news, () => setTimeout(() => over() || get("/me/unread"), 300));
+    socket.on("world", (d) => { const at = Date.now(); day ??= setTimeout(() => { day = null; if (!over() && !(got[here] > at)) get(here); }, (d?.spread || 0) * Math.random()); }); // a day has passed: the open page looks again
     await get("/home");
     (waits["open startsy"] ||= []).push(performance.now() - t);
     await think();
@@ -319,14 +339,15 @@ async function play() {
     while (!over()) { await think(); if (over()) break; await any([talk, talk, talk, startup, startup, startup, map, team, boards, other, home, () => town()])(); }
     socket.close();
   };
-  const before = await usage(), calls = db.calls, t0 = Date.now();
+  const before = await usage(), calls = db.calls, bytes = sent(), dbBytes = [db.to, db.from], t0 = Date.now();
   await Promise.all(users.slice(0, PEOPLE).map((u, n) => player(u, n)));
   const after = await usage(), secs = (Date.now() - t0) / 1000, list = Object.values(waits).flat(), at = (l, q) => Math.round([...l].sort((a, b) => a - b)[Math.min(l.length - 1, Math.floor(l.length * q))] || 0);
   console.table(Object.fromEntries([...Object.entries(waits).sort((a, b) => b[1].length - a[1].length), ["ALL", list]].map(([k, l]) => [k, { times: l.length, "usual ms": at(l, 0.5), "slowest 5% ms": at(l, 0.95), "longest ms": at(l, 1) }])));
   const over3 = list.filter((x) => x > 3000).length, over10 = list.filter((x) => x > 10_000).length, over60 = list.filter((x) => x > 60_000).length;
-  console.log(`${PEOPLE} people, ${list.length} taps and ${pages} pages in ${secs.toFixed(0)} s: ${(all.requests / secs).toFixed(1)} requests a second, ${(all.bytes / list.length / 1024).toFixed(1)} KB a tap`);
+  console.log(`${PEOPLE} people, ${list.length} taps and ${pages} pages in ${secs.toFixed(0)} s: ${(all.requests / secs).toFixed(1)} requests a second, ${((sent() - bytes) / list.length / 1024).toFixed(1)} KB a tap with headers; to the database ${((db.to - dbBytes[0]) / list.length / 1024).toFixed(1)} KB a tap, from it ${((db.from - dbBytes[1]) / list.length / 1024).toFixed(1)}`);
   console.log(`waits over 3 s: ${over3} (${((100 * over3) / list.length).toFixed(1)}%), over 10 s: ${over10}, over a minute: ${over60}`);
-  console.log(`processor ${((after.cpu.user + after.cpu.system - before.cpu.user - before.cpu.system) / 1e4 / secs).toFixed(1)}% of one core (${CORES ? `limit ${CORES * 100}%` : "no limit"}), memory ${Math.round(after.rss / 1048576)} MB, longest pause ${Math.round(after.pause)} ms${after.held ? `, held back ${after.held} times` : ""}`);
-  console.log(`database ${((db.calls - calls) / secs).toFixed(1)} calls a second, most in one second ${db.most}, ${db.held} had to wait`, Object.entries(db.names).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, v]) => `${k} ${v}`).join(", "));
+  const busy = (u) => (u ? u.user + u.system : 0), used = (k) => (busy(after[k]) - busy(before[k])) / 1000;
+  console.log(`processor ${Math.round(used("cpu"))} ms = ${(used("cpu") / 10 / secs).toFixed(1)}% of one core (${CORES ? `limit ${CORES * 100}%` : "no limit"})${after.main ? `, of it ${Math.round(used("main"))} ms our own work and the rest Node's helpers` : ""}, memory ${Math.round(after.rss / 1048576)} MB, longest pause ${Math.round(after.pause)} ms${after.held ? `, held back ${after.held} times` : ""}`);
+  console.log(`database ${((db.calls - calls) / secs).toFixed(1)} calls a second, most in one second ${db.most}, ${db.held} had to wait`, Object.entries(db.names).sort((a, b) => b[1] - a[1]).slice(0, num("NAMES", 12)).map(([k, v]) => `${k} ${v}`).join(", "));
   console.log("failed:", Object.keys(all.failed).length ? all.failed : "none", "\nrefused by the rules:", Object.keys(all.refused).length ? all.refused : "none");
 }

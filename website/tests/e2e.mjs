@@ -134,7 +134,7 @@ async function playMoments(page) {
     if (!(await box.count())) return
     const label = await box.getAttribute('aria-label')
     for (let i = 0; i < (Number(label.match(/\d/)?.[0]) || 1); i++) await box.getByRole('button').nth(i).click()
-    await Promise.all([page.waitForResponse(/\/moment$/), page.getByRole('button', { name: 'Do it' }).click()])
+    await Promise.all([page.waitForResponse((r) => /\/moment"/.test(r.request().postData() || '')), page.getByRole('button', { name: 'Do it' }).click()])
     await page.getByRole('button', { name: /^(Do it|One moment)$/ }).waitFor({ state: 'detached' })
   }
 }
@@ -224,7 +224,9 @@ for (const screen of Object.keys(screens)) {
     await composer.getByRole('button', { name: 'Remove image' }).nth(1).waitFor()
     await composer.getByRole('button', { name: 'Post', exact: true }).click()
     await page.getByText(`Shipping our beta ${tag}`).waitFor()
-    assert.equal(await page.locator('article', { hasText: `Shipping our beta ${tag}` }).locator('img[loading="lazy"]').count(), 2, 'both photos posted')
+    const photos = page.locator('article', { hasText: `Shipping our beta ${tag}` }).locator('img[loading="lazy"]')
+    await photos.nth(1).waitFor({ state: 'attached' })
+    assert.equal(await photos.count(), 2, 'both photos posted')
 
     for (const anon of [false, true]) {
       await composer.getByRole('tab', { name: 'Question' }).click()

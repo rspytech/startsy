@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Minus, Plus } from 'lucide-react'
-import { useLive } from '../../../lib/live'
+import { useNewDay } from '../../../lib/live'
 import { PLACE_KINDS, getLights, many } from '../../../lib/world'
 import { drawIndia } from '../../../lib/world-art'
 import { ErrorState, useLoad, useTitle } from '../../../components/ui'
@@ -23,7 +23,7 @@ export default function India() {
   const [here, setHere] = useState(null)
   const load = useCallback(() => getLights().then((l) => { setLights(l); setFail(null) }, setFail), [])
   useEffect(() => { load() }, [load])
-  useLive('world', load)
+  useNewDay(load, '/world/lights')
   const places = data?.places
   const count = useMemo(() => { // per place: people, your customers, startups
     const c = new Map(places?.map((p) => [p.id, { people: 0, mine: 0, met: 0, shops: [] }]))
