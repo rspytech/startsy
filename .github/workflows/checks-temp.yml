@@ -15,13 +15,20 @@ concurrency:
 
 jobs:
   play:
-    name: ${{ matrix.people }} players
+    name: ${{ matrix.name }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        people: [25, 50, 100, 150, 200, 300]
+        include:
+          - { name: "100 players", people: 100, fresh: 0, arrive: 10.5, seconds: 90 }
+          - { name: "200 players", people: 200, fresh: 0, arrive: 10.5, seconds: 90 }
+          - { name: "100 players for five minutes", people: 100, fresh: 0, arrive: 10.5, seconds: 300 }
+          - { name: "100 players in the same second", people: 100, fresh: 0, arrive: 1, seconds: 90 }
+          - { name: "100 people, 30 of them new, within a minute", people: 100, fresh: 30, arrive: 60, seconds: 180 }
+          - { name: "100 new people within a minute", people: 100, fresh: 100, arrive: 60, seconds: 240 }
+          - { name: "100 new people within ten seconds", people: 100, fresh: 100, arrive: 10.5, seconds: 240 }
     defaults: { run: { working-directory: web-backend } }
     steps:
       - uses: actions/checkout@v4
@@ -29,61 +36,28 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
       - run: npm ci && docker pull -q node:24-slim
-      - run: timeout -k 10 400 node scripts/world-load.mjs
-        env: { SERVER: docker, PEOPLE: "${{ matrix.people }}", SECONDS: "90" }
+      - run: timeout -k 10 700 node scripts/world-load.mjs | grep -v "^.test. signup code"
+        env: { SERVER: docker, PEOPLE: "${{ matrix.people }}", NEW: "${{ matrix.fresh }}", ARRIVE: "${{ matrix.arrive }}", SECONDS: "${{ matrix.seconds }}" }
 
-  before:
-    name: 100 players, the code that is live today
+  start:
+    name: how long the server takes to wake up
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     defaults: { run: { working-directory: web-backend } }
     steps:
       - uses: actions/checkout@v4
-        with: { persist-credentials: false, fetch-depth: 0 }
-      - uses: actions/setup-node@v4
-        with: { node-version: 24 }
-      - name: The live server code with the load test of that day
-        run: |
-          cp scripts/world-load.mjs /tmp/new.mjs
-          git checkout 5a8f0b9 -- .
-          node - <<'JS'
-          const fs = require('fs'), now = fs.readFileSync('/tmp/new.mjs', 'utf8'), old = fs.readFileSync('scripts/world-load.mjs', 'utf8');
-          const part = (s) => { const a = s.indexOf('if (DOCKER) {\n'), b = s.indexOf('} else {\n  server = spawn(process.execPath'); if (a < 0 || b < a) throw new Error('not found'); return [a, b]; };
-          const [a, b] = part(old), [c, d] = part(now);
-          let s = old.slice(0, a) + now.slice(c, d) + old.slice(b);
-          s = s.replace('import { execFile, spawn }', 'import { execFile, execFileSync, spawn }').replace('if (DOCKER) execFile("docker", ["rm", "-f", "world-load"]);\n', '');
-          if (!s.includes('import fs from')) s = s.replace('import http from "node:http";', 'import fs from "node:fs";\nimport http from "node:http";');
-          fs.writeFileSync('scripts/world-load.mjs', s);
-          JS
-          npm ci && docker pull -q node:24-slim
-      - run: timeout -k 10 400 node scripts/world-load.mjs
-        env: { SERVER: docker, PEOPLE: "100", SECONDS: "90" }
-
-  start:
-    name: how long the server takes to wake up
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    defaults: { run: { working-directory: web-backend } }
-    steps:
-      - uses: actions/checkout@v4
-        with: { persist-credentials: false, fetch-depth: 0 }
+        with: { persist-credentials: false }
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
       - run: |
           npm ci && docker pull -q node:24-slim
-          F="--single-threaded --max-old-space-size=256"
-          npx --yes esbuild@0.25.0 src/index.js --bundle --platform=node --format=esm --external:bcrypt --outfile=one/server.mjs --log-level=warning --banner:js="import { createRequire as ownRequire } from 'node:module'; const require = ownRequire(import.meta.url);"
-          npx --yes esbuild@0.25.0 src/index.js --bundle --minify --platform=node --format=esm --external:bcrypt --outfile=one/small.mjs --log-level=warning --banner:js="import { createRequire as ownRequire } from 'node:module'; const require = ownRequire(import.meta.url);"
-          ls -la one
-          go() { echo "== $1"; shift; for i in 1 2 3; do sudo sh -c 'sync; echo 3 > /proc/sys/vm/drop_caches'; SERVER=docker PEOPLE=1 SECONDS=1 START="$*" timeout -k 10 120 node scripts/world-load.mjs | grep -E "awake|rror" ; done; }
+          go() { echo "== $1"; shift; for i in 1 2 3; do sudo sh -c 'sync; echo 3 > /proc/sys/vm/drop_caches'; SERVER=docker PEOPLE=1 SECONDS=1 START="$*" timeout -k 10 120 node scripts/world-load.mjs | grep -E "awake|rror" || true; done; }
           go "npm start" npm start
-          go "node directly" node $F src/index.js
-          go "one file" node $F one/server.mjs
-          go "one small file" node $F one/small.mjs
-          echo "making the compile cache"; CORES=0 SERVER=docker PEOPLE=1 SECONDS=1 START="env NODE_COMPILE_CACHE=/app/one/cache node $F one/server.mjs" timeout -k 10 120 node scripts/world-load.mjs | grep awake; sudo find one/cache -type f | wc -l
-          go "one file and its compile cache" env NODE_COMPILE_CACHE=/app/one/cache node $F one/server.mjs
-          go "many files and a compile cache (made now)" env NODE_COMPILE_CACHE=/app/one/cache2 node $F src/index.js
-          git checkout 5a8f0b9 -- src package.json
-          go "the live code, npm start" npm start
+          echo "update-notifier=false" > .npmrc
+          go "npm start, not looking for a newer npm" npm start
+          printf 'update-notifier=false\nlogs-max=0\nloglevel=silent\n' > .npmrc
+          go "npm start, and no log files either" npm start
+          rm .npmrc
+          go "node directly" node --single-threaded --max-old-space-size=256 src/index.js
       - run: timeout -k 10 200 node scripts/world-load.mjs
-        env: { SERVER: docker, FIRST: "1" }
+        env: { SERVER: docker, FIRST: "1", PEOPLE: "10" }
