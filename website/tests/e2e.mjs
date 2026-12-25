@@ -389,7 +389,7 @@ for (const screen of Object.keys(screens)) {
   test(`${screen}: startsy world from the entry page: account, a startup in three steps, the first customers, the card on Home`, () => withPage(screen, async (page) => {
     await page.goto('/')
     const scene = page.locator('[data-dot="world"]')
-    await scene.getByRole('heading', { name: 'From one cart to all of India' }).waitFor()
+    await scene.getByRole('heading', { name: 'Run a startup before you start one' }).waitFor()
     await scene.getByRole('link', { name: 'Play startsy world' }).click()
     await page.waitForURL(WEB + '/signup?play=1')
     await signup(page, { email: `e2eplay${tag}@example.com`, role: 'founder', play: true })

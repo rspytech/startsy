@@ -31,7 +31,7 @@ are away, and it goes better with friends.
 | "the customers According to the intelligence should be segregate according to the geography" | Four kinds of customers, by how they decide, and every city has its own mix. No place is ranked by how clever its people are |
 | "that pixel animation is superb, use that everywhere" | A pixel picture on every page: the town, the workshop, the street, the vault, the office |
 | "make the buttons more modern and classy", "use proper icons" | Pixels only in the pictures. Buttons, cards and icons are startsy's own calm style, with thin line icons (Lucide) |
-| "dont make the map colorfull, the older map was better dots one", "Green dots in the map can be the startups and white dots can be customers" | India in dots: green startups, white customers, grey people who have not heard of you |
+| "dont make the map colorfull, the older map was better dots one", "Green dots in the map can be the startups and white dots can be customers" | India in dots: green startups, white customers, grey people who have not heard of you. All on one even grid, none with an outline (2026-12-26) |
 | "also show the expense" | On top of every page: the cash, what comes in, what goes out |
 | "a way where startups can interact with other startups" | Cheers, three kinds of deals, visits, rankings, letters |
 | "an option of posting it in startsy app with a default image of pixel form of his startup" | Offered when a startup opens and at every big moment. The picture and the words are shown first |

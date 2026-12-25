@@ -2,7 +2,7 @@
 // With a city picked it comes closer to it, without one it shows all of India again.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { CITIES } from '../../../web-backend/src/world/cities.js'
-import { PLACE, drawDots, drawLife, project } from './art/india'
+import { FEET, PLACE, dotSize, drawDots, drawLife, project } from './art/india'
 import { sound } from './sound'
 import { Icon, still } from './ui'
 
@@ -10,8 +10,9 @@ const ALL = { zoom: 1, dx: 0, dy: 0 }, MOST = 9
 const held = (v, most) => Math.max(-most, Math.min(most, v))
 const hold = ({ zoom, dx, dy }, w, h) => { const z = Math.min(MOST, Math.max(1, zoom)), k = (1 - 1 / z) / 2; return { zoom: z, dx: held(dx, w * k), dy: held(dy, h * k) } } // India never gets out of sight
 const closer = (o, by, w, h, x = w / 2, y = h / 2) => { const z = Math.min(MOST, Math.max(1, o.zoom * by)), k = 1 / z - 1 / o.zoom; return hold({ zoom: z, dx: o.dx + (x - w / 2) * k, dy: o.dy + (y - h / 2) * k }, w, h) } // what is under the finger stays there
-function namesOf(at, w, h, weight) { // the important ones first; one that would cover another waits until you come closer
+function namesOf(at, w, h, weight, home) { // the important ones first; one that would cover another, or Dot at home, waits until you come closer
   const taken = [[0, 0, 170, 46], [w - 60, 0, w, 60], [w - 62, h - 112, w, h], [0, h - 36, 270, h], [w - 340, h - 36, w, h]], out = [] // the corners: buttons and notices lie there
+  if (home) { const [x, y] = at(PLACE[home]), u = dotSize(at); taken.push([x - 7 * u, y - FEET - 17 * u, x + 7 * u, y - FEET - 6]) }
   for (const c of [...CITIES].sort((a, b) => weight(b) - weight(a))) for (const left of [false, true]) {
     const [x, y] = at(c), wide = c.name.length * 6.2 + 10, a = left ? x - 7 - wide : x + 7, b = [a, y - 9, a + wide, y + 9]
     if (b[0] < 2 || b[2] > w - 2 || b[1] < 2 || b[3] > h - 2 || taken.some((o) => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] + 2 && b[3] > o[1] - 2)) continue
@@ -24,7 +25,7 @@ function namesOf(at, w, h, weight) { // the important ones first; one that would
 export default function Dots({ mine, cities, home = [], news, picked, onPick }) {
   const box = useRef(null), under = useRef(null), over = useRef(null), fingers = useRef(new Map()), moved = useRef(0), lifted = useRef(0), run = useRef(0), now = useRef({})
   const [{ w, h }, setSize] = useState({ w: 0, h: 0 }), [look, setLook] = useState(ALL), [lit, setLit] = useState(() => (still() ? 1 : 0)), scale = window.devicePixelRatio || 1, ready = w > 0
-  const at = project(w, h, look), names = ready ? namesOf(at, w, h, (c) => (c.id === picked ? 9 : c.id === home[0] ? 8 : home.includes(c.id) ? 7 : c.id === news ? 6 : c.size)) : []
+  const at = project(w, h, look), names = ready ? namesOf(at, w, h, (c) => (c.id === picked ? 9 : c.id === home[0] ? 8 : home.includes(c.id) ? 7 : c.id === news ? 6 : c.size), home[0]) : []
   const live = useCallback(() => { const n = now.current; if (n.w && over.current) drawLife(over.current.getContext('2d'), n.w, n.h, scale, n.at, performance.now() / 1000, { cities: n.home, news: n.news, picked: n.picked, still: still() }) }, [scale])
   const glide = useCallback((to) => { // a short move to somewhere
     cancelAnimationFrame(run.current)
@@ -53,7 +54,7 @@ export default function Dots({ mine, cities, home = [], news, picked, onPick }) 
     const [x, y] = n.at(PLACE[picked])
     glide(hold({ zoom: Math.max(o.zoom, 2.4), dx: o.dx - (x - n.w / 2) / o.zoom, dy: o.dy - (y - n.h / 2) / o.zoom }, n.w, n.h))
   }, [picked, ready, glide])
-  useLayoutEffect(() => { if (w) { drawDots(under.current.getContext('2d'), w, h, scale, project(w, h, look), { zoom: look.zoom, mine, cities, picked, lit }); live() } }, [w, h, scale, look, mine, cities, picked, lit, live])
+  useLayoutEffect(() => { if (w) { drawDots(under.current.getContext('2d'), w, h, scale, project(w, h, look), { zoom: look.zoom, mine, cities, picked, lit, home: home[0] }); live() } }, [w, h, scale, look, mine, cities, picked, lit, live, home])
 
   const point = (e) => { const r = over.current.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top } }
   const pick = (id) => { if (id) sound('open'); onPick(id) }

@@ -539,7 +539,8 @@ The founder: "should not load even at 100 concurrent users. Its loading really s
   one is an idle game: open one of 25 businesses in one of 52 cities, serve people by hand, buy levels, hire, raise money, up to the
   IPO; pages World, Product, Marketing, Finance, Admin; "Back to startsy" top left; pixel art in the pictures only.
 - **Where startsy shows it:** `/world` (`website/src/world/`), a card on top of `/home` (`components/WorldCard.jsx`), the member's startup
-  on every profile (`components/WorldProfile.jsx`), a scene on `/` right below the three cards (`pages/public/World.jsx`), notices
+  on every profile (`components/WorldProfile.jsx`), a scene on `/` right below the three cards (`pages/public/World.jsx`; in few words, founder,
+  2026-12-26: a startup simulator game to fail in instead of in real life), notices
   (`world_…`), posts with the startup's pixel picture (`src/world/share.js`), Admin -> World and Fund (owner only). Those pages never load
   the game's rules: the server sends them names and icons, `src/world/light.jsx` draws them.
 - **Getting in:** Play on `/` -> `/signup?play=1` (account, then profile; startup name and skills can wait) -> `/world`, where Dot shows the

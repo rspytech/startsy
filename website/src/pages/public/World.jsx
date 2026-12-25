@@ -1,13 +1,14 @@
-// startsy world on the entry page, right below the three cards: the whole game in one scroll. A cart with people in line, a town that
-// rises around it, a building that grows, rain and a festival, then the picture pulls back until the town is one dot on the map of
-// India. It follows the scroll, so it also plays backwards; people and cars move by themselves while it is on screen. With reduced
+// startsy world on the entry page, right below the three cards. The words say only what it is: a startup simulator game, to fail in
+// instead of in real life (founder, 2026-12-26: "in less words"). The picture tells the rest in one scroll: a cart with people in line,
+// a town that rises around it, a building that grows, a flood and a festival, then it pulls back until the town is one dot on the map
+// of India. It follows the scroll, so it also plays backwards; people and cars move by themselves while it is on screen. With reduced
 // motion it is one still picture.
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { useScroll } from 'framer-motion'
 import { ArrowRight } from 'lucide-react'
 import { useAuth } from '../../lib/auth'
-import { PLACE, drawDots, drawLife, project } from '../../world/art/india'
+import { FEET, PLACE, dotSize, drawDots, drawLife, project } from '../../world/art/india'
 import { Town, rising } from '../../world/art/town'
 import { Piece } from '../../world/light'
 
@@ -15,17 +16,14 @@ const clamp = (v) => Math.min(1, Math.max(0, v))
 const part = (p, a, b) => clamp((p - a) / (b - a)) // how much of the stretch from a to b has gone by
 const inOut = (t) => t * t * (3 - 2 * t)
 
-const STORY = [ // what is said, from which point of the scroll on
-  [0, 'Everybody starts with a cart and a few people in line.'],
-  [0.14, 'Too many people for one cart? Hire. Nobody in line? Advertise.'],
-  [0.34, 'Every sale has its costs. What is left over pays for the next floor.'],
-  [0.54, 'Power cuts, floods and festivals come without asking. So do rivals.'],
-  [0.76, 'Then the next city, and the next. Green dots are startups, white dots are their customers.'],
-]
-const SAID = [ // what is said in the picture: by whom (first in line, last in line, your town on the map), from, until, how much of it is left of them
-  ['first', -1, 0.1, 0.06, 'Two chais, please.'],
-  ['last', 0.11, 0.21, 0.2, 'This line is too long for me.'],
-  ['home', 0.9, 2, 0.5, 'You started here'],
+const SAID = [ // the story in the picture: whose (Dot's: below him, so that it never hides the startup; the last in line, your town on the map: above them), from, until, how much of it is left of them, on which day, what
+  ['dot', -1, 0.1, 0.5, 'Day 1', 'One cart'],
+  ['last', 0.11, 0.21, 0.2, 'Day 2', 'This line is too long'],
+  ['dot', 0.24, 0.34, 0.5, 'Day 3', 'First hire'],
+  ['dot', 0.36, 0.48, 0.5, 'Day 13', 'First investor'],
+  ['dot', 0.55, 0.65, 0.5, 'Day 40', 'A flood. Only in the game'],
+  ['dot', 0.67, 0.76, 0.5, 'Day 73', 'A festival. Sales double'],
+  ['home', 0.9, 2, 0.5, '', 'You started here'],
 ]
 const GROWS = [0, 0.21, 0.3, 0.39, 0.47, 0.55] // from which point on it is a cart, a shop, a store, an office, a tower, a headquarters
 const ME = { hue: 0, icon: 'chai', name: 'Your startup' }
@@ -38,37 +36,28 @@ const FOCUS = [WIDE / 2 + 14, OY - 46] // the cart and the line: where the camer
 const CLOSE = 2.4 // how close it starts
 const FAR = 26 // how far it pulls back at the end
 const NAV = 57
-const LIFT = 34 // the string between a bubble and whoever says it
+const LIFT = 34, DROP = 16 // the string between a label and whoever it is about
 
-function Words({ step }) {
+const Words = () => (
+  <>
+    <h2 id="world" className="text-balance font-alata text-3xl leading-tight text-zinc-50 sm:text-4xl [@media(max-height:30rem)]:!text-2xl">Run a startup before you start one</h2>
+    <p className="mt-3 text-pretty font-roboto text-lg leading-relaxed text-[#ccc] sm:mt-5 sm:text-xl [@media(max-height:30rem)]:!mt-2 [@media(max-height:30rem)]:!text-base">A free startup simulator game. <span className="block text-white">Fail here, not in real life.</span></p>
+  </>
+)
+function Play() {
   const { status } = useAuth()
   return (
-    <>
-      <div className="min-h-[5.5rem] landscape:sm:min-h-[7.5rem] [@media(max-height:30rem)]:!min-h-20">
-        {step === undefined ? (
-          <p className="pb-7 font-roboto text-lg text-[#ccc]">Pick one of 25 businesses and one of 52 cities. Hire, advertise, raise money and deal with other founders, with the numbers a real startup has.</p>
-        ) : (
-          <>
-            <p key={step} aria-hidden="true" className="animate-[dotline_260ms_ease-out_both] font-roboto text-lg leading-relaxed text-[#ccc] sm:text-xl">{STORY[step][1]}</p>
-            <p className="sr-only">{STORY.map((s) => s[1]).join(' ')}</p>
-          </>
-        )}
-      </div>
-      <Link to={status === 'in' ? '/world' : '/signup?play=1'} data-cta="world_play"
-        className="inline-flex w-full items-center justify-center gap-2 rounded-3xl bg-[#00de62] px-6 py-3 font-alata text-[#16181a] transition-colors hover:bg-[#00c457] sm:w-auto">
-        Play startsy world <ArrowRight size={18} aria-hidden="true" />
-      </Link>
-      {status !== 'in' && <p className="mt-3 font-roboto text-sm text-zinc-400">First your profile, then Dot shows you around.</p>}
-    </>
+    <Link to={status === 'in' ? '/world' : '/signup?play=1'} data-cta="world_play"
+      className="inline-flex w-full items-center justify-center gap-2 rounded-3xl bg-[#00de62] px-6 py-3 font-alata text-[#16181a] transition-colors hover:bg-[#00c457] sm:w-auto">
+      Play startsy world <ArrowRight size={18} aria-hidden="true" />
+    </Link>
   )
 }
-
-const Title = () => <h2 id="world" className="font-alata text-3xl leading-tight text-zinc-50 sm:text-4xl [@media(max-height:30rem)]:!text-2xl">From one cart to all of India</h2>
 
 function Still({ sectionRef }) {
   return (
     <section ref={sectionRef} data-dot="world" aria-labelledby="world" className="mx-auto max-w-5xl items-center gap-10 px-4 py-20 sm:grid sm:grid-cols-[minmax(0,22rem)_1fr]">
-      <div><Title /><div className="mt-5"><Words /></div></div>
+      <div><Words /><div className="mt-8"><Play /></div></div>
       <div className="max-sm:-mx-4 max-sm:mt-10"><Piece me={ME} city="pune" most={4} high={H + 8} label="A startup in a small town in India, drawn from above" /></div>
     </section>
   )
@@ -78,7 +67,6 @@ function Scene({ sectionRef }) {
   const section = useRef(null), stage = useRef(null), film = useRef(null), street = useRef(null), map = useRef(null), life = useRef(null)
   const box = useRef(null) // the place the picture gets
   const says = useRef([])
-  const [step, setStep] = useState(0)
   const { scrollYProgress } = useScroll({ target: section, offset: ['start start', 'end end'] })
 
   useEffect(() => {
@@ -119,24 +107,24 @@ function Scene({ sectionRef }) {
       const lit = part(p, 0.8, 0.96) * 19 // so far from home there are startups and customers, in degrees
       if (p !== was) {
         was = p
-        setStep(STORY.findLastIndex(([from]) => p >= from))
         street.current.style.transform = `translate(${x}px, ${y}px) scale(${zoom})`
         street.current.style.opacity = 1 - part(away, 0.55, 0.85)
         map.current.style.opacity = life.current.style.opacity = part(away, 0.08, 0.4)
         if (away > 0.05) drawDots(map.current.getContext('2d'), s.w, s.h, s.r, at, {
-          zoom: f,
+          zoom: near,
+          home: HOME.id,
           mine: Object.fromEntries(FROM_HOME.map(([c, far]) => [c.id, clamp((lit - far) / 3) * 0.34])),
           cities: Object.fromEntries(FROM_HOME.filter(([, far]) => far < lit).map(([c]) => [c.id, { n: Math.ceil(c.size * 2), top: [0, 1, 2, 3, 4].map((i) => ({ value: 10 ** (6 + c.size * 1.6 - i * 0.6) })) }])),
         })
       }
       SAID.forEach(([who, from, until, left], i) => {
-        const el = says.current[i], home = who === 'home', on = p >= from && p < until && (who !== 'last' || cross?.at === 'line')
+        const el = says.current[i], home = who === 'home', below = who === 'dot', on = p >= from && p < until && (who !== 'last' || cross?.at === 'line')
         el.style.opacity = on ? 1 : 0
         if (!on) return
-        const [a, b] = home ? [WIDE / 2, H / 2] : T.at(...(who === 'last' ? [cross.x, cross.y] : T.slot(0)), 16)
-        const X = Math.round(s.cx + x + (a - WIDE / 2) * px), Y = Math.round(s.cy + y + (b - H / 2) * px - (home ? 30 : 0))
+        const [a, b] = home ? [WIDE / 2, H / 2] : below ? T.at(-1.28, -1.34, -3) : T.at(cross.x, cross.y, 16) // where Dot stands, where they stand
+        const X = Math.round(s.cx + x + (a - WIDE / 2) * px), Y = Math.round(s.cy + y + (b - H / 2) * px - (home ? FEET + 11 * dotSize(at) + 3 : 0))
         const from0 = Math.max(12, Math.min(s.w - 12 - el.offsetWidth, Math.round(X - left * el.offsetWidth)))
-        el.style.transform = `translate(${from0}px, ${Y - LIFT - el.offsetHeight}px)`
+        el.style.transform = `translate(${from0}px, ${below ? Y + DROP : Y - LIFT - el.offsetHeight}px)`
         el.lastChild.style.left = `${X - from0}px`
       })
       if (!beat) return
@@ -169,15 +157,15 @@ function Scene({ sectionRef }) {
         </div>
         <div className="relative mx-auto flex h-full max-w-5xl flex-col px-4 pb-6 pt-20 landscape:sm:grid landscape:sm:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] landscape:sm:items-center landscape:sm:gap-8 landscape:sm:pb-0 landscape:sm:pt-14 landscape:lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">{/* upright: words above and below the picture; else beside it */}
           <div className="contents landscape:sm:block">
-            <Title />
-            <div className="order-3 landscape:sm:mt-6"><Words step={step} /></div>
+            <div><Words /></div>
+            <div className="order-3 landscape:sm:mt-8 [@media(max-height:30rem)]:!mt-4"><Play /></div>
           </div>
           <div ref={box} role="img" aria-label="A street in India, drawn from above. A cart grows into a headquarters while people stand in line. Then the picture pulls back to a map of India made of dots." className="order-2 -mx-4 mt-3 min-h-0 flex-1 landscape:sm:mx-0 landscape:sm:mt-0 landscape:sm:h-full landscape:lg:-mr-24" />
         </div>
-        {SAID.map(([, , , , words], i) => (
-          <div key={words} ref={(el) => { says.current[i] = el }} aria-hidden="true" className="pointer-events-none absolute left-0 top-0 w-max max-w-[11.5rem] opacity-0 transition-opacity duration-200">
-            <p className="rounded-xl border border-white/10 bg-[#1e2020] px-3 py-2 font-roboto text-sm leading-snug text-white">{words}</p>
-            <span className="absolute top-full block w-px bg-white/50" style={{ height: LIFT }} />
+        {SAID.map(([who, , , , day, words], i) => (
+          <div key={words} ref={(el) => { says.current[i] = el }} aria-hidden="true" className="pointer-events-none absolute left-0 top-0 w-max max-w-[15rem] opacity-0 transition-opacity duration-200">
+            <p className="rounded-xl border border-white/10 bg-[#1e2020] px-3 py-2 font-roboto text-sm leading-snug text-white">{day && <span className="mr-2 text-zinc-400">{day}</span>}{words}</p>
+            <span className="absolute block w-px bg-white/50" style={who === 'dot' ? { bottom: '100%', height: DROP } : { top: '100%', height: LIFT }} />
           </div>
         ))}
       </div>

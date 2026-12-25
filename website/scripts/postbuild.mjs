@@ -40,7 +40,7 @@ function withMeta(page, { title, desc, route, noindex, image }) {
 const PAGES = {
   blog: { title: 'Blog · startsy', desc: "Articles from India's first-time founders and builders: what worked, what didn't, and what they would do again." },
   signup: { title: 'Join startsy', desc: "Join startsy free with your email. Meet India's first-time founders and the builders who join them, ask anything (anonymously if you like) and build your first team." },
-  world: { title: 'startsy world: from one cart to all of India', desc: 'A free game. Open a startup in one of 52 Indian cities, serve your first customer by hand and grow it into a company, next to other founders.', image: 'world.png' }, // what a friend sees in a chat
+  world: { title: 'startsy world: run a startup before you start one', desc: 'A free startup simulator game. Open a startup in one of 52 Indian cities, hire, advertise and raise money next to other founders. Fail here, not in real life.', image: 'world.png' }, // what a friend sees in a chat
   privacy: { title: 'Privacy policy · startsy', desc: 'What startsy collects, why, and how to have it removed.' },
   terms: { title: 'Terms of use · startsy', desc: 'The rules for using startsy.' },
   login: { title: 'Log in · startsy', noindex: true },
@@ -61,7 +61,7 @@ const homeText = `<div style="min-height:100vh;display:flex;align-items:center;j
         <h2>Learn from founders. Find builders for your first team.</h2><p>Follow the people you rate. Once they follow back, message them.</p>
         <h2>Post your idea. Ask anything. Anonymously, if you like.</h2><p>Straight answers from founders who've been there.</p>
         <h2>Run your startup from one HQ.</h2><p>Team, tasks, reviews and a ship log, all in one place.</p>
-        <h2>From one cart to all of India.</h2><p>startsy world is a free game. Open a startup in one of 52 cities, from a cloud kitchen to a space company. Make products, hire people, do your marketing, read your books, take investors in, and see on the map of India what other founders build.</p>
+        <h2>Run a startup before you start one.</h2><p>startsy world is a free startup simulator game: fail here, not in real life. Open a startup in one of 52 cities, from a cloud kitchen to a space company. Make products, hire people, do your marketing, read your books, take investors in, and see on the map of India what other founders build.</p>
         <p><a href="/signup/">Join startsy</a> · <a href="/world/">Play startsy world</a> · <a href="/login/">Log in</a> · <a href="/blog/">Read the blog</a></p>
       </main>`
 fs.writeFileSync(path.join(dist, 'index.html'), html.replace('<div id="root"></div>', `<div id="root">${homeText}</div>`))
