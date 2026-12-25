@@ -30,6 +30,7 @@ export default defineConfig(({ mode }) => {
       },
     ],
     build: { sourcemap: false }, // never publish source maps
+    server: { fs: { allow: ['..'] } }, // startsy world: the rules of the game are in web-backend/src/world, the site and the server use the same files
     define: { __API__: JSON.stringify(api), __BUILD__: JSON.stringify(process.env.GITHUB_SHA?.slice(0, 7) || 'local') },
   }
 })

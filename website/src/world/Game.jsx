@@ -1,0 +1,47 @@
+// /world/...: startsy world, a web app of its own inside startsy (founder, 2026-12-25). It has its own frame, its own five pages and
+// a button back to startsy. The rules are in web-backend/src/world, the memory in store.js, the pictures in art/.
+import { useEffect } from 'react'
+import { Navigate, Route, Routes, useLocation, useSearchParams } from 'react-router-dom'
+import { useAuth } from '../lib/auth'
+import { useLive } from '../lib/live'
+import Layout from './Layout'
+import { by, enter, run, soon } from './store'
+import Admin from './pages/Admin'
+import Finance from './pages/Finance'
+import Friends from './pages/Friends'
+import India from './pages/India'
+import Marketing from './pages/Marketing'
+import Product from './pages/Product'
+import Settings from './pages/Settings'
+import Start from './pages/Start'
+import Visit from './pages/Visit'
+import World from './pages/World'
+import './world.css'
+
+export default function Game() {
+  const { user, status } = useAuth(), { pathname, state } = useLocation(), [params] = useSearchParams(), id = status === 'loading' ? undefined : user?.id ?? null
+  useEffect(() => { if (params.get('by')) by(params.get('by').slice(0, 40)) }, [params]) // a friend sent them here
+  useEffect(() => { if (!user || user.username) enter(id) }, [id, user])
+  useEffect(run, [])
+  useLive('world', soon)
+  if (user && !user.username) return <Navigate to="/signup?play=1" replace /> // the profile first: other founders should know who they meet
+  return (
+    <Routes>
+      <Route element={<Layout />}>
+        <Route index element={<World />} />
+        <Route path="product" element={<Product />} />
+        <Route path="marketing" element={<Marketing />} />
+        <Route path="finance" element={<Finance />} />
+        <Route path="admin" element={<Admin />} />
+        <Route path="india" element={<India />} />
+        <Route path="friends" element={<Friends />} />
+        <Route path="settings" element={<Settings />} />
+      </Route>
+      <Route path="new" element={<Start />} />
+      <Route path="new/:business" element={<Start />} />
+      <Route path="s/:username" element={<Visit key={pathname} />} />
+      <Route path="me" element={<Navigate to={user ? `/world/s/${user.username}` : '/world'} state={state} replace />} />
+      <Route path="*" element={<Navigate to="/world" replace />} />
+    </Routes>
+  )
+}

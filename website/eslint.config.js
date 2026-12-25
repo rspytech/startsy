@@ -30,7 +30,7 @@ export default [
   },
   {
     // Small helpers kept next to components on purpose; this rule only affects hot-reload while developing.
-    files: ['src/lib/**', 'src/components/ui.jsx', 'src/components/PostCard.jsx'],
+    files: ['src/lib/**', 'src/world/**', 'src/components/ui.jsx', 'src/components/PostCard.jsx'],
     rules: { 'react-refresh/only-export-components': 'off' },
   },
 ]
