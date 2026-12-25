@@ -4,12 +4,12 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { BUSINESSES } from '../../../web-backend/src/world/businesses.js'
 import { HUES } from './art/iso'
 import ICON from './icons'
-import { Bill, Money, NOTE, still } from './light'
+import { Bill, Money, NOTE, Say, Scene, still } from './light'
 import { sound } from './sound'
 import { S, cashNow } from './store'
 import { TERMS, nowOf } from './terms'
 
-export { Bill, Money, Say, Scene, still } from './light'
+export { Bill, Money, Say, Scene, still }
 export const Icon = ({ name, size = 20, className = '', alt = '' }) => { const Line = ICON[name] || ICON.star; return <Line size={size} strokeWidth={size > 24 ? 1.5 : 1.75} className={`shrink-0 ${className}`} {...(alt ? { role: 'img', 'aria-label': alt } : { 'aria-hidden': true })} /> }
 export const hueOf = (h) => ({ '--hue': (HUES[h] || HUES[0])[0], '--hue2': (HUES[h] || HUES[0])[1] })
 export const Tile = ({ biz, icon, hue = 0, size = 44, dark = false }) => <span className={`w-tile ${dark ? 'dark' : ''}`} style={{ width: size, height: size, ...(dark ? {} : { '--tile': (HUES[hue] || HUES[0])[0] }) }}><Icon name={icon || BUSINESSES[biz].icon} size={Math.round(size / 2)} /></span>
