@@ -1,7 +1,6 @@
 // /web/v1/auth: sign-up (email -> code -> password), login, refresh, logout, forgot/reset password.
 // Answers never reveal whether an email has an account.
 import { Router } from "express";
-import bcrypt from "bcrypt";
 import { z } from "zod";
 import { WebUser } from "../models/WebUser.js";
 import { memberById } from "../middleware/auth.js";
@@ -9,6 +8,7 @@ import { body, h } from "../middleware/validate.js";
 import { authLimit, accountLimit, codeLimits } from "../middleware/limits.js";
 import { createCode, checkCode } from "../services/otp.js";
 import { sendCode } from "../services/mail.js";
+import { hashPassword, samePassword } from "../services/passwords.js";
 import { issueTokens, consumeRefresh, revokeAll, signEmailProof, verifyEmailProof, sha256 } from "../services/tokens.js";
 import { RefreshToken } from "../models/RefreshToken.js";
 import { Notification } from "../models/Notification.js";
@@ -56,7 +56,7 @@ r.post("/set-password", authLimit, body(z.object({ emailProof: z.string(), passw
     return res.status(409).json({ error: "This email already has an account. Sign in instead." });
   const user = await WebUser.create({
     email: proof.email,
-    passwordHash: await bcrypt.hash(req.body.password, 11),
+    passwordHash: await hashPassword(req.body.password),
     emailVerified: true,
   });
   await Notification.create({ userId: user._id, type: "welcome", text: "Welcome to startsy. Introduce yourself to the community." });
@@ -69,7 +69,7 @@ const NO_ACCOUNT_HASH = "$2b$11$PC8LTJrEG/Idq97V2H1fHe4tB7y0uC9KoNq5avjzsUzdkKox
 
 r.post("/login", authLimit, accountLimit, body(z.object({ email, password: z.string().min(1).max(100) })), h(async (req, res) => {
   const user = await WebUser.findOne({ email: req.body.email }).select("+passwordHash");
-  const ok = (await bcrypt.compare(req.body.password, user?.passwordHash || NO_ACCOUNT_HASH)) && !!user;
+  const ok = (await samePassword(req.body.password, user?.passwordHash || NO_ACCOUNT_HASH)) && !!user;
   if (!ok) return res.status(401).json({ error: "Wrong email or password." });
   if (user.status !== "active") return res.status(403).json({ error: "This account is suspended. Contact teamstartsy@gmail.com." });
   res.json(await session(user));
@@ -102,7 +102,7 @@ r.post("/reset", authLimit, accountLimit, body(z.object({ email, code, password 
   const user = await WebUser.findOne({ email: req.body.email });
   if (!user || !(await checkCode(req.body.email, "reset", req.body.code)))
     return res.status(400).json({ error: "That code is wrong or has expired. Ask for a new one." });
-  user.passwordHash = await bcrypt.hash(req.body.password, 11);
+  user.passwordHash = await hashPassword(req.body.password);
   await user.save();
   await revokeAll(user._id); // signs out every device
   res.json({ ok: true });

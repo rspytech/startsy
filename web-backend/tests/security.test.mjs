@@ -3,6 +3,7 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { startServer } from "./helpers.mjs";
+import { hashPassword, inTurn, samePassword } from "../src/services/passwords.js";
 
 let s;
 // Grace 0: any reuse of a swapped refresh token counts as a stolen copy (live: after one minute).
@@ -30,6 +31,22 @@ test("30 wrong passwords from different addresses lock that account's login for 
   assert.equal(r.status, 429);
   const someoneElse = await s.api("/auth/login", { method: "POST", body: { email: "founder6@example.com", password: "Test@12345" }, headers: { "cf-connecting-ip": "10.9.9.9" } });
   assert.equal(someoneElse.status, 200, "other accounts are not affected");
+});
+
+test("password checks take turns, and one that fails doesn't stop the next", async () => {
+  let now = 0, most = 0;
+  const job = (fails) => inTurn(async () => {
+    most = Math.max(most, ++now);
+    await new Promise((ok) => setTimeout(ok, 5));
+    now--;
+    if (fails) throw new Error("no");
+    return "done";
+  });
+  const all = await Promise.allSettled([job(), job(true), job(), job()]);
+  assert.equal(most, 1, "never two at once");
+  assert.deepEqual(all.map((r) => r.value), ["done", undefined, "done", "done"]);
+  const hash = await hashPassword("Test@12345");
+  assert.deepEqual(await Promise.all([samePassword("Test@12345", hash), samePassword("test@12345", hash)]), [true, false]);
 });
 
 test("a wrong email and a wrong password get the same answer", async () => {
