@@ -447,8 +447,8 @@ The founder: "should not load even at 100 concurrent users. Its loading really s
     so that is about 200 people playing 20 minutes every day, or about 21 hours a month with 100 at once. Above it
     Render stops the server until next month, or bills $0.15 a GB if a card is on file.
   - Brevo sends 300 emails a day, so at most 300 sign-ups a day; and 10 codes an hour go to one network address
-    (`codePerIp`), so a class on one college Wi-Fi can't sign up together. Raising that is the founder's decision
-    (one abuser could then use up the day's emails faster).
+    (`codePerIp`), so a class on one college Wi-Fi can't sign up together. The founder keeps it at 10 (2026-12-25):
+    with more, one abuser could use up the day's emails faster.
   - Atlas free: 100 calls a second (100 players need about 15, 64 at most), 0.5 GB, asleep after 30 days without a
     connection.
 
@@ -717,6 +717,7 @@ labels, purple, uppercase tracked labels or exclamation marks.
 | 2026-12-20 | The owner can make members admins; the owner sends the activity summary by hand; members can't mute emails in Settings; Dot's hello is one page, by source |
 | 2026-12-25 | startsy world: on top of Home in place of the top 3, on `/` right below the three cards in place of the quiz; Play leads to the account, the profile, the player and a tour. `docs/WORLD.md` is kept as its plan |
 | 2026-12-25 | The free plan stays while the pilot shows how many people come; where somebody has to wait, the site says so honestly and gives them something to play |
+| 2026-12-25 | At most 10 sign-ups an hour from one network: stays as it is |
 | 2026-12-16 | One server for the app and the website (`web-backend/`); the old app server, its admin panel and code removed; old app server suspended the same day; old app database `startsy` kept for now |
 
 ---
@@ -770,7 +771,7 @@ Still open:
 - **startsy world, live since 2026-12-25** (PR #38):
   - The plan's advice: let ten real founders play first (Admin -> World shows whether they come back). The founder keeps the free plan for the pilot (2026-12-25): what
     it can carry is in section 9, "The free plan". While people play, look at the traffic now and then: Render -> Billing (5 GB a month are free).
-  - **To decide:** at most 10 sign-ups an hour from one network (`codePerIp` in `middleware/limits.js`). For an evening in one college, raise it first, for example to 60.
+  - At most 10 sign-ups an hour from one network (`codePerIp` in `middleware/limits.js`): asked and decided, it stays at 10 (founder, 2026-12-25).
   - The fund needs the founder every day or two: a request nobody answers closes after three real days.
   - Later: the AI (key needed), own ideas (switch them on in Admin -> World -> Ideas), the Android app.
   - Not checked on a real phone; the pinch on the map of India was only imitated.
