@@ -126,7 +126,11 @@ async function signup(page, { email, role, play }) { // play: "Play startsy worl
 // startsy world. giveStartup: somebody has one already and has played it for so many days (side door of the test server).
 const sideDoor = async (p) => (await fetch(`http://localhost:${API_PORT + 1}${p}`)).json()
 const giveStartup = (who, startup) => sideDoor(`/world-play?${new URLSearchParams({ email: `${who}@example.com`, city: 'pune', ...startup })}`)
-const saved = async (page) => (await page.waitForResponse((r) => /"path":"\/world\/sync"/.test(r.request().postData()), { timeout: 45_000 })).json() // the browser tells the server what was played, and this is the answer
+const saved = (page) => { // the browser tells the server what was played, and this is the answer
+  const answer = page.waitForResponse((r) => /"path":"\/world\/sync"/.test(r.request().postData()), { timeout: 45_000 }).then((r) => r.json())
+  answer.catch(() => {}) // when the test stops before it comes, the reason it stopped for is the one to show
+  return answer
+}
 async function openStartup(page, { style, biz, city, name }) { // from the page with the 25 businesses
   if (style) await page.getByRole('button', { name: style }).click()
   await page.getByRole('button', { name: new RegExp(`^${biz}`) }).click()
@@ -422,6 +426,18 @@ for (const screen of Object.keys(screens)) {
     await theirs.page.getByRole('button', { name: 'Take it' }).first().click()
     assert.deepEqual(theirs.errors, [], "no errors in the friend's console")
     await theirs.close()
+
+    await page.goto('/settings') // signed out, and back: the game says where the startup is
+    await page.getByRole('button', { name: 'Log out' }).click()
+    await page.waitForURL(WEB + '/')
+    await page.goto('/world')
+    await page.getByText(`Guest ${tag} is safe in your account.`).waitFor()
+    await page.getByRole('link', { name: 'Log in' }).click()
+    await page.getByLabel('Email').fill(`e2eguest${tag}@example.com`)
+    await page.getByLabel('Password').fill('Sign1upPass') // as in signup()
+    await page.getByRole('button', { name: 'Log in' }).click()
+    await page.waitForURL(`${WEB}/world`)
+    await page.locator('[data-spot="serve"]').waitFor()
   }))
 
   test(`${screen}: startsy world after some hours away: what came in, the server agrees with this browser, and starting over`, () => withPage(screen, async (page) => {
@@ -451,7 +467,7 @@ for (const screen of Object.keys(screens)) {
   }))
 
   test(`${screen}: startsy world together: a cheer, a deal asked for and signed, a letter for each`, () => withPage(screen, async (page) => {
-    const [mine, theirs] = screen === 'phone' ? ['founder2', 'builder1'] : ['founder8', 'builder2']
+    const [mine, theirs] = screen === 'phone' ? ['founder2', 'builder1'] : ['founder8', 'builder0'] // nobody whose password another test has changed
     for (const [who, biz, name] of [[mine, 'kitchen', 'Chai'], [theirs, 'packaging', 'Leaf']]) assert.ok((await giveStartup(who, { biz, name: `${name} ${tag}`, days: 9 })).stage >= 2, 'far enough for deals')
     await uiLogin(page, `${mine}@example.com`)
     const other = await secondPerson(screen, `${theirs}@example.com`)
@@ -511,7 +527,9 @@ for (const screen of Object.keys(screens)) {
     await other.page.getByText('The startsy fund says no this time').waitFor()
     await other.page.getByText('Win a second city first, then come back.').waitFor()
 
-    await page.goto('/admin/world') // from a number to the startups behind it, to one of them
+    await page.goto('/admin/world') // a city on the map, then from a number to the startups behind it, to one of them
+    await page.getByRole('button', { name: 'Delhi', exact: true }).click()
+    await page.getByRole('button', { name: 'Change something here' }).waitFor()
     await page.getByRole('link', { name: /^Startups open/ }).click()
     await page.getByRole('link', { name: new RegExp(`Solemate ${tag}`) }).first().click()
     await page.getByRole('heading', { name: `Solemate ${tag}` }).waitFor()
