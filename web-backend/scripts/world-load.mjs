@@ -4,12 +4,13 @@
 //   CORES=0.1 (0 = no limit)  DB_DELAY=30 (one way, ms)  DB_OPS=100 (0 = no limit)
 //   COST=1                          instead: what each address costs, one after the other, without any limit
 //   FIRST=1                         instead: how long the very first opening takes, when the 5,000 people are made
-//   SERVER=docker                   runs the server in a container with 512 MB (Linux); on Windows the limit is a job object
+//   SERVER=docker                   runs the server in a container with 512 MB (on Linux; on Windows the limit is a job object).
+//                                   START="node src/index.js" = another way of starting it than npm start
 // Each player does what the website does: signs in, keeps a live connection, opens the town, talks to people, starts work,
 // plays its moments, walks around. A "wait" is the time from a tap until everything for it has arrived. When the website asks
 // for things in another way, change it here too (`player` below).
 import { MongoMemoryServer } from "mongodb-memory-server-core";
-import { execFile, spawn } from "node:child_process";
+import { execFile, execFileSync, spawn } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import http from "node:http";
@@ -127,9 +128,10 @@ const env = { ...process.env, NODE_ENV: "test", MONGODB_URI: `mongodb://127.0.0.
 const args = process.env.NODE_FLAGS?.split(" ") || JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8")).scripts.start.split(" ").slice(1, -1);
 let server = null, usage = async () => ({ cpu: { user: 0, system: 0 }, rss: 0, pause: 0 });
 if (DOCKER) {
-  server = spawn("docker", ["run", "--rm", "--name", "world-load", "--network", "host", `--cpus=${CORES || 1}`, "--memory=512m", "-v", `${root}:/app`, "-w", "/app", ...["NODE_ENV", "MONGODB_URI", "WEB_DB_NAME", "WEB_JWT_SECRET", "PORT"].flatMap((k) => ["-e", `${k}=${env[k]}`]), process.env.IMAGE || "node:24", "npm", "start"], { stdio: ["ignore", "inherit", "inherit"] });
-  const exec = (cmd) => new Promise((ok) => execFile("docker", ["exec", "world-load", "sh", "-c", cmd], (e, out) => ok(String(out || ""))));
-  usage = async () => { const [stat, mem] = await Promise.all([exec("cat /sys/fs/cgroup/cpu.stat"), exec("cat /sys/fs/cgroup/memory.current")]); return { cpu: { user: Number(/usage_usec (\d+)/.exec(stat)?.[1] || 0), system: 0 }, rss: Number(mem), pause: 0, held: /nr_throttled (\d+)/.exec(stat)?.[1] }; };
+  const id = execFileSync("docker", ["run", "-d", "--rm", "--network", "host", ...(CORES ? [`--cpus=${CORES}`] : []), "--memory=512m", "-v", `${root}:/app`, "-w", "/app", ...["NODE_ENV", "MONGODB_URI", "WEB_DB_NAME", "WEB_JWT_SECRET", "PORT"].flatMap((k) => ["-e", `${k}=${env[k]}`]), process.env.IMAGE || "node:24-slim", ...(process.env.START || "npm start").split(" ")], { encoding: "utf8" }).trim();
+  const read = (file, what) => Number(new RegExp(`^${what} (\\d+)`, "m").exec(fs.readFileSync(`/sys/fs/cgroup/system.slice/docker-${id}.scope/${file}`, "utf8"))?.[1] || 0);
+  server = { kill: () => { console.log(execFileSync("docker", ["logs", id], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).slice(-2000)); execFileSync("docker", ["stop", id]); } };
+  usage = async () => ({ cpu: { user: read("cpu.stat", "usage_usec"), system: 0 }, rss: read("memory.stat", "anon"), pause: 0 });
 } else {
   server = spawn(process.execPath, [...args, "--import", inside, "src/index.js"], { cwd: root, stdio: ["ignore", "ignore", "inherit", "ipc"], env });
   usage = () => new Promise((ok) => { server.once("message", ok); server.send("?"); });
@@ -182,7 +184,6 @@ if (FIRST) {
     console.log(p, r.status, `${ms} ms, ${Math.round((b.cpu.user + b.cpu.system - a.cpu.user - a.cpu.system) / 1000)} ms of processor`);
   }
 } else if (COST) await cost(); else await play();
-if (DOCKER) execFile("docker", ["rm", "-f", "world-load"]);
 if (server.connected) { server.send("bye"); await new Promise((ok) => server.once("exit", ok)); } else server.kill();
 proxy.close(); agent.destroy(); await mongod.stop(); process.exit(0);
 
