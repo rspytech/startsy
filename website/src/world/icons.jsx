@@ -1,11 +1,13 @@
 // startsy world: the icons of the game (founder, 2026-12-25: "use proper icons"). One set, Lucide, the same thin lines as in the rest
 // of startsy; the few things Lucide doesn't have are drawn here on the same grid with the same line. Pixels are only in the pictures.
 import {
-  AlarmClock, Angry, Apple, ArrowLeft, Banknote, BedDouble, Bell, Bird, BookOpen, Bot, BriefcaseBusiness, Brush, Building2, Bus, Camera, CarTaxiFront, ChartNoAxesColumnIncreasing, Check, ChevronRight, CircleHelp,
-  ClipboardCheck, Clock, CloudRain, Coffee, CookingPot, Copy, Cpu, Croissant, Crown, Cylinder, Drumstick, Eye, FileText, Flag, Flame, FlaskConical, Gamepad2, Gem, Gift, Guitar, Hand, Handshake, Heart, KeyRound,
-  Landmark, Layers, Lightbulb, Lock, Mail, Map, MapPin, Megaphone, MessageCircleHeart, MicVocal, Milk, Moon, Newspaper, Orbit, Package, PackageCheck, PartyPopper, Pill, Plane, Popcorn, Presentation, Projector,
-  Rocket, RollerCoaster, Route, Satellite, Search, Settings, Share2, Shield, Shirt, ShoppingBag, ShoppingBasket, Smartphone, Soup, SprayCan, Sprout, Stamp, Star, Stethoscope, Store, Sun, Tag, Tent, TestTube,
-  Theater, ThermometerSun, Ticket, TrendingUp, Trophy, Truck, University, UserRound, UsersRound, UtensilsCrossed, Video, Warehouse, X, Zap, createLucideIcon,
+  Activity, AirVent, AlarmClock, Angry, Anvil, Apple, ArrowLeft, ArrowLeftRight, Banknote, Bath, BatteryCharging, BedDouble, Bell, Bird, Bone, BookOpen, Bot, Brain, BriefcaseBusiness, Brush, Building2, Bus, Camera,
+  CarTaxiFront, Cat, ChartNoAxesColumnIncreasing, Check, ChevronRight, Clapperboard, Clock, Cloud, CloudFog, CloudRain, Coffee, CookingPot, Copy, Cpu, CreditCard, Croissant, Crown, CupSoda, Droplet, Dumbbell, Earth,
+  Eye, Factory, FileText, FileUser, Flag, Flame, FlaskConical, Funnel, Gamepad2, Gem, Gift, GraduationCap, Guitar, Hand, Handshake, Heart, House, IdCard, Info, KeyRound, Landmark, Laptop, Layers, Leaf, Lightbulb, Link,
+  Lock, Mail, Map, MapPin, Megaphone, MessageCircleHeart, MicVocal, Milk, Moon, Newspaper, Orbit, Package, PackageCheck, PartyPopper, PawPrint, Pencil, Pill, Plane, Plug, PlugZap, Popcorn, Presentation, Printer,
+  Projector, QrCode, Refrigerator, Rocket, RotateCcw, Route, Satellite, Scale, Scissors, Search, Send, Server, Settings, Share2, Shield, Shirt, ShoppingBag, ShoppingBasket, Smartphone, Smile, Snowflake, Soup, SprayCan,
+  Sprout, Stamp, Star, Stethoscope, Store, Sun, Tag, Tent, TestTube, Theater, Thermometer, ThermometerSun, Ticket, Toilet, Tornado, TrainFront, TrendingDown, TrendingUp, TriangleAlert, Trophy, Truck, Umbrella,
+  University, UserRound, UsersRound, UtensilsCrossed, UtilityPole, Vault, Vibrate, Video, Volleyball, Volume2, VolumeX, Warehouse, Waves, Wheat, Wifi, WifiOff, Wrench, X, Zap, ZapOff, createLucideIcon,
 } from 'lucide-react'
 
 const own = (name, ...parts) => createLucideIcon(name, parts.map(([tag, a], i) => [tag, { ...a, key: String(i) }]))
@@ -23,18 +25,31 @@ const Poster = own('poster', b(5, 3, 14, 18), p('M9 8h6'), p('M9 12h6'), p('M9 1
 const Balm = own('balm', b(7.5, 12, 9, 9), p('M9.5 12V6.5l5-3V12'))
 const Bottle = own('bottle', p('M10 2h4'), p('M10.5 2v4L8 9v11a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V9l-2.5-3V2'), p('M8 14h8'))
 const Model = own('model-rocket', p('M12 2c2.6 2 4 5 4 8.5V17H8v-6.5C8 7 9.4 4 12 2z'), p('M8 12.5 5 16v3l3-1.5'), p('m16 12.5 3 3.5v3l-3-1.5'), p('M12 20v2'), c(12, 9.5, 1.5))
+const Panel = own('panel', p('M5.5 4h13l3 11h-19z'), p('M4.2 9.5h15.6'), p('M12 4v11'), p('M12 15v5'), p('M8 20h8'))
+const Lantern = own('lantern', p('M12 2v2'), p('m8 8 1-4h6l1 4'), b(7, 8, 10, 9), p('M12 11v3'), p('M6 21h12'), p('M8 17v4'), p('M16 17v4'))
+const Scooter = own('scooter', c(6, 18, 2.5), c(18.5, 18, 2.5), p('M14 4h2.5l2 11.5'), p('M8.5 18H12c.4-2.6 2-4.6 4.6-5.4'), p('M3 13.5A3.5 3.5 0 0 1 6.5 10H11v3'), b(3, 4, 6, 6, 1))
+const Broom = own('broom', p('m20 3-7.5 8'), p('m9.5 8.5 6 6'), p('M9.5 8.5C6 9.5 4 13 3 20c7-1 10.5-3 12.5-5.5'), p('m7.5 14 2.5 3'))
+const Can = own('can', b(6, 3, 12, 18, 3), p('M6 7.5h12'), p('M6 16.5h12'), p('M11 5.2h2'))
+const Bar = own('bar', b(6, 3, 12, 18), p('M12 3v18'), p('M6 9h12'), p('M6 15h12'))
+const Collar = own('collar', p('M5 8.5a7 5 0 1 0 14 0 7 5 0 1 0-14 0z'), p('M12 13.5V15'), c(12, 18, 3))
+const Paddle = own('paddle', b(6, 2, 10, 12, 4), p('M6.5 11h9'), p('M11 14v7'), c(19, 18.5, 2))
+const Cow = own('cow', p('M7 7.5C4.5 7.5 3 6.5 3 4c1.5 1.2 3 1 5 1h8c2 0 3.5.2 5-1 0 2.5-1.5 3.5-4 3.5'), p('M7 7v5l2 3v3a3 3 0 0 0 6 0v-3l2-3V7'), p('M10 10.5h.01'), p('M14 10.5h.01'), p('M11 18h2'))
 
 const ICON = {
-  // what the twelve businesses sell
-  chai: Coffee, bun: Croissant, tin: Cylinder, cafe: Store, robot: Bot, plane: Plane, biryani: Soup, kebab: Drumstick, tiffin: UtensilsCrossed, pot: CookingPot, pack: PackageCheck, basket: ShoppingBasket, milk: Milk, chips: Popcorn, fruit: Apple, pill: Pill, phone: Smartphone, drone: Drone,
-  rickshaw: Rickshaw, cab: CarTaxiFront, bus: Bus, road: Route, airtaxi: AirTaxi, brush: Brush, sock: Socks, sneaker: Sneaker, drop: Flame, cricket: Cricket, mushroom: Mushroom, sachet: Sun, balm: Balm, serum: FlaskConical, kit: TestTube, clinic: Stethoscope, cream: SprayCan,
-  book: BookOpen, doubt: CircleHelp, test: ClipboardCheck, class: Presentation, hostel: BedDouble, campus: University, alarm: AlarmClock, shop: Store, bank: Landmark, chip: Cpu, bulb: Lightbulb, skin: Shirt, star: Star, trophy: Trophy, gamepad: Gamepad2, coaster: RollerCoaster,
-  bottle: Bottle, model: Model, balloon: Balloon, satellite: Satellite, rocket: Rocket, capsule: Orbit, camera: Camera, soil: Layers, seed: Sprout, greenhouse: Warehouse, ticket: Ticket, mic: MicVocal, guitar: Guitar, stage: Theater, hologram: Projector,
-  // marketing
-  posters: Poster, social: MessageCircleHeart, seminars: Presentation, search: Search, creators: Video, press: Newspaper, hoardings: Hoarding,
-  // pages, goals, and what can happen
-  city: Building2, box: Package, horn: Megaphone, case: BriefcaseBusiness, people: UsersRound, person: UserRound, gear: Settings, map: Map, pin: MapPin, flag: Flag, stamp: Stamp, shake: Handshake, gift: Gift, bell: Bell, crown: Crown, bag: ShoppingBag, shield: Shield, eye: Eye, flame: Flame, heart: Heart,
-  hand: Hand, bolt: Zap, bill: Banknote, bills: Banknote, tag: Tag, chart: ChartNoAxesColumnIncreasing, up: TrendingUp, news: Newspaper, letter: Mail, share: Share2, sun: Sun, moon: Moon, clock: Clock, angry: Angry, truck: Truck, key: KeyRound, copy: Copy, file: FileText, lamp: PartyPopper, tent: Tent,
-  crow: Bird, bird: Bird, ring: Gem, rain: CloudRain, hot: ThermometerSun, tick: Check, close: X, left: ArrowLeft, right: ChevronRight, lock: Lock,
+  ac: AirVent, airtaxi: AirTaxi, alarm: AlarmClock, alert: TriangleAlert, angry: Angry, bag: ShoppingBag, ball: Volleyball, balloon: Balloon, balm: Balm, bank: Landmark, bar: Bar, basket: ShoppingBasket, bath: Bath,
+  battery: BatteryCharging, bell: Bell, bill: Banknote, bills: Banknote, bird: Bird, biryani: Soup, blackout: ZapOff, blood: Droplet, bolt: Zap, bone: Bone, book: BookOpen, bottle: Bottle, box: Package, brain: Brain,
+  broom: Broom, brush: Brush, bulb: Lightbulb, bun: Croissant, bus: Bus, buzz: Vibrate, cab: CarTaxiFront, cafe: Store, camera: Camera, campus: University, can: Can, capsule: Orbit, card: CreditCard,
+  case: BriefcaseBusiness, cat: Cat, chai: Coffee, charger: PlugZap, chart: ChartNoAxesColumnIncreasing, chip: Cpu, chips: Popcorn, city: Building2, clap: Clapperboard, class: Presentation, clinic: Stethoscope,
+  clock: Clock, close: X, cloud: Cloud, collar: Collar, copy: Copy, course: GraduationCap, cow: Cow, cream: SprayCan, creators: Video, cricket: Cricket, crow: Bird, crown: Crown, cup: CupSoda, cyclone: Tornado,
+  down: TrendingDown, drone: Drone, drop: Flame, dumbbell: Dumbbell, epidemic: Thermometer, eye: Eye, file: FileText, flag: Flag, flame: Flame, flood: Waves, fog: CloudFog, fridge: Refrigerator, fruit: Apple,
+  funnel: Funnel, gamepad: Gamepad2, gear: Settings, gift: Gift, grain: Wheat, greenhouse: Warehouse, grid: UtilityPole, guitar: Guitar, hand: Hand, heart: Heart, hoardings: Hoarding, hologram: Projector,
+  horn: Megaphone, hostel: BedDouble, hot: ThermometerSun, house: House, idcard: IdCard, info: Info, key: KeyRound, kit: TestTube, lamp: PartyPopper, lantern: Lantern, laptop: Laptop, leaf: Leaf, left: ArrowLeft,
+  letter: Mail, link: Link, lock: Lock, loo: Toilet, map: Map, metal: Anvil, mic: MicVocal, milk: Milk, model: Model, moon: Moon, mushroom: Mushroom, mute: VolumeX, news: Newspaper, offline: WifiOff,
+  pack: PackageCheck, paddle: Paddle, panel: Panel, paper: FileUser, paw: PawPrint, pen: Pencil, people: UsersRound, person: UserRound, phone: Smartphone, pill: Pill, pin: MapPin, plane: Plane, plant: Factory,
+  plug: Plug, posters: Poster, pot: CookingPot, press: Newspaper, printer: Printer, qr: QrCode, quake: Activity, rain: CloudRain, rickshaw: Rickshaw, right: ChevronRight, ring: Gem, road: Route, robot: Bot,
+  rocket: Rocket, sachet: Sun, safe: Vault, satellite: Satellite, scale: Scale, scissors: Scissors, scooter: Scooter, search: Search, seed: Sprout, seminars: Presentation, send: Send, serum: FlaskConical,
+  server: Server, shake: Handshake, share: Share2, shield: Shield, shop: Store, skin: Shirt, smile: Smile, sneaker: Sneaker, snow: Snowflake, social: MessageCircleHeart, sock: Socks, soil: Layers, sound: Volume2,
+  stage: Theater, stamp: Stamp, star: Star, sun: Sun, swap: ArrowLeftRight, tag: Tag, tent: Tent, tick: Check, ticket: Ticket, tiffin: UtensilsCrossed, train: TrainFront, trophy: Trophy, truck: Truck,
+  umbrella: Umbrella, undo: RotateCcw, up: TrendingUp, wifi: Wifi, world: Earth, wrench: Wrench,
 }
 export default ICON
