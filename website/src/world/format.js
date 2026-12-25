@@ -15,10 +15,9 @@ export const plain = (text) => text.replace(/§([\d.,]+(?: (?:lakh crore|lakh|cr
 export const pct = (v, digits = 0) => `${(v * 100).toFixed(digits)}%`
 export const clockOf = ({ hour, minute }) => `${String(hour).padStart(2, '0')}:${String(Math.floor(minute)).padStart(2, '0')}`
 export function real(secs) { // real time: 40 s, 12 min, 3 h 20 min, 2 days
-  if (secs < 60) return `${Math.max(0, Math.round(secs))} s`
-  if (secs < 3600) return `${Math.round(secs / 60)} min`
-  if (secs < 172_800) { const h = Math.floor(secs / 3600), m = Math.round((secs % 3600) / 60); return m && h < 10 ? `${h} h ${m} min` : `${h} h` }
-  return `${Math.floor(secs / 86_400)} days`
+  if (secs < 59.5) return `${Math.max(0, Math.round(secs))} s`
+  const min = Math.round(secs / 60), h = Math.floor(min / 60), m = min % 60
+  return min < 60 ? `${min} min` : h < 48 ? (m && h < 10 ? `${h} h ${m} min` : `${h} h`) : `${Math.floor(h / 24)} days`
 }
 export const ago = (at) => { const s = (Date.now() - at) / 1000; return s < 60 ? 'just now' : `${real(s).replace(/ \d+ min$/, '')} ago` }
 export const lower = (name) => (/^([A-Z][A-Z0-9]|Indian|SpaceTech)/.test(name) ? name : name[0].toLowerCase() + name.slice(1)) // a name in the middle of a sentence: AI, EV and D2C stay as they are

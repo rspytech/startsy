@@ -40,8 +40,8 @@ function Hud() {
       <div className="min-w-0 flex-1 lg:text-center">
         <p className="w-cash"><Bill /><Cash /><span className="sr-only">{words(s.cash)} in the bank</span></p>
         {working(s) ? ( // what comes in and what goes out (founder, 2026-12-25: "also show the expense")
-          <p className="tnum truncate text-[0.8125rem] leading-tight"><span className="text-go">+{num(r.rev)}<span className="hidden sm:inline"> in</span></span>{' '}<span className="ml-1.5 text-alert">−{num(spends(r))}<span className="hidden sm:inline"> out</span></span><span className="ml-1.5 text-muted">an hour</span><Why term="expenses" /></p>
-        ) : <p className="truncate text-[0.8125rem] leading-tight text-muted">You serve everybody yourself</p>}
+          <p className="tnum truncate text-[0.8125rem] leading-tight"><span className="text-go">+{num(r.rev)}<span className="hidden sm:inline"> in</span></span>{' '}<span className="ml-1.5 text-alert">−{num(spends(r))}<span className="hidden sm:inline"> out</span></span><span className="ml-1.5 text-muted max-[429px]:sr-only">an hour</span><Why term="expenses" /></p>
+        ) : <p className="truncate text-[0.8125rem] leading-tight text-muted">You work alone so far</p>}
       </div>
       {online > 1 && <span className="hidden text-[0.8125rem] text-muted lg:block">{many(online, 'founder')} here now</span>}
       <Link to="/world/friends" data-spot="to-friends" className="w-icon" aria-label={n ? `Friends and letters, ${n} waiting` : 'Friends and letters'}><Icon name="people" />{n > 0 && <span className="w-count">{n > 9 ? '9+' : n}</span>}</Link>
@@ -86,7 +86,7 @@ function Goal({ show, road, party, trouble }) {
           <Tile icon={g ? g.icon : 'flag'} hue={s.hue} size={40} />
           <span className="min-w-0 flex-1">
             <span className="flex items-center gap-1.5 text-[0.75rem] leading-tight text-muted">{STAGES[s.stage].name}<span className="flex gap-1" aria-hidden="true">{all.map((x) => <i key={x.i} className="size-1.5 rounded-full" style={{ background: x.claimed ? '#00de62' : x.done ? '#f0bf45' : '#3a4141' }} />)}</span></span>
-            <span className="block truncate font-display text-[0.9375rem] leading-snug">{g ? <Say>{g.text}</Say> : last ? 'Ring the bell' : 'Every goal is reached'}</span>
+            <span className="line-clamp-2 font-display text-[0.9375rem] leading-snug">{g ? <Say>{g.text}</Say> : last ? 'Ring the bell' : 'Every goal is reached'}</span>
             {g && !g.done && <span className="mt-1 flex items-center gap-2"><Bar k={g.k} thin className="flex-1" /><span className="tnum shrink-0 text-[0.75rem] leading-none text-soft"><Say>{g.now}</Say></span></span>}
           </span>
         </button>
@@ -235,7 +235,7 @@ function Storm({ id, onClose }) { // a calamity: what it does here, and what can
 function Party({ stage, onClose, tell }) { // a new stage
   const s = useWorld().game, list = opens(s.biz, stage)
   return (
-    <Sheet title={STAGES[stage].name} onClose={onClose} picture={<Model s={s} height={210} pay />}>
+    <Sheet title={STAGES[stage].name} onClose={onClose} picture={<Model s={s} pay />}>
       <p className="text-soft"><Say>{STAGES[stage].say}</Say>. Everything counts double for one hour of the game.</p>
       {list.length > 0 && <div><h3 className="mb-2 font-display">New for you</h3><ul className="grid grid-cols-2 gap-x-3 gap-y-2">{list.map(([icon, name]) => <li key={name} className="flex items-center gap-2.5 text-sm"><Icon name={icon} className="text-muted" /><span className="min-w-0 leading-tight">{name}</span></li>)}</ul></div>}
       <Btn className="w-full" onClick={onClose}>Go on</Btn>
@@ -246,7 +246,7 @@ function Party({ stage, onClose, tell }) { // a new stage
 function Away({ r }) { // what happened meanwhile
   const s = useWorld().game, close = () => { sound('claim'); S.report = null; changed() }
   return (
-    <Sheet title="While you were away" onClose={close} picture={<Model s={s} height={170} pay />}>
+    <Sheet title="While you were away" onClose={close} picture={<Model s={s} pay />}>
       <p className="text-center font-display text-3xl text-go"><Money n={r.cash} plus /></p>
       <p className="text-soft">{r.full ? `Your team worked for ${real(r.counted)} of the ${real(r.secs)} you were gone, then the lights went out. A better office keeps them going for longer.` : `Your team kept going the whole ${real(r.secs)}.`}</p>
       <Btn className="w-full" onClick={close}>Thank them</Btn>
@@ -258,7 +258,7 @@ function Sold({ toast }) { // the company is sold, or on the S Exchange
   const { game: s } = useWorld(), o = s.over, navigate = useNavigate(), [tell, setTell] = useState(false)
   if (tell) return <Tell s={s} what="exit" toast={toast} onClose={() => setTell(false)} />
   return (
-    <Sheet firm title={o.how === 'ipo' ? `${s.name} is on the S Exchange` : `${s.name} is sold`} picture={<Model s={s} height={200} pay />}>
+    <Sheet firm title={o.how === 'ipo' ? `${s.name} is on the S Exchange` : `${s.name} is sold`} picture={<Model s={s} pay />}>
       <dl className="grid grid-cols-2 gap-3 text-sm">
         <div><dt className="text-muted">The company</dt><dd className="font-display text-xl"><Money n={o.value} /></dd></div>
         <div><dt className="text-muted">Your shares</dt><dd className="font-display text-xl text-go"><Money n={o.stake} /></dd></div>
@@ -272,7 +272,7 @@ function Sold({ toast }) { // the company is sold, or on the S Exchange
 function Wall() { // a guest has built something worth keeping
   const s = useWorld().game
   return (
-    <Sheet firm title={`Keep ${s.name}`} picture={<Model s={s} height={180} />}>
+    <Sheet firm title={`Keep ${s.name}`} picture={<Model s={s} />}>
       <p className="text-soft">You have built something worth <Money n={Math.max(s.cash, s.tot.rev)} /> in revenue, and so far only this browser knows about it. A free startsy account keeps it safe, puts it on the map of India and lets you go on from any device.</p>
       <Link to="/signup?play=1" data-cta="world_save" className="w-btn !flex">Make a free account</Link>
       <Link to="/login" state={{ from: '/world' }} className="w-btn quiet !flex">I have one</Link>

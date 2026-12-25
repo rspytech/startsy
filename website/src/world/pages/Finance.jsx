@@ -80,7 +80,7 @@ function Pitch({ onClose, toast }) {
   const close = (use) => { const r = play('raise', offer, answers, use); if (!r) return sound('no'); sound('stage'); cheer(); setDone(r) }
   if (tell) return <Tell s={s} what="raise" last="Go on" toast={toast} onClose={onClose} />
   if (done) return (
-    <Sheet title={`${p.name} closed`} onClose={onClose} picture={<Model s={s} height={200} pay />}>
+    <Sheet title={`${p.name} closed`} onClose={onClose} picture={<Model s={s} pay />}>
       <p className="text-center font-display text-3xl text-go"><Money n={done.sum} plus /></p>
       <p className="text-soft"><Money n={done.cash} className="text-ink" /> of it is in your bank to spend as you like. The rest goes into what you agreed on, and works for you from now on. You own {pct(s.own)} of {s.name}.</p>
       <Btn className="w-full" onClick={onClose}>Go on</Btn>

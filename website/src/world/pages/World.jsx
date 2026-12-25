@@ -23,9 +23,9 @@ const Side = ({ icon, name, term, n, k, colour, more }) => ( // one side of the 
   </div>
 )
 const VERDICT = {
-  capacity: ['angry', (name) => `More people want ${name} than you can serve.`, 'Serve more', (i) => ({ page: 'product', spot: `line-${i}` })],
-  demand: ['horn', () => 'Your team stands around. More people must hear of you.', 'Get more people', () => ({ page: 'marketing' })],
-  '': ['tick', () => 'Both sides fit. Now make both of them bigger.'],
+  capacity: ['angry', 'More people come than you can serve.', 'Serve more', (i) => ({ page: 'product', spot: `line-${i}` })],
+  demand: ['horn', 'Your team stands around. More people must hear of you.', 'Get more people', () => ({ page: 'marketing' })],
+  '': ['tick', 'Both sides fit. Now make both of them bigger.'],
 }
 function Balance({ s }) {
   const { show } = useOutletContext(), r = live(s), { cap, i } = slowest(r), name = lower(BUSINESSES[s.biz].lines[i].name), top = Math.max(cap, r.want) || 1, [icon, text, label, to] = VERDICT[bottleneck(r)]
@@ -35,7 +35,7 @@ function Balance({ s }) {
         <Side icon="people" name="Want to buy" term="demand" n={r.want} k={r.want / top} colour="#ffffff" />
         <Side icon="box" name="You can serve" term="capacity" n={cap} k={cap / top} more={r.lines.filter(Boolean).length > 1 && `with ${name}, your slowest product`} />
       </div>
-      <div className="mt-3.5 flex items-center gap-2.5"><Icon name={icon} className={icon === 'tick' ? 'text-go' : 'text-gold'} /><p className="min-w-0 flex-1 text-sm text-soft">{text(name)}</p>{label && s.stage > 0 && <Btn tone="quiet" small className="shrink-0" onClick={() => show(to(i))}>{label}</Btn>}</div>
+      <div className="mt-3.5 flex items-center gap-2.5"><Icon name={icon} className={icon === 'tick' ? 'text-go' : 'text-gold'} /><p className="min-w-0 flex-1 text-sm text-soft">{text}</p>{label && s.stage > 0 && <Btn tone="quiet" small className="shrink-0" onClick={() => show(to(i))}>{label}</Btn>}</div>
     </Card>
   )
 }
@@ -50,7 +50,7 @@ export function Moves({ s, most = 3 }) { // what pays back soonest, of all pages
           return (
             <li key={a.do.join()} className="flex items-center gap-2.5">
               <Tile icon={d.icon} hue={s.hue} />
-              <div className="min-w-0 flex-1"><p className="truncate font-display leading-tight">{d.name}</p><p className="text-[0.8125rem] text-muted"><Say>{d.more}</Say></p>{working(s) && <p className="tnum text-[0.8125rem] text-go"><Money n={a.gain} plus /> an hour</p>}</div>
+              <div className="min-w-0 flex-1"><p className="font-display leading-tight">{d.name}</p><p className="text-[0.8125rem] text-muted"><Say>{d.more}</Say></p>{working(s) && <p className="tnum text-[0.8125rem] text-go"><Money n={a.gain} plus /> an hour</p>}</div>
               {d.choose || d.page === 'india' ? <Btn className="w-[104px] shrink-0" onClick={() => show(d)}>Look</Btn> : <Buy cost={a.cost} label={working(s) ? `Back in ${real(a.back * 60)}` : 'Buy'} onBuy={() => play(...a.do)} />}
             </li>
           )

@@ -39,7 +39,7 @@ function Line({ s, i, step }) {
     <li className="w-box flex items-center gap-2.5 px-2.5 py-2.5" data-spot={`line-${i}`}>
       <Tile icon={L.icon} hue={s.hue} />
       <div className="min-w-0 flex-1">
-        <p className="flex items-baseline justify-between gap-2"><span className="flex min-w-0 items-baseline font-display leading-tight"><span className="truncate">{L.name}</span>{L.what && <Why name={L.name} what={L.what} />}</span>{n > 0 && <span className="tnum shrink-0 text-[0.8125rem] text-muted">Lv {n}{doubled(n) > 1 && <b className="font-medium text-gold"> ×{doubled(n)}</b>}</span>}</p>
+        <p className="flex items-baseline justify-between gap-2"><span className="font-display leading-tight">{L.name}{L.what && <Why name={L.name} what={L.what} />}</span>{n > 0 && <span className="tnum shrink-0 text-[0.8125rem] text-muted">Lv {n}{doubled(n) > 1 && <b className="font-medium text-gold"> ×{doubled(n)}</b>}</span>}</p>
         {n ? <>
           <div className="my-1.5"><Doubling n={n} /></div>
           <p className="tnum flex flex-wrap items-center gap-x-3 text-[0.8125rem]"><span className="text-go" title="Revenue in an hour">+{num(r.rev)}</span><span className="text-soft" title="COGS in an hour">−{num(r.rev - r.gross)}</span><span className={r.full > 0.94 ? 'text-alert' : 'text-muted'}>{pct(r.full)} busy</span></p>

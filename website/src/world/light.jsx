@@ -47,10 +47,10 @@ export function Scene({ make, draw, low = 150, kind = '', label, onTap, children
   )
 }
 // The building on a piece of pavement, as a model that stands on the page. me: { tier, hue, icon, name }
-export function Model({ me, city, height = 200, pay = false, className = '', hour = 13 }) {
+export function Model({ me, city, height = 216, low = roomFor(me.tier), pay = false, className = '', hour = 13 }) {
   const n = useRef(0)
   return (
-    <Scene key={`${me.icon}${me.hue}${city}${me.tier}`} low={[132, 132, 160, 160, 200, 200][me.tier]} className={className} style={{ height }} label={`${me.name}, drawn as a pixel model`}
+    <Scene key={`${me.icon}${me.hue}${city}${me.tier}`} low={low} className={className} style={{ height }} label={`${me.name}, drawn as a pixel model`}
       make={(W, H) => { const T = modelOf(me, city, W, H, hour); T.arrive(T.room + 1, [1, 1, 1, 1], true); return T }}
       draw={(T, g, t, dt) => {
         n.current += dt * (pay ? 1.6 : 0.5)

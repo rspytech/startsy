@@ -19,7 +19,7 @@ export function coach(s, page, at) {
   if (seen('quiet')) return null
   if (s.stage === 0) {
     if (!s.tot.taps) return go('', 'serve', 'Your first customers are waiting. Tap the big button, or tap your shop.')
-    if (s.tot.taps >= 3 && !seen('c-gross')) return { key: 'c-gross', say: `One ${name} sells for §${num(sells)} and costs §${num(costs)} to make. The rest is yours: that is your gross profit.` }
+    if (s.tot.taps >= 3 && !seen('c-gross') && (!page || page === 'product')) return { key: 'c-gross', say: `One ${name} sells for §${num(sells)} and costs §${num(costs)} to make. The rest is yours: that is your gross profit.` }
     if (nextGoal(s)?.done) return { spot: 'goal', say: 'A goal is done. Claim your money.' }
     if (s.line[0] < 2 && s.cash >= levelCost(s, 'line', 0)) return go('product', 'line-0', 'You have enough to grow. Buy the next level: you serve more people with every tap.')
     if (PAGE[page] && !seen(PAGE[page][0])) return { key: PAGE[page][0], say: PAGE[page][1] }

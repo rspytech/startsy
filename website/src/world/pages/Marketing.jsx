@@ -71,7 +71,7 @@ function Channel({ s, r, j, step }) {
       <div className="flex items-center gap-2.5">
         <Tile icon={icon} hue={s.hue} dark={off} />
         <div className="min-w-0 flex-1">
-          <p className="flex items-baseline justify-between gap-2"><span className="truncate font-display leading-tight">{name}</span>{n > 0 && <span className="tnum shrink-0 text-[0.8125rem] text-muted">Lv {n}{doubled(n) > 1 && <b className="font-medium text-gold"> ×{doubled(n)}</b>}</span>}</p>
+          <p className="flex items-baseline justify-between gap-2"><span className="font-display leading-tight">{name}</span>{n > 0 && <span className="tnum shrink-0 text-[0.8125rem] text-muted">Lv {n}{doubled(n) > 1 && <b className="font-medium text-gold"> ×{doubled(n)}</b>}</span>}</p>
           {n > 0 ? <div className="mt-1.5"><Doubling n={n} /></div> : <p className="text-[0.8125rem] leading-snug text-muted">{say}</p>}
           {C.mind !== null && <p className="mt-1 flex items-center gap-1.5 text-[0.8125rem] text-soft"><i className="size-2 shrink-0 rounded-full" style={{ background: MIND[C.mind] }} />{MINDS[C.mind].name}</p>}
         </div>
@@ -79,7 +79,7 @@ function Channel({ s, r, j, step }) {
       </div>
       <div className="mt-2 flex items-center gap-3 border-t border-line pt-2 text-[0.8125rem]">
         <span className={off || !n ? 'text-muted' : 'text-go'}>+{num(now.brings)} people</span>
-        <span className="tnum text-soft"><Say>{`−§${num(now.cost)}`}</Say> an hour</span>
+        <span className="tnum text-soft"><Say>{`−§${num(now.cost)}`}</Say></span>
         <span className={`tnum ${times < 1 ? 'text-alert' : 'text-muted'}`}><Say>{`CAC §${small(now.cac)}`}</Say></span>
         {n > 0 && <button type="button" className="-my-2 ml-auto py-2 font-medium text-soft hover:text-ink" onClick={() => { sound('open'); play('pause', j) }}>{off ? 'Go on' : 'Pause'}</button>}
       </div>
@@ -118,6 +118,7 @@ export default function Marketing() {
         </div>
         <Move s={s} />
         <div className="flex items-center justify-between gap-3"><h1 className="font-display text-xl">Channels</h1>{s.chan.some((n) => n > 4) && <Seg label="How many levels at once" value={step} onChange={setStep} options={STEPS} className="max-w-64 flex-1" />}</div>
+        <p className="flex items-center gap-x-3 px-1 text-[0.8125rem] text-muted"><span><span className="text-go">+</span> people</span><span><span className="text-soft">−</span> cost</span>in an hour</p>
         <ul className="space-y-2">{CHANNELS.map((_, j) => <Channel key={j} s={s} r={r} j={j} step={step} />)}</ul>
         <People s={s} r={r} />
       </main>

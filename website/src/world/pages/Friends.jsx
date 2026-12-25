@@ -12,6 +12,7 @@ import { Cities } from '../City'
 import { Model, TownScene, cheer } from '../Pictures'
 import { Ask, DEALS, Row, byWhom } from '../Startups'
 import { meOf } from '../art/picture'
+import { roomFor, tierOf } from '../art/town'
 import { change, effects } from '../effects'
 import { lower } from '../format'
 import { nearby, pathOf, useMap } from '../map'
@@ -132,12 +133,13 @@ function Deals({ s, map, me }) {
 }
 
 // ---- rankings -----------------------------------------------------------------------------------------------------------------------------------------
-function Podium({ list }) { // number one in the middle, as pixel models of what they have built
+function Podium({ list }) { // number one in the middle, as pixel models of what they have built, all three to the same scale
+  const low = Math.max(...list.slice(0, 3).map((c) => roomFor(tierOf(c.stage))))
   return (
     <div className="w-scene podium">
       {[1, 0, 2].map((i) => { const c = list[i]; return c ? (
         <Link key={c.id} to={pathOf(c)} aria-label={`Number ${i + 1}: ${c.name}`}>
-          <Model s={c} height="var(--mh)" />
+          <Model s={c} height="var(--mh)" low={low} />
           <span className="block w-full truncate pb-1 font-display text-[0.8125rem] leading-tight">{!i && <Icon name="crown" size={14} className="mr-1 inline align-[-2px] text-gold" />}{c.name}</span>
           <span className={`tnum grid w-full place-items-center rounded-t-lg font-display ${i ? 'bg-white/10 text-soft' : 'bg-gold text-night'}`} style={{ height: [46, 30, 20][i] }}>{i + 1}</span>
         </Link>

@@ -103,14 +103,14 @@
 }
 
 /* sheets: from below on a phone, in the middle on a laptop */
-.w-sheet { width: min(100%, 460px); max-width: none; max-height: calc(100dvh - 40px); margin: auto auto 0; padding: 0; background: transparent; color: var(--color-ink); overflow: visible; border: 0; }
+.w-sheet { outline: none; width: min(100%, 460px); max-width: none; max-height: calc(100dvh - 40px); margin: auto auto 0; padding: 0; background: transparent; color: var(--color-ink); overflow: visible; border: 0; }
 .w-sheet > div > :not(:last-child) { flex-shrink: 0; }
 .w-sheet::backdrop { background: rgb(5 6 6 / 0.72); }
 .w-sheet > div { display: flex; flex-direction: column; max-height: calc(100dvh - 40px); overflow: hidden; background: #151717; border: 1px solid var(--color-line-strong); border-bottom: 0; border-radius: 22px 22px 0 0; animation: sheet-in 240ms var(--ease-out-quint) both; }
 @media (min-width: 640px) { .w-sheet { margin: auto; } .w-sheet > div { border-bottom: 1px solid var(--color-line-strong); border-radius: 22px; } }
 
 /* the podium of a ranking: three startups as models, wider than their place, so their pavements touch */
-.podium { --mh: calc(var(--sh) - 116px); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 6px; padding: 0 12px; }
+.podium { --mh: calc(var(--sh) - 100px); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 6px; padding: 0 12px; }
 .podium > a { display: flex; flex-direction: column; align-items: center; min-width: 0; text-align: center; }
 .podium .w-scene { width: 220%; background: none; pointer-events: none; }
 @media (min-width: 1024px) { .podium { --mh: 400px; } }

@@ -45,7 +45,7 @@ const Explain = createContext(() => {})
 export const useExplain = () => useContext(Explain)
 export function Why({ term, name, what }) { // the small i. term: a word of terms.js; or name and what: a product, a licence, a business
   const open = useExplain()
-  return <>{'\u2060'}<button type="button" className="w-why" aria-label={`What is ${term ? TERMS[term][0] : name}?`} onClick={(e) => { e.stopPropagation(); e.preventDefault(); sound('open'); open(term || { name, what }) }}><Icon name="info" size={15} /></button></> // the sign in front keeps it on the line of the word it belongs to
+  return <span className="whitespace-nowrap">{'\u2060'}<button type="button" className="w-why" aria-label={`What is ${term ? TERMS[term][0] : name}?`} onClick={(e) => { e.stopPropagation(); e.preventDefault(); sound('open'); open(term || { name, what }) }}><Icon name="info" size={15} /></button></span> // never alone on a line: the sign in front holds on to the last word
 }
 export function Explains({ children, of = S.game }) { // children: a function that gets the way to explain a word; of: whose numbers it shows with it
   const [term, setTerm] = useState(null)
@@ -68,9 +68,9 @@ export function Explains({ children, of = S.game }) { // children: a function th
 // ---- sheets --------------------------------------------------------------------------------------------------------------------------------------
 export function Sheet({ title, onClose, picture, children, className = '', firm = false }) { // firm: only its own buttons close it
   const ref = useRef(null)
-  useEffect(() => { const d = ref.current; if (!d.open) d.showModal(); return () => d.close() }, [])
+  useEffect(() => { const d = ref.current; if (!d.open) d.showModal(); d.focus(); return () => d.close() }, []) // the window itself, or its first button gets a green ring
   return (
-    <dialog ref={ref} className="w-sheet" aria-label={title} onCancel={(e) => { e.preventDefault(); if (!firm) onClose?.() }} onClick={(e) => { if (e.target === ref.current && !firm) onClose?.() }}>
+    <dialog ref={ref} tabIndex={-1} className="w-sheet" aria-label={title} onCancel={(e) => { e.preventDefault(); if (!firm) onClose?.() }} onClick={(e) => { if (e.target === ref.current && !firm) onClose?.() }}>
       <div className={className}>
         {picture}
         <div className="flex items-start justify-between gap-3 px-4 pb-1 pt-4">

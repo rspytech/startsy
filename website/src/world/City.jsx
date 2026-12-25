@@ -28,8 +28,8 @@ export default function City({ id, biz, there = { n: 0, top: [] }, env, me, onCl
   const c = CITY[id], [word, tone] = suits(biz, id), missing = env ? Object.keys(LOCAL).filter((g) => isScarce(env, g, id)) : []
   return (
     <section className="w-box space-y-3.5 px-3 py-3" aria-live="polite">
-      <header className="flex items-start gap-3"><Tile icon="pin" /><div className="min-w-0 flex-1"><h2 className="font-display text-xl leading-tight">{c.name}</h2><p className="text-[0.8125rem] text-muted">{c.state}</p></div>{onClose && <button type="button" onClick={onClose} aria-label="Back to all of India" className="-m-2 grid size-11 shrink-0 place-items-center text-muted hover:text-ink"><Icon name="close" size={18} /></button>}</header>
-      <p className="text-soft">{c.who}</p>
+      <header className="flex items-start gap-3"><Tile icon="pin" /><div className="min-w-0 flex-1"><h2 className="font-display text-xl leading-tight">{c.name}</h2>{c.state !== c.name && <p className="text-[0.8125rem] text-muted">{c.state}</p>}</div>{onClose && <button type="button" onClick={onClose} aria-label="Back to all of India" className="-m-2 grid size-11 shrink-0 place-items-center text-muted hover:text-ink"><Icon name="close" size={18} /></button>}</header>
+      <p className="text-soft">{c.who}<Why term="segments" /></p>
       {env?.now.filter((x) => x.kind === 'calamity' && isIn(x.at, id)).map((x) => <p key={x.id} className={`flex items-center gap-2.5 text-sm ${CALAMITY[x.what].good ? 'text-gold' : 'text-alert'}`}><Icon name={CALAMITY[x.what].icon} size={18} />{x.title || CALAMITY[x.what].name} at the moment</p>)}
       <Mix mix={c.mix} />
       <p className="flex items-baseline justify-between gap-3 border-t border-line pt-3 text-sm"><span className="text-muted">What they say about {lower(brief(biz))}<Why term="segments" /></span><span className={`shrink-0 font-display text-base ${tone}`}>{word}</span></p>
