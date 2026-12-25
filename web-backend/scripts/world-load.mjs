@@ -2,6 +2,8 @@
 // free one: a tenth of a processor, and a database in another city that takes 100 calls a second.
 //   node scripts/world-load.mjs     PEOPLE=100 SECONDS=60, THINK=7000 = the usual pause between two taps in ms
 //   CORES=0.1 (0 = no limit)  DB_DELAY=30 (one way, ms)  DB_OPS=100 (0 = no limit)
+//   NEW=30                          so many of them have no account yet: they sign up first (a code, a password, a profile)
+//   ARRIVE=60                       they come within so many seconds (else within 10: everybody at the same moment)
 //   COST=1                          instead: what each address costs, one after the other, without any limit
 //   FIRST=1                         instead: how long the very first opening takes, when the 5,000 people are made
 //   SERVER=docker                   runs the server in a container with 512 MB (on Linux; on Windows the limit is a job object).
@@ -22,7 +24,7 @@ import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
 
 const num = (name, or) => (process.env[name] === undefined ? or : Number(process.env[name]));
-const COST = !!num("COST", 0), FIRST = !!num("FIRST", 0), PEOPLE = COST ? 100 : num("PEOPLE", 100), SECONDS = num("SECONDS", 60), THINK = num("THINK", 7000);
+const COST = !!num("COST", 0), FIRST = !!num("FIRST", 0), PEOPLE = COST ? 100 : num("PEOPLE", 100), SECONDS = num("SECONDS", 60), THINK = num("THINK", 7000), NEW = num("NEW", 0), ARRIVE = num("ARRIVE", Math.min(THINK * 1.5, 12_000) / 1000);
 const CORES = COST ? 0 : num("CORES", 0.1), DELAY = COST ? 0 : num("DB_DELAY", 30), OPS = COST ? 0 : num("DB_OPS", 100), DOCKER = process.env.SERVER === "docker";
 const PORT = num("PORT", 5470), root = path.join(import.meta.dirname, "..");
 const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms)), any = (list) => list[Math.floor(Math.random() * list.length)];
@@ -83,7 +85,7 @@ await M.Notification.insertMany(users.slice(0, PEOPLE).flatMap((u, i) => Array.f
 const tokens = users.slice(0, PEOPLE).map(() => crypto.randomBytes(48).toString("base64url"));
 await M.RefreshToken.insertMany(tokens.map((t, i) => ({ userId: users[i]._id, tokenHash: crypto.createHash("sha256").update(t).digest("hex"), family: crypto.randomUUID(), expiresAt: new Date(Date.now() + 30 * 864e5) })));
 
-const run = await import("../src/services/world/run.js"), S = await import("../src/services/world/startup.js"), J = await import("../src/services/world/jobs.js"), { companyOf } = await import("../src/services/world/view.js"), { allIdeas } = await import("../src/services/world/economy.js"), { PLACES } = await import("../src/services/world/config.js");
+const { createCode } = await import("../src/services/otp.js"), run = await import("../src/services/world/run.js"), S = await import("../src/services/world/startup.js"), J = await import("../src/services/world/jobs.js"), { companyOf } = await import("../src/services/world/view.js"), { allIdeas } = await import("../src/services/world/economy.js"), { PLACES } = await import("../src/services/world/config.js");
 await run.getWorld();
 await M.WorldPlayer.insertMany(users.slice(0, PLAYING).map((u, i) => ({ _id: u._id, home: i % PLACES.length, path: "found", look: "", tour: new Date() })));
 const ideas = allIdeas(), made = [], seedRun = async (fn) => { try { await run.change(fn); } catch (e) { if (!e.say) throw e; } };
@@ -144,11 +146,12 @@ if (!DOCKER) server.send("go");
 const agent = new http.Agent({ keepAlive: true, maxSockets: 2000 }), wires = new Set();
 const all = { requests: 0, failed: {}, refused: {} }, sent = () => [...wires].reduce((n, s) => n + s.bytesRead, 0); // every byte the server sent, headers and live news too
 const short = (p) => p.split("?")[0].replace(/[0-9a-f]{24}/, ":id").replace(/people\/\d+/, "people/:id").replace(/person\d+/, ":name");
-const request = (method, p, { token, body, name = `${method} ${short(p)}` } = {}) => new Promise((ok) => {
+const request = (method, p, { token, body, from, name = `${method} ${short(p)}` } = {}) => new Promise((ok) => {
   all.requests++;
   const headers = { Origin: "https://startsy.in", "Accept-Encoding": "gzip" }, text = body && JSON.stringify(body);
   if (method === "OPTIONS") Object.assign(headers, { "Access-Control-Request-Method": "GET", "Access-Control-Request-Headers": "authorization" });
   else if (token) headers.Authorization = `Bearer ${token}`;
+  if (from) headers["cf-connecting-ip"] = from; // everybody on their own network
   if (text) Object.assign(headers, { "Content-Type": "application/json", "Content-Length": Buffer.byteLength(text) });
   const req = http.request({ port: PORT, path: "/web/v1" + p, method, headers, agent }, (res) => {
     const parts = [];
@@ -168,7 +171,7 @@ const request = (method, p, { token, body, name = `${method} ${short(p)}` } = {}
   req.end(text);
 });
 // The whole game goes to one address (website/src/lib/api.js).
-const ask = (method, p, { token, body } = {}) => (p.startsWith("/world") ? request("POST", "/w", { token, body: { path: p, method, body }, name: `${method} ${short(p)}` }) : request(method, p, { token, body }));
+const ask = (method, p, { token, body, from } = {}) => (p.startsWith("/world") ? request("POST", "/w", { token, from, body: { path: p, method, body }, name: `${method} ${short(p)}` }) : request(method, p, { token, from, body }));
 const { io } = await import("socket.io-client");
 const live = (token) => { const s = io(`http://localhost:${PORT}`, { path: "/web/v1/live", transports: ["websocket"], auth: { token }, reconnection: true, forceNew: true }); s.on("connect", () => wires.add(s.io.engine.transport.ws._socket)); return s; };
 while ((await request("GET", "/health")).status !== 200) await sleep(50);
@@ -242,7 +245,7 @@ async function play() {
       const to = p.startsWith("/world") ? "/w" : p;
       if (!asked.has(to)) { asked.add(to); await request("OPTIONS", to); }
       got[p] = Date.now();
-      return ask(method, p, { token, body });
+      return ask(method, p, { token, body, from: `10.1.${n >> 8}.${n & 255}` });
     };
     const get = (p) => call("GET", p), post = (p, body = {}) => call("POST", p, body);
     const tap = async (name, fn) => { const t = performance.now(), r = await fn(); (waits[name] ||= []).push(performance.now() - t); return r; };
@@ -303,6 +306,20 @@ async function play() {
     const boards = async () => { page("/world/boards"); await tap("boards", () => get("/world/boards")); };
     const other = async () => { const at = `/world/startups/${any(made)[1]}`; page(at); await tap("someone else's startup", () => get(at)); };
     const home = async () => { page("/home"); await tap("the Community", () => get("/home")); };
+    const signUp = async () => { // from "Play startsy world" on the entry page: email, code, password, profile
+      const email = `new${n}@example.com`;
+      request("GET", "/health");
+      await think(2);
+      await tap("ask for a code", () => post("/auth/start", { email }));
+      await think(4); // the email arrives
+      const code = await createCode(email, "signup"); // nothing is sent here, so we write our own into the database
+      const { emailProof } = (await tap("confirm the email", () => post("/auth/verify", { email, code }))).data || {};
+      await think(1.5);
+      token = (await tap("make the account", () => post("/auth/set-password", { emailProof, password: "Sign1upPass" }))).data?.accessToken;
+      await think(3);
+      for (const u of [`new.${n}`, `new.one.${n}`]) await get(`/users/check-username?u=${u}`);
+      await tap("save the profile", () => call("PATCH", "/me", { name: `New One ${n}`, username: `new.one.${n}`, roles: ["founder"], college: "VJTI Mumbai", founder: { startupName: "", oneLiner: "", stage: "idea" } }));
+    };
     const begin = async () => { // Play for the first time
       page("/world");
       view = (await tap("open the town", () => get("/world"))).data;
@@ -326,26 +343,27 @@ async function play() {
       if (made1?.id) { view = { ...view, mine: { id: made1.id } }; await startup(); }
     };
 
-    await sleep(Math.random() * Math.min(THINK * 1.5, 12_000)); // they arrive one by one within seconds
-    const t = performance.now(), [, r] = await Promise.all([request("GET", "/health"), call("POST", "/auth/refresh", { refreshToken: tokens[n] })]);
-    token = r.data?.accessToken;
+    await sleep(Math.random() * ARRIVE * 1000);
+    const fresh = n >= PEOPLE - NEW, t = performance.now();
+    if (fresh) await signUp();
+    else token = (await Promise.all([call("POST", "/auth/refresh", { refreshToken: tokens[n] }), request("GET", "/health")]))[0].data?.accessToken;
     if (!token) return;
     socket = live(token);
     for (const news of ["connect", "notification"]) socket.on(news, () => setTimeout(() => over() || get("/me/unread"), 300));
     socket.on("world", (d) => { const at = Date.now(); day ??= setTimeout(() => { day = null; if (!over() && !(got[here] > at)) get(here); }, (d?.spread || 0) * Math.random()); }); // a day has passed: the open page looks again
-    await get("/home");
-    (waits["open startsy"] ||= []).push(performance.now() - t);
+    if (!fresh) { await get("/home"); (waits["open startsy"] ||= []).push(performance.now() - t); }
     await think();
-    if (n < PLAYING) await town(); else await begin();
+    if (n < PLAYING && !fresh) await town(); else await begin();
     while (!over()) { await think(); if (over()) break; await any([talk, talk, talk, startup, startup, startup, map, team, boards, other, home, () => town()])(); }
     socket.close();
   };
+  if (NEW) await mongoose.connect(mongod.getUri(), { dbName }); // for the codes
   const before = await usage(), calls = db.calls, bytes = sent(), dbBytes = [db.to, db.from], t0 = Date.now();
   await Promise.all(users.slice(0, PEOPLE).map((u, n) => player(u, n)));
   const after = await usage(), secs = (Date.now() - t0) / 1000, list = Object.values(waits).flat(), at = (l, q) => Math.round([...l].sort((a, b) => a - b)[Math.min(l.length - 1, Math.floor(l.length * q))] || 0);
   console.table(Object.fromEntries([...Object.entries(waits).sort((a, b) => b[1].length - a[1].length), ["ALL", list]].map(([k, l]) => [k, { times: l.length, "usual ms": at(l, 0.5), "slowest 5% ms": at(l, 0.95), "longest ms": at(l, 1) }])));
   const over3 = list.filter((x) => x > 3000).length, over10 = list.filter((x) => x > 10_000).length, over60 = list.filter((x) => x > 60_000).length;
-  console.log(`${PEOPLE} people, ${list.length} taps and ${pages} pages in ${secs.toFixed(0)} s: ${(all.requests / secs).toFixed(1)} requests a second, ${((sent() - bytes) / list.length / 1024).toFixed(1)} KB a tap with headers; to the database ${((db.to - dbBytes[0]) / list.length / 1024).toFixed(1)} KB a tap, from it ${((db.from - dbBytes[1]) / list.length / 1024).toFixed(1)}`);
+  console.log(`${PEOPLE} people${NEW ? ` (${NEW} of them signed up first)` : ""}, ${list.length} taps and ${pages} pages in ${secs.toFixed(0)} s: ${(all.requests / secs).toFixed(1)} requests a second, ${((sent() - bytes) / list.length / 1024).toFixed(1)} KB a tap with headers; to the database ${((db.to - dbBytes[0]) / list.length / 1024).toFixed(1)} KB a tap, from it ${((db.from - dbBytes[1]) / list.length / 1024).toFixed(1)}`);
   console.log(`waits over 3 s: ${over3} (${((100 * over3) / list.length).toFixed(1)}%), over 10 s: ${over10}, over a minute: ${over60}`);
   const busy = (u) => (u ? u.user + u.system : 0), used = (k) => (busy(after[k]) - busy(before[k])) / 1000;
   console.log(`processor ${Math.round(used("cpu"))} ms = ${(used("cpu") / 10 / secs).toFixed(1)}% of one core (${CORES ? `limit ${CORES * 100}%` : "no limit"})${after.main ? `, of it ${Math.round(used("main"))} ms our own work and the rest Node's helpers` : ""}, memory ${Math.round(after.rss / 1048576)} MB, longest pause ${Math.round(after.pause)} ms${after.held ? `, held back ${after.held} times` : ""}`);
