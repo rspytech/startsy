@@ -330,10 +330,13 @@ test("a reported name can be taken away", async () => {
   const { worlds } = await get("owner", "/admin/queue");
   assert.deepEqual([worlds.length, worlds[0].title, worlds[0].reports[0]], [1, "Night Room", "Rude"]);
   assert.equal(worlds[0].body, "A reading room that stays open all night", "their own words, to judge them");
+  const onBoards = async () => JSON.stringify(await get("asha", "/world/boards")).includes("Night Room");
+  assert.ok(await onBoards(), "the first of its kind stands on a board");
   await post("owner", `/admin/worlds/${S.zoya}/status`, { status: "removed" });
   const p = await page("zoya");
   assert.match(p.name, /^Startup [a-f0-9]{4}$/);
   assert.ok(!(await get("asha", "/world")).news.some((n) => n.text.includes("Night Room")));
+  assert.ok(!(await onBoards()), "gone from the boards at once, although they are kept for a minute");
   assert.equal((await get("owner", "/admin/queue")).worlds.length, 0);
 });
 

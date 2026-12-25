@@ -307,8 +307,7 @@ r.post("/world/jobs/:id/cancel", member, body(no), run(async (req, res) => { // 
   await change((w) => { if (!["offered", "working"].includes(j.status)) throw say("This work is finished.", 409); cancelJob(w, companyOf(w, j.startupId), j); });
   res.json({ ok: true });
 }));
-const boardCache = memo(60_000);
-r.get("/world/boards", member, run(async (req, res) => { const w = await getWorld(); res.json({ ...(await boardCache.get("all", () => team.boards(w))), players: await playerCount(), economy: economyOf(w) }); }));
+r.get("/world/boards", member, run(async (req, res) => { const w = await getWorld(); res.json({ ...(await team.boards(w)), players: await playerCount(), economy: economyOf(w) }); }));
 
 export default r;
 export { own, text };

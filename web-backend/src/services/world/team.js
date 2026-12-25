@@ -271,6 +271,7 @@ export async function closeStartup(w, c, why, { lastPay = false, buyers = openOn
   for (const t of team) t.leftDay = w.day;
   await doc.save();
   w.companies = w.companies.filter((x) => x !== c);
+  boardCache.clear();
   later(() => WorldOffer.updateMany({ $or: [{ startupId: doc._id }, { sellerId: doc._id }], status: "open" }, { $set: { status: "withdrawn" } }));
   const age = w.day - doc.openedDay;
   record({ kind: "news", startupId: doc._id, text: `${doc.name} closed after ${age} days. ${most ? `It had ${most.toLocaleString("en-IN")} customers at its best.` : "It never found a customer."}` });
@@ -309,7 +310,9 @@ export async function builders(w, viewer, q = "") {
   const records = await recordsOf(w, people.map((u) => u._id));
   return people.map((u) => { const x = records.get(String(u._id)); return { user: authorCard(u), city: u.city || "", skills: u.builder?.skills || [], hours: u.builder?.hoursPerWeek || null, plays: plays.has(String(u._id)), busy: busy(w, u._id), free: x.teams < SEATS, jobs: x.jobs, quality: x.quality, wants: plays.get(String(u._id)) === "join" }; }).sort((a, b) => b.wants - a.wants || b.plays - a.plays || (b.quality || 0) - (a.quality || 0));
 }
-export async function boards(w) {
+const boardCache = memo(60_000, 1); // the same boards for everybody, dropped at once when a startup closes or a name or a member goes
+export const boards = (w) => boardCache.get("all", () => makeBoards(w));
+async function makeBoards(w) {
   const open = openOnes(w), docs = new Map((await WorldStartup.find({ _id: { $in: open.map((c) => c.id) } }).select("founderId shares").lean()).map((d) => [String(d._id), d]));
   const [best, firsts] = await Promise.all([
     WorldJob.aggregate([{ $match: { status: "done", toId: { $ne: null }, $expr: { $ne: ["$byId", "$toId"] } } }, { $group: { _id: "$toId", n: { $sum: 1 }, quality: { $avg: "$quality" } } }, { $match: { n: { $gte: 5 } } }, { $sort: { quality: -1, n: -1 } }, { $limit: 10 }]),
@@ -353,6 +356,7 @@ export async function dropName(w, id, name = `Startup ${String(id).slice(-4)}`) 
     doc.chatId && Chat.updateOne({ _id: doc.chatId }, { $set: { name } }),
   ]);
   forgetLines();
+  boardCache.clear();
 }
 export async function forgetPlayer(w, user) {
   const id = user._id, uid = String(id);
@@ -368,4 +372,5 @@ export async function forgetPlayer(w, user) {
   ]);
   forgetLines();
   forgetTalks(uid);
+  for (const list of [boardCache, lookingCache]) list.clear();
 }
