@@ -1,7 +1,7 @@
 // startsy world: the twelve businesses. Each starts small enough to run alone and grows over six products to something that makes
 // people laugh when they first read it. They share all the numbers (numbers.js); a business brings its own prices, customers,
 // papers, improvements and pictures.
-//   lines: name, [price, cost of making one] in rupees, picture (website/src/world/art/sprites.js), what one is called
+//   lines: name, [price, cost of making one] in S bills, picture (website/src/world/art/icons.js), what one is called
 //   ups: 16 improvements in the order of UPGRADES in numbers.js: [name, why it works]
 //   fit: how well each channel works, in the order of CHANNELS; love: how much each kind of mind (cities.js) wants this, in the
 //   order of MINDS; hours: how busy each hour of the day is, midnight first, 1 to 9
@@ -26,7 +26,7 @@ export const BUSINESSES = {
   grocery: {
     name: "10-minute grocery", kind: "Service", icon: "basket", tag: "Milk, medicine and midnight chips in ten minutes", spot: "dark store", serve: "Pack a bag",
     lines: [line("Milk and bread", 94, 81, "milk", "bag"), line("Midnight snacks", 180, 146, "chips", "bag"), line("Fruit and vegetables", 260, 205, "fruit", "bag"), line("Medicines", 420, 325, "pill", "bag"), line("Phones and chargers", 2400, 2080, "phone", "order"), line("Drone drops", 349, 190, "drone", "drop")],
-    ups: [["Carry two bags", "Every trip counts twice"], ["Live rider on the map", "People stop asking where it is"], ["Second dark store", "Twice the milk runs"], ["Buy from the brand", "The wholesaler's share is yours"], ["Night riders", "Twice the snacks after dark"], ["Refunds without questions", "Trust arrives in one tap"], ["Free delivery over ₹199", "Bags get fuller by themselves"], ["Cold room", "Twice the fruit, none of it brown"], ["Your own brand of basics", "Same rice, better margin"], ["Eight minutes on average", "They called it ten"], ["Pharmacist on call", "Twice the medicine bags"], ["Monthly pass", "People who pay once order all month"], ["Open-box delivery", "Twice the phones, no complaints"], ["Nothing arrives broken", "Not one egg"], ["Landing pads on roofs", "Twice the drones"], ["Shelves that know tomorrow", "Full before anybody orders"]],
+    ups: [["Carry two bags", "Every trip counts twice"], ["Live rider on the map", "People stop asking where it is"], ["Second dark store", "Twice the milk runs"], ["Buy from the brand", "The wholesaler's share is yours"], ["Night riders", "Twice the snacks after dark"], ["Refunds without questions", "Trust arrives in one tap"], ["Free delivery over §199", "Bags get fuller by themselves"], ["Cold room", "Twice the fruit, none of it brown"], ["Your own brand of basics", "Same rice, better margin"], ["Eight minutes on average", "They called it ten"], ["Pharmacist on call", "Twice the medicine bags"], ["Monthly pass", "People who pay once order all month"], ["Open-box delivery", "Twice the phones, no complaints"], ["Nothing arrives broken", "Not one egg"], ["Landing pads on roofs", "Twice the drones"], ["Shelves that know tomorrow", "Full before anybody orders"]],
     paper: ["Retail drug licence", "State Drugs Control"], move: ["Match-night rush", "The match is on. The chips are not."], gives: "10-minute delivery", place: "in every grocery bag",
     fit: [0.85, 1.05, 0.7, 1.25, 1, 0.85, 1.15, 1.2], love: [1.2, 1.05, 1.05, 0.7], hours: "532111368765544456789998", sky: "shop",
   },

@@ -12,7 +12,7 @@ export const STAGES = [
   { id: "seed", name: "Seed round", say: "Prove it works in a second city", gives: 3e4, goals: [{ paper: 1 }, { cities: 2 }, { star: 3.7 }, { round: 1 }] },
   { id: "series-a", name: "Series A", say: "Build the machine", gives: 4e5, goals: [{ line: [3, 1] }, { paper: 3 }, { cities: 5 }, { round: 2 }] },
   { id: "series-b", name: "Series B", say: "Win the country", gives: 5e6, goals: [{ line: [4, 1] }, { cities: 9 }, { star: 4.1 }, { round: 3 }] },
-  { id: "unicorn", name: "Unicorn", say: "Be worth ₹8,500 crore", gives: 4e7, goals: [{ chan: [7, 1] }, { cities: 13 }, { round: 4 }, { value: 8500e7 }] },
+  { id: "unicorn", name: "Unicorn", say: "Be worth §8,500 crore", gives: 4e7, goals: [{ chan: [7, 1] }, { cities: 13 }, { round: 4 }, { value: 8500e7 }] },
   { id: "decacorn", name: "Decacorn", say: "Ten times a unicorn", gives: 3e8, goals: [{ line: [5, 1] }, { paper: 5 }, { cities: 17 }, { value: 85000e7 }] },
   { id: "ipo", name: "IPO", say: "Ring the bell at the stock exchange", gives: 2e9, goals: [{ line: [5, 50] }, { star: 4.7 }, { paper: 6 }, { value: 200000e7 }] },
 ];
@@ -49,12 +49,12 @@ export const EXIT_FROM = 6; // from this stage on (Series A closed) somebody wou
 // Badges: kept for good, also when you start over; each makes everything you ever build 1% better.
 export const BADGE = 0.01;
 export const BADGES = [
-  { id: "sale", icon: "coin", name: "First sale", say: "Serve somebody by hand", tap: 1 },
+  { id: "sale", icon: "bill", name: "First sale", say: "Serve somebody by hand", tap: 1 },
   { id: "hands", icon: "hand", name: "Both hands", say: "Serve 200 people by hand", tap: 200 },
   { id: "boss", icon: "person", name: "Boss", say: "Hire somebody", heads: 1 },
-  { id: "lakh", icon: "coins", name: "First lakh", say: "Have ₹1 lakh in the bank", cash: 1e5 },
-  { id: "crore", icon: "bag", name: "Crorepati", say: "Have ₹1 crore in the bank", cash: 1e7 },
-  { id: "vault", icon: "bank", name: "Bigger vault", say: "Have ₹100 crore in the bank", cash: 1e9 },
+  { id: "lakh", icon: "bills", name: "First lakh", say: "Have §1 lakh in the bank", cash: 1e5 },
+  { id: "crore", icon: "bag", name: "Crorepati", say: "Have §1 crore in the bank", cash: 1e7 },
+  { id: "vault", icon: "bank", name: "Bigger vault", say: "Have §100 crore in the bank", cash: 1e9 },
   { id: "loved", icon: "star", name: "Loved", say: "Reach 4.5 stars", star: 4.5 },
   { id: "loud", icon: "horn", name: "Heard everywhere", say: "Use all eight marketing channels", chans: 8 },
   { id: "menu", icon: "box", name: "Full shelf", say: "Sell all six products", lines: 6 },
@@ -75,7 +75,7 @@ export const BADGES = [
   { id: "deals", icon: "shake", name: "Dealmaker", say: "Make 10 deals", deals: 10 },
   { id: "friend", icon: "people", name: "Not alone", say: "Bring a friend into the world", friends: 1 },
   { id: "gang", icon: "people", name: "The whole gang", say: "Bring five friends", friends: 5 },
-  { id: "unicorn", icon: "horn", name: "Unicorn", say: "Be worth ₹8,500 crore", value: 8500e7 },
+  { id: "unicorn", icon: "horn", name: "Unicorn", say: "Be worth §8,500 crore", value: 8500e7 },
   { id: "exit", icon: "bell", name: "Exit", say: "Sell a company or ring the bell", exits: 1 },
   { id: "serial", icon: "crown", name: "Serial founder", say: "Do it three times", exits: 3 },
 ];

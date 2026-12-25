@@ -1,6 +1,6 @@
 // startsy world: every number of the game in one place. A day in the game lasts 24 real minutes (founder, 2026-12-25), so an hour
-// of the game is one real minute and a second is a minute. "An hour" below always means an hour of the game. Money is game money
-// in rupees. All 12 businesses share these numbers: a business only changes what is sold, for how much and through which channels
+// of the game is one real minute and a second is a minute. "An hour" below always means an hour of the game. Money is game money:
+// S bills, never rupees (founder, 2026-12-25); in texts the sign § stands for the picture of one. All 12 businesses share these numbers: a business only changes what is sold, for how much and through which channels
 // (businesses.js), so none of them is the easy one.
 // Tuned with scripts/world-pace.mjs, which plays the game with simulated players: run it again after changing anything here.
 
@@ -74,7 +74,7 @@ export const UPGRADES = [
   { cost: 6e10, does: ["all", 1.25] },
 ];
 
-// Prices. is: how much dearer than the market a product with a usual margin gets (MARGIN; others move by as many rupees, so no
+// Prices. is: how much dearer than the market a product with a usual margin gets (MARGIN; others move by as many S bills, so no
 // business gains more from it than another), want: how many customers that costs or brings, star: how it is felt in the rating.
 export const PRICES = [
   { name: "Penetration", is: -0.2, want: 1.28, star: 0.1 }, { name: "Discount", is: -0.1, want: 1.14, star: 0.05 }, { name: "Market", is: 0, want: 1, star: 0 },

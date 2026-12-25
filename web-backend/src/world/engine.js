@@ -115,7 +115,7 @@ export function rates(s, busy = 1, boosted = true) {
     if (!s.line[i]) { lines.push(null); continue; }
     const cap = s.line[i] * doubled(s.line[i]) * L.cap * lineMult[i] * hands;
     const r = want / cap, r2 = r * r, sold = want / Math.sqrt(Math.sqrt(1 + r2 * r2));
-    const units = sold * each * all, income = units * sells + (sold * all * L.gain * P.is) / MARGIN, out = Math.max(units * costs * 0.2, units * costs + sold * all * L.gain * (cogsMult - 1)); // cheaper or dearer costs move everybody by as many rupees, whatever the margin
+    const units = sold * each * all, income = units * sells + (sold * all * L.gain * P.is) / MARGIN, out = Math.max(units * costs * 0.2, units * costs + sold * all * L.gain * (cogsMult - 1)); // cheaper or dearer costs move everybody by as many S bills, whatever the margin
     rev += income; cogs += out; upkeep += UPKEEP * L.gain * (EMPTY * cap + (1 - EMPTY) * sold);
     if (sold > served) served = sold;
     if (want - sold > lost) lost = want - sold;

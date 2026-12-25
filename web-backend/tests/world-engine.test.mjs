@@ -48,7 +48,7 @@ test("the same moves always give the same startup, also after saving and loading
   assert.equal(E.replay(copy(r), [], r.t + 4000), false, "more than an hour of play at once is not play");
 });
 
-test("the books add up to the rupee in the bank", () => {
+test("the books add up to the last S bill in the bank", () => {
   const { s } = play({ biz: "biryani", days: 1, who: "casual" }), b = [0, 0, 0, 0, 0, 0, 0, 0];
   for (const d of s.days) d.slice(1).forEach((v, i) => { b[i] += v; });
   s.today.forEach((v, i) => { b[i] += v; });
