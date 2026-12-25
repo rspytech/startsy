@@ -14,7 +14,7 @@ export default function WorldProfile({ world: w, user, isMe }) {
     try { await api('/world/invite', { method: 'POST', body: { id: user.id } }) } catch (e) { setInvited(e.message) }
   }
   return (
-    <section aria-label="startsy world" className="relative mt-7 min-h-40 rounded-2xl border border-line-strong bg-surface p-4 text-ink [clip-path:inset(-4rem_0_0_round_1rem)]">
+    <section aria-label="startsy world" className="relative mt-7 min-h-40 overflow-x-clip rounded-2xl border border-line-strong bg-surface p-4 text-ink [clip-path:inset(-4rem_0_0_round_1rem)]">
       <div aria-hidden="true" className="absolute -right-9 bottom-0 w-[220px] sm:right-3"><Model me={w ? { tier: tierOf(w.stage), hue: w.hue, icon: w.icon, name: w.name } : { tier: 0, hue: 0, icon: 'chai', name: 'Your startup' }} city={w?.city || 'pune'} height={216} /></div>
       <div className="relative w-[calc(100%-9.5rem)] sm:w-[calc(100%-14rem)]">
         <p className="text-xs text-muted">In startsy world</p>

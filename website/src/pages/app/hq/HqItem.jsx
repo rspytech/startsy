@@ -187,7 +187,7 @@ function Submit({ hqId, itemId, onDone }) {
       </div>
 
       {atts.length > 0 && (
-        <ul className="mt-3 grid gap-2 sm:grid-cols-2" aria-label="Attached">
+        <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2" aria-label="Attached">
           {atts.map((a, i) => (
             <li key={i} className="relative">
               <AttachmentCard a={a} />

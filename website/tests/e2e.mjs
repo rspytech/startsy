@@ -148,7 +148,7 @@ async function openStartup(page, { style, biz, city, name }) { // from the page 
 async function serve(page, people) { // by hand, as they come: a tap with nobody in line serves nobody
   while ((await page.evaluate(() => window.world.S.game.tot.taps)) < people) await page.locator('[data-spot="serve"]').click()
 }
-const fits = async (page) => assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `no sideways scroll on ${page.url()}`)
+const fits = async (page) => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= page.viewportSize().width, `no sideways scroll on ${page.url()}`) // not innerWidth: on a phone that grows with the page
 
 test("Dot's stall: people come, pay what it costs, tip when it was quick, and three that walk off end the round", () => {
   const always = () => 0 // the first spot, the first good, one thing each
@@ -383,7 +383,7 @@ for (const screen of Object.keys(screens)) {
     await page.getByText('Downloaded the Android app').waitFor()
     await page.getByRole('button', { name: 'Day before' }).click()
     await page.getByRole('button', { name: 'Yesterday', pressed: true }).waitFor()
-    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'no sideways scroll')
+    await fits(page)
   }))
 
   test(`${screen}: startsy world from the entry page: account, a startup in three steps, the first customers, the card on Home`, () => withPage(screen, async (page) => {
@@ -492,6 +492,10 @@ for (const screen of Object.keys(screens)) {
     await page.getByRole('listitem').filter({ hasText: 'Buy from them' }).getByRole('button', { name: 'Ask', exact: true }).click()
     await page.getByRole('button', { name: 'Asked' }).waitFor()
     await fits(page)
+    await page.goto(`/u/${theirs}`) // the same startup on their profile
+    await page.getByRole('region', { name: 'startsy world' }).getByRole('link', { name: 'Visit' }).waitFor()
+    await fits(page)
+    await page.goto('/world')
     await other.page.getByRole('link', { name: 'Friends and letters, 2 waiting' }).click() // both have come while the game was open
     await other.page.getByRole('listitem').filter({ hasText: 'Test Founder' }).filter({ hasText: 'cheered for you' }).getByRole('button', { name: 'Take it' }).click()
     await other.page.getByText(`Chai ${tag} wants to buy from you`).waitFor()
@@ -738,7 +742,7 @@ for (const screen of Object.keys(screens)) {
     await page.getByText(/created the group/).waitFor()
     await page.getByLabel('Message', { exact: true }).fill(`First group message ${tag}`)
     await page.getByRole('button', { name: 'Send' }).click()
-    await page.getByText(`First group message ${tag}`).waitFor()
+    await page.getByRole('button', { name: `First group message ${tag}` }).waitFor() // the bubble: the box still holds the words for a moment
 
     await page.getByRole('button', { name: 'Group info' }).click()
     await page.getByLabel('Group name').fill(`Renamed ${tag}`)
@@ -768,7 +772,6 @@ for (const screen of Object.keys(screens)) {
   }))
   test(`${screen}: HQ: set up, invite by link, assign, hand in with links, ship, Ship Log and report`, () => withPage(screen, async (page) => {
     page.on('dialog', (d) => d.accept())
-    const noSideScroll = async (p) => assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `no sideways scroll on ${p.url()}`)
     await signup(page, { email: `hq${tag}@example.com`, role: 'founder' })
     await page.goto('/hq')
     await page.getByRole('link', { name: 'Set up HQ' }).click()
@@ -779,7 +782,7 @@ for (const screen of Object.keys(screens)) {
     await page.getByText('Your HQ is ready').waitFor()
     await page.getByRole('button', { name: 'Make an invite link' }).click()
     const link = await page.locator('code').filter({ hasText: '/hq/join/' }).textContent()
-    await noSideScroll(page)
+    await fits(page)
 
     const builder = screen === 'phone' ? 'builder8' : 'builder9'
     const b = await secondPerson(screen, `${builder}@example.com`)
@@ -803,7 +806,7 @@ for (const screen of Object.keys(screens)) {
       await b.page.getByRole('button', { name: 'Add link' }).click()
       await b.page.getByRole('list', { name: 'Attached' }).getByText(label, { exact: true }).waitFor()
     }
-    await noSideScroll(b.page)
+    await fits(b.page)
     await b.page.getByRole('button', { name: 'Hand in for review' }).click()
     await b.page.getByText('In review', { exact: true }).waitFor()
     assert.deepEqual(b.errors, [], 'no errors in the builder console')
@@ -821,6 +824,6 @@ for (const screen of Object.keys(screens)) {
     await page.getByRole('button', { name: 'Make a report' }).click()
     await page.getByRole('heading', { name: 'Build Week 1' }).waitFor()
     await page.locator('article').getByText(title).waitFor()
-    await noSideScroll(page)
+    await fits(page)
   }))
 }
