@@ -195,12 +195,13 @@ cd website && npm install && VITE_API_URL=http://localhost:5300 npm run dev    #
   `rajaschaudhari9@gmail.com` (admin, test copy only).
 - `DEMO=1` (set for `r1-web-api` in the main checkout's `.claude/launch.json`) adds 40 made-up demo members and 60 days
   of made-up visits, so Admin → Insights has something to show on a PC. The automated tests leave it off.
-- Checks: `npm test` in `web-backend/` (138 tests; the 22 of the game's engine, `tests/world-engine.test.mjs`, take about
+- Checks: `npm test` in `web-backend/` (139 tests; the 22 of the game's engine, `tests/world-engine.test.mjs`, take about
   4 minutes one after the other, so run files side by side: each starts its own server and database), `npm run test:e2e`
   (35 browser tests, phone 360 px and desktop 1280 px, start their own test server) and `npm run lint` in `website/`. One
   e2e run can be flaky; rerun once.
 - Test server side doors (port 5301): `/code?email=`, `/pushes`, and for startsy world `/world-days?n=` (lives n days at
-  once), `/world-reload` (saves and loads the world again), `/world-asleep?hours=` (pretends the server slept).
+  once), `/world-reload` (saves and loads the world again), `/world-asleep?hours=` (pretends the server slept),
+  `/world-older?days=` (pretends the startups were opened earlier).
 - The test server returns the same placeholder URL for every upload, so lists of images need index-based React keys.
 - `VITE_API_URL` empty means `https://startsy-web.onrender.com`. The page's CSP (added in `vite.config.js`) only allows
   that server, including its `wss://` address.
@@ -502,6 +503,9 @@ The founder: "should not load even at 100 concurrent users. Its loading really s
   "Try it first" lives 30 days ahead with and without the change; each change is news for everybody and can be taken back
   (Log). Fund: every startup's true numbers, answer requests (they wait 3 real days), offer money. Moderation: a reported
   startup's name can be taken away.
+- **Do they come back?** (top of Admin -> World): the plan's own test before anything more is built. Of the first ten members
+  who open a startup, at least five should come back on three more days of their first week. Counted from the days a founder
+  opens their town or their startup in that week (`WorldStartup.back`); admins are left out.
 - Deleting an account closes the member's startup, ends their seats and deletes their player, talks and offers.
 - Insights: `world_play` (Play on `/`, counted as Join), `world_home`, `world_player`, `world_skip`, `world_toured`, `world_open`,
   `world_launch`, `world_take`, section "startsy world".
@@ -698,7 +702,7 @@ Still open:
 - **startsy world, before and after its release** (it goes live only when the founder says "Release"):
   - Releasing `development-web` as it is also carries the Download the Android app button (hidden until Admin -> App is
     filled in); to leave it out, use a release branch (section 5).
-  - The plan's advice: let ten real founders play first, and move `startsy-web` to the $7 plan before that. On the free one a
+  - The plan's advice: let ten real founders play first (Admin -> World shows whether they come back), and move `startsy-web` to the $7 plan before that. On the free one a
     first visitor can wait about a minute, and a game keeps the server awake longer (750 free hours a month).
   - The fund needs the founder every day or two: a request nobody answers closes after three real days.
   - Later: the AI (key needed), own ideas (switch them on in Admin -> World -> Ideas), the Android app.
