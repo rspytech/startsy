@@ -101,11 +101,11 @@ As of **2026-12-25** (one server for the app and the website):
 |---|---|---|
 | App `frontend/` | `production-app` @ 15c16a6 (PR #35, 2026-12-21): login first with Dot, calmer type, update popup, saved feed, Search tab with the levels game; version 1.1.0, APK build 20ff9bbc | `development-app` @ same app code |
 | Old app server `backend/` | removed from `production-app` (PR #22); Render `startsy` **suspended** 2026-12-16 (Render → startsy → Resume brings it back) | removed |
-| Website `website/` | `production-web` @ b95fc43 (PR #38, 2026-12-25: startsy world, the game, on top of the Community and on `/`; #37 profile reminder emails in Admin → Emails; #34 speed work, Search page with the levels game, level tags, Settings top right; #29 admin controls, feedback, links, Emails page) | `development-web`: ahead of it, not released: the waiting place with Dot's chai stall; a starting server signs nobody out |
-| Server `web-backend/` (website and app) | Render `startsy-web` runs b95fc43 (PR #38: startsy world; `GET /app/download`; #37: profile reminders, switched on; #36: `GET /public/pulse`, the totals for the phone widget) | `development-web`: ahead of it, not released: startsy world light enough for 100 players at once on the free plan (section 9) |
+| Website `website/` | `production-web` @ 6d88977 (PR #39, 2026-12-25: the waiting place with Dot's chai stall, a starting server signs nobody out; #38 startsy world, the game, on top of the Community and on `/`; #37 profile reminder emails in Admin → Emails; #34 speed work, Search page with the levels game, level tags, Settings top right; #29 admin controls, feedback, links, Emails page) | `development-web` @ same website code |
+| Server `web-backend/` (website and app) | Render `startsy-web` runs 6d88977 (PR #39: startsy world light enough for 100 players at once on the free plan, section 9; #38: startsy world; `GET /app/download`; #37: profile reminders, switched on; #36: `GET /public/pulse`, the totals for the phone widget) | `development-web` @ same server code |
 | Notification emails | **off** (`EMAIL_NOTIFICATIONS` not set) | built and tested |
 
-Release history (all merged at the founder's request: up to #35, #37 and #38 in the browser, #36 by Claude through GitHub):
+Release history (all merged at the founder's request: up to #35 and #37 to #39 in the browser, #36 by Claude through GitHub):
 
 | PR | Into | What | Merge |
 |---|---|---|---|
@@ -143,12 +143,13 @@ Release history (all merged at the founder's request: up to #35, #37 and #38 in 
 | #36 | production-web | public totals for the founder's phone widget (`GET /public/pulse`), released alone from `release/web-2026-12-24`; website unchanged; the profile reminder emails and the Download the Android app button stay unreleased | 0e4bc70 |
 | #37 | production-web | automatic profile reminder emails (off until the owner switches them on in Admin → Emails), released alone from `release/web-2026-12-25`; the Download the Android app button stays unreleased | 769e9c7 |
 | #38 | production-web | startsy world, the game: on top of the Community in place of the top 3, on `/` below the three cards in place of the quiz, Play through profile, player and tour; Admin → World and Fund; the Download the Android app button goes along, hidden while Admin → App is empty | b95fc43 |
+| #39 | production-web | startsy world for 100 players at once on the free plan (memory, saving behind the answer, password checks in turns, a faster start); the waiting place with Dot's chai stall; a starting server signs nobody out; a closed startup, a removed name or a deleted member leaves the game's boards at once | 6d88977 |
 
 Rollback tags (local only, never pushed): `pre-r1-20261203-1759-web` / `-app`, `pre-chat-20261203-web`,
 `pre-qafix-20261203-web`, `pre-hq-20261206-web` (851c1b2), `pre-crop-20261206-web` (4fac1f9),
 `pre-insights-20261210-web` (5162e4c), `pre-security-20261211-web` (069b99d),
 `pre-security-20261211-app` (e183202), `pre-cards-20261215-web` (b30bb2f), `pre-dashboard-20261215-web` (717f60b), `pre-oneserver-20261216-web` (12c9c21),
-`pre-oneserver-20261216-app` (e6ba615), `pre-phonecards-20261216-web` (3b501c9), `pre-dot-20261217-web` (3cb5037), `pre-dot3-20261217-web` (627bdef), `pre-dotlines-20261217-web` (f6ad621), `pre-paragraph-20261218-web` (c7e40b0), `pre-admin-20261220-web` (0dbfb8c), `pre-emaillook-20261220-web` (b755754), `pre-emaildms-20261220-web` (b1c9a51), `pre-uniquelinks-20261220-web` (0c5892a), `pre-game-20261220-web` (c3c5e3b), `pre-levels-20261221-web` (25495ce), `pre-search-20261221-app` (ee643fa), `pre-profile-20261225-web` (0e4bc70), `pre-world-20261225-web` (769e9c7). PR #36 has no tag: the live code before it was 1b8c511. To undo a release,
+`pre-oneserver-20261216-app` (e6ba615), `pre-phonecards-20261216-web` (3b501c9), `pre-dot-20261217-web` (3cb5037), `pre-dot3-20261217-web` (627bdef), `pre-dotlines-20261217-web` (f6ad621), `pre-paragraph-20261218-web` (c7e40b0), `pre-admin-20261220-web` (0dbfb8c), `pre-emaillook-20261220-web` (b755754), `pre-emaildms-20261220-web` (b1c9a51), `pre-uniquelinks-20261220-web` (0c5892a), `pre-game-20261220-web` (c3c5e3b), `pre-levels-20261221-web` (25495ce), `pre-search-20261221-app` (ee643fa), `pre-profile-20261225-web` (0e4bc70), `pre-world-20261225-web` (769e9c7), `pre-freeplan-20261225-web` (b95fc43). PR #36 has no tag: the live code before it was 1b8c511. To undo a release,
 revert its PR on GitHub (with the founder's OK); for the app server, Render → startsy → Events → Rollback.
 
 Older snapshot tags: `production-snapshot-2026-11-07` (old back end 0b9f871), `production-snapshot-2026-11-10-frontend`
@@ -384,7 +385,7 @@ The founder: "should not load even at 100 concurrent users. Its loading really s
 - Not solved by code: the free Render server sleeps after 15 quiet minutes (about a minute to wake) and has 0.1 of a
   processor. Options: $7/month plan (never sleeps, 5x the processor), and a database in Singapore next to the server.
 
-### The free plan: startsy world for 100 players at once (built 2026-12-25, not released yet)
+### The free plan: startsy world for 100 players at once (released 2026-12-25, PR #39)
 - Founder (2026-12-25): "optimize the game for the free plan as of now, first I want to see the user turn out for this
   ... The game should be such that 100 users can play it in the free plan itself without having to compromise on the
   UX or experience and fun of it ... if still at some places it's loading for more than 1 min keep something
@@ -436,9 +437,8 @@ The founder: "should not load even at 100 concurrent users. Its loading really s
   `<Stuck />`. Insights counts `wait_play`, `wait_again`.
 - **A server that is starting signs nobody out** (`refresh()` in `lib/api.js` throws when nobody answered). Before,
   returning members landed on the login page.
-- **Safe to release and to undo** (tried 2026-12-25 with made-up data): the new server takes over a world made by the live
-  version and the live version takes it back, nothing lost; and the new site works with the live server until the new
-  one is up.
+- **Safe to undo** (tried 2026-12-25 with made-up data): the version before (b95fc43) takes back a world this one has lived
+  with, nothing lost; this site also works with that server, so it does not matter which of the two is up first.
 - **What the free plan still limits** (Render's and Atlas's own pages, read 2026-12-25):
   - It sleeps after 15 quiet minutes and takes about a minute to wake. No trick to keep it awake: it is against the
     point of the free plan.
@@ -775,6 +775,8 @@ Still open:
   - Later: the AI (key needed), own ideas (switch them on in Admin -> World -> Ideas), the Android app.
   - Not checked on a real phone; the pinch on the map of India was only imitated.
   - Opened live once with the founder's OK (2026-12-25): the world was made in 4 seconds, 4,989 people, no errors. No player or startup was made there.
+    The server of PR #39 took it over the same day, without a pause: the same people, and its days go on. The waiting place and
+    the chai stall were opened on the real site too (with the connection blocked in Claude's own tab). No load test was run there.
 
 1. **Share the new APK**: every user of the old app must uninstall it first (new signing key) and sign up again on
    the new app (old accounts are gone). Decide where users get it (link or Play Store). Version 1.1.0 (build 20ff9bbc)
