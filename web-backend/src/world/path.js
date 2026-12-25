@@ -65,6 +65,7 @@ export const BADGES = [
   { id: "india", icon: "flag", name: "All of India", say: "Be in every city", cities: 52 },
   { id: "calm", icon: "shield", name: "Cool head", say: "Handle 10 surprises", events: 10 },
   { id: "storm", icon: "bolt", name: "Storm-proof", say: "Handle 60 surprises", events: 60 },
+  { id: "mender", icon: "wrench", name: "Handy", say: "Solve 10 issues", fixed: 10 },
   { id: "catch", icon: "gift", name: "Good catch", say: "Catch 25 gifts", drops: 25 },
   { id: "rush", icon: "bolt", name: "Rush hour", say: "Start 20 rush hours", rushes: 20 },
   { id: "paper", icon: "stamp", name: "Paperwork", say: "Hold all seven papers", papers: 7 },

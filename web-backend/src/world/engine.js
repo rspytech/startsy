@@ -3,19 +3,16 @@
 // The website plays with this file at once and the server plays the same moves again before it believes them, so both must always
 // get the same result: only + - * / and Math.floor/min/max/round/ceil/sqrt/imul here (Math.pow and the like may differ between
 // machines), and never the real time or Math.random. No imports from outside this folder.
-import { AIMED, BRANCH, BRANCH_ADDS, BRANCH_GROW, CHANNELS, DAY, DOUBLE, EMPTY, FEELS, HEADS, HEAD_STEP, HOUR, LINES, LOAN, MARGIN, MONTH, OFFICE, OPENS, PAY_GROW, PRICES, STAFF, UPGRADES, UPKEEP, VERSION, WALKIN, YEAR, YEARS } from "./numbers.js";
+import { AIMED, BRANCH, BRANCH_ADDS, BRANCH_GROW, CHANNELS, DAY, DOUBLE, EMPTY, FEELS, HEADS, HEAD_STEP, HOUR, LINES, MARGIN, MONTH, OFFICE, OPENS, PAY_GROW, PRICES, STAFF, UPGRADES, UPKEEP, VERSION, WALKIN, YEAR, YEARS, hash } from "./numbers.js";
 import { BADGE, BADGES, EXIT_FROM, FREE, GENEROUS, GIFTS, GIFT_FROM, LIFT, PAPERS, PITCH, ROUNDS, STAGES, USES } from "./path.js";
 import { BUSINESSES } from "./businesses.js";
-import { CITIES } from "./cities.js";
+import { CITIES, MINDS } from "./cities.js";
+import { COVER, EASE, EVERY, ISSUE, ISSUES, NORMAL, goodsFor, hitsOf, isIn, willOf } from "./economy.js";
 import { EVENTS } from "./events.js";
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const sum = (a) => a.reduce((n, v) => n + v, 0);
-export const hash = (a, b = 0, c = 0) => { // 0 to 1, always the same for the same three numbers
-  let h = Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263) + Math.imul(c | 0, 1274126177);
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-};
+export { hash };
 const powers = new Map();
 const pow = (g, n) => { let a = powers.get(g); if (!a) powers.set(g, (a = [1])); while (a.length <= n) a.push(a[a.length - 1] * g); return a[n]; };
 export const doubled = (level) => { let m = 1; for (const d of DOUBLE) if (level >= d) m *= 2; return m; };
@@ -34,8 +31,9 @@ export function create({ biz, name, city, hue = 0, seed = 1, me = {} }) {
     line: [1, 0, 0, 0, 0, 0], chan: CHANNELS.map(() => 0), off: [], team: HEADS.map(() => 0), who: HEADS.map(() => 0), auto: [0, 0],
     ups: [], papers: [], at: [city], price: 2, office: 0, stage: 0, done: [], rounds: [], own: 1, loan: null,
     boosts: [], heat: 0, coolUntil: 0, moveAt: 0, ev: null, evAt: 150, evs: [], drop: 0, dropAt: 95, tapAt: -1, seen: [],
+    env: null, bad: [], badAt: 500, bads: [], had: [], safe: 0, // how things are around it (economy.js), its open issues, insurance
     today: zero(), days: [], month: zero(), months: [],
-    tot: { rev: 0, served: 0, taps: 0, events: 0, drops: 0, rushes: 0, visits: 0, cheers: 0, deals: 0, away: 0, spent: 0, play: 0 }, // play: seconds the player was there
+    tot: { rev: 0, served: 0, taps: 0, events: 0, drops: 0, rushes: 0, visits: 0, cheers: 0, deals: 0, away: 0, spent: 0, play: 0, fixed: 0 }, // play: seconds the player was there
     me: { rep: 0, friends: 0, badges: [], exits: [], gift: [0, 0], ...me },
   };
 }
@@ -46,18 +44,36 @@ export const clock = (t) => ({ day: Math.floor((t + OPENS) / DAY) + 1, hour: Mat
 // ---- what the business does in an hour, as it stands -----------------------------------------------------------------------------
 const boost = (s, kind) => { let m = 1; for (const b of s.boosts) if (b[0] === kind && b[2] > s.t) m *= b[1]; return m; };
 export const paperDone = (s, k) => s.papers.some((p) => p[0] === k && p[1] <= s.t);
-// Everybody the startup can reach: how many of each kind of mind live in its cities, counted in home cities.
-const crowds = new WeakMap();
+export const around = (s) => s.env || NORMAL; // how things are: prices, moods, banks, calamities
+// Everybody the startup can reach: how many of each kind of mind live in its cities, counted in home cities, and how willing they
+// are to buy at the moment. goods: how much dearer everything it needs is.
+const crowds = new WeakMap(), weight = (c, i) => (i ? CITY[c].size * BRANCH_ADDS : 1);
 export function crowd(s) {
-  const kept = crowds.get(s.at);
-  if (kept && kept.n === s.at.length) return kept;
-  const mix = [0, 0, 0, 0];
+  const kept = crowds.get(s.at), env = around(s);
+  if (kept && kept.n === s.at.length && kept.env === env) return kept;
+  const mix = [0, 0, 0, 0], mind = MINDS.map((m) => env.want[m.id] ?? 1);
   let W = 0;
-  s.at.forEach((c, i) => { const C = CITY[c], w = i ? C.size * BRANCH_ADDS : 1; W += w; for (let k = 0; k < 4; k++) mix[k] += (w * C.mix[k]) / 100; });
-  const made = { n: s.at.length, W, mix };
+  s.at.forEach((c, i) => { const w = weight(c, i), will = w * willOf(env, s.biz, c); W += w; for (let k = 0; k < 4; k++) mix[k] += (will * mind[k] * CITY[c].mix[k]) / 100; });
+  const made = { n: s.at.length, env, W, mix, goods: goodsFor(env, s.biz) };
   crowds.set(s.at, made);
   return made;
 }
+// The part of the startup that is in the middle of a calamity: 0 to 1.
+export const partIn = (s, place) => { let all = 0, hit = 0; s.at.forEach((c, i) => { const w = weight(c, i); all += w; if (isIn(place, c)) hit += w; }); return hit / all; };
+const hurts = (kind, v) => (kind === "cogs" ? v > 1 : kind === "star" ? v < 0 : v < 1);
+export function calamities(s) { // the ones that touch it: { ...as in env.now, part, eased, hits }
+  if (s.stage < 1) return []; // nobody's first minutes
+  return around(s).now.filter((c) => c.kind === "calamity").map((c) => {
+    const part = partIn(s, c.at), eased = s.had.includes("e" + c.id);
+    return { ...c, part, eased, hits: hitsOf(c, s.biz).map(([kind, v]) => [kind, 1 + (v - 1) * part * (eased && hurts(kind, v) ? 0.5 : 1)]) };
+  }).filter((c) => c.part > 0);
+}
+const troubles = (s) => { // everything of that kind at once: calamities and its own issues
+  const m = { want: 1, cap: 1, cogs: 1, star: 0 };
+  for (const c of calamities(s)) for (const [kind, v] of c.hits) m[kind] *= Math.max(0.1, v);
+  for (const b of s.bad) for (const [kind, v] of ISSUE[b.k].hits) { if (kind === "star") m.star += v; else m[kind] *= v; }
+  return m;
+};
 export const matchOf = (biz, id) => { const c = CITY[id], love = BUSINESSES[biz].love; let m = 0; for (let k = 0; k < 4; k++) m += (c.mix[k] * love[k]) / 100; return m; }; // how well a business suits a city: about 0.85 to 1.2
 // The trait somebody was hired with: how much they do, what they cost.
 export const TRAITS = [
@@ -69,8 +85,9 @@ const headDoes = (s, h) => s.team[h] * TRAITS[s.who[h] % 3].does;
 
 // busy: how the hour of the day compares with an average one; boosted: whether what is only going on for the moment counts too.
 export function rates(s, busy = 1, boosted = true) {
-  const B = BUSINESSES[s.biz], P = PRICES[s.price], C = crowd(s), up = boosted ? (k) => boost(s, k) : () => 1;
-  let star = 3 + P.star, cogsMult = up("cogs"), wantMult = up("want") * busy, all = up("all"), tap = 1, worth = 1;
+  const B = BUSINESSES[s.biz], P = PRICES[s.price], C = crowd(s), up = boosted ? (k) => boost(s, k) : () => 1, bad = boosted && (s.bad.length || around(s).now.length) ? troubles(s) : FINE;
+  const now = up("want") * bad.want * busy; // customers of this very hour: a lucky one, a busy one, one with a flood
+  let star = 3 + P.star + bad.star, cogsMult = up("cogs") * bad.cogs * C.goods, wantMult = 1, all = up("all"), tap = 1, worth = 1;
   const lineMult = [1, 1, 1, 1, 1, 1];
   const does = (d) => { if (!d) return; if (d[0] === "star") star += d[1]; else if (d[0] === "cogs") cogsMult *= d[1]; else if (d[0] === "want") wantMult *= d[1]; else if (d[0] === "all") all *= d[1]; else if (d[0] === "tap") tap *= d[1]; else if (d[0] === "line") lineMult[d[1]] *= d[2]; else if (d[0] === "value") worth *= d[1]; };
   for (const u of s.ups) does(UPGRADES[u].does);
@@ -80,7 +97,7 @@ export function rates(s, busy = 1, boosted = true) {
   star = clamp(star, 1, 5);
   all *= (1 + 0.02 * s.me.rep) * (1 + 0.05 * Math.min(10, s.me.friends)) * (1 + BADGE * s.me.badges.length);
   wantMult *= 1 + HEAD_STEP * headDoes(s, 1);
-  let hands = (1 + HEAD_STEP * headDoes(s, 0)) * up("cap");
+  let hands = (1 + HEAD_STEP * headDoes(s, 0)) * up("cap") * bad.cap;
   for (const [, , , , use, lift] of s.rounds) { hands *= 1 + USES[use].cap * lift; wantMult *= 1 + USES[use].want * lift; } // what the investors' money was spent on
 
   // Who comes: people who pass by and people the marketing brings, each kind as much as it likes the price and the rating.
@@ -89,7 +106,8 @@ export function rates(s, busy = 1, boosted = true) {
   for (let k = 0; k < 4; k++) { like[k] = C.mix[k] * B.love[k] * (1 + (P.want - 1) * FEELS.price[k]) * Math.max(0.2, 1 + (star - 3) * FEELS.star[k]); likes += like[k]; }
   for (let k = 0; k < 4; k++) fresh[k] = WALKIN * like[k];
   let paid = 0, ads = 0;
-  const grown = wantMult / busy / up("want"); // bigger campaigns cost more; a lucky hour or a busy one does not
+  const grown = wantMult; // bigger campaigns cost more; a lucky hour or a busy one does not
+  wantMult *= now;
   const saves = 1 / (1 + 0.02 * headDoes(s, 2)); // a good finance head keeps the bills down
   const chans = CHANNELS.map((c, j) => {
     if (!s.chan[j] || s.off.includes(j)) return null; // not there yet, or paused
@@ -115,7 +133,7 @@ export function rates(s, busy = 1, boosted = true) {
     if (!s.line[i]) { lines.push(null); continue; }
     const cap = s.line[i] * doubled(s.line[i]) * L.cap * lineMult[i] * hands;
     const r = want / cap, r2 = r * r, sold = want / Math.sqrt(Math.sqrt(1 + r2 * r2));
-    const units = sold * each * all, income = units * sells + (sold * all * L.gain * P.is) / MARGIN, out = Math.max(units * costs * 0.2, units * costs + sold * all * L.gain * (cogsMult - 1)); // cheaper or dearer costs move everybody by as many S bills, whatever the margin
+    const units = sold * each * all, income = units * sells + (sold * all * L.gain * P.is) / MARGIN, out = Math.min(income - sold * all * L.gain * 0.1, Math.max(units * costs * 0.2, units * costs + sold * all * L.gain * (cogsMult - 1))); // cheaper or dearer costs move everybody by as many S bills, whatever the margin; nobody sells below cost
     rev += income; cogs += out; upkeep += UPKEEP * L.gain * (EMPTY * cap + (1 - EMPTY) * sold);
     if (sold > served) served = sold;
     if (want - sold > lost) lost = want - sold;
@@ -123,10 +141,12 @@ export function rates(s, busy = 1, boosted = true) {
   }
   let heads = 0;
   for (let h = 0; h < HEADS.length; h++) if (s.team[h]) heads += ((HEADS[h].pay * (pow(PAY_GROW, s.team[h]) - 1)) / (PAY_GROW - 1)) * TRAITS[s.who[h] % 3].pay;
-  const pay = upkeep * STAFF * saves + heads, rent = upkeep * (1 - STAFF) * saves, fee = s.loan ? s.loan.edi / 24 : 0;
-  const gross = rev - cogs, net = gross - pay - rent - ads - fee;
-  return { W: C.W, star, back, want, come, who, paid, chans, lines, served, lost, rev, cogs, gross, pay, heads, rent, ads, fee, net, tap, worth, basket: gross / served };
+  const gross = rev - cogs, cover = s.safe ? Math.max(0, gross) * COVER.share : 0; // the insurance
+  const pay = upkeep * STAFF * saves + heads, rent = upkeep * (1 - STAFF) * saves + cover, fee = s.loan ? s.loan.edi / 24 : 0;
+  const net = gross - pay - rent - ads - fee;
+  return { W: C.W, star, back, want, come, who, paid, chans, lines, served, lost, rev, cogs, gross, pay, heads, rent, cover, ads, fee, net, tap, worth, goods: C.goods, basket: gross / served };
 }
+const FINE = { want: 1, cap: 1, cogs: 1, star: 0 };
 
 const calms = new WeakMap(), lives = new WeakMap();
 export const calm = (s) => { let r = calms.get(s); if (!r) calms.set(s, (r = rates(s, 1, false))); return r; }; // an average hour without anything special going on: what cards, goals and investors look at
@@ -165,10 +185,12 @@ export function step(s) {
   // What ends or arrives this very second counts from now on. It must come first: a startup that was just loaded knows nothing by heart.
   if (s.boosts.some((b) => b[2] <= s.t)) { s.boosts = s.boosts.filter((b) => b[2] > s.t); touched(s); }
   if (s.papers.some((p) => p[1] === s.t)) touched(s);
+  if (s.bad.some((b) => b.to <= s.t)) { s.bad = s.bad.filter((b) => b.to > s.t); touched(s); } // some things pass by themselves
   if (working(s)) { const r = live(s); earn(s, r, 1 / HOUR); pays(s, r, 1 / HOUR); } else s.q = Math.min(QUEUE, s.q + 0.9);
   if (s.heat > 0) s.heat = Math.max(0, s.heat - 1);
   if (s.ev && s.ev[1] <= s.t) s.ev = null;
   if (!s.ev && s.t >= s.evAt && s.stage >= 1) happens(s);
+  if (s.t >= s.badAt) goesWrong(s);
   if (s.drop && s.drop <= s.t) s.drop = 0;
   if (!s.drop && s.t >= s.dropAt && working(s)) { s.drop = s.t + 16; s.dropAt = s.t + 100 + Math.floor(hash(s.seed, s.t, 7) * 80); }
   if (s.t % 3 === 0) for (let h = 0; h < 2; h++) if (s.auto[h]) buyFor(s, h);
@@ -195,6 +217,27 @@ function happens(s) {
   s.evs = [...s.evs, i].slice(-12);
   s.evAt = s.t + 130 + Math.floor(hash(s.seed, s.t, 5) * 60);
 }
+
+// Something breaks, somebody leaves, a letter from the court: an issue stays until it is repaired or over. how: what the owner of
+// startsy wrote about it, when it came from there.
+export function strike(s, k, how = {}) {
+  const I = ISSUE[k];
+  if (!I || s.bad.length >= 3 || s.bad.some((b) => b.k === k)) return null;
+  const b = { k, at: s.t, to: s.t + I.lasts, left: I.work, ...(how.title && { title: how.title }), ...(how.text && { text: how.text }) };
+  if (I.takes && !s.safe) { b.took = Math.round(Math.min(s.cash, worthOf(s, I.takes))); s.cash -= b.took; books(s, MORE, -b.took); }
+  s.bad = [...s.bad, b]; touched(s);
+  return b;
+}
+function goesWrong(s) { // by itself, every so many minutes of play
+  const often = around(s).issues;
+  s.badAt = s.t + (often > 0 ? Math.floor((EVERY[0] + hash(s.seed, s.t, 31) * EVERY[1]) / often) : 60);
+  const can = ISSUES.filter((x) => x.from <= s.stage && !s.bads.includes(x.id));
+  if (!(often > 0) || !working(s) || !can.length || s.stage < 2) return;
+  const k = can[Math.floor(hash(s.seed, s.t, 32) * can.length)].id;
+  s.bads = [...s.bads, k].slice(-4); // not the same again soon
+  strike(s, k);
+}
+export const repairCost = (s, k) => Math.round(worthOf(s, ISSUE[k].pay) * (s.safe ? 1 - COVER.pays : 1));
 
 // What something gives: from goals, events, letters. "secs" is so many seconds of your own gross profit, so it is worth something at every size.
 export const worthOf = (s, secs) => Math.max(20, Math.round((calm(s).gross * secs) / HOUR));
@@ -272,7 +315,7 @@ const HAVE = {
   tap: (s) => s.tot.taps, line: (s, v) => s.line[v[0]], chan: (s, v) => s.chan[v[0]], head: (s, v) => s.team[v[0]], net: (s) => Math.max(0, calm(s).net), run: runRate, star: (s) => Math.round(calm(s).star * 10) / 10, want: (s) => calm(s).want,
   paper: (s, v) => (paperDone(s, v) ? 1 : 0), round: (s, v) => (s.rounds.length > v ? 1 : 0), cities: (s) => s.at.length, value: valueOf,
   heads: (s) => sum(s.team), cash: (s) => s.cash, chans: (s) => s.chan.filter((n) => n > 0).length, lines: (s) => s.line.filter((n) => n > 0).length, level: (s) => Math.max(...s.line), events: (s) => s.tot.events, drops: (s) => s.tot.drops, rushes: (s) => s.tot.rushes,
-  papers: (s) => s.papers.filter((p) => p[1] <= s.t).length, streak: (s) => s.me.gift[1], visits: (s) => s.tot.visits, cheers: (s) => s.tot.cheers, deals: (s) => s.tot.deals, friends: (s) => s.me.friends, exits: (s) => s.me.exits.length,
+  papers: (s) => s.papers.filter((p) => p[1] <= s.t).length, streak: (s) => s.me.gift[1], fixed: (s) => s.tot.fixed, visits: (s) => s.tot.visits, cheers: (s) => s.tot.cheers, deals: (s) => s.tot.deals, friends: (s) => s.me.friends, exits: (s) => s.me.exits.length,
 };
 export function goalOf(s, g) { // how far a goal is: { kind, v, have, need, done }
   const kind = Object.keys(g).find((k) => HAVE[k]), v = g[kind], have = HAVE[kind](s, v), need = Array.isArray(v) ? v[1] : kind === "paper" || kind === "round" ? 1 : v;
@@ -283,10 +326,12 @@ function earned(s) { // new badges
 }
 
 // ---- investors and the bank ----------------------------------------------------------------------------------------------------------
-export function pitch(s) { // the next round: what they ask and what they offer
+const thin = Object.fromEntries(Object.entries(BUSINESSES).map(([id, b]) => [id, b.lines.slice(0, 4).reduce((n, l) => n + l.price[0] / (l.price[0] - l.price[1]), 0) / 4 / 1.6])); // how much more revenue a business needs for the same gross profit
+const nice = (n) => { let k = 1; while (n / k >= 100) k *= 10; return Math.round(n / k) * k; };
+export function pitch(s) { // the next round: what they ask and what they offer. Whoever keeps less of each sale has to show more sales
   const k = s.rounds.length, R = ROUNDS[k];
   if (!R) return null;
-  const r = calm(s), pick = (n, m) => Math.floor(hash(s.seed, 900 + k, n) * m), pct = (v) => Math.round(v * 100), value = valueOf(s);
+  const r = calm(s), pick = (n, m) => Math.floor(hash(s.seed, 900 + k, n) * m), pct = (v) => Math.round(v * 100), value = valueOf(s) * around(s).bank.mood;
   const cac = Math.max(1, Math.round(r.ads / Math.max(1e-9, r.paid)));
   const facts = [ // [what they ask, the true answer, two wrong ones]
     ["margin", pct(r.gross / Math.max(1, r.rev)), (v) => [clamp(v + (v > 60 ? -25 : 25), 1, 99), clamp(v + (v > 45 ? -12 : 13), 1, 99)]],
@@ -299,16 +344,17 @@ export function pitch(s) { // the next round: what they ask and what they offer
     const list = [v, ...wrong(v)], turn = pick(10 + n, 3);
     return { id, options: [0, 1, 2].map((x) => list[(x + turn) % 3]), right: (3 - turn) % 3 };
   });
-  return { k, ...R, asks, value, offers: R.sells.map((part, i) => ({ part, pays: GENEROUS[i], lift: LIFT[i] })) };
+  return { k, ...R, run: nice(R.run * thin[s.biz]), asks, value, offers: R.sells.map((part, i) => ({ part, pays: GENEROUS[i], lift: LIFT[i] })) };
 }
 export const offerCash = (p, i, right) => Math.round(p.value * p.offers[i].part * p.offers[i].pays * (0.85 + PITCH * right));
-export const loanSum = (s) => Math.floor((Math.max(0, calm(s).net) * LOAN.hours) / 1000) * 1000;
+export const loanSum = (s) => { const b = around(s).bank; return b.open ? Math.floor((Math.max(0, calm(s).net) * b.hours) / 1000) * 1000 : 0; };
 
 // ---- the player does something: null when it can't be done, else what happened -----------------------------------------------------------
 const spend = (s, n) => { if (!(n >= 0) || s.cash < n) return false; s.cash -= n; books(s, CAPEX, n); s.tot.spent += n; return true; };
 const whole = (n, a, b) => Number.isInteger(n) && n >= a && n <= b;
 export const MOVE = { from: 2, rest: DAY, lasts: 45, mult: 2.5 };
 export const AUTO_FROM = 15; // the level at which a head may buy without asking
+const solved = (s, k) => { s.bad = s.bad.filter((b) => b.k !== k); s.tot.fixed++; touched(s); };
 
 const levels = (kind, open) => (s, i, n) => {
   if (!whole(i, 0, LADDER[kind].length - 1) || !whole(n, 1, 200) || s[kind][i] + n > MAX_LEVEL || !open(s, i) || !spend(s, levelCost(s, kind, i, n))) return null;
@@ -392,10 +438,10 @@ const ACTS = {
     return { sum, cash, right };
   },
   loan(s) {
-    const n = loanSum(s);
+    const n = loanSum(s), { fee, days } = around(s).bank;
     if (s.loan || s.stage < 2 || n < 1000) return null;
-    const owe = Math.round(n * (1 + LOAN.fee));
-    s.loan = { sum: n, owe, edi: owe / LOAN.days }; s.cash += n; books(s, MORE, n); touched(s);
+    const owe = Math.round(n * (1 + fee));
+    s.loan = { sum: n, owe, edi: owe / days }; s.cash += n; books(s, MORE, n); touched(s);
     return { cash: n };
   },
   repay(s) { if (!s.loan) return null; const n = Math.ceil(s.loan.owe); if (s.cash < n) return null; s.cash -= n; books(s, FEE, n); s.loan = null; touched(s); return { paid: n }; },
@@ -421,6 +467,34 @@ const ACTS = {
     const cash = give(s, lucky ? e.does : e.else);
     return { cash: cash - cost, lucky, say: lucky ? e.say : e.bad };
   },
+  env(s, E) { // how things are around the startups has changed. The server only lets the true state through (services/world/economy.js)
+    if (!E || !(E.n > around(s).n) || !Array.isArray(E.now)) return null;
+    s.env = E; touched(s);
+    const began = [];
+    for (const c of E.now) if (c.kind === "issue" && !s.had.includes(c.id) && s.stage >= 1 && (c.at === s.biz || c.at.length === 24 || s.at.some((x) => isIn(c.at, x)))) { s.had = [...s.had.slice(-29), c.id]; const b = strike(s, c.what, c); if (b) began.push(b.k); }
+    return { env: E.n, began };
+  },
+  mend(s, k, n) { // repaired by hand: so many taps
+    const b = s.bad.find((x) => x.k === k);
+    if (!b || !whole(n, 1, 12)) return null;
+    b.left -= n;
+    if (b.left <= 0) solved(s, k);
+    return { left: Math.max(0, b.left) };
+  },
+  call(s, k) { // somebody is paid for it
+    if (!s.bad.some((x) => x.k === k)) return null;
+    const cost = repairCost(s, k);
+    if (!spend(s, cost)) return null;
+    solved(s, k);
+    return { cost };
+  },
+  ease(s, id) { // something is done against a calamity: half of the damage
+    const c = calamities(s).find((x) => x.id === id);
+    if (!c || c.eased || !c.hits.some(([kind, v]) => hurts(kind, v)) || !spend(s, worthOf(s, EASE))) return null;
+    s.had = [...s.had.slice(-29), "e" + id]; touched(s);
+    return { eased: id };
+  },
+  safe(s, on) { if (s.stage < COVER.from || !!on === !!s.safe) return null; s.safe = on ? 1 : 0; touched(s); return { safe: s.safe }; },
   auto(s, h, on) { if (!whole(h, 0, 1) || s.team[h] < AUTO_FROM) return null; s.auto[h] = on ? 1 : 0; return { auto: s.auto[h] }; },
   gift(s, day) { // the daily gift. The day is India's real day: the server checks that it is today.
     const [last, streak] = s.me.gift;
@@ -443,7 +517,8 @@ const ACTS = {
       s.t = next;
       if ((s.t + OPENS) % DAY === 0) close(s, clock(s.t).day - 1);
     }
-    s.evAt = s.t + 25; s.dropAt = s.t + 45;
+    s.evAt = s.t + 25; s.dropAt = s.t + 45; s.badAt = s.t + Math.max(60, s.badAt - from);
+    s.bad = s.bad.filter((b) => b.to > s.t);
     touched(s);
     const cash = s.cash - before;
     s.tot.away += cash;
@@ -480,4 +555,4 @@ export function replay(s, log, to, fix = (move) => move) {
   return whole(to, s.t, s.t + MOST_STEPS) && go(to - s.t);
 }
 // Two copies of a startup that agree on this are the same.
-export const mark = (s) => [s.t, Math.round(s.cash), sum(s.line), sum(s.chan), sum(s.team), s.stage, s.done.length, s.at.length, s.ups.length, s.rounds.length, s.tot.deals, s.me.badges.length].join(".");
+export const mark = (s) => [s.t, Math.round(s.cash), sum(s.line), sum(s.chan), sum(s.team), s.stage, s.done.length, s.at.length, s.ups.length, s.rounds.length, s.tot.deals, s.me.badges.length, s.bad.length, s.tot.fixed].join(".");

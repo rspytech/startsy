@@ -7,6 +7,11 @@
 export const HOUR = 60, DAY = 24 * HOUR, OPENS = 8 * HOUR; // in seconds of play; a new startup opens its doors at 8 in the morning
 export const MONTH = 30, YEAR = 360; // in days: a month is twelve real hours
 export const VERSION = 1; // raise it when a number or a rule changes: a page with older rules is asked to load again
+export const hash = (a, b = 0, c = 0) => { // 0 to 1, always the same for the same three numbers
+  let h = Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263) + Math.imul(c | 0, 1274126177);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+};
 
 // What the six products of every business have in common. cap: customers one level can serve in an hour; gain: gross profit per
 // customer; cost: the first level; grow: each level costs this much more than the one before; from: the stage it opens at.
@@ -96,5 +101,3 @@ export const OFFICE = [
 // growing is worth years; in between it goes up step by step.
 export const YEARS = [[0, 0.05], [2e4, 0.06], [11e4, 0.08], [55e4, 0.24], [27e5, 0.64], [1e7, 1.2], [4e7, 2.6], [14e7, 3.5], [1e9, 5]];
 
-// A loan: so many hours of your net profit, paid back every day over ten days, with a fee on top.
-export const LOAN = { hours: 30, days: 10, fee: 0.08 };

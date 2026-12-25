@@ -48,6 +48,8 @@ export function play({ biz, city = "pune", who = "casual", days = 10, seed = 1, 
     STAGES[s.stage].goals.forEach((g, i) => doIt(["goal", i]));
     if (s.stage < STAGES.length - 1 && s.done.length === STAGES[s.stage].goals.length && doIt(["stage"])) { start.push({ stage: s.stage, min: played / 60, day: s.t / D, net: E.calm(s).net, value: E.valueOf(s), books: E.calm(s), best: bestPrice(s) }); say(`==== ${STAGES[s.stage].name}`); }
     if (s.stage === STAGES.length - 1 && s.done.length === 4 && !exitAt) { exitAt = { stage: STAGES.length, min: played / 60, day: s.t / D, net: E.calm(s).net, value: E.valueOf(s) }; start.push(exitAt); }
+    for (const b of s.bad) if (luck() < 0.15) { if (luck() < 0.4) doIt(["call", b.k]); else for (let n = 0; n < 5; n++) act(["mend", b.k, 6]); } // some seconds after it broke
+    if (s.stage >= 2 && !s.safe) doIt(["safe", 1]);
     if (s.ev && luck() < 0.3) { const k = luck() < 0.5 ? 0 : 1; if (!doIt(["ev", k])) doIt(["ev", 1 - k]); }
     if (s.drop && luck() < 0.25) doIt(["catch"]);
     if (s.t >= s.moveAt && s.stage >= 2) doIt(["move"]);
