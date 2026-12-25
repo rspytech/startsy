@@ -4,7 +4,7 @@ import { BUSINESSES } from '../../../web-backend/src/world/businesses.js'
 import { CITY, FRESHER, MOVE, TRAINED, goalOf, hash } from '../../../web-backend/src/world/engine.js'
 import { CHANNELS, HEADS, LINES, OFFICE, UPGRADES } from '../../../web-backend/src/world/numbers.js'
 import { EXIT_FROM, GIFT_FROM, PAPERS, ROUNDS, STAGES } from '../../../web-backend/src/world/path.js'
-import { num, real } from './format'
+import { lower, num, real } from './format'
 
 export const CHANS = { // in the order of CHANNELS
   posters: ['Posters and flyers', 'On every wall and lamp post on the way to you', 'posters'],
@@ -17,6 +17,8 @@ export const CHANS = { // in the order of CHANNELS
   cricket: ['Cricket sponsorship', 'Your name on the boundary rope and the shirt', 'cricket'],
 }
 export const chan = (j) => CHANS[CHANNELS[j].id]
+export const brief = (biz) => (biz === 'studio' ? 'Creator studio' : BUSINESSES[biz].name.split(/,| & /)[0]) // the name of a business where there is little room
+export const listed = (ids) => ids.map((b) => lower(brief(b))).join(', ').replace(/, ([^,]*)$/, ' and $1')
 export const TEAM = [ // in the order of HEADS: what they are called, what they are for, what they bring (n: their levels times how good they are, as in rates()), which issues they keep away
   ['Operations manager', 'Serves customers without you', (n) => `+${round(3 * n, 10)}% capacity`, 'power cuts, theft and fire'],
   ['Marketing head', 'Gets more out of every campaign', (n) => `+${round(3 * n, 10)}% customers`, 'false rumours'],

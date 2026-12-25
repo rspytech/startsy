@@ -11,13 +11,13 @@ import { BADGES, GIFTS, GIFT_FROM, STAGES } from '../../../web-backend/src/world
 import { useAuth } from '../lib/auth'
 import { Stuck } from '../components/ui'
 import { DotFace, Model, cheer } from './Pictures'
+import Tell from './Tell'
 import { coach } from './coach'
 import { change, effects, helps } from './effects'
 import { clockOf, lower, many, num, pct, real, words } from './format'
-import { post } from './share'
 import { sound } from './sound'
 import { S, changed, guest, on, open, play, useWorld } from './store'
-import { goals, nextGoal, opens } from './steps'
+import { brief, goals, nextGoal, opens } from './steps'
 import { spends } from './terms'
 import { iconUrl } from './art/icons'
 import { Bar, Bill, Btn, Cash, Explains, Icon, Money, Say, Sheet, Tile, Why, hueOf, pointAt } from './ui'
@@ -152,6 +152,10 @@ function Over({ toast, explain, openEvent, openCalamity }) {
   )
 }
 const TONE = { tick: 'text-go', gift: 'text-gold', close: 'text-alert', alert: 'text-alert', lock: 'text-muted' }
+export function useToasts() { // [say something for some seconds, what is being said]
+  const [list, setList] = useState([]), n = useRef(0)
+  return [useCallback((icon, text) => { const id = ++n.current; setList((l) => [...l.slice(-1), { id, icon, text }]); setTimeout(() => setList((l) => l.filter((x) => x.id !== id)), 5200) }, []), <Toasts key="toasts" list={list} />]
+}
 const Toasts = ({ list }) => <div className="w-toasts" role="status">{list.map((x) => <span key={x.id} className="w-toast w-pop"><Icon name={x.icon} className={TONE[x.icon] || 'text-soft'} /><span className="min-w-0"><Say>{x.text}</Say></span></span>)}</div>
 const Tip = ({ tip }) => ( // Dot, above the buttons at the bottom
   <aside key={tip.say} className="w-says rise" aria-label="Dot says">
@@ -221,22 +225,21 @@ function Storm({ id, onClose }) { // a calamity: what it does here, and what can
       {c.hits.length ? <Hits list={c.hits} /> : <p className="font-display text-lg">Your business does not feel it.</p>}
       {hurts && (c.eased ? <p className="flex items-center gap-2.5 text-sm text-soft"><Icon name="tick" className="text-go" />You have taken half of the damage away.</p>
         : <Option name={C.ease} more="Takes half of the damage away" disabled={cost > s.cash} onClick={() => { if (play('ease', c.id)) { sound('claim'); cheer() } else sound('no') }} right={<Money n={cost} className="font-display" />} />)}
-      {hurts && !c.eased && C.helps && C.helps !== s.biz && <p className="text-[0.8125rem] text-muted">A deal with a startup for {lower(BUSINESSES[C.helps].name)} does the same.</p>}
+      {hurts && !c.eased && C.helps && C.helps !== s.biz && <p className="text-[0.8125rem] text-muted">A deal with a startup for {lower(brief(C.helps))} does the same.</p>}
       <Btn tone="quiet" className="w-full" onClick={onClose}>Close</Btn>
     </Sheet>
   )
 }
 
 // ---- big moments ----------------------------------------------------------------------------------------------------------------------------------
-function Party({ stage, onClose, toast }) { // a new stage
-  const s = useWorld().game, { user } = useAuth(), list = opens(s.biz, stage), [busy, setBusy] = useState(false)
-  const share = async () => { setBusy(true); try { await post(s, 'stage', user.username); toast('tick', 'Posted on startsy.'); onClose() } catch (e) { toast('close', e.message) } setBusy(false) }
+function Party({ stage, onClose, tell }) { // a new stage
+  const s = useWorld().game, list = opens(s.biz, stage)
   return (
     <Sheet title={STAGES[stage].name} onClose={onClose} picture={<Model s={s} height={210} pay />}>
       <p className="text-soft"><Say>{STAGES[stage].say}</Say>. Everything counts double for one hour of the game.</p>
       {list.length > 0 && <div><h3 className="mb-2 font-display">New for you</h3><ul className="grid grid-cols-2 gap-x-3 gap-y-2">{list.map(([icon, name]) => <li key={name} className="flex items-center gap-2.5 text-sm"><Icon name={icon} className="text-muted" /><span className="min-w-0 leading-tight">{name}</span></li>)}</ul></div>}
       <Btn className="w-full" onClick={onClose}>Go on</Btn>
-      {!guest() && stage > 1 && <Btn tone="quiet" className="w-full" disabled={busy} data-cta="world_posted" onClick={share}><Icon name="share" size={18} />{busy ? 'Drawing the picture…' : 'Post it on startsy'}</Btn>}
+      {stage > 1 && <Btn tone="quiet" className="w-full" onClick={tell}><Icon name="share" size={18} />Tell the others</Btn>}
     </Sheet>
   )
 }
@@ -251,8 +254,9 @@ function Away({ r }) { // what happened meanwhile
     </Sheet>
   )
 }
-function Sold() { // the company is sold, or on the S Exchange
-  const { game: s } = useWorld(), o = s.over, navigate = useNavigate()
+function Sold({ toast }) { // the company is sold, or on the S Exchange
+  const { game: s } = useWorld(), o = s.over, navigate = useNavigate(), [tell, setTell] = useState(false)
+  if (tell) return <Tell s={s} what="exit" toast={toast} onClose={() => setTell(false)} />
   return (
     <Sheet firm title={o.how === 'ipo' ? `${s.name} is on the S Exchange` : `${s.name} is sold`} picture={<Model s={s} height={200} pay />}>
       <dl className="grid grid-cols-2 gap-3 text-sm">
@@ -261,6 +265,7 @@ function Sold() { // the company is sold, or on the S Exchange
       </dl>
       <p className="text-soft">It took you {many(o.day, 'day')}. People remember your name: <b className="font-medium text-ink">+{num(o.rep)} reputation</b><Why term="reputation" />, so your next startup is {num(s.me.rep * 2)}% better from its first hour.</p>
       <Btn tone="gold" className="w-full" onClick={() => navigate('/world/new')}>Open the next one</Btn>
+      <Btn tone="quiet" className="w-full" onClick={() => setTell(true)}><Icon name="share" size={18} />Tell the others</Btn>
     </Sheet>
   )
 }
@@ -278,9 +283,7 @@ function Wall() { // a guest has built something worth keeping
 // ---- all of it together -----------------------------------------------------------------------------------------------------------------------------
 export default function Layout() {
   const W = useWorld(), s = W.game, { pathname, state } = useLocation(), navigate = useNavigate(), page = pathname.split('/')[2] || ''
-  const [toasts, setToasts] = useState([]), [sheet, setSheet] = useState(null), [hint, setHint] = useState(null) // hint: { spot, until }, what the goal wants to show
-  const n = useRef(0)
-  const toast = useCallback((icon, text) => { const id = ++n.current; setToasts((l) => [...l.slice(-1), { id, icon, text }]); setTimeout(() => setToasts((l) => l.filter((x) => x.id !== id)), 5200) }, [])
+  const [toast, toasts] = useToasts(), [sheet, setSheet] = useState(state?.opened ? { tell: 'opened' } : null), [hint, setHint] = useState(null) // hint: { spot, until }, what the goal wants to show
   useEffect(() => on((kind, what) => {
     if (kind === 'badge') { const b = BADGES.find((x) => x.id === what); sound('claim'); toast(b.icon, `Badge: ${b.name}. Everything is 1% better for good.`) }
     if (kind === 'event') sound('event')
@@ -310,20 +313,20 @@ export default function Layout() {
   if (!s) return <Frame><Card icon="city" title="Opening your town" text="The shutters go up in a moment."><Stuck /></Card></Frame>
   return (
     <Explains>{(explain) => (
-      <div className="w-app" data-scene={{ india: 'map', '': 'town', friends: 'town', settings: 'town' }[page]} style={hueOf(s.hue)}>
+      <div className="w-app" data-scene={{ india: 'map', '': 'town', friends: 'town', settings: 'town', s: 'town' }[page]} style={hueOf(s.hue)}>
         <Hud />
         <div className="w-mid" ref={mid}>
           <Outlet context={{ show, toast, party: (k) => setSheet({ party: k }) }} />
-          <Over toast={toast} explain={explain} openEvent={() => { sound('open'); setSheet({ event: true }) }} openCalamity={(id) => { sound('open'); setSheet({ storm: id }) }} />
-          <Goal show={show} road={() => { sound('open'); setSheet({ road: true }) }} party={(k) => setSheet({ party: k })} trouble={() => { sound('open'); setSheet({ fix: true }) }} />
+          {page !== 's' && <Over toast={toast} explain={explain} openEvent={() => { sound('open'); setSheet({ event: true }) }} openCalamity={(id) => { sound('open'); setSheet({ storm: id }) }} />}
+          {page !== 's' && <Goal show={show} road={() => { sound('open'); setSheet({ road: true }) }} party={(k) => setSheet({ party: k })} trouble={() => { sound('open'); setSheet({ fix: true }) }} />}
         </div>
         {tip && <Tip tip={tip} />}
         <Dock page={page} toast={toast} />
-        <Toasts list={toasts} />
+        {toasts}
         {W.elsewhere ? <Sheet firm title="You are playing somewhere else"><p className="text-soft">Another window or device has your startup open. It can only run in one place at a time.</p><Btn className="w-full" onClick={() => open()}>Play here</Btn></Sheet>
-          : s.over ? <Sold /> : W.wall ? <Wall />
+          : s.over ? <Sold toast={toast} /> : W.wall ? <Wall />
             : W.report ? <Away r={W.report} />
-              : sheet?.party ? <Party stage={sheet.party} onClose={close} toast={toast} />
+              : sheet?.tell ? <Tell s={s} what={sheet.tell} last={sheet.tell === 'opened' ? 'Serve the first customer' : 'Go on'} toast={toast} onClose={() => { close(); if (state?.opened) navigate('/world', { replace: true, state: null }) }} /> : sheet?.party ? <Party stage={sheet.party} onClose={close} tell={() => setSheet({ tell: 'stage' })} />
                 : sheet?.event ? <Event onClose={close} />
                   : sheet?.fix ? <Fix onClose={close} toast={toast} />
                     : sheet?.storm ? <Storm id={sheet.storm} onClose={close} />

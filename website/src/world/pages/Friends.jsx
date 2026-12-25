@@ -5,22 +5,23 @@ import { Link, useNavigate, useOutletContext, useSearchParams } from 'react-rout
 import { Avatar, Spinner, useLoad } from '../../components/ui'
 import { api } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
-import { BUSINESSES, BUSINESS_IDS, canPromote, dealOf, feeds } from '../../../../web-backend/src/world/businesses.js'
+import { BUSINESS_IDS, canPromote, dealOf, feeds } from '../../../../web-backend/src/world/businesses.js'
 import { CITY, STAR, valueOf } from '../../../../web-backend/src/world/engine.js'
 import { STAGES } from '../../../../web-backend/src/world/path.js'
 import { Cities } from '../City'
 import { Model, TownScene, cheer } from '../Pictures'
-import { Row, byWhom } from '../Startups'
+import { Ask, DEALS, Row, byWhom } from '../Startups'
 import { meOf } from '../art/picture'
 import { change, effects } from '../effects'
 import { lower } from '../format'
 import { nearby, pathOf, useMap } from '../map'
 import { invite, saying, share } from '../share'
 import { sound } from '../sound'
+import { brief, listed } from '../steps'
 import { answerDeal, guest, openLetter, useWorld } from '../store'
 import { Btn, Card, Icon, Note, Say, Seg, Tile, Why } from '../ui'
 
-const DEALS = 2, MOST = 10 // the stage deals open with; so many friends count
+const MOST = 10 // so many friends count
 function useSend() { // through the phone's own list of apps; where there is none, the words are copied
   const { toast } = useOutletContext()
   return async (what) => { const r = await share(what); if (r === 'copied') toast('copy', 'Copied. Paste it into any chat.'); if (r === 'sent') toast('tick', 'Sent.') }
@@ -54,7 +55,7 @@ function Question({ a, s }) { // a deal somebody has offered: both must want it
   if (!deal) return null
   return (
     <li className="border-t border-line py-3 first:border-t-0 first:pt-0 last:pb-0">
-      <div className="flex items-start gap-3"><Tile biz={them.biz} hue={them.hue} /><div className="min-w-0 flex-1"><p className="font-display leading-tight">{them.name} {ASK[a.kind]}</p><p className="mt-0.5 text-[0.8125rem] text-muted">by {them.by}, {lower(BUSINESSES[them.biz].name)} in {CITY[them.city].name}{deal.fits && <span className="text-gold">, a perfect match<Why term="synergy" /></span>}</p><p className="mt-1 text-[0.8125rem] text-go">You: {lower(change(...deal.theirs))}, for {deal.days} days</p><p className="text-[0.8125rem] text-soft">They: {lower(change(...deal.mine))}</p></div></div>
+      <div className="flex items-start gap-3"><Tile biz={them.biz} hue={them.hue} /><div className="min-w-0 flex-1"><p className="font-display leading-tight">{them.name} {ASK[a.kind]}</p><p className="mt-0.5 text-[0.8125rem] text-muted">by {them.by}, {lower(brief(them.biz))} in {CITY[them.city].name}{deal.fits && <span className="text-gold">, a perfect match<Why term="synergy" /></span>}</p><p className="mt-1 text-[0.8125rem] text-go">You: {lower(change(...deal.theirs))}, for {deal.days} days</p><p className="text-[0.8125rem] text-soft">They: {lower(change(...deal.mine))}</p></div></div>
       <div className="mt-2.5 flex gap-2"><Btn small className="flex-1" snd="" disabled={busy} onClick={() => answer(true)}>Sign it</Btn><Btn small tone="quiet" className="flex-1" disabled={busy} onClick={() => answer(false)}>Not now</Btn></div>
     </li>
   )
@@ -98,16 +99,14 @@ function Circle({ s, me }) {
 const WAYS = [['buy', 'Buy'], ['sell', 'Sell'], ['promo', 'Advertise']]
 const SAY = { buy: 'They supply you. What goes into your product costs less, and they win customers.', sell: 'You supply them. They pay less for what they need, and you win customers.', promo: 'You show them to your customers, and they show you to theirs.' }
 function Offer({ c, s, way }) {
-  const { toast } = useOutletContext(), [state, setState] = useState(''), deal = dealOf(way, s.biz, c.biz)
-  const ask = async () => { setState('Asked'); sound('open'); try { await api('/world/deal', { method: 'POST', body: { id: c.id, kind: way } }) } catch (e) { toast('close', e.message); setState('') } }
+  const { toast } = useOutletContext(), deal = dealOf(way, s.biz, c.biz)
   return (
     <li className="flex items-center gap-2.5 py-2">
-      <Link to={pathOf(c)} className="flex min-w-0 flex-1 items-center gap-2.5"><Tile biz={c.biz} hue={c.hue} /><span className="min-w-0 flex-1"><span className="block truncate font-display leading-tight">{c.name}{deal.fits && <span className="ml-1.5 text-[0.8125rem] text-gold">Match</span>}</span><span className="block truncate text-[0.8125rem] text-muted">{BUSINESSES[c.biz].name}, {CITY[c.city].name}</span><span className="block text-[0.8125rem] text-go">{change(...deal.mine)}, {deal.days} days</span></span></Link>
-      <Btn small className="shrink-0" snd="" disabled={!!state} data-cta="world_deal" onClick={ask}>{state || 'Ask'}</Btn>
+      <Link to={pathOf(c)} className="flex min-w-0 flex-1 items-center gap-2.5"><Tile biz={c.biz} hue={c.hue} /><span className="min-w-0 flex-1"><span className="block truncate font-display leading-tight">{c.name}{deal.fits && <span className="ml-1.5 text-[0.8125rem] text-gold">Match</span>}</span><span className="block truncate text-[0.8125rem] text-muted">{brief(c.biz)}, {CITY[c.city].name}</span><span className="block text-[0.8125rem] text-go">{change(...deal.mine)}, {deal.days} days</span></span></Link>
+      <Ask id={c.id} way={way} toast={toast} />
     </li>
   )
 }
-const names = (list) => list.map((b) => lower(BUSINESSES[b].name)).join(', ').replace(/, ([^,]*)$/, ' or $1')
 function Deals({ s, map, me }) {
   const { user, partners } = useWorld(), send = useSend(), [way, setWay] = useState('buy'), [all, setAll] = useState(false), left = (s.who.some((w, h) => w === STAR && s.team[h]) ? 4 : 3) - partners.length
   const fit = BUSINESS_IDS.filter((b) => (way === 'buy' ? feeds(b, s.biz) : way === 'sell' ? feeds(s.biz, b) : canPromote(s.biz, b) && (b === 'studio' || s.biz === 'studio'))) // who brings the most
@@ -121,8 +120,8 @@ function Deals({ s, map, me }) {
       <p className="mt-3 text-sm text-soft">{SAY[way]}</p>
       {!list.some((c) => fit.includes(c.biz)) && fit.length > 0 && (
         <div className="mt-3 rounded-2xl bg-white/5 px-3 py-3 text-sm text-soft">
-          <p>Best for you: {names(fit)}. Nobody has opened one yet.<Why term="synergy" /></p>
-          <Btn small className="mt-2.5" data-cta="world_invite" onClick={() => send({ text: `I run ${s.name} in startsy world and need a partner for ${names(fit)}. Open one, and we both earn more.`, url: `${invite(me).replace('/world?', `/world/new/${fit[0]}?`)}` })}><Icon name="send" size={16} />Ask a friend to open one</Btn>
+          <p>Best for you: {listed(fit)}. Nobody has opened one yet.<Why term="synergy" /></p>
+          <Btn small className="mt-2.5" data-cta="world_invite" onClick={() => send({ text: `I run ${s.name} in startsy world and need a partner for ${listed(fit)}. Open one, and we both earn more.`, url: `${invite(me).replace('/world?', `/world/new/${fit[0]}?`)}` })}><Icon name="send" size={16} />Ask a friend to open one</Btn>
         </div>
       )}
       <ul className="mt-2">{list.slice(0, all ? 60 : 6).map((c) => <Offer key={c.id + way} c={c} s={s} way={way} />)}</ul>

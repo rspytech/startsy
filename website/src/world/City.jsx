@@ -1,10 +1,10 @@
 // startsy world: one city as a card. Who lives there, how well a business suits them, who builds there and what nobody makes there yet.
-import { BUSINESSES } from '../../../web-backend/src/world/businesses.js'
 import { CITIES, MINDS } from '../../../web-backend/src/world/cities.js'
 import { CALAMITY, LOCAL, MANY, REGIONS, SCARCE, isIn, isScarce, regionOf } from '../../../web-backend/src/world/economy.js'
 import { CITY, matchOf } from '../../../web-backend/src/world/engine.js'
 import { lower, pct } from './format'
 import { Row } from './Startups'
+import { brief } from './steps'
 import { Icon, Tile, Why } from './ui'
 
 export const MIND = ['#f4c64f', '#8fd0ea', '#e4605e', '#dcdfde'] // one colour for each kind of customer, always with their name
@@ -32,7 +32,7 @@ export default function City({ id, biz, there = { n: 0, top: [] }, env, me, onCl
       <p className="text-soft">{c.who}</p>
       {env?.now.filter((x) => x.kind === 'calamity' && isIn(x.at, id)).map((x) => <p key={x.id} className={`flex items-center gap-2.5 text-sm ${CALAMITY[x.what].good ? 'text-gold' : 'text-alert'}`}><Icon name={CALAMITY[x.what].icon} size={18} />{x.title || CALAMITY[x.what].name} at the moment</p>)}
       <Mix mix={c.mix} />
-      <p className="flex items-baseline justify-between gap-3 border-t border-line pt-3 text-sm"><span className="text-muted">What they say about {lower(BUSINESSES[biz].name)}<Why term="segments" /></span><span className={`shrink-0 font-display text-base ${tone}`}>{word}</span></p>
+      <p className="flex items-baseline justify-between gap-3 border-t border-line pt-3 text-sm"><span className="text-muted">What they say about {lower(brief(biz))}<Why term="segments" /></span><span className={`shrink-0 font-display text-base ${tone}`}>{word}</span></p>
       {env?.many[id]?.includes(biz) && <p className="text-[0.8125rem] text-soft">{MANY} or more founders do the same here, so a new customer costs more than elsewhere.</p>}
       {missing.length > 0 && <p className="text-[0.8125rem] text-soft">Nobody here makes {missing.map((g) => MAKES[g]).join(', ').replace(/, ([^,]*)$/, ' or $1')} yet. A business that needs it pays {Math.round((SCARCE - 1) * 100)}% more, and whoever opens it is welcome.<Why term="commodities" /></p>}
       {there.top.length > 0 && <div className="border-t border-line pt-2"><p className="mb-1 text-[0.8125rem] text-muted">{there.n === 1 ? 'One startup is here' : `${there.n} startups are here, the biggest first`}</p>{there.top.slice(0, 3).map((x, i) => <Row key={x.id} c={x} place={i + 1} me={me} />)}</div>}

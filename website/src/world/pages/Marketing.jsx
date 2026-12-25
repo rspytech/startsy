@@ -11,7 +11,7 @@ import { Street } from '../art/rooms'
 import { Person, cheer, cheering } from '../Pictures'
 import { lower, num, pct, real, small } from '../format'
 import { sound } from '../sound'
-import { chan } from '../steps'
+import { brief, chan } from '../steps'
 import { S, play, useWorld } from '../store'
 import { cacOf, ltvOf } from '../terms'
 import { Btn, Buy, Card, Icon, Say, Scene, Seg, Sheet, Stat, Tile, Why } from '../ui'
@@ -54,7 +54,7 @@ function People({ s, r }) { // customers by geography: who lives in each of your
         <Sheet title={MINDS[open].name} onClose={() => setOpen(null)}>
           <div className="flex items-center gap-4"><Person id={open * 11 + 4} mind={open} size={6} /><p className="text-soft">{MINDS[open].say}</p></div>
           <dl className="grid grid-cols-2 gap-2">
-            <Stat name="Listen to" value={MINDS[open].likes} /><Stat name={`Like ${lower(BUSINESSES[s.biz].name)}`} value={love[open] > 1.1 ? 'More than others' : love[open] < 0.9 ? 'Less than others' : 'As much as others'} /><Stat name="Live in your cities" value={pct(mix[open])} /><Stat name="Of those who come" value={pct(r.who[open])} />
+            <Stat name="Listen to" value={MINDS[open].likes} /><Stat name={`Like ${lower(brief(s.biz))}`} value={love[open] > 1.1 ? 'More than others' : love[open] < 0.9 ? 'Less than others' : 'As much as others'} /><Stat name="Live in your cities" value={pct(mix[open])} /><Stat name="Of those who come" value={pct(r.who[open])} />
           </dl>
           <Btn className="w-full" onClick={() => setOpen(null)}>Got it</Btn>
         </Sheet>

@@ -1,7 +1,6 @@
 // /world/finance: the books, what the company is worth, and money from outside: investors, the bank, the startsy fund, and the exit.
 import { useState } from 'react'
 import { useNavigate, useOutletContext } from 'react-router-dom'
-import { useAuth } from '../../lib/auth'
 import { EXIT_FROM, FREE, ROUNDS, STAGES, USES } from '../../../../web-backend/src/world/path.js'
 import { COVER } from '../../../../web-backend/src/world/economy.js'
 import { around, calm, clock, live, loanSum, netOf, offerCash, paperDone, pitch, repFor, runRate, valueOf } from '../../../../web-backend/src/world/engine.js'
@@ -9,7 +8,7 @@ import { Statement, hourOf } from '../Books'
 import { Model, Person, cheer, cheering } from '../Pictures'
 import { Vault } from '../art/rooms'
 import { ago, many, num, pct, small } from '../format'
-import { post } from '../share'
+import Tell from '../Tell'
 import { sound } from '../sound'
 import { S, askFund, guest, play, useWorld } from '../store'
 import { runwayOf, spends } from '../terms'
@@ -76,16 +75,16 @@ const ASK = { // what they ask, how the answer is written, the word behind it, h
 const WHO = [['The careful one', 31], ['The partner', 47], ['The big ticket', 71]], SUIT = ['#2b3950', '#1d2739']
 const PLAN = [['Product', 'box', (l) => `+${Math.round(l * 100)}% capacity`], ['Marketing', 'horn', (l) => `+${Math.round(l * 100)}% customers`], ['Both', 'shake', (l) => `+${Math.round(l * 55)}% of each`]] // in the order of USES
 function Pitch({ onClose, toast }) {
-  const s = useWorld().game, { user } = useAuth(), [p] = useState(() => pitch(s)), [answers, setAnswers] = useState([]), [step, setStep] = useState(0), [offer, setOffer] = useState(null), [done, setDone] = useState(null), [busy, setBusy] = useState(false)
+  const s = useWorld().game, [p] = useState(() => pitch(s)), [answers, setAnswers] = useState([]), [step, setStep] = useState(0), [offer, setOffer] = useState(null), [done, setDone] = useState(null), [tell, setTell] = useState(false)
   const right = p.asks.filter((q, n) => answers[n] === q.right).length, q = p.asks[step], said = answers[step]
   const close = (use) => { const r = play('raise', offer, answers, use); if (!r) return sound('no'); sound('stage'); cheer(); setDone(r) }
-  const tell = async () => { setBusy(true); try { await post(s, 'raise', user.username); toast('tick', 'Posted on startsy.'); onClose() } catch (e) { toast('close', e.message) } setBusy(false) }
+  if (tell) return <Tell s={s} what="raise" last="Go on" toast={toast} onClose={onClose} />
   if (done) return (
     <Sheet title={`${p.name} closed`} onClose={onClose} picture={<Model s={s} height={200} pay />}>
       <p className="text-center font-display text-3xl text-go"><Money n={done.sum} plus /></p>
       <p className="text-soft"><Money n={done.cash} className="text-ink" /> of it is in your bank to spend as you like. The rest goes into what you agreed on, and works for you from now on. You own {pct(s.own)} of {s.name}.</p>
       <Btn className="w-full" onClick={onClose}>Go on</Btn>
-      {!guest() && <Btn tone="quiet" className="w-full" disabled={busy} data-cta="world_posted" onClick={tell}><Icon name="share" size={18} />{busy ? 'Drawing the picture…' : 'Post it on startsy'}</Btn>}
+      <Btn tone="quiet" className="w-full" onClick={() => setTell(true)}><Icon name="share" size={18} />Tell the others</Btn>
     </Sheet>
   )
   if (q) return (

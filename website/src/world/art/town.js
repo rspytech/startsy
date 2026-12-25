@@ -158,7 +158,7 @@ export class Town extends Stage {
   }
   pay(n = 1) { for (let i = 0; i < Math.min(5, n) && this.goods.length < 30; i++) this.goods.push({ t: -i * 0.06, x: -1.5 + Math.random() * 0.5, y: -1.7 - Math.random() * 0.7, v: 0.7 + Math.random() * 0.5, s: Math.random() - 0.5 }) } // S bills fly out of the shop
   frame(g, t, dt, { rush = false, staff = 0, happy = false, rain = false } = {}) { // t: seconds
-    if (this.grown < 1) { this.grown = Math.min(1, this.grown + dt * 1.4); this.make(this.hour) } // a new building comes out of the ground
+    if (this.grown < 1) { this.grown = dt ? Math.min(1, this.grown + dt * 1.4) : 1; this.make(this.hour) } // a new building comes out of the ground, or simply stands there where motion is switched off
     this.begin()
     this.move(dt)
     const step = Math.floor(t * 7), C = HUES[this.me?.hue ?? 0], list = [], at = (d, draw) => list.push([d, draw]), tier = this.me?.tier || 0

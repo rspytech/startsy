@@ -11,7 +11,7 @@ const held = (v, most) => Math.max(-most, Math.min(most, v))
 const hold = ({ zoom, dx, dy }, w, h) => { const z = Math.min(MOST, Math.max(1, zoom)), k = (1 - 1 / z) / 2; return { zoom: z, dx: held(dx, w * k), dy: held(dy, h * k) } } // India never gets out of sight
 const closer = (o, by, w, h, x = w / 2, y = h / 2) => { const z = Math.min(MOST, Math.max(1, o.zoom * by)), k = 1 / z - 1 / o.zoom; return hold({ zoom: z, dx: o.dx + (x - w / 2) * k, dy: o.dy + (y - h / 2) * k }, w, h) } // what is under the finger stays there
 function namesOf(at, w, h, weight) { // the important ones first; one that would cover another waits until you come closer
-  const taken = [[0, 0, 170, 46], [w - 60, 0, w, 60], [w - 62, h - 112, w, h], [0, h - 36, 270, h]], out = [] // the corners: buttons and notices lie there
+  const taken = [[0, 0, 170, 46], [w - 60, 0, w, 60], [w - 62, h - 112, w, h], [0, h - 36, 270, h], [w - 340, h - 36, w, h]], out = [] // the corners: buttons and notices lie there
   for (const c of [...CITIES].sort((a, b) => weight(b) - weight(a))) for (const left of [false, true]) {
     const [x, y] = at(c), wide = c.name.length * 6.2 + 10, a = left ? x - 7 - wide : x + 7, b = [a, y - 9, a + wide, y + 9]
     if (b[0] < 2 || b[2] > w - 2 || b[1] < 2 || b[3] > h - 2 || taken.some((o) => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] + 2 && b[3] > o[1] - 2)) continue
@@ -25,7 +25,7 @@ export default function Dots({ mine, cities, home = [], news, picked, onPick }) 
   const box = useRef(null), under = useRef(null), over = useRef(null), fingers = useRef(new Map()), moved = useRef(0), run = useRef(0), now = useRef({})
   const [{ w, h }, setSize] = useState({ w: 0, h: 0 }), [look, setLook] = useState(ALL), [lit, setLit] = useState(() => (still() ? 1 : 0)), scale = window.devicePixelRatio || 1, ready = w > 0
   const at = project(w, h, look), names = ready ? namesOf(at, w, h, (c) => (c.id === picked ? 9 : c.id === home[0] ? 8 : home.includes(c.id) ? 7 : c.id === news ? 6 : c.size)) : []
-  const live = useCallback(() => { const n = now.current; if (n.w) drawLife(over.current.getContext('2d'), n.w, n.h, scale, n.at, performance.now() / 1000, { cities: n.home, news: n.news, picked: n.picked, still: still() }) }, [scale])
+  const live = useCallback(() => { const n = now.current; if (n.w && over.current) drawLife(over.current.getContext('2d'), n.w, n.h, scale, n.at, performance.now() / 1000, { cities: n.home, news: n.news, picked: n.picked, still: still() }) }, [scale])
   const glide = useCallback((to) => { // a short move to somewhere
     cancelAnimationFrame(run.current)
     const from = now.current.look, t0 = performance.now()
@@ -78,7 +78,7 @@ export default function Dots({ mine, cities, home = [], news, picked, onPick }) 
       <canvas ref={under} {...size} aria-hidden="true" />
       <canvas ref={over} {...size} role="img" aria-label="India, made of dots: startups are green, customers are white. Every city is in the list on this page too" className="cursor-grab touch-none active:cursor-grabbing" onPointerDown={down} onPointerMove={drag} onPointerUp={up} onPointerCancel={up} />
       {names.map((n) => <button key={n.id} type="button" onClick={() => { sound('open'); onPick(n.id) }} style={{ transform: `translate(${n.x}px, ${n.y}px) translate(${n.left ? '-100%' : '0'}, -50%)` }} className={`absolute left-0 top-0 whitespace-nowrap rounded-md px-1 text-[11px] leading-[18px] before:absolute before:-inset-2 hover:text-ink ${n.id === picked || home.includes(n.id) ? 'bg-night/85 font-medium text-ink' : 'bg-night/65 text-soft'}`}>{n.name}</button>)}
-      <p className="pointer-events-none absolute bottom-2.5 left-3 flex gap-3 text-[11px] text-soft">{[['#00de62', 'Startups'], home.length > 0 && ['#ffffff', 'Your customers'], ['#6f7575', home.length ? 'Not yet' : 'People']].filter(Boolean).map(([c, name]) => <span key={name} className="flex items-center gap-1.5"><i className="size-1.5" style={{ background: c }} />{name}</span>)}</p>
+      <p className="pointer-events-none absolute bottom-2.5 left-3 flex gap-3 lg:left-auto lg:right-20 text-[11px] text-soft">{[['#00de62', 'Startups'], home.length > 0 && ['#ffffff', 'Your customers'], ['#6f7575', home.length ? 'Not yet' : 'People']].filter(Boolean).map(([c, name]) => <span key={name} className="flex items-center gap-1.5"><i className="size-1.5" style={{ background: c }} />{name}</span>)}</p>
       <div className="absolute bottom-2 right-2 flex flex-col gap-2">
         <button type="button" className="w-icon" aria-label="Closer" disabled={look.zoom >= MOST} onClick={() => glide(closer(look, 1.8, w, h))}><Icon name="plus" size={18} /></button>
         <button type="button" className="w-icon" aria-label="Further away" disabled={look.zoom <= 1} onClick={() => glide(closer(look, 1 / 1.8, w, h))}><Icon name="minus" size={18} /></button>

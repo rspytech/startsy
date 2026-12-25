@@ -8,6 +8,7 @@ import { hashOf, meOf, model } from './art/picture'
 import { Town, roomFor, tierOf } from './art/town'
 import { num } from './format'
 import { sound } from './sound'
+import { brief } from './steps'
 import { S, tap, waitingNow } from './store'
 import { Scene, float, still } from './ui'
 
@@ -49,6 +50,7 @@ export function serve(x, y) { // one tap: somebody gets what they came for
   if (T) { if (!r.empty) { T.serve(1); T.pay(1) } float(T.el, x ?? T.spots.me[0] * T.unit, y ?? T.spots.me[1] * T.unit, words, !r.empty) }
   return r
 }
+const hit = (T, a, b) => Object.entries(T.spots.others).find(([, p]) => Math.abs(p[0] - a) < 26 && b > p[1] - 14 && b < p[1] + 44)?.[0] // the neighbour somebody has tapped
 export function TownScene({ others = [], onOther }) {
   const s = S.game, tier = tierOf(s.stage), due = useRef({ come: 0, serve: 0, leave: 0, first: true })
   const draw = (T, g, t, dt) => {
@@ -71,9 +73,27 @@ export function TownScene({ others = [], onOther }) {
     <Scene low={roomFor(tier)} kind="town" label={`${s.name} in its street. ${Math.round(calm(s).want)} people an hour want to buy`} draw={draw}
       make={(W, H) => { due.current.first = true; return new Town(W, H, { seed: hashOf(s.city), size: s.at.length > 4 || s.stage > 4 ? 'M' : 'C', hour: clock(s.t).hour, me: meOf(s), others }) }}
       onTap={(T, a, b, x, y) => {
-        const near = onOther && Object.entries(T.spots.others).find(([, p]) => Math.abs(p[0] - a) < 26 && b > p[1] - 14 && b < p[1] + 44)
-        if (near) { sound('open'); return onOther(near[0]) }
+        const near = onOther && hit(T, a, b)
+        if (near) { sound('open'); return onOther(near) }
         serve(x, y)
       }} />
+  )
+}
+// A startup in its street: one that is about to open, or somebody else's. grow: from the first cart to the headquarters, again and
+// again, so one sees where it leads; s is null: an empty corner.
+export function Street({ s, grow = false, hour = 17, others = [], onOther }) {
+  const began = useRef(0), most = grow ? 5 : s ? tierOf(s.stage) : 0, at = (tier) => s && { ...meOf(s), tier }
+  return (
+    <Scene key={`${s?.city}${s?.biz}`} low={roomFor(Math.max(1, most))} kind="town" label={s ? `${s.name}, ${brief(s.biz)}${grow ? ', growing from a cart to a tower' : ''}` : 'An empty corner'}
+      make={(W, H) => { began.current = 0; return Object.assign(new Town(W, H, { seed: hashOf(s?.city || 'pune'), hour, me: at(most), others }), { grown: 0 }) }}
+      draw={(T, g, t, dt) => {
+        began.current ||= t
+        const tier = grow ? Math.min(5, Math.floor(((t - began.current) % 11) / 1.3)) : most
+        T.set({ hour, me: at(tier), others })
+        if (s && T.waiting.length < 2 + tier && Math.random() < dt * (0.6 + tier / 2)) T.arrive(1)
+        if (s && Math.random() < dt * (0.3 + tier / 2) && T.serve(1)) T.pay(1 + (tier >> 1))
+        T.frame(g, t, dt, { staff: Math.min(3, tier) })
+      }}
+      onTap={onOther && ((T, a, b) => { const near = hit(T, a, b); if (near) { sound('open'); onOther(near) } })} />
   )
 }

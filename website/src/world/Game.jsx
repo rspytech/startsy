@@ -5,7 +5,7 @@ import { Navigate, Route, Routes, useLocation, useSearchParams } from 'react-rou
 import { useAuth } from '../lib/auth'
 import { useLive } from '../lib/live'
 import Layout from './Layout'
-import { by, enter, run, soon } from './store'
+import { by, enter, run, soon, useWorld } from './store'
 import Admin from './pages/Admin'
 import Finance from './pages/Finance'
 import Friends from './pages/Friends'
@@ -14,7 +14,7 @@ import Marketing from './pages/Marketing'
 import Product from './pages/Product'
 import Settings from './pages/Settings'
 import Start from './pages/Start'
-import Visit from './pages/Visit'
+import Visit, { Outside } from './pages/Visit'
 import World from './pages/World'
 import './world.css'
 
@@ -24,6 +24,7 @@ export default function Game() {
   useEffect(() => { if (!user || user.username) enter(id) }, [id, user])
   useEffect(run, [])
   useLive('world', soon)
+  const { game } = useWorld(), plays = game && !game.over
   if (user && !user.username) return <Navigate to="/signup?play=1" replace /> // the profile first: other founders should know who they meet
   return (
     <Routes>
@@ -39,7 +40,7 @@ export default function Game() {
       </Route>
       <Route path="new" element={<Start />} />
       <Route path="new/:business" element={<Start />} />
-      <Route path="s/:username" element={<Visit key={pathname} />} />
+      <Route element={plays ? <Layout /> : <Outside />}><Route path="s/:username" element={<Visit key={pathname} />} /></Route>
       <Route path="me" element={<Navigate to={user ? `/world/s/${user.username}` : '/world'} state={state} replace />} />
       <Route path="*" element={<Navigate to="/world" replace />} />
     </Routes>
