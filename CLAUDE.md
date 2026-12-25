@@ -4,7 +4,7 @@ The owner is a non-technical founder. Explain everything in plain English.
 
 This is the **only** working document for the project (founder's decision, 2026-12-07). It replaced every
 earlier handoff, log, plan and README. Two other documents are kept, on the web branches only: the marketing handover,
-`docs/marketing/WEB_APP_FEATURES.md`, and the plan of the game startsy world, `docs/WORLD.md` (approved 2026-12-25);
+`docs/marketing/WEB_APP_FEATURES.md`, and how the game startsy world works, `docs/WORLD.md` (approved 2026-12-25);
 `README.md` is only a short public front page for GitHub that points here. **Keep this file up to date** instead of
 writing new docs: update the "Current state" and "Open items" sections whenever something changes, and keep
 it the same on `development-app` and `development-web`. Older detail is in git history (`git log -- docs/`).
@@ -95,14 +95,14 @@ Repo: **rspytech/startsy** (public: free GitHub Pages needs it). The founder ask
 
 ## 4. Current state (update this section after every release)
 
-As of **2026-12-25** (one server for the app and the website):
+As of **2026-12-26** (one server for the app and the website):
 
 | What | Live | Development |
 |---|---|---|
-| App `frontend/` | `production-app` @ 15c16a6 (PR #35, 2026-12-21): login first with Dot, calmer type, update popup, saved feed, Search tab with the levels game; version 1.1.0, APK build 20ff9bbc | `development-app` @ same app code |
+| App `frontend/` | `production-app` @ 15c16a6 (PR #35, 2026-12-21): login first with Dot, calmer type, update popup, saved feed, Search tab with the levels game; version 1.1.0, APK build 20ff9bbc | `development-app`: one small change, **not released**: founder or builder, never both (sign-up and Settings) |
 | Old app server `backend/` | removed from `production-app` (PR #22); Render `startsy` **suspended** 2026-12-16 (Render → startsy → Resume brings it back) | removed |
-| Website `website/` | `production-web` @ 6d88977 (PR #39, 2026-12-25: the waiting place with Dot's chai stall, a starting server signs nobody out; #38 startsy world, the game, on top of the Community and on `/`; #37 profile reminder emails in Admin → Emails; #34 speed work, Search page with the levels game, level tags, Settings top right; #29 admin controls, feedback, links, Emails page) | `development-web` @ same website code |
-| Server `web-backend/` (website and app) | Render `startsy-web` runs 6d88977 (PR #39: startsy world light enough for 100 players at once on the free plan, section 9; #38: startsy world; `GET /app/download`; #37: profile reminders, switched on; #36: `GET /public/pulse`, the totals for the phone widget) | `development-web` @ same server code |
+| Website `website/` | `production-web` @ 6d88977 (PR #39, 2026-12-25: the waiting place with Dot's chai stall, a starting server signs nobody out; #38 startsy world, the game, on top of the Community and on `/`; #37 profile reminder emails in Admin → Emails; #34 speed work, Search page with the levels game, level tags, Settings top right; #29 admin controls, feedback, links, Emails page) | `development-web`: **the new startsy world, not released** (made anew after the founder played the first version; section 9), one role per member |
+| Server `web-backend/` (website and app) | Render `startsy-web` runs 6d88977 (PR #39: startsy world light enough for 100 players at once on the free plan, section 9; #38: startsy world; `GET /app/download`; #37: profile reminders, switched on; #36: `GET /public/pulse`, the totals for the phone widget) | `development-web`: the server of the new game, one role per member, and a reload no longer signs people out (section 11), **not released** |
 | Notification emails | **off** (`EMAIL_NOTIFICATIONS` not set) | built and tested |
 
 Release history (all merged at the founder's request: up to #35 and #37 to #39 in the browser, #36 by Claude through GitHub):
@@ -197,13 +197,16 @@ cd website && npm install && VITE_API_URL=http://localhost:5300 npm run dev    #
   `rajaschaudhari9@gmail.com` (admin, test copy only).
 - `DEMO=1` (set for `r1-web-api` in the main checkout's `.claude/launch.json`) adds 40 made-up demo members and 60 days
   of made-up visits, so Admin → Insights has something to show on a PC. The automated tests leave it off.
-- Checks: `npm test` in `web-backend/` (145 tests; the 23 of the game's engine, `tests/world-engine.test.mjs`, take about
-  4 minutes one after the other, so run files side by side: each starts its own server and database), `npm run test:e2e`
-  (40 browser tests, phone 360 px and desktop 1280 px, start their own test server) and `npm run lint` in `website/`. One
-  e2e run can be flaky; rerun once.
-- Test server side doors (port 5301): `/code?email=`, `/pushes`, and for startsy world `/world-days?n=` (lives n days at
-  once), `/world-reload` (saves and loads the world again), `/world-asleep?hours=` (pretends the server slept),
-  `/world-older?days=` (pretends the startups were opened earlier), `/forget` (empties the short-term memory: everybody arrives for the first time).
+- Checks: `npm test` in `web-backend/` (139 tests; each file starts its own server and database, so files may run side by
+  side), `npm run lint` and `npm run test:e2e` in `website/` (45 browser tests, phone 360 px and desktop 1280 px, start their own
+  test server; `node --test --test-name-pattern="^phone:" tests/e2e.mjs` runs a part). Lint also fails when a page uses a part it
+  never imports (`startsy/jsx-known` in `eslint.config.js`): the build does not notice that, the visitor would.
+- Test server side doors (port 5301): `/code?email=`, `/pushes`, `/forget` (empties the short-term memory: everybody arrives for the
+  first time), and for startsy world `/world-play?email=&biz=&city=&days=&who=casual&name=` (gives somebody a startup that has been
+  played for so many days), `/world-older?email=&seconds=` (pretends a startup was opened that much earlier), `/world-restart` (saves
+  the games and forgets them, like a restart; `?crash=1` without saving).
+- A test server that is killed leaves its made-up database behind (`mongo-mem-…` in the temp folder, 300 MB each). The next one
+  deletes those whose server is gone. By 2026-12-25 there were 788 of them and the disk was full, hence this rule: keep it.
 - The test server returns the same placeholder URL for every upload, so lists of images need index-based React keys.
 - `VITE_API_URL` empty means `https://startsy-web.onrender.com`. The page's CSP (added in `vite.config.js`) only allows
   that server, including its `wss://` address.
@@ -304,11 +307,15 @@ Removed on 2026-12-16 at the founder's request (one server for the app and the w
 
 ### What the website has
 - Public: `/` landing (old animated design), `/blog` + `/blog/<article>` (pages built at publish time), `/privacy`,
-  `/terms` (drafts), `/signup` (email → 6-digit code → password → role Founder/Builder/both → profile), `/login`, `/forgot`.
-- Members: `/world` (startsy world, the game; its own section below), `/search` (the levels game, its ranking and people search; section "Search page"), `/home` Community feed (startsy world on top, posts, questions incl. anonymous, articles, topics, upvotes, comments with one level
+  `/terms` (drafts), `/signup` (email → 6-digit code → password → role Founder or Builder → profile), `/login`, `/forgot`.
+- Members: `/world` (startsy world, the game: a web app of its own, open to visitors too; its own section below), `/search` (the levels game, its ranking and people search; section "Search page"), `/home` Community feed (startsy world on top, posts, questions incl. anonymous, articles, topics, upvotes, comments with one level
   of replies, "Following" filter, pinned posts, first-login checklist, "People you may want to know" after the 3rd post),
   `/post/<id>`, `/u/<username>` (+ followers/following), `/messages` (instant chat, groups), `/notifications`,
-  `/settings` (profile, photo), `/hq` (My Startup).
+  `/settings` (profile, photo, role), `/hq` (My Startup).
+- **One role** (founder, 2026-12-25: "people can either select founder or builder, not both, they can switch is if they want later but
+  not both"): `roles` is a list of exactly one from now on, Settings switches it, the server refuses two. Members who had both keep
+  them until they pick one; the live app 1.1.0 still offers two boxes and gets a friendly refusal. Levels and points of the other role
+  wait, and rankings count only who has the role now. (Not released yet.)
 - Admin `/admin` (the owner, whose email is in `web-backend/src/config/admins.js`, and the members the owner makes admins):
   numbers, **Insights**, **World** and **Fund** (owner only), **Links**, **Users**, **Feedback**, **Emails** (owner only), moderation queue (3 reports hide a
   post), official articles, topics, up to 3 pinned posts.
@@ -385,51 +392,46 @@ The founder: "should not load even at 100 concurrent users. Its loading really s
 - Not solved by code: the free Render server sleeps after 15 quiet minutes (about a minute to wake) and has 0.1 of a
   processor. Options: $7/month plan (never sleeps, 5x the processor), and a database in Singapore next to the server.
 
-### The free plan: startsy world for 100 players at once (released 2026-12-25, PR #39)
+### The free plan: 100 players at once (released 2026-12-25, PR #39; the new game measured 2026-12-26)
 - Founder (2026-12-25): "optimize the game for the free plan as of now, first I want to see the user turn out for this
   ... The game should be such that 100 users can play it in the free plan itself without having to compromise on the
   UX or experience and fun of it ... if still at some places it's loading for more than 1 min keep something
   interesting and engaging for the users so that they stay, you can be honest with then about server being slow since
-  this is a pilot." So the free plan stays for the pilot. The game itself is unchanged: same people, days, money.
-- **Measured** 2026-12-25 on Linux (GitHub's machines) at the free plan's size: a tenth of a processor, 512 MB, a
-  made-up database 30 ms away that allows 100 calls a second. Everybody arrives within ten seconds, then taps about
-  every 7 seconds; a wait is from the tap until everything is there:
+  this is a pilot." So the free plan stays for the pilot.
+- **Measured** 2026-12-26 with the new game on Linux (GitHub's machines) at the free plan's size: a tenth of a processor, 512 MB, a
+  made-up database 30 ms away that allows 100 calls a second. Everybody arrives within ten seconds, then plays; a wait is from the
+  tap until everything is there (a tap inside the game itself never waits: it happens in the browser):
 
-  | People at once | Usual wait | Slowest 5% | Longest | Over 3 s | Over a minute | Processor (limit 10%) |
-  |---|---|---|---|---|---|---|
-  | 100, the code before this (b95fc43) | 6.3 s | 17.9 s | 27 s | 72% | none | 8.2% |
-  | 50 | 0.06 s | 0.4 s | 2 s | none | none | 4.0% |
-  | 100 (two runs) | 0.06 s | 0.6 to 1.1 s | 3 s | none | none | 5.8% |
-  | 100, five minutes long | 0.05 s | 0.4 s | 7.6 s | 0.9% | none | 4.8% |
-  | 100, all in the same second | 0.06 s | 4.4 s | 8.7 s | 7.5% | none | 6.8% |
-  | 100 newcomers who sign up first, within a minute | 0.13 s | 1.0 s | 4.0 s | 0.5% | none | 5.9% |
-  | 150 | 0.06 s | 1.6 s | 6.8 s | 1.3% | none | 6.3% |
-  | 200 | 0.2 s | 6 s | 29 s | 8% | none | 9.3% |
-  | 300 | 1.1 s | 21 s | 86 s | 19% | 48 of 2,509 | 10% |
+  | People at once | Usual wait | Slowest 5% | Longest | Over 3 s | Over a minute | Processor (limit 10%) | Memory |
+  |---|---|---|---|---|---|---|---|
+  | 100 | 0.04 s | 1.5 s | 4.5 s | 0.7% | none | 6.3% | 118 MB |
+  | 100, five minutes long | 0.03 s | 0.4 s | 9.3 s | 0.8% | none | 6.3% | 128 MB |
+  | 100, all in the same second | 0.03 s | 4.1 s | 8.4 s | 7% | none | 5.8% | 127 MB |
+  | 100 newcomers who sign up first, within a minute | 0.07 s | 0.4 s | 2.5 s | none | none | 4.8% | 109 MB |
+  | 200 | 0.2 s | 3.6 s | 17 s | 6% | none | 9.5% | 173 MB |
+  | 300 | 1.0 s | 17 s | 83 s | 19% | 26 of 2,070 | 10% | 188 MB |
 
-  The long waits are the arriving, not the playing. Measure again with `web-backend/scripts/world-load.mjs` (its first
-  lines list the settings; `NEW` = so many sign up first, `ARRIVE` = within so many seconds). On Windows the processor
-  limit stops the server for a second at a time: believe only Linux (`SERVER=docker`).
-- **How it got light.** What a page needs is in the server's memory: `services/arrive.js` (everything about somebody
-  who comes back, in one database call), `services/unread.js`, and in `services/world/` `kept.js` (sums and lists
-  worth keeping), `records.js` (startups, players, jobs), `lines.js`, `talks.js`. A tap is saved behind the answer:
-  whatever may be saved a moment later goes through `later(fn)` in `run.js`, never something another server or page
-  must see at once. Answers are packed in one go (`middleware/packed.js`). The website sends the whole game to one
-  address, `POST /w { path, method, body }`, because a browser asks permission before the first call to every address;
-  older sites and servers still understand each other. After a world day the open pages ask spread over some seconds
-  (`spread`).
+  The long waits are the arriving, not the playing, and in no run did the server disagree with a browser about a game. Measure again
+  with `web-backend/scripts/world-load.mjs` (its first lines list the settings; `NEW` = so many sign up first, `ARRIVE` = within so
+  many seconds). On Windows the processor limit stops the server for a second at a time: believe only Linux (`SERVER=docker`).
+- **How it got light.** The game is played in the browser with the server's own rules; every 28 seconds the browser sends its moves
+  and the server plays them again (docs/WORLD.md, "One game, two places"). What a page needs is in the server's memory:
+  `services/arrive.js` (everything about somebody who comes back, in one database call), `services/unread.js`,
+  `services/world/games.js` (the games being played, saved every two minutes) and `board.js` (what is public about every startup).
+  Answers are packed in one go (`middleware/packed.js`). The website sends the whole game to one address, `POST /w { path, method,
+  body }`, because a browser asks permission before the first call to every address.
 - **Passwords** (`services/passwords.js`): one check is a whole second of the free processor, so they take turns. A
   new password is stored with a light scramble at once and gets the strong one within seconds (minutes in a crowd), or
   at the next login if the server stopped before. Without that, making an account took 32 s, for some 83 s, when 100
-  newcomers came in a minute; now 0.3 s, 1.3 s at most.
+  newcomers came in a minute.
 - **Waking up:** our own part takes 7.5 s instead of 11 s (same machine); the rest of the minute is Render's.
   `web-backend/.npmrc` (npm does not look for a newer npm), `npm start` with `--single-threaded
   --max-old-space-size=256`, packages needed rarely load when needed, and the indexes are gone through once per new
   set of indexes (`Setting` "indexes": a fingerprint) instead of at every start. Tried and left out: one bundled file
   (2 s more, too many moving parts).
 - **The waiting place** (`components/StatusBar.jsx`, `Waiting.jsx`, `Stall.jsx`, rules in `lib/waiting.js` and
-  `lib/stall.js`): a page with nothing to show opens it by itself, after 4 seconds while the server wakes up and after
-  8 when it is only busy: "startsy is waking up" with the seconds so far, Dot saying that this is a pilot on a small
+  `lib/stall.js`, pictures in `lib/stall-art.js`): a page with nothing to show opens it by itself, after 4 seconds while the server
+  wakes up and after 8 when it is only busy: "startsy is waking up" with the seconds so far, Dot saying that this is a pilot on a small
   free server, your last town (`startsy.town` in the browser) rising house by house, and a small game: hand people at
   Dot's chai stall what they ask for before they walk off (best round in `startsy.stall`). Whoever only watches goes
   on by themselves; whoever plays gets a button. Where a page is already in use, only a small note with "Play
@@ -437,26 +439,24 @@ The founder: "should not load even at 100 concurrent users. Its loading really s
   `<Stuck />`. Insights counts `wait_play`, `wait_again`.
 - **A server that is starting signs nobody out** (`refresh()` in `lib/api.js` throws when nobody answered). Before,
   returning members landed on the login page.
-- **Safe to undo** (tried 2026-12-25 with made-up data): the version before (b95fc43) takes back a world this one has lived
-  with, nothing lost; this site also works with that server, so it does not matter which of the two is up first.
 - **What the free plan still limits** (Render's and Atlas's own pages, read 2026-12-25):
   - It sleeps after 15 quiet minutes and takes about a minute to wake. No trick to keep it awake: it is against the
     point of the free plan.
   - 750 free hours a month are enough for one server day and night (the old app server is suspended and uses none).
-  - **5 GB of traffic a month**, answers and calls to the database together. One player uses about 2.4 MB an hour,
-    so that is about 200 people playing 20 minutes every day, or about 21 hours a month with 100 at once. Above it
+  - **5 GB of traffic a month**, answers and calls to the database together. One player of the new game uses about 2.2 MB an hour,
+    so that is about 220 people playing 20 minutes every day, or about 22 hours a month with 100 at once. Above it
     Render stops the server until next month, or bills $0.15 a GB if a card is on file.
   - Brevo sends 300 emails a day, so at most 300 sign-ups a day; and 10 codes an hour go to one network address
     (`codePerIp`), so a class on one college Wi-Fi can't sign up together. The founder keeps it at 10 (2026-12-25):
-    with more, one abuser could use up the day's emails faster.
-  - Atlas free: 100 calls a second (100 players need about 15, 64 at most), 0.5 GB, asleep after 30 days without a
+    with more, one abuser could use up the day's emails faster. (The new game can be tried without an account.)
+  - Atlas free: 100 calls a second (100 players need about 31, 99 in the busiest second), 0.5 GB, asleep after 30 days without a
     connection.
 
 ### Search page and the levels game (released 2026-12-21, PR #34)
 - Founder (2026-12-21): Settings moved to the top right beside Feedback (phone and laptop: `Corner` in `Shell.jsx`); a
   Search tab in the bottom bar and the rail (Home, Search, Messages, Notifications, Profile). `/search` shows, in this
   order, the game, its ranking, then people to follow (`pages/app/Search.jsx`).
-- The game: each member plays the game of the role they picked at sign-up (both roles: a switch). Three levels, L1 Easy,
+- The game: each member plays the game of their role (who still has both roles from before gets a switch). Three levels, L1 Easy,
   L2 Medium, L3 Hard. A round is 5 multiple-choice situations that fit any industry, picked from 15 per level so the
   next rounds bring new ones (3 rounds before any repeat), options mixed every time; after each answer: right or not,
   the right one and why; a streak, a speed-bonus bar, Dot reacting. 4 of 5 passes the level and opens the next.
@@ -532,55 +532,29 @@ The founder: "should not load even at 100 concurrent users. Its loading really s
   totals. On `production-web` the test is not in the `npm test` list yet; the next full release adds it (adding it
   alone would have caused a merge conflict).
 
-### startsy world, the game (released 2026-12-25, PR #38)
-- Founder (2026-12-25): "I want this built, This should pop out in the top of the home page instead of the the winners of
-  the startup quiz thing, This should also be shown on the mail website with some good animations just below the 3 cards,
-  you can skip the quiz on the main page. Once the user hits play his profile creation should start, his profile should be
-  created and initially he should be taken through a tour of whats what and how to play and connect with other in the
-  game." The plan is `docs/WORLD.md`; its first lines say what this message changed in it.
-- **The game:** 5,000 made-up people in 46 places of India live their days on the server, whether anybody plays or not. A
-  founder picks one of 60 ideas (12 industries), asks ten people, builds, opens, tells people, hears why they say no and
-  fixes that. Founders hire builders (pay, shares, a team chat), put small jobs on a board, buy from each other, borrow,
-  and ask the startsy fund (the owner) for money. Arithmetic decides who buys; nobody is marked right or wrong.
-- **Where:** a card on top of `/home` (`components/WorldCard.jsx`: your town as a small model, what just happened, one
-  button) in place of the top 3; a scene on `/` right below the three cards (`pages/public/World.jsx`) in place of the
-  quiz; `/world` (your town), `/world/india`, `/world/new`, `/world/s/<startup>`, `/world/j/<job>`, `/world/team` (builders,
-  jobs, offers), `/world/boards`. Notices and team chats lead there too. Towns are drawn on canvas by `lib/world-art.js`;
-  Dot is the player.
-- **Play:** `/signup?play=1` makes the account and the profile (startup name and skills can wait: Settings) -> the player
-  card (look, home town, how to start; record `WorldPlayer`) -> a tour in six steps on the real page (`Tour.jsx`; "How to
-  play" on `/world` starts it again). Whoever does something without a player (accepts a seat, takes a job) gets answer 428,
-  makes one, and is led back to where they were.
-- **Server:** `services/world/`, each file's first lines say what it does: `people`, `mind` (one world day), `economy`,
-  `config`, `control`, `voice` know nothing of the database; `run` (clock and saving), `day`, `startup`, `jobs`, `team`,
-  `owner`, `books`, `view` do. Addresses: `routes/world.js`, `routes/admin-world.js`. Records: `World` (one, about 1 MB, with
-  the secret everybody is drawn from), `WorldPlayer`, `WorldStartup`, `WorldJob`, `WorldOffer`, `WorldTalk`, `WorldLine`.
-  Read the world with `getWorld()`, change it only inside `change()`.
-- **Clock:** one real day = 14 world days. The world is in memory while somebody has played in the last 7 days, else it
-  sleeps. After the server slept it catches up in the background, using at most a third of the processor. A world day takes
-  about 0.2 s on a tenth of a processor (Render free).
-- **Rules that must stay:** what a person wants, earns, thinks or would say yes to never leaves the server for players (the
-  repo is public, so the secret is only in the database; tests check every answer). No caste or religion. Game money is
-  never sold and there are no prizes (India's online gaming law). Always say "game money". Real waiting times are said as
-  "7 real days", never as a date: the world has its own calendar.
-- **How hard it is** (measured 2026-12-25 on the test server: eight sensible newcomers played by a program for 182 world days): first customers after 3 to 7.5
-  real days when they look in twice a day, 3 to 11 once a day. Before the change of 2026-12-25 it was 7 to 12 real days, and
-  2 of 8 never got one. That change: shorter work by default, spending that fits the bank, "Dot would do this now", and how
-  many of your people each way of telling reaches. **Keep 14 days a day**: with 28, 3 of 8 closed within a world year.
-- **Not on yet:** founders' own ideas (Admin -> World -> Ideas; off, they pick from the list; when on, a few questions
-  describe the idea) and the AI that would read ideas and give people words (docs/WORLD.md 3.8; needs a key the founder
-  pastes into Render). Without it people speak from ready lines and players choose from buttons.
-- **Admin -> World and Fund** (owner only): add, change or remove people, necessities, ideas, 14 dials, events, speed, pause.
-  "Try it first" lives 30 days ahead with and without the change; each change is news for everybody and can be taken back
-  (Log). Fund: every startup's true numbers, answer requests (they wait 3 real days), offer money. Moderation: a reported
-  startup's name can be taken away.
-- **Do they come back?** (top of Admin -> World): the plan's own test before anything more is built. Of the first ten members
-  who open a startup, at least five should come back on three more days of their first week. Counted from the days a founder
-  opens their town or their startup in that week (`WorldStartup.back`); admins are left out.
-- Deleting an account closes the member's startup, ends their seats and deletes their player, talks and offers.
-- Insights: `world_play` (Play on `/`, counted as Join), `world_home`, `world_player`, `world_skip`, `world_toured`, `world_open`,
-  `world_launch`, `world_take`, section "startsy world".
-- Tests: `tests/world-engine.test.mjs`, `tests/world.test.mjs`, six browser tests. The Android app does not have it yet.
+### startsy world, the game (first version live since 2026-12-25, PR #38; made anew, not released yet)
+- **What it is, every rule, the 25 businesses and where the code is: `docs/WORLD.md`.** Here: what the rest of startsy has to do with it.
+- The founder played the first version (one world of 5,000 people living on the server, 60 ideas) on 2026-12-25: "there is nothing to do
+  on it and it's very confusing, when in startsy app, we click on open startsy world it should open a whole new webapp itself". The new
+  one is an idle game: open one of 25 businesses in one of 52 cities, serve people by hand, buy levels, hire, raise money, up to the
+  IPO; pages World, Product, Marketing, Finance, Admin; "Back to startsy" top left; pixel art in the pictures only.
+- **Where startsy shows it:** `/world` (`website/src/world/`), a card on top of `/home` (`components/WorldCard.jsx`), the member's startup
+  on every profile (`components/WorldProfile.jsx`), a scene on `/` right below the three cards (`pages/public/World.jsx`), notices
+  (`world_…`), posts with the startup's pixel picture (`src/world/share.js`), Admin -> World and Fund (owner only). Those pages never load
+  the game's rules: the server sends them names and icons, `src/world/light.jsx` draws them.
+- **Getting in:** Play on `/` -> `/signup?play=1` (account, then profile; startup name and skills can wait) -> `/world`, where Dot shows the
+  way. A friend's link (`/world/?by=<username>`) or `/world` itself without an account: play at once, "Save your startup" makes an
+  account later (asked after 45 minutes of play). The startup goes into the new account; if that account has one already, that one stays.
+- **Rules that must stay:** no real-world names (S Bank, S Tax, S Chat, S Pay, S Exchange, the S Office), a small i wherever a business
+  word shows, money is S bills, the map of India is dots (green startups, white customers), no caste or religion, game money is never sold
+  and there are no prizes (India's online gaming law).
+- **Do they come back?** (Admin -> World): of the first ten members who open a startup, at least five should play on three more days of
+  their first week. Look at that before building more.
+- Deleting an account deletes the startup and its letters. Everybody starts fresh: the records of the first version stay in the
+  database, unused (`docs/WORLD.md`, last lines). Undoing the release would bring them back.
+- Insights: `world_play` and `world_save` (counted as Join), `world_home`, `world_visit`, `world_open`, `world_guest`, `world_invite`,
+  `world_posted`, `world_deal`, `world_over`, `world_back`, section "startsy world".
+- Tests: `tests/world-engine.test.mjs`, `tests/world.test.mjs`, and five browser tests, each on phone and desktop. The Android app does not have the game.
 
 ### The startup game (on `/` from 2026-12-20, PR #33, to 2026-12-25, PR #38)
 - **Gone from `/`** (founder, 2026-12-25: "you can skip the quiz on the main page"). Its page is in git history
@@ -637,12 +611,14 @@ The founder: "should not load even at 100 concurrent users. Its loading really s
 `tests/e2e.mjs`. `web-backend/src/` has `config/` (`env.js`, admins, topics), `models/`, `routes/` (`auth`, `users`,
 `posts`, `notifications`, `social`, `chats`, `discover`, `email`, `hq`, `admin`, `events`, `home`, `game`, `play`, `pulse`), `middleware/`, `services/`
 (tokens, passwords, codes, `cache`, `arrive`, uploads, text cleaning, `social`, `live`, `hq`, `linkPreview`, `insights`, `email/`, `world/`), `scripts/`, `tests/`.
-startsy world has its own folders: `pages/app/world/`, `components/world/` and `services/world/`.
+startsy world has its own folders: `website/src/world/` (the web app), `web-backend/src/world/` (the rules, used by the website and
+the server) and `web-backend/src/services/world/`. A page that crashes, or whose files are gone after a release, loads itself once more
+and then says so (`Broken` in `App.jsx`) instead of staying black.
 
 ### Server facts
 - Every address starts with `/web/v1/`; `GET /web/v1/health` answers `{ ok, commit }`.
-- Login: short-lived Bearer token in memory + rotating refresh token in localStorage (`startsy.web.refresh`), strict
-  CSP, sanitised markdown, no third-party scripts (D7).
+- Login: short-lived Bearer token in memory + rotating refresh token in localStorage (`startsy.web.refresh`; the one just
+  swapped counts for one more minute, section 11), strict CSP, sanitised markdown, no third-party scripts (D7).
 - Code emails: 1 per 30 s and 3 per hour per email, 10 per hour per visitor; same answer whether or not the email has
   an account.
 - Chat: one-to-one only between mutual follows; groups up to 50, made by any member with mutual follows; owner renames,
@@ -715,7 +691,10 @@ labels, purple, uppercase tracked labels or exclamation marks.
 | 2026-12-07 | This file is the single doc; only the marketing handover is kept besides it |
 | 2026-12-15 | New app = a real Android app copying the startsy.in web app, on the website's server and database (`startsy_web`, shared accounts). Once it is good to go, the old app database is deleted and the app starts fresh |
 | 2026-12-20 | The owner can make members admins; the owner sends the activity summary by hand; members can't mute emails in Settings; Dot's hello is one page, by source |
-| 2026-12-25 | startsy world: on top of Home in place of the top 3, on `/` right below the three cards in place of the quiz; Play leads to the account, the profile, the player and a tour. `docs/WORLD.md` is kept as its plan |
+| 2026-12-25 | startsy world: on top of Home in place of the top 3, on `/` right below the three cards in place of the quiz; Play leads to the account, the profile and the game. `docs/WORLD.md` is kept: how the game works |
+| 2026-12-25 | startsy world made anew: a web app of its own inside startsy with a way back, an idle game, pages World, Product, Marketing, Finance, Admin, real business words each with a small i, S bills as money, startsy names instead of real ones, the map in dots, modern buttons and line icons with pixels only in the pictures, 25 businesses from the founder's blueprint, issues and calamities, starting over in Settings |
+| 2026-12-25 | The owner sees and changes everything in the game (Admin -> World); a refused pitch can carry a note |
+| 2026-12-25 | A member is a founder or a builder, never both, and can switch in Settings |
 | 2026-12-25 | The free plan stays while the pilot shows how many people come; where somebody has to wait, the site says so honestly and gives them something to play |
 | 2026-12-25 | At most 10 sign-ups an hour from one network: stays as it is |
 | 2026-12-16 | One server for the app and the website (`web-backend/`); the old app server, its admin panel and code removed; old app server suspended the same day; old app database `startsy` kept for now |
@@ -731,6 +710,11 @@ sign-in; 30 wrong tries an hour per email for login, code check and reset; an un
 as a wrong password; JWTs pinned to HS256. Earlier: CSP, refuses to be framed (script stopgap), no source maps,
 code-email limits, sanitised markdown, strict input checks, owner checks on posts and comments.
 
+**Found 2026-12-25, fixed on `development-web`, still in the live version:** whoever reloaded a page in the moment its sign-in was being
+renewed, or opened two tabs at once, was signed out, because the browser came back with the key that had just been swapped. Now that
+key counts for one more minute (`REUSE_GRACE_MS` in `services/tokens.js`); later a copied one still ends the whole sign-in, and logging
+out ends all of it at once. The app gains from it too, without a new APK.
+
 Still open:
 - **The repo is public.** `backend/userdetails.csv` (53 real users' names and emails) and an old session key remain in
   git history. Make the repo private (needs Render connected to GitHub first, and a GitHub Pages plan) or rewrite
@@ -744,8 +728,7 @@ Still open:
 - `app.json` `android.adaptiveIcon.resizeMode` is an old field (harmless warning).
 - On Linux `npm run test:e2e` prints every result but never ends (the site's dev server stays running): run it there with
   `--test-force-exit`.
-- startsy world, small things left: "Ask" for a supply deal can be pressed while an earlier one still waits (the server says
-  so); between 768 and 1023 px every member page's column sits left of an empty strip (so on the whole live site).
+- Between 768 and 1023 px every member page's column sits left of an empty strip (the game has its own frame and does not).
 
 ## 13. Open items and founder to-dos
 
@@ -768,16 +751,18 @@ Still open:
   (Startsy's Org) and the old cluster both still hold a copy: delete them once you're happy (ask the old cluster's
   owner for that one). Free-tier clusters pause after 30 days with no connections (the live server keeps it active).
 
-- **startsy world, live since 2026-12-25** (PR #38):
-  - The plan's advice: let ten real founders play first (Admin -> World shows whether they come back). The founder keeps the free plan for the pilot (2026-12-25): what
-    it can carry is in section 9, "The free plan". While people play, look at the traffic now and then: Render -> Billing (5 GB a month are free).
-  - At most 10 sign-ups an hour from one network (`codePerIp` in `middleware/limits.js`): asked and decided, it stays at 10 (founder, 2026-12-25).
-  - The fund needs the founder every day or two: a request nobody answers closes after three real days.
-  - Later: the AI (key needed), own ideas (switch them on in Admin -> World -> Ideas), the Android app.
-  - Not checked on a real phone; the pinch on the map of India was only imitated.
-  - Opened live once with the founder's OK (2026-12-25): the world was made in 4 seconds, 4,989 people, no errors. No player or startup was made there.
-    The server of PR #39 took it over the same day, without a pause: the same people, and its days go on. The waiting place and
-    the chai stall were opened on the real site too (with the connection blocked in Claude's own tab). No load test was run there.
+- **The new startsy world waits for the founder's "Release"** (`development-web`, 2026-12-26):
+  - The first version is live since 2026-12-25 (PR #38 and #39). With the release everybody starts fresh; nothing of it is deleted.
+  - Tried on 2026-12-26 with both versions behind one address: for the minutes in which the site and the server are not of the same
+    version nothing breaks (the new game waits with "Opening your town" and goes on by itself), and taking the release back brings the
+    first game back.
+  - The first thing to watch is Admin -> World, "Do they come back?". The fund needs the founder every day or two: a pitch
+    nobody answers closes after three days, with a small present. Names that break the rules can be taken away there.
+  - Look at the traffic once people play: Render -> Billing (5 GB a month are free, section 9).
+  - Not checked on a real phone (only in browsers of phone size, with real touch events). Left out for now: seats for co-founders, shares
+    in other players' startups, speed and pause, the Android app (`docs/WORLD.md`, last section).
+  - Rupees stay outside the game: the levels game (`config/play.js`) and the HQ card on `/`.
+- **One role in the app:** `development-app` has it, the next APK brings it. Until then the live app's second tick gets "Pick one".
 
 1. **Share the new APK**: every user of the old app must uninstall it first (new signing key) and sign up again on
    the new app (old accounts are gone). Decide where users get it (link or Play Store). Version 1.1.0 (build 20ff9bbc)
