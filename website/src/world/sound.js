@@ -1,8 +1,9 @@
 // startsy world: short sounds made by the browser itself (no files), and a tap you can feel on a phone. Both can be switched off
-// in the game's settings, like the line with the stage; the choice stays in this browser. Nothing sounds before the first tap.
+// in the game's settings, like the line with the stage; the choice stays in this browser, and so does whether somebody has had the tour
+// (guided: Guide.jsx). Nothing sounds before the first tap.
 const KEY = 'startsy.world.sound'
 let ctx = null, out = null, last = 0
-const ALL = { sound: true, buzz: true, stage: true }, set = (() => { try { return { ...ALL, ...JSON.parse(localStorage.getItem(KEY)) } } catch { return ALL } })()
+const ALL = { sound: true, buzz: true, stage: true, guided: false }, set = (() => { try { return { ...ALL, ...JSON.parse(localStorage.getItem(KEY)) } } catch { return ALL } })()
 export const choices = () => ({ ...set })
 export function choose(k, v) { set[k] = v; try { localStorage.setItem(KEY, JSON.stringify(set)) } catch { /* for this visit only */ } }
 

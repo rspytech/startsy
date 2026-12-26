@@ -8,6 +8,7 @@
 .w-app[data-scene="list"] .w-scene { display: none; } /* a laptop has room for the town beside the settings, see below */
 .w-app[data-scene="map"] { --sh: clamp(260px, 55svh, 600px); }
 .w-app[data-scene="new"] { --sh: max(230px, 100dvh - 282px); } /* the very first minute: the town, one button, nothing else */
+.w-app[data-scene="new"]:has(> .w-tabs) { --sh: max(190px, 100dvh - 372px); } /* after the tour, until the first goal */
 .w-app:not(:has(> .w-tabs)) { --head: 63px; }
 .w-mid { grid-area: mid; position: relative; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
 .w-app input, .w-app textarea { -webkit-user-select: text; user-select: text; }
@@ -119,6 +120,17 @@ li:last-child > .w-option { border-bottom: 0; }
 .w-next.red { background: color-mix(in srgb, var(--color-alert) 13%, #111212); }
 .w-toasts { position: absolute; inset: auto 8px calc(100% - var(--head) - var(--sh) + 10px); z-index: 30; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
 .w-toast { display: flex; align-items: center; gap: 10px; max-width: 420px; padding: 11px 20px 11px 16px; border: 1px solid var(--color-line-strong); border-radius: 24px; background: #1c1f1f; font-size: 0.875rem; line-height: 1.35; box-shadow: 0 8px 24px rgb(0 0 0 / 0.45); }
+/* what lights up there by itself now and then: a tip, somebody who plays right now, and in gold the reminder to bring a friend */
+.w-sign { gap: 12px; padding: 9px 16px 9px 14px; text-align: left; pointer-events: auto; animation: w-pop 320ms var(--ease-out-quint) both; }
+.w-sign > span { min-width: 0; }
+.w-sign:not(.gold) > svg:first-child { animation: w-flash 700ms ease-in-out 320ms 3; }
+.w-sign.gold { border-color: var(--color-gold); background: var(--color-gold); color: var(--color-night); font-size: 0.8125rem; animation: w-pop 320ms var(--ease-out-quint) both, w-flash 900ms ease-in-out 400ms 5; }
+/* the tour: the page goes dark around the one place Dot talks about */
+.w-guide { width: 100vw; height: 100dvh; max-width: none; max-height: none; padding: 0; border: 0; outline: none; overflow: hidden; background: transparent; color: var(--color-ink); }
+.w-guide::backdrop { background: transparent; }
+.w-guide:not(:has(.w-hole)) { background: rgb(5 6 6 / 0.8); }
+.w-hole { position: absolute; box-shadow: 0 0 0 3px var(--color-gold), 0 0 0 200vmax rgb(5 6 6 / 0.8); transition: left 260ms var(--ease-out-quint), top 260ms var(--ease-out-quint), width 260ms var(--ease-out-quint), height 260ms var(--ease-out-quint); }
+.w-say { position: absolute; padding: 14px 16px; border: 1px solid var(--color-line-strong); border-radius: 18px; background: #1c1f1f; animation: w-fade 240ms var(--ease-out-quint) both; }
 .w-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 12px 0 9px; border-radius: 999px; background: rgb(10 10 10 / 0.78); font-size: 0.75rem; font-weight: 500; line-height: 1.2; }
 .w-back { display: inline-flex; align-items: center; gap: 6px; min-height: 46px; padding: 0 16px 0 12px; flex-shrink: 0; border: 1px solid var(--color-line-strong); border-radius: 999px; font-family: var(--font-display); font-size: 0.9375rem; color: var(--color-soft); background: rgb(255 255 255 / 0.05); transition: color 160ms, background-color 160ms, transform 160ms var(--ease-out-quint); }
 @media (hover: hover) { .w-back:hover { color: var(--color-ink); background: rgb(255 255 255 / 0.12); } }
@@ -225,4 +237,6 @@ li:last-child > .w-option { border-bottom: 0; }
 @keyframes w-pop { 0% { transform: scale(0.6); opacity: 0; } 60% { transform: scale(1.12); opacity: 1; } 100% { transform: none; } }
 .w-pop { animation: w-pop 320ms var(--ease-out-quint) both; }
 @keyframes w-up { from { opacity: 0; transform: translateY(8px); } }
-@media (prefers-reduced-motion: reduce) { .w-here, .w-hop { animation: none !important; box-shadow: 0 0 0 4px var(--color-gold); } .w-hop { box-shadow: none; } .w-drop { animation: none !important; transform: translateY(90px); } }
+@keyframes w-fade { from { opacity: 0; } }
+@keyframes w-flash { 50% { opacity: 0.25; } }
+@media (prefers-reduced-motion: reduce) { .w-sign, .w-sign > svg { animation: none !important; } .w-hole { transition: none; } .w-here, .w-hop { animation: none !important; box-shadow: 0 0 0 4px var(--color-gold); } .w-hop { box-shadow: none; } .w-drop { animation: none !important; transform: translateY(90px); } }

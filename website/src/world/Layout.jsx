@@ -16,8 +16,11 @@ import Badges from './Badges'
 import { Split, hourOf } from './Books'
 import { Freed, Together, Welcome, called, first as firstOf, outside } from './Crew'
 import { Deal, Shake, knockOn, knocks, signed } from './Deals'
+import Guide from './Guide'
+import { AddFriend } from './Invite'
 import { DotFace, Model, cheer } from './Pictures'
 import Tell from './Tell'
+import { Flash, Tips } from './Flash'
 import { coach } from './coach'
 import { change, helps } from './effects'
 import { clockOf, lower, many, num, pct, real, words } from './format'
@@ -173,6 +176,7 @@ function Menu({ onClose, open }) {
     <Sheet title={s.name} icon={<Tile biz={s.biz} hue={s.hue} size={48} />} sub={W.seat < 0 ? `${brief(s.biz)}, ${STAGES[s.stage].name}` : `You are its ${TEAM[W.seat][0]}`} onClose={onClose}>
       <ul className="w-box w-list">
         <Item icon="gear" name="Settings" sub={W.seat < 0 ? null : 'Your job, sounds, tips'} to="/world/settings" onOpen={onClose} />
+        <Item icon="bulb" name="Tips" sub="And a tour" onOpen={() => open('tips')} />
         {W.seat < 0 && <Item icon="trophy" name="Badges" sub={`${s.me.badges.length} of ${BADGES.length}`} onOpen={() => open('badges')} />}
         {guest() ? <Item icon="person" name="Make an account" sub="Keeps your startup safe" to="/signup?play=1" cta="world_save" onOpen={onClose} /> : <Item icon="eye" name={W.seat < 0 ? 'How others see you' : 'How others see it'} to={outside()} onOpen={onClose} />}
         {W.seat < 0 && <Item icon="share" name="Tell others" onOpen={() => open({ tell: s.stage > 1 ? 'stage' : 'opened' })} />}
@@ -227,10 +231,10 @@ function Now({ onClose, open }) { // everything that helps or hurts at the momen
   )
 }
 const TONE = { tick: 'text-go', gift: 'text-gold', close: 'text-alert', alert: 'text-alert', lock: 'text-muted' }
-export function useToasts() { // [say something for some seconds, what is being said]: two at a time, the others wait for their turn
+export function useToasts() { // [say something for some seconds, what is being said, whether anything is]: two at a time, the others wait for their turn
   const [list, setList] = useState([]), n = useRef(0)
   return [useCallback((icon, text) => { const id = ++n.current; setList((l) => [...l.slice(0, 2), ...l.slice(2).slice(-3), { id, icon, text }]) }, []),
-    <div key="toasts" className="w-toasts" role="status">{list.slice(0, 2).map((x) => <Toast key={x.id} {...x} onDone={() => setList((l) => l.filter((y) => y.id !== x.id))} />)}</div>]
+    <div key="toasts" className="w-toasts" role="status">{list.slice(0, 2).map((x) => <Toast key={x.id} {...x} onDone={() => setList((l) => l.filter((y) => y.id !== x.id))} />)}</div>, list.length > 0]
 }
 function Toast({ icon, text, onDone }) {
   useEffect(() => { const t = setTimeout(onDone, 5200); return () => clearTimeout(t) }, []) // eslint-disable-line react-hooks/exhaustive-deps
@@ -358,7 +362,7 @@ function Wall() { // a guest has built something worth keeping
 // ---- all of it together -----------------------------------------------------------------------------------------------------------------------------
 export default function Layout() {
   const W = useWorld(), s = W.game, { pathname, state } = useLocation(), navigate = useNavigate(), [, , page = '', part = ''] = pathname.split('/')
-  const [toast, toasts] = useToasts(), [sheet, setSheet] = useState(state?.opened ? { tell: 'opened' } : null), [hint, setHint] = useState(null) // sheet: the name of a window, or { name: what it is about }; hint: { spot, until }, what the goal wants to show
+  const [toast, toasts, said] = useToasts(), [sheet, setSheet] = useState(state?.opened ? { tell: 'opened' } : null), [hint, setHint] = useState(null) // sheet: the name of a window, or { name: what it is about }; hint: { spot, until }, what the goal wants to show
   const close = useCallback(() => setSheet(null), []), open = useCallback((what) => { sound('open'); setSheet(typeof what === 'string' ? { [what]: true } : what) }, []), party = useCallback((k) => setSheet({ party: k }), [])
   useEffect(() => on((kind, what) => {
     if (kind === 'badge') { const b = BADGES.find((x) => x.id === what); sound('claim'); toast(b.icon, `Badge: ${b.name}. Everything is 1% better for good.`) }
@@ -383,7 +387,11 @@ export default function Layout() {
     navigate(pathTo(g.page, partOf(g.spot)))
     setHint({ spot: g.spot, until: Date.now() + 7000 })
   }, [navigate])
-  const active = hint && Date.now() < hint.until ? hint : null, tip = s && !s.over && !W.report ? coach(s, page, active) : null, spot = sheet ? null : active?.spot || tip?.spot || null
+  const place = W.seat >= 0 && `job-${W.crew[0].id.slice(-8)}`, isNew = place && s && !s.seen.includes(place) && place // the first minute in somebody else's startup
+  const novice = s && !s.over && !choices().guided && (W.seat < 0 ? !s.stage && !s.done.length && s.me.badges.length < 3 : !W.own) // plays for the first time, as far as this browser knows
+  const must = novice && !isNew && !['s', 'settings'].includes(page) && (W.seat >= 0 || !!page || s.tot.taps >= 5), tour = must || !!sheet?.guide
+  const first = novice && !tour && !page && W.seat < 0 // the very first minute: the town and one button
+  const active = hint && Date.now() < hint.until ? hint : null, tip = s && !s.over && !W.report && !tour ? coach(s, page, active) : null, spot = sheet ? null : active?.spot || tip?.spot || null
   const last = useRef(null), mid = useRef(null)
   useLayoutEffect(() => { mid.current?.scrollTo(0, 0); mid.current?.querySelector('.w-page')?.scrollTo(0, 0) }, [page, part])
   useEffect(() => { pointAt(spot, last.current !== `${spot}${pathname}`); last.current = `${spot}${pathname}` })
@@ -393,10 +401,8 @@ export default function Layout() {
   if (W.phase === 'old' || W.old) return <Frame><Card icon="gift" title="The game has something new" text="Load the page again to get it. Your startup is safe."><Btn onClick={() => window.location.reload()}>Load it</Btn></Card></Frame>
   if (W.phase === 'none') return <Navigate to="/world/new" replace state={state} />
   if (!s) return <Frame><Card icon="city" title="Opening your town" text="The shutters go up in a moment."><Stuck /></Card></Frame>
-  const first = !page && !s.stage && !s.done.length // the very first minute: the town and one button
-  const scene = first ? 'new' : { india: 'map', '': 'town', ranks: 'town', friends: 'town', settings: 'list', s: 'town' }[page], over = page !== 's' && page !== 'settings'
+  const scene = !page && !s.stage && !s.done.length ? 'new' : { india: 'map', '': 'town', ranks: 'town', friends: 'town', settings: 'list', s: 'town' }[page], over = page !== 's' && page !== 'settings'
   const { tell, party: stage, storm } = sheet || {}, is = (name) => sheet?.[name]
-  const place = W.seat >= 0 && `job-${W.crew[0].id.slice(-8)}`, isNew = place && !s.seen.includes(place) && place // the first minute in somebody else's startup
   return (
     <Explains>{() => (
       <div className="w-app" data-scene={scene} style={hueOf(s.hue)}>
@@ -408,15 +414,18 @@ export default function Layout() {
         </div>
         {page !== 's' && <Next at={pathname.replace(/\/$/, '')} tip={tip} show={show} open={open} party={party} first={first} toast={toast} />}
         <Dock page={page} toast={toast} />
+        {over && !sheet && !tour && !said && !s.drop && s.stage + s.done.length > 0 && !['india', 'ranks'].includes(page) && <Flash open={open} />}
         {toasts}
         {W.elsewhere ? <Sheet firm title="You are playing somewhere else"><p className="text-soft">Another window or device has your startup open. It can only run in one place at a time.</p><Btn className="w-full" onClick={() => openHere()}>Play here</Btn></Sheet>
           : s.over ? <Sold toast={toast} /> : W.wall ? <Wall /> : W.report ? <Away r={W.report} /> : W.freed ? <Freed onClose={() => { S.freed = false; changed() }} /> : isNew ? <Welcome onClose={() => play('seen', isNew)} />
             : tell ? <Tell s={s} what={tell} last={state?.opened ? 'Serve the first customer' : 'Not now'} toast={toast} onClose={() => { close(); if (state?.opened) navigate('/world', { replace: true, state: null }) }} />
+              : tour ? <Guide must={must} onClose={() => { close(); changed() }} />
               : stage ? <Party stage={stage} onClose={close} tell={() => setSheet({ tell: 'stage' })} />
                 : is('event') ? <Event onClose={close} /> : is('fix') ? <Fix onClose={close} /> : storm ? <Storm id={storm} onClose={close} />
                   : is('hint') ? <Hint onClose={close} show={show} open={open} /> : is('road') ? <Road onClose={close} show={show} /> : is('hour') ? <Hour onClose={close} />
                     : sheet?.deal ? <Deal key={sheet.deal.a?.id || sheet.deal.who.id} {...sheet.deal} toast={toast} open={open} onClose={close} /> : sheet?.shake ? <Shake key={sheet.shake.id} l={sheet.shake} toast={toast} open={open} serve={() => { close(); show({ spot: 'serve' }) }} onClose={close} />
-                    : is('now') ? <Now onClose={close} open={open} /> : is('menu') ? <Menu onClose={close} open={open} /> : is('badges') ? <Badges onClose={close} /> : null}
+                    : is('now') ? <Now onClose={close} open={open} /> : is('menu') ? <Menu onClose={close} open={open} /> : is('badges') ? <Badges onClose={close} />
+                    : is('friend') ? <AddFriend toast={toast} onClose={close} /> : sheet?.tips ? <Tips at={sheet.tips} open={open} onClose={close} /> : null}
       </div>
     )}</Explains>
   )

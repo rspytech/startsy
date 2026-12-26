@@ -92,6 +92,8 @@ const CTA_LABEL = {
   world_save: ["startsy world: Save your startup", "public"],
   world_invite: ["startsy world: invited a friend", "member"],
   world_posted: ["startsy world: told startsy about their startup", "member"],
+  world_friend: ["startsy world: opened Add a friend", "member"],
+  world_mate: ["startsy world: opened who plays right now", "member"],
   world_deal: ["startsy world: offered a deal", "member"],
   world_sign: ["startsy world: signed a deal", "member"],
   world_shake: ["startsy world: shook hands on a deal", "member"],

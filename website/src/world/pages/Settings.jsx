@@ -56,7 +56,7 @@ export default function Settings() {
           {flip('sound', 'Sound', 'Short tones', set.sound, turn('sound'))}
           {navigator.vibrate && window.matchMedia('(pointer: coarse)').matches && flip('buzz', 'Vibration', 'Under your finger', set.buzz, turn('buzz'))}
           {flip('flag', 'Your stage', 'The line above the pages', set.stage, turn('stage'))}
-          {flip('robot', "Dot's tips", 'Switch on to see them again', !s.seen.includes('quiet'), (v) => play('seen', v ? 'again' : 'quiet'))}
+          {flip('robot', "Dot's tips", 'On his line and over the picture', !s.seen.includes('quiet'), (v) => play('seen', v ? 'again' : 'quiet'))}
         </ul>
         {S.seat < 0 && <ul className="w-box w-list"><Item icon="undo" dark name="Start over" sub="Open something else, anywhere" onOpen={() => setOpen('restart')} right={more} /></ul>}
         {S.seat < 0 && <Fold name="Advanced"><Btn tone="quiet" className="w-full" onClick={() => setOpen('erase')}>Erase everything</Btn></Fold>}

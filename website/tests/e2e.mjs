@@ -153,6 +153,15 @@ async function settingsOfTheGame(page) {
 async function serve(page, people) { // by hand, as they come: a tap with nobody in line serves nobody
   while ((await page.evaluate(() => window.world.S.game.tot.taps)) < people) await page.locator('[data-spot="serve"]').click()
 }
+async function tour(page) { // after the first customers a newcomer is shown around and can't walk off: whichever click comes next goes through all of it first
+  const guide = page.getByRole('dialog', { name: 'What is where' }), seen = { times: 0 }
+  await page.addLocatorHandler(guide, async () => {
+    seen.times++
+    for (const key of ['Escape', 'Escape']) await page.keyboard.press(key)
+    for (let n = 1; n <= 7; n++) { await guide.getByText(`${n} of 7`).waitFor(); await guide.locator('.w-hole').waitFor(); await guide.getByRole('button', { name: n < 7 ? 'Next' : 'Start' }).click() }
+  })
+  return seen
+}
 const fits = async (page) => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= page.viewportSize().width, `no sideways scroll on ${page.url()}`) // not innerWidth: on a phone that grows with the page
 
 test("Dot's stall: people come, pay what it costs, tip when it was quick, and three that walk off end the round", () => {
@@ -404,6 +413,7 @@ for (const screen of Object.keys(screens)) {
     await openStartup(page, { biz: 'Cloud kitchen', name: `Dabba ${tag}` }) // in the first city of the list: Mumbai, from "VJTI Mumbai"
     const goal = page.getByRole('region', { name: 'Your next goal' }), pages = page.getByRole('navigation', { name: 'Pages of the game' })
     await goal.getByText('Serve 10 people by hand').waitFor()
+    const guide = await tour(page)
     await serve(page, 10)
     await goal.getByRole('button', { name: /^Claim/ }).click()
     await fits(page)
@@ -424,7 +434,7 @@ for (const screen of Object.keys(screens)) {
     await page.getByText(/ in Mumbai/).first().waitFor()
     await page.getByRole('link', { name: 'Open startsy world' }).click()
     await page.locator('[data-spot="serve"]').waitFor()
-    assert.equal(await page.getByRole('dialog').count(), 0, 'the opening is celebrated once')
+    assert.deepEqual([await page.getByRole('dialog').count(), guide.times], [0, 1], 'the opening is celebrated once, and there is one tour')
   }))
 
   test(`${screen}: startsy world through a friend's link: plays without an account, and an account keeps the startup`, () => withPage(screen, async (page) => {
@@ -433,6 +443,7 @@ for (const screen of Object.keys(screens)) {
     await page.goto(`/world/?by=${friend}`)
     await page.getByText(`@${friend} sent you.`).waitFor()
     await openStartup(page, { biz: 'Cloud kitchen', city: 'pune', name: `Guest ${tag}` })
+    await tour(page)
     await serve(page, 3)
     await page.reload() // so far only this browser knows about it
     await page.locator('[data-spot="serve"]').waitFor()
@@ -462,20 +473,38 @@ for (const screen of Object.keys(screens)) {
     await page.locator('[data-spot="serve"]').waitFor()
   }))
 
-  test(`${screen}: startsy world after some hours away: what came in, the server agrees with this browser, and starting over`, () => withPage(screen, async (page) => {
+  test(`${screen}: startsy world after some hours away: what came in, the server agrees with this browser, a friend to add, tips, and starting over`, () => withPage(screen, async (page) => {
     const me = screen === 'phone' ? 'builder3' : 'builder4'
     await giveStartup(me, { biz: 'snacks', name: `Bhel ${tag}`, city: 'indore' })
     await uiLogin(page, `${me}@example.com`)
     let answer = saved(page)
     await page.goto('/world')
     assert.ok(!(await answer).reset)
+    const clock = await page.evaluate(() => window.world.S.game.t)
     await page.goto('/home')
-    await sideDoor(`/world-older?email=${me}@example.com&seconds=7200`)
+    await sideDoor(`/world-older?email=${me}@example.com&seconds=${7200 + 58 - (clock % 60)}`) // back at a full minute, when the reminder lights up
     answer = saved(page)
     await page.goto('/world')
     await page.getByRole('dialog', { name: 'While you were away' }).getByRole('button', { name: 'Thank them' }).click()
     assert.ok(!(await answer).reset, 'the server plays the same two hours and comes to the same money')
+    await page.getByRole('button', { name: /^Add a friend to your startup/ }).click({ timeout: 80_000 }) // every minute, until somebody is there
+    const friend = page.getByRole('dialog', { name: 'Add a friend to your startup' })
+    await friend.getByRole('button', { name: 'Send to friends' }).waitFor()
+    await friend.getByRole('button', { name: 'Close', exact: true }).click()
+    const line = page.getByRole('button', { name: 'Close this line' })
+    await line.click() // the one with the stage
+    await line.waitFor({ state: 'detached' })
+    await page.getByRole('button', { name: 'Menu' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: /^Tips/ }).click()
+    const tips = page.getByRole('dialog', { name: 'Tips' })
+    await tips.getByText('Friends and deals').click()
+    await tips.getByText('Every friend you bring makes you both 5% better for good. Up to ten count.').waitFor()
+    await fits(page)
+    await tips.getByRole('button', { name: /^Show me around/ }).click()
+    await page.getByRole('dialog', { name: 'What is where' }).getByRole('button', { name: 'Close' }).click() // the second time it may be left
     await settingsOfTheGame(page)
+    await page.getByRole('switch', { name: 'Your stage' }).click()
+    await line.waitFor()
     await page.getByRole('button', { name: /Name of your startup/ }).click()
     await page.getByLabel('The name of your startup').fill(`Namkeen ${tag}`)
     await page.getByRole('button', { name: 'Save' }).click()
