@@ -101,11 +101,11 @@ As of **2026-12-26** (one server for the app and the website):
 |---|---|---|
 | App `frontend/` | `production-app` @ 15c16a6 (PR #35, 2026-12-21): login first with Dot, calmer type, update popup, saved feed, Search tab with the levels game; version 1.1.0, APK build 20ff9bbc | `development-app`: one small change, **not released**: founder or builder, never both (sign-up and Settings) |
 | Old app server `backend/` | removed from `production-app` (PR #22); Render `startsy` **suspended** 2026-12-16 (Render → startsy → Resume brings it back) | removed |
-| Website `website/` | `production-web` @ 6d88977 (PR #39, 2026-12-25: the waiting place with Dot's chai stall, a starting server signs nobody out; #38 startsy world, the game, on top of the Community and on `/`; #37 profile reminder emails in Admin → Emails; #34 speed work, Search page with the levels game, level tags, Settings top right; #29 admin controls, feedback, links, Emails page) | `development-web`: **the new startsy world, not released** (made anew after the founder played the first version, then simpler screens, competition in a city and real builders; section 9), one role per member |
-| Server `web-backend/` (website and app) | Render `startsy-web` runs 6d88977 (PR #39: startsy world light enough for 100 players at once on the free plan, section 9; #38: startsy world; `GET /app/download`; #37: profile reminders, switched on; #36: `GET /public/pulse`, the totals for the phone widget) | `development-web`: the server of the new game, one role per member, and a reload no longer signs people out (section 11), **not released** |
+| Website `website/` | `production-web` @ 9ee2f56 (PR #40, 2026-12-26: startsy world made anew with simpler screens, competition in a city and real builders, one role per member; #39 the waiting place with Dot's chai stall, a starting server signs nobody out; #38 startsy world, the game, on top of the Community and on `/`; #37 profile reminder emails in Admin → Emails; #34 speed work, Search page with the levels game, level tags, Settings top right; #29 admin controls, feedback, links, Emails page) | `development-web`: the same |
+| Server `web-backend/` (website and app) | Render `startsy-web` runs 9ee2f56 (PR #40: the server of the new game, one role per member, a reload no longer signs people out, section 11; #39: startsy world light enough for 100 players at once on the free plan, section 9; #38: startsy world; `GET /app/download`; #37: profile reminders, switched on; #36: `GET /public/pulse`, the totals for the phone widget) | `development-web`: the same |
 | Notification emails | **off** (`EMAIL_NOTIFICATIONS` not set) | built and tested |
 
-Release history (all merged at the founder's request: up to #35 and #37 to #39 in the browser, #36 by Claude through GitHub):
+Release history (all merged at the founder's request: up to #35 and #37 to #40 in the browser, #36 by Claude through GitHub):
 
 | PR | Into | What | Merge |
 |---|---|---|---|
@@ -144,12 +144,13 @@ Release history (all merged at the founder's request: up to #35 and #37 to #39 i
 | #37 | production-web | automatic profile reminder emails (off until the owner switches them on in Admin → Emails), released alone from `release/web-2026-12-25`; the Download the Android app button stays unreleased | 769e9c7 |
 | #38 | production-web | startsy world, the game: on top of the Community in place of the top 3, on `/` below the three cards in place of the quiz, Play through profile, player and tour; Admin → World and Fund; the Download the Android app button goes along, hidden while Admin → App is empty | b95fc43 |
 | #39 | production-web | startsy world for 100 players at once on the free plan (memory, saving behind the answer, password checks in turns, a faster start); the waiting place with Dot's chai stall; a starting server signs nobody out; a closed startup, a removed name or a deleted member leaves the game's boards at once | 6d88977 |
+| #40 | production-web | startsy world made anew: an idle game in a web app of its own (25 businesses, 52 cities), simpler screens in the game and in Admin → World, competition in a city, real builders hired for a salary; founder or builder, never both; a reload while the sign-in is renewed signs nobody out | 9ee2f56 |
 
 Rollback tags (local only, never pushed): `pre-r1-20261203-1759-web` / `-app`, `pre-chat-20261203-web`,
 `pre-qafix-20261203-web`, `pre-hq-20261206-web` (851c1b2), `pre-crop-20261206-web` (4fac1f9),
 `pre-insights-20261210-web` (5162e4c), `pre-security-20261211-web` (069b99d),
 `pre-security-20261211-app` (e183202), `pre-cards-20261215-web` (b30bb2f), `pre-dashboard-20261215-web` (717f60b), `pre-oneserver-20261216-web` (12c9c21),
-`pre-oneserver-20261216-app` (e6ba615), `pre-phonecards-20261216-web` (3b501c9), `pre-dot-20261217-web` (3cb5037), `pre-dot3-20261217-web` (627bdef), `pre-dotlines-20261217-web` (f6ad621), `pre-paragraph-20261218-web` (c7e40b0), `pre-admin-20261220-web` (0dbfb8c), `pre-emaillook-20261220-web` (b755754), `pre-emaildms-20261220-web` (b1c9a51), `pre-uniquelinks-20261220-web` (0c5892a), `pre-game-20261220-web` (c3c5e3b), `pre-levels-20261221-web` (25495ce), `pre-search-20261221-app` (ee643fa), `pre-profile-20261225-web` (0e4bc70), `pre-world-20261225-web` (769e9c7), `pre-freeplan-20261225-web` (b95fc43). PR #36 has no tag: the live code before it was 1b8c511. To undo a release,
+`pre-oneserver-20261216-app` (e6ba615), `pre-phonecards-20261216-web` (3b501c9), `pre-dot-20261217-web` (3cb5037), `pre-dot3-20261217-web` (627bdef), `pre-dotlines-20261217-web` (f6ad621), `pre-paragraph-20261218-web` (c7e40b0), `pre-admin-20261220-web` (0dbfb8c), `pre-emaillook-20261220-web` (b755754), `pre-emaildms-20261220-web` (b1c9a51), `pre-uniquelinks-20261220-web` (0c5892a), `pre-game-20261220-web` (c3c5e3b), `pre-levels-20261221-web` (25495ce), `pre-search-20261221-app` (ee643fa), `pre-profile-20261225-web` (0e4bc70), `pre-world-20261225-web` (769e9c7), `pre-freeplan-20261225-web` (b95fc43), `pre-idle-20261226-web` (6d88977). PR #36 has no tag: the live code before it was 1b8c511. To undo a release,
 revert its PR on GitHub (with the founder's OK); for the app server, Render → startsy → Events → Rollback.
 
 Older snapshot tags: `production-snapshot-2026-11-07` (old back end 0b9f871), `production-snapshot-2026-11-10-frontend`
@@ -315,7 +316,7 @@ Removed on 2026-12-16 at the founder's request (one server for the app and the w
 - **One role** (founder, 2026-12-25: "people can either select founder or builder, not both, they can switch is if they want later but
   not both"): `roles` is a list of exactly one from now on, Settings switches it, the server refuses two. Members who had both keep
   them until they pick one; the live app 1.1.0 still offers two boxes and gets a friendly refusal. Levels and points of the other role
-  wait, and rankings count only who has the role now. (Not released yet.)
+  wait, and rankings count only who has the role now. (Released 2026-12-26, PR #40; the app gets it with the next APK.)
 - Admin `/admin` (the owner, whose email is in `web-backend/src/config/admins.js`, and the members the owner makes admins):
   numbers, **Insights**, **World** (owner only: Live, Startups, Control, Fund), **Links**, **Users**, **Feedback**, **Emails** (owner only), moderation queue (3 reports hide a
   post), official articles, topics, up to 3 pinned posts.
@@ -537,7 +538,7 @@ The founder: "should not load even at 100 concurrent users. Its loading really s
   totals. On `production-web` the test is not in the `npm test` list yet; the next full release adds it (adding it
   alone would have caused a merge conflict).
 
-### startsy world, the game (first version live since 2026-12-25, PR #38; made anew, not released yet)
+### startsy world, the game (first version 2026-12-25, PR #38; made anew, released 2026-12-26, PR #40)
 - **What it is, every rule, the 25 businesses and where the code is: `docs/WORLD.md`.** Here: what the rest of startsy has to do with it.
 - The founder played the first version (one world of 5,000 people living on the server, 60 ideas) on 2026-12-25: "there is nothing to do
   on it and it's very confusing, when in startsy app, we click on open startsy world it should open a whole new webapp itself". The new
@@ -724,7 +725,7 @@ sign-in; 30 wrong tries an hour per email for login, code check and reset; an un
 as a wrong password; JWTs pinned to HS256. Earlier: CSP, refuses to be framed (script stopgap), no source maps,
 code-email limits, sanitised markdown, strict input checks, owner checks on posts and comments.
 
-**Found 2026-12-25, fixed on `development-web`, still in the live version:** whoever reloaded or closed a page in the moment its sign-in
+**Found 2026-12-25, fixed and live since 2026-12-26 (PR #40):** whoever reloaded or closed a page in the moment its sign-in
 was being renewed, or opened two tabs at once, was signed out, because the browser came back with the key that had just been swapped.
 Now that key counts for one more minute (`REUSE_GRACE_MS` in `services/tokens.js`), and after that as long as nobody has used the one
 that came after it (which then is void). A copied key still ends the whole sign-in, at the latest the next time either of the two is
@@ -744,7 +745,6 @@ Still open:
 - On Linux `npm run test:e2e` prints every result but never ends (the site's dev server stays running): run it there with
   `--test-force-exit`.
 - Between 768 and 1023 px every member page's column sits left of an empty strip (the game has its own frame and does not).
-- On a phone, handing in a link with a long title in HQ made the page wider than the screen: fixed on `development-web`, still in the live version.
 
 ## 13. Open items and founder to-dos
 
@@ -767,11 +767,9 @@ Still open:
   (Startsy's Org) and the old cluster both still hold a copy: delete them once you're happy (ask the old cluster's
   owner for that one). Free-tier clusters pause after 30 days with no connections (the live server keeps it active).
 
-- **The new startsy world waits for the founder's "Release"** (`development-web`, 2026-12-26):
-  - The first version is live since 2026-12-25 (PR #38 and #39). With the release everybody starts fresh; nothing of it is deleted.
-  - Tried on 2026-12-26 with both versions behind one address: for the minutes in which the site and the server are not of the same
-    version nothing breaks (the new game waits with "Opening your town" and goes on by itself), and taking the release back brings the
-    first game back.
+- **The new startsy world is live since 2026-12-26 (PR #40):**
+  - Everybody started fresh; the records of the first version (PR #38 and #39) stay in the database.
+  - Taking the release back brings the first game back (tried on 2026-12-26 with both versions behind one address).
   - The first thing to watch is Admin -> World, "Do they come back?". The fund needs the founder every day or two: a pitch
     nobody answers closes after three days, with a small present. Names that break the rules can be taken away there.
   - Look at the traffic once people play: Render -> Billing (5 GB a month are free, section 9).
