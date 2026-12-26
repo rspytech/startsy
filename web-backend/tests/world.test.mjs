@@ -176,10 +176,14 @@ test("a deal: offered, changed, signed, and both keep their side of it", async (
   assert.ok(table.side.g > 0 && table.side.gets.team[2] >= table.side.gets.team[0] && table.side.costs.goods.every((n) => n === 0), "boxes for a kitchen cost nothing extra");
   for (const bad of [{ ...t, days: 8 }, { ...t, i: ["pay", 0], u: ["pay", 1] }, { ...t, i: ["team", 3] }, { ...t, fee: 1e9 }, { ...t, u: ["gold", 1] }, { i: t.i, days: 15 }]) assert.equal((await as(a)("/world/deal", { id: bId, terms: bad })).status, 400, JSON.stringify(bad));
   assert.equal((await as(a)("/world/deal", { id: aId, terms: t })).status, 400, "not with yourself");
+  const plays = async (who, sid) => (await as(who)("/world/open", { sid })).data.mate, now = await plays(a, "phone1"); // who plays right now, for the sign over the picture
+  assert.deepEqual([now.id, now.name, now.username, now.city], [bId, "Dabba Works", "founder2", "pune"]);
+  assert.equal((await plays(b, "phone2")).id, aId);
   assert.equal((await as(a)("/world/deal", { id: bId, terms: t })).status, 200);
   assert.match((await as(a)("/world/deal", { id: bId, terms: t })).data.error, /haven't answered/);
   assert.match((await as(b)("/world/deal", { id: aId, terms: t })).data.error, /made you an offer/);
 
+  assert.ok((await plays(a, "phone1"))?.id !== bId && (await plays(b, "phone2"))?.id !== aId, "not somebody with an offer on the table");
   const B = browser(b, "phone2"), first = (await B.open()).asked.find((x) => x.kind === "deal");
   assert.ok(first.who.name === "Kadak Corner" && first.round === 1);
   assert.deepEqual(first.terms, { i: ["goods", 1], u: ["team", 1], days: 15 }, "the same terms from the other side");
@@ -244,10 +248,12 @@ test("a deal somebody doesn't want, and one with a startup run by the game", asy
 test("blocked people can't reach each other here either", async () => {
   const f = await s.login("founder5@example.com"), fId = (await as(f)("/me")).data.user.id, t = { i: ["ads", 0], u: ["ads", 0], days: 5 }; // an offer goes with whoever made it
   await door("/world-play?email=founder5@example.com&days=0.3&biz=fitness&name=Gym Raat");
-  assert.equal((await as(f)("/world/deal", { id: (await as(a)("/me")).data.user.id, terms: t })).status, 200);
+  const aId = (await as(a)("/me")).data.user.id;
+  assert.equal((await as(f)("/world/deal", { id: aId, terms: t })).status, 200);
   await s.api("/users/founder5/block", { method: "POST", token: a.accessToken });
   assert.deepEqual([(await as(a)("/world/open", { sid: "phone1" })).data.asked, (await as(f)("/world/open", { sid: "phone6" })).data.sent], [[], []]);
   assert.equal((await as(a)("/world/deal", { id: fId, terms: t })).status, 404);
+  assert.ok((await as(a)("/world/open", { sid: "phone1" })).data.mate?.id !== fId && !(await as(f)("/world/open", { sid: "phone6" })).data.mate?.id?.includes(aId));
   assert.ok((await as(b)("/world/ranks?of=now")).data.list.some((x) => x.id === fId), "whoever plays right now, for whoever may see them");
   await as(f)("/world/over", { how: "erase" });
   await s.api("/users/builder1/block", { method: "POST", token: b.accessToken });

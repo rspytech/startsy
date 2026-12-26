@@ -15,7 +15,7 @@ const KEY = 'startsy.world', AWAY = 45, SYNC = 28_000, SEAL = 600, GUEST_PLAYS =
 const sid = Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => (b % 36).toString(36)).join('') + '00' // this window
 const blank = () => ({
   phase: 'loading', // loading, none (no startup yet), ready
-  user: null, game: null, letters: [], asked: [], sent: [], orders: [], fund: null, online: 0, news: [], me: {}, day: Math.floor((Date.now() + 5.5 * 36e5) / 864e5),
+  user: null, game: null, letters: [], asked: [], sent: [], orders: [], mate: null, fund: null, online: 0, news: [], me: {}, day: Math.floor((Date.now() + 5.5 * 36e5) / 864e5),
   report: null, // what happened while the player was away
   elsewhere: false, old: false, off: false, wall: false, // another window plays; the rules have changed; the server can't be reached; a guest must save now
   crew: null, seat: -1, here: [], last: null, // who runs this startup together (null: one alone), the player's own department (-1: the founder), who is here now, what somebody else has just done
@@ -191,7 +191,7 @@ function take(x, sent) { // what every answer brings
   const old = posted && new Set([...S.letters, ...S.asked].map((y) => y.id)), fresh = (list) => old && list.find((y) => !old.has(y.id)) // what was there before the page opened only shows as a number
   if (x.letters) { posted = true; S.letters = x.letters.filter((l) => !read.has(l.id)); const one = fresh(S.letters); if (one) tell('letter', one) }
   if (x.asked) { S.asked = x.asked; const one = fresh(x.asked); if (one) tell('asked', one) }
-  for (const k of ['sent', 'orders', 'fund', 'online', 'day', 'here']) if (x[k] !== undefined) S[k] = x[k]
+  for (const k of ['sent', 'orders', 'mate', 'fund', 'online', 'day', 'here']) if (x[k] !== undefined) S[k] = x[k]
   news(x.news); hear(x.env)
   S.off = false; fails = 0
 }

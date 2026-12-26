@@ -5,6 +5,7 @@
 import { OPEN, ORDER, PATIENCE, ROUNDS, TEMPERS, contract, feeOf, flip, haggle, matches, mood, needsOf, perfect, sideOf, sideOfCard } from "../../world/deals.js";
 import { calm, valueOf } from "../../world/engine.js";
 import { rivalsAt } from "../../world/rivals.js";
+import { blockedIds } from "../social.js";
 import { NOW, board, named, partnersOf, room, show, tell, today, whoIs } from "./board.js";
 import { gameOf, touch } from "./games.js";
 import { ask, isOpen, letterFor, note, post, running, say } from "./letters.js";
@@ -43,6 +44,13 @@ export async function partner(me, id) { // for the table on which the two make t
   const theirs = await running(id), n = before(mine, id), c = (await board()).get(id), [card] = await named([[id, c]], me);
   if (!card) throw say("That startup isn't there any more.", 404);
   return { ...card, needs: needsOf(theirs.game), now: here(c), n, side: sideOf(theirs.game, biz, n), last: mine.partners.find((p) => p.id === id)?.terms };
+}
+
+export async function mate(d) { // a founder who plays right now too, for the page to say so: first one with whom a deal is possible, and every minute another one
+  const own = String(d._id), out = new Set([own, ...(await blockedIds(own)), ...partnersOf(d), ...[...waiting(d).map((x) => x.to), ...d.asked.map((a) => a.from)].map(String)]);
+  const now = [...(await board())].filter(([id, c]) => here(c) && !out.has(id)), able = d.game.stage >= OPEN ? now.filter(([, c]) => c.stage >= OPEN && c.free > 0) : [];
+  const list = [able.filter(([, c]) => matches(d.game.biz, c.biz)), able, now].find((x) => x.length);
+  return list ? (await named([list[Math.floor(Date.now() / 60_000) % list.length]], true))[0] || null : null;
 }
 
 // ---- offering, changing, signing ---------------------------------------------------------------------------------------------------------------
@@ -134,7 +142,7 @@ export async function dealing(d) {
     const [base] = p.order.base, [me, they] = [d.game.tot.taps, c.taps || 0].map((n, i) => Math.max(0, Math.min(ORDER.most, n - p.order.base[i])));
     if (me + they >= ORDER.people) await filled(d, p); else orders.push({ id: p.id, name: c.name, biz: c.biz, hue: c.hue, base, me, they, of: ORDER.people, most: ORDER.most, pays: ORDER.secs, until: p.order.until, told: p.told === today(), now: Date.now() - c.seen < NOW }); // base: from where the browser counts on
   }
-  return { sent: sent.map((x) => ({ ...x, who: who[x.to] || null })), orders };
+  return { sent: sent.map((x) => ({ ...x, who: who[x.to] || null })), orders, mate: d.game ? await mate(d) : null };
 }
 async function filled(d, p) { // both are paid once, whoever sees it first
   const pay = (d, p, from) => { p.order = null; post(d, letterFor("order", from, "", [["secs", ORDER.secs]])); };
