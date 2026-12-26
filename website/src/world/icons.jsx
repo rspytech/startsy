@@ -2,10 +2,10 @@
 // of startsy; the few things Lucide doesn't have are drawn here on the same grid with the same line. Pixels are only in the pictures.
 import {
   Activity, AirVent, AlarmClock, Angry, Anvil, Apple, ArrowLeft, ArrowLeftRight, Banknote, Bath, BatteryCharging, BedDouble, Bell, Bird, Bone, BookOpen, Bot, Brain, BriefcaseBusiness, Brush, Building2, Bus, Camera,
-  CarTaxiFront, Cat, ChartNoAxesColumnIncreasing, Check, ChevronRight, Clapperboard, Clock, Cloud, CloudFog, CloudRain, Coffee, CookingPot, Copy, Cpu, CreditCard, Croissant, Crown, CupSoda, Droplet, Dumbbell, Earth,
-  Eye, Factory, FileText, FileUser, Flag, Flame, FlaskConical, Funnel, Gamepad2, Gem, Gift, GraduationCap, Guitar, Hand, Handshake, Heart, House, IdCard, Info, KeyRound, Landmark, Laptop, Layers, Leaf, Lightbulb, Link,
-  Lock, Mail, Map, MapPin, Megaphone, MessageCircleHeart, MicVocal, Milk, Minus, Moon, Newspaper, Orbit, Package, PackageCheck, PartyPopper, PawPrint, Pencil, Pill, Plane, Plug, PlugZap, Plus, Popcorn, Presentation, Printer,
-  Projector, QrCode, Refrigerator, Rocket, RotateCcw, Route, Satellite, Scale, Scissors, Search, Send, Server, Settings, Share2, Shield, Shirt, ShoppingBag, ShoppingBasket, Smartphone, Smile, Snowflake, Soup, SprayCan,
+  CarTaxiFront, Cat, ChartNoAxesColumnIncreasing, Check, ChevronDown, ChevronRight, ChevronsUpDown, Clapperboard, Clock, Cloud, CloudFog, CloudRain, Coffee, CookingPot, Copy, Cpu, CreditCard, Croissant, Crown, CupSoda, Droplet, Dumbbell, Earth,
+  Eye, Factory, FileText, FileUser, Flag, Flame, FlaskConical, Funnel, Gamepad2, Gem, Gift, GraduationCap, Guitar, Hand, Handshake, Heart, History, House, IdCard, Info, KeyRound, Landmark, Laptop, Layers, Leaf, Lightbulb, Link,
+  Lock, Mail, Map, MapPin, Megaphone, Menu, MessageCircleHeart, MicVocal, Milk, Minus, Moon, Newspaper, Orbit, Package, PackageCheck, PartyPopper, PawPrint, Pencil, Pill, Plane, Plug, PlugZap, Plus, Popcorn, Presentation, Printer,
+  Projector, QrCode, Refrigerator, Rocket, RotateCcw, Route, Satellite, Scale, Scissors, Search, Send, Server, Settings, Share2, Shield, Shirt, ShoppingBag, ShoppingBasket, SlidersHorizontal, Smartphone, Smile, Snowflake, Soup, SprayCan,
   Sprout, Stamp, Star, Stethoscope, Store, Sun, Tag, Tent, TestTube, Theater, Thermometer, ThermometerSun, Ticket, Toilet, Tornado, TrainFront, TrendingDown, TrendingUp, TriangleAlert, Trophy, Truck, Umbrella,
   University, UserRound, UsersRound, UtensilsCrossed, UtilityPole, Vault, Vibrate, Video, Volleyball, Volume2, VolumeX, Warehouse, Waves, Wheat, Wifi, WifiOff, Wrench, X, Zap, ZapOff, createLucideIcon,
 } from 'lucide-react'
@@ -41,7 +41,7 @@ const ICON = {
   broom: Broom, brush: Brush, bulb: Lightbulb, bun: Croissant, bus: Bus, buzz: Vibrate, cab: CarTaxiFront, cafe: Store, camera: Camera, campus: University, can: Can, capsule: Orbit, card: CreditCard,
   case: BriefcaseBusiness, cat: Cat, chai: Coffee, charger: PlugZap, chart: ChartNoAxesColumnIncreasing, chip: Cpu, chips: Popcorn, city: Building2, clap: Clapperboard, class: Presentation, clinic: Stethoscope,
   clock: Clock, close: X, cloud: Cloud, collar: Collar, copy: Copy, course: GraduationCap, cow: Cow, cream: SprayCan, creators: Video, cricket: Cricket, crow: Bird, crown: Crown, cup: CupSoda, cyclone: Tornado,
-  down: TrendingDown, drone: Drone, drop: Flame, dumbbell: Dumbbell, epidemic: Thermometer, eye: Eye, file: FileText, flag: Flag, flame: Flame, flood: Waves, fog: CloudFog, fridge: Refrigerator, fruit: Apple,
+  down: TrendingDown, open: ChevronDown, choose: ChevronsUpDown, menu: Menu, filter: SlidersHorizontal, log: History, drone: Drone, drop: Flame, dumbbell: Dumbbell, epidemic: Thermometer, eye: Eye, file: FileText, flag: Flag, flame: Flame, flood: Waves, fog: CloudFog, fridge: Refrigerator, fruit: Apple,
   funnel: Funnel, gamepad: Gamepad2, gear: Settings, gift: Gift, grain: Wheat, greenhouse: Warehouse, grid: UtilityPole, guitar: Guitar, hand: Hand, heart: Heart, hoardings: Hoarding, hologram: Projector,
   horn: Megaphone, hostel: BedDouble, hot: ThermometerSun, house: House, idcard: IdCard, info: Info, key: KeyRound, kit: TestTube, lamp: PartyPopper, lantern: Lantern, laptop: Laptop, leaf: Leaf, left: ArrowLeft,
   letter: Mail, link: Link, lock: Lock, loo: Toilet, map: Map, metal: Anvil, mic: MicVocal, milk: Milk, minus: Minus, model: Model, moon: Moon, mushroom: Mushroom, mute: VolumeX, news: Newspaper, offline: WifiOff,

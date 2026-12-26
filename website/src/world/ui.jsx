@@ -1,10 +1,13 @@
 // startsy world: the small parts every page is made of. Money is always an S bill and a number, icons are one set of thin lines
 // (icons.jsx), and every difficult word has a small i that explains it (founder, 2026-12-25; the words are in terms.js).
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { BUSINESSES } from '../../../web-backend/src/world/businesses.js'
 import { HUES } from './art/iso'
 import ICON from './icons'
 import { Bill, Money, NOTE, Say, Scene, still } from './light'
+import { change, effect, good, helps } from './effects'
+import { num } from './format'
 import { sound } from './sound'
 import { S, cashNow } from './store'
 import { TERMS, nowOf } from './terms'
@@ -29,16 +32,38 @@ export const Stat = ({ name, term, value, tone = '', spot, children }) => ( // o
   <div className="w-box px-3 py-2.5" data-spot={spot}><p className="text-[0.8125rem] leading-tight text-muted">{name}{term && <Why term={term} />}</p><p className={`tnum mt-1 font-display leading-tight ${String(value).length > 8 ? 'text-[0.9375rem]' : 'text-lg'} ${tone}`}><Say>{value}</Say></p>{children}</div>
 )
 export const Note = ({ text }) => <span className="mt-2.5 block whitespace-pre-line border-t border-line pt-2.5 text-ink">“{text}”<span className="mt-1 block text-[0.8125rem] text-muted">The startsy team</span></span> // what the fund has written about its answer
-// Buying something: the button fills up while the money comes in.
-export function Buy({ cost, onBuy, label, className = '', done = 'buy', spot, disabled = false }) {
+export const Tag = ({ good = true, children }) => <span className={`w-tag ${good ? '' : 'bad'}`}><span><Say>{children}</Say></span></span> // what something brings, or takes
+export const Does = ({ list, s }) => <span className="flex flex-wrap gap-1.5">{(list || []).map((d) => [effect(d, s), good(d)]).filter(([t]) => t).map(([t, ok]) => <Tag key={t} good={ok}>{t}</Tag>)}</span> // of a surprise, a letter, a deal
+export const Hits = ({ list }) => <span className="flex flex-wrap gap-1.5">{list.map((h) => <Tag key={h[0]} good={helps(h)}>{change(...h)}</Tag>)}</span> // of an issue or a calamity
+// Buying something: the button fills up while the money comes in. best: the one step that helps the most is green, all others are quiet. name: what is bought, for whoever only hears the page.
+export function Buy({ name, cost, onBuy, label, className = '', done = 'buy', spot, disabled = false, best = false }) {
   const k = cashNow() / cost, can = k >= 1 && !disabled
   return (
-    <button type="button" data-spot={spot} className={`w-btn w-buy ${className}`} disabled={!can} onClick={() => { const r = onBuy(); sound(r ? (r.doubled || r.opened ? 'double' : done) : 'no') }}>
+    <button type="button" data-spot={spot} className={`w-btn w-buy ${best && can ? '' : 'quiet'} ${className}`} aria-label={`${name}: ${num(cost)} S bills`} disabled={!can} onClick={() => { const r = onBuy(); sound(r ? (r.doubled || r.opened ? 'double' : done) : 'no') }}>
       {!can && <span className="fill" style={{ transform: `scaleX(${Math.min(1, Math.max(0, k))})` }} />}
-      <small>{label}</small><Money n={cost} />
+      {label && <small>{label}</small>}<Money n={cost} />
     </button>
   )
 }
+// One line of a list: a picture, a name, one number, and on the right the one button. A tap on the line opens the rest (onOpen), or leads to it (to).
+export function Item({ icon, pic, hue, dark, name, sub, right, spot, onOpen, to, state, cta }) {
+  const In = to ? Link : onOpen ? 'button' : 'div', more = to || onOpen ? { onClick: () => { sound('open'); onOpen?.() }, 'data-cta': cta, ...(to ? { to, state } : { type: 'button' }) } : {}
+  return (
+    <li className="w-item" data-spot={spot}>
+      <In {...more} className="flex min-w-0 flex-1 items-center gap-3 self-stretch text-left">
+        {pic || <Tile icon={icon} hue={hue} dark={dark} />}
+        <span className="min-w-0 flex-1"><span className={`line-clamp-2 font-display text-base leading-tight ${dark ? 'text-soft' : ''}`}>{typeof name === 'string' ? <Say>{name}</Say> : name}</span>{sub && <span className="tnum mt-0.5 block text-[0.8125rem] leading-snug text-muted">{sub}</span>}</span>
+      </In>
+      {right}
+    </li>
+  )
+}
+export const Fold = ({ name, right, children, ...more }) => ( // what not everybody needs: one line until somebody opens it
+  <details className="w-box w-fold" {...more}><summary><span className="min-w-0 flex-1">{name}</span>{right !== undefined && <span className="tnum text-sm text-muted">{right}</span>}<Icon name="open" size={18} className="text-muted" /></summary><div className="px-3.5 pb-3.5">{children}</div></details>
+)
+export const Pick = ({ label, value, onChange, options, className = '' }) => ( // one of many, in the phone's own list
+  <label className={`w-pick ${className}`}><span className="sr-only">{label}</span><select value={value} onChange={(e) => onChange(e.target.value)}>{options.map(([v, name]) => <option key={v} value={v}>{name}</option>)}</select><Icon name="open" size={16} /></label>
+)
 
 // ---- what a word means ----------------------------------------------------------------------------------------------------------------------
 const Explain = createContext(() => {})
@@ -66,15 +91,16 @@ export function Explains({ children, of = S.game }) { // children: a function th
 }
 
 // ---- sheets --------------------------------------------------------------------------------------------------------------------------------------
-export function Sheet({ title, onClose, picture, children, className = '', firm = false }) { // firm: only its own buttons close it
+export function Sheet({ title, icon, sub, onClose, picture, children, className = '', firm = false }) { // icon: a tile beside the title; firm: only its own buttons close it
   const ref = useRef(null)
   useEffect(() => { const d = ref.current; if (!d.open) d.showModal(); d.focus(); return () => d.close() }, []) // the window itself, or its first button gets a green ring
   return (
     <dialog ref={ref} tabIndex={-1} className="w-sheet" aria-label={title} onCancel={(e) => { e.preventDefault(); if (!firm) onClose?.() }} onClick={(e) => { if (e.target === ref.current && !firm) onClose?.() }}>
       <div className={className}>
         {picture}
-        <div className="flex items-start justify-between gap-3 px-4 pb-1 pt-4">
-          <h2 className="font-display text-xl leading-tight">{title}</h2>
+        <div className={`flex justify-between gap-3.5 px-4 pb-1 pt-4 ${icon ? 'items-center' : 'items-start'}`}>
+          {icon}
+          <div className="min-w-0 flex-1"><h2 className="font-display text-xl leading-tight"><Say>{title}</Say></h2>{sub && <p className="mt-0.5 text-[0.8125rem] text-muted"><Say>{sub}</Say></p>}</div>
           {!firm && <button type="button" onClick={onClose} aria-label="Close" className="-m-2 grid size-11 shrink-0 place-items-center"><Icon name="close" size={18} /></button>}
         </div>
         <div className="space-y-3.5 overflow-y-auto overscroll-contain px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-1">{children}</div>

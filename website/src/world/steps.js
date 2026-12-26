@@ -36,16 +36,26 @@ export const paperName = (biz, k) => PAPERS[k].name || BUSINESSES[biz].paper[0]
 export const paperBy = (biz, k) => PAPERS[k].by || BUSINESSES[biz].paper[1]
 export const paperWhat = (biz, k) => PAPERS[k].what || BUSINESSES[biz].paper[2]
 
-// One goal: { icon, text, page, spot, now, k, why } . page: '' is World; spot: what lights up there; now: how far it is; k: 0 to 1; why: for its small i
+const HOW = { // why somebody wants to reach a goal, said by Dot
+  tap: 'Everybody starts behind their own counter. Every tap serves one customer.',
+  line: 'A higher level serves more people an hour, and some levels double everything.',
+  chan: 'People can only buy what they have heard of. Every level brings more of them, and costs more every hour.',
+  net: 'What stays after every cost. Sell more, or stop paying for what brings little.',
+  star: 'Happy people come back and tell others. Improvements under Quality lift your rating.',
+  round: 'Investors give you money for a part of the company. You decide how big that part is.',
+  cities: 'Every city brings new customers. Each branch costs more than the one before.',
+  value: 'What an investor would pay for the whole company. It grows with your profit.',
+}
+// One goal: { icon, text, page, spot, now, k, how, why } . page: '' is World; spot: what lights up there; now: how far it is; k: 0 to 1; how: what Dot says about it; why: for its small i
 export function goal(s, g) {
-  const G = goalOf(s, g), { kind, v, have, need, done } = G, B = BUSINESSES[s.biz], out = (icon, text, page, spot, now, why) => ({ ...G, icon, text, page, spot, now: done ? 'Done' : now, k: Math.min(1, have / need), why })
+  const G = goalOf(s, g), { kind, v, have, need, done } = G, B = BUSINESSES[s.biz], out = (icon, text, page, spot, now, why, how = HOW[kind]) => ({ ...G, icon, text, page, spot, now: done ? 'Done' : now, k: Math.min(1, have / need), why, how })
   if (kind === 'tap') return out('hand', `Serve ${v} people by hand`, '', 'serve', `${num(have)} of ${v}`)
   if (kind === 'line') { const L = B.lines[v[0]]; return out(L.icon, v[1] === 1 ? `Start selling: ${L.name}` : `${L.name} to level ${v[1]}`, 'product', `line-${v[0]}`, v[1] === 1 ? 'Not yet' : `Level ${have}`) }
   if (kind === 'chan') { const C = chan(v[0]); return out(C[2], v[1] === 1 ? `Start: ${C[0]}` : `${C[0]} to level ${v[1]}`, 'marketing', `chan-${v[0]}`, v[1] === 1 ? 'Not yet' : `Level ${have}`) }
-  if (kind === 'head') return out('person', `Hire: ${TEAM[v[0]][0]}`, 'admin', `head-${v[0]}`, 'Not yet')
+  if (kind === 'head') return out('person', `Hire: ${TEAM[v[0]][0]}`, 'admin', `head-${v[0]}`, 'Not yet', null, `${TEAM[v[0]][1]}. The salary is due every hour, also in a quiet one.`)
   if (kind === 'net') return out('bills', `Net profit §${num(v)} an hour`, '', 'moves', `§${num(have)}`, { term: 'net' })
   if (kind === 'star') return out('star', `A rating of ${v} stars`, 'product', 'rating', `${have.toFixed(1)} stars`, { term: 'rating' })
-  if (kind === 'paper') { const p = s.papers.find((x) => x[0] === v); return out('stamp', `Get the ${paperName(s.biz, v)}`, 'admin', `paper-${v}`, p ? `Ready in ${real(Math.max(1, p[1] - s.t))}` : 'Not applied yet', { name: paperName(s.biz, v), what: paperWhat(s.biz, v) }) }
+  if (kind === 'paper') { const p = s.papers.find((x) => x[0] === v); return out('stamp', `Get the ${paperName(s.biz, v)}`, 'admin', `paper-${v}`, p ? `Ready in ${real(Math.max(1, p[1] - s.t))}` : 'Not applied yet', null, paperWhat(s.biz, v)) }
   if (kind === 'round') return out('shake', `Close the ${ROUNDS[v].name}`, 'finance', 'round', 'Open', { term: 'round' })
   if (kind === 'cities') return out('pin', `Be in ${v} cities`, 'india', 'cities', `${have} of ${v}`, { term: 'cities' })
   return out('chart', `Be worth §${num(v)}`, 'finance', 'value', `§${num(have)}`, { term: 'valuation' })

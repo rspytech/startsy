@@ -4,7 +4,7 @@ import { Money, Why } from './ui'
 
 // A row of the books is [revenue, COGS, salaries, rent, marketing, loan, CAPEX, other money] (engine.js: BOOK).
 export const hourOf = (r) => [r.rev, r.cogs, r.pay, r.rent, r.ads, r.fee, 0, 0]
-const COSTS = [[1, 'COGS', '#dcdfde'], [2, 'Salaries', '#a9adac'], [3, 'Rent and bills', '#7f8685'], [4, 'Marketing', '#5d6463'], [5, 'Loan', '#444a4a']] // one ramp of greys: green is for what stays
+const COSTS = [[1, 'COGS', '#dcdfde', 'cogs'], [2, 'Salaries', '#a9adac', 'payroll'], [3, 'Rent and bills', '#7f8685', 'bills'], [4, 'Marketing', '#5d6463', 'cac'], [5, 'Loan', '#444a4a', 'emi']] // one ramp of greys: green is for what stays
 const net = (b) => b[0] - b[1] - b[2] - b[3] - b[4] - b[5]
 
 export function Split({ b, list = true }) { // one bar: the costs, then what stays
@@ -15,9 +15,10 @@ export function Split({ b, list = true }) { // one bar: the costs, then what sta
         {parts.map(([k, name, colour]) => <span key={name} style={{ flex: `${b[k] / all} 0 3px`, background: colour }} />)}
         {left > 0 && <span style={{ flex: `${left / all} 0 3px`, background: 'var(--color-go)' }} />}
       </div>
-      {list && <ul className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1.5 text-[0.8125rem]">
-        {parts.map(([k, name, colour]) => <li key={name} className="flex items-center justify-between gap-2"><span className="flex min-w-0 items-center gap-1.5 text-muted"><i className="size-2 shrink-0 rounded-full" style={{ background: colour }} /><span className="truncate">{name}</span></span><span className="tnum text-soft">−{num(b[k])}</span></li>)}
-        <li className="flex items-center justify-between gap-2"><span className="flex items-center gap-1.5 text-muted"><i className="size-2 shrink-0 rounded-full" style={{ background: left < 0 ? 'var(--color-alert)' : 'var(--color-go)' }} />{left < 0 ? 'Missing' : 'Net profit'}</span><span className={`tnum ${left < 0 ? 'text-alert' : 'text-go'}`}>{left < 0 ? '−' : '+'}{num(Math.abs(left))}</span></li>
+      {list && <ul className="mt-2">
+        {[['Revenue', 'revenue', '', num(b[0]), 'text-ink'], ...parts.map(([k, name, colour, term]) => [name, term, colour, `−${num(b[k])}`, 'text-soft']), ['Net profit', 'net', left < 0 ? 'var(--color-alert)' : 'var(--color-go)', `${left < 0 ? '−' : '+'}${num(Math.abs(left))}`, left < 0 ? 'text-alert' : 'text-go']].map(([name, term, colour, v, tone], i, all) => (
+          <li key={name} className={`flex min-h-10 items-center justify-between gap-3 text-sm ${i === all.length - 1 ? 'border-t border-line font-medium' : ''}`}><span className="flex items-center gap-2"><i className="size-2 shrink-0 rounded-full" style={{ background: colour }} />{name}<Why term={term} /></span><span className={`tnum ${tone}`}>{v}</span></li>
+        ))}
       </ul>}
     </div>
   )

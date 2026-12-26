@@ -1,19 +1,19 @@
-// /world: your street. Serve people by hand, see whether too many or too few want to buy, and the best next steps.
-import { Link, useNavigate, useOutletContext } from 'react-router-dom'
+// /world: your street. Serve people by hand, see at a glance whether too many or too few want to buy, and take the best next step.
+import { useState } from 'react'
+import { useNavigate, useOutletContext } from 'react-router-dom'
 import { BUSINESSES } from '../../../../web-backend/src/world/businesses.js'
 import { RUSH, advice, calm, live, working } from '../../../../web-backend/src/world/engine.js'
-import { Split, hourOf } from '../Books'
 import { TownScene, serve } from '../Pictures'
 import { meOf } from '../art/picture'
-import { lower, num, real } from '../format'
+import { lower, num, pct } from '../format'
 import { nearby, pathOf, useMap } from '../map'
 import { doing } from '../steps'
 import { S, play, tapWorth, useWorld } from '../store'
 import { bottleneck, slowest } from '../terms'
-import { Bar, Btn, Buy, Card, Icon, Money, Say, Tile, Why } from '../ui'
+import { Bar, Btn, Buy, Fold, Icon, Item, Money, Say, Sheet, Why } from '../ui'
 
 const Side = ({ icon, name, term, n, k, colour, more }) => ( // one side of the scales
-  <div className="flex items-center gap-2.5">
+  <div className="flex items-center gap-3">
     <Icon name={icon} size={22} className="text-muted" />
     <div className="min-w-0 flex-1">
       <p className="mb-1.5 flex items-baseline justify-between gap-2 text-sm"><span>{name}<Why term={term} /></span><span className="tnum text-soft">{num(n)} an hour</span></p>
@@ -22,73 +22,52 @@ const Side = ({ icon, name, term, n, k, colour, more }) => ( // one side of the 
     </div>
   </div>
 )
-const VERDICT = {
-  capacity: ['angry', 'More people come than you can serve.', 'Serve more', (i) => ({ page: 'product', spot: `line-${i}` })],
-  demand: ['horn', 'Your team stands around. More people must hear of you.', 'Get more people', () => ({ page: 'marketing' })],
-  '': ['tick', 'Both sides fit. Now make both of them bigger.'],
+const VERDICT = { // [in two words, what it means, what helps, where that is]
+  capacity: ['Too busy', 'More people come than you can serve.', 'Serve more', (i) => ({ page: 'product', spot: `line-${i}` })],
+  demand: ['Too quiet', 'Your team stands around. More people must hear of you.', 'Get more people', () => ({ page: 'marketing' })],
+  '': ['In balance', 'Both sides fit. Now make both of them bigger.'],
 }
-function Balance({ s }) {
-  const { show } = useOutletContext(), r = live(s), { cap, i } = slowest(r), name = lower(BUSINESSES[s.biz].lines[i].name), top = Math.max(cap, r.want) || 1, [icon, text, label, to] = VERDICT[bottleneck(r)]
+const verdict = (r) => { const kind = bottleneck(r), full = r.lines.filter(Boolean).reduce((a, l) => Math.max(a, l.full), 0); return kind === 'demand' ? [full, `${pct(full)} in use`, '#f0bf45'] : [r.served / r.want, `${pct(r.served / r.want)} served`, kind ? '#f26d6d' : undefined] }
+function Balance({ s, onClose }) { // the two sides of this very hour
+  const { show } = useOutletContext(), r = live(s), { cap, i } = slowest(r), top = Math.max(cap, r.want) || 1, [title, text, label, to] = VERDICT[bottleneck(r)]
   return (
-    <Card title="This hour" term="bottleneck">
-      <div className="space-y-3">
-        <Side icon="people" name="Want to buy" term="demand" n={r.want} k={r.want / top} colour="#ffffff" />
-        <Side icon="box" name="You can serve" term="capacity" n={cap} k={cap / top} more={r.lines.filter(Boolean).length > 1 && `with ${name}, your slowest product`} />
-      </div>
-      <div className="mt-3.5 flex items-center gap-2.5"><Icon name={icon} className={icon === 'tick' ? 'text-go' : 'text-gold'} /><p className="min-w-0 flex-1 text-sm text-soft">{text}</p>{label && s.stage > 0 && <Btn tone="quiet" small className="shrink-0" onClick={() => show(to(i))}>{label}</Btn>}</div>
-    </Card>
+    <Sheet title={title} sub={text} onClose={onClose}>
+      <Side icon="people" name="Want to buy" term="demand" n={r.want} k={r.want / top} colour="#ffffff" />
+      <Side icon="box" name="You can serve" term="capacity" n={cap} k={cap / top} more={r.lines.filter(Boolean).length > 1 && `with ${lower(BUSINESSES[s.biz].lines[i].name)}, your slowest product`} />
+      {label && s.stage > 0 && <Btn className="w-full" onClick={() => { onClose(); show(to(i)) }}>{label}</Btn>}
+    </Sheet>
   )
 }
-export function Moves({ s, most = 3 }) { // what pays back soonest, of all pages together
-  const { show } = useOutletContext(), r = calm(s), list = advice(s, Math.max(s.cash, 40) + Math.max(0, r.net) * 6).slice(0, most)
-  if (!list.length) return null
-  return (
-    <Card title="Best next steps" spot="moves">
-      <ul className="space-y-3">
-        {list.map((a) => {
-          const d = doing(s, a.do)
-          return (
-            <li key={a.do.join()} className="flex items-center gap-2.5">
-              <Tile icon={d.icon} hue={s.hue} />
-              <div className="min-w-0 flex-1"><p className="font-display leading-tight">{d.name}</p><p className="text-[0.8125rem] text-muted"><Say>{d.more}</Say></p>{working(s) && <p className="tnum text-[0.8125rem] text-go"><Money n={a.gain} plus /> an hour</p>}</div>
-              {d.choose || d.page === 'india' ? <Btn className="w-[104px] shrink-0" onClick={() => show(d)}>Look</Btn> : <Buy cost={a.cost} label={working(s) ? `Back in ${real(a.back * 60)}` : 'Buy'} onBuy={() => play(...a.do)} />}
-            </li>
-          )
-        })}
-      </ul>
-    </Card>
-  )
+function Step({ s, a }) { // one thing that pays off
+  const { show } = useOutletContext(), d = doing(s, a.do), look = d.choose || d.page === 'india'
+  return <Item icon={d.icon} hue={s.hue} name={d.name} sub={<><Say>{d.more}</Say>{working(s) && <>, <Money n={a.gain} plus className="text-go" /> an hour</>}</>} onOpen={() => show(d)} right={look ? <Btn tone="quiet" small className="shrink-0" onClick={() => show(d)}>Look</Btn> : <Buy name={d.name} cost={a.cost} onBuy={() => play(...a.do)} />} />
 }
-export const Doors = ({ letters }) => ( // the three ways out of your own street
-  <nav className="grid grid-cols-3 gap-2" aria-label="More of the world">
-    {[['india', 'map', 'India'], ['friends', 'people', 'Friends'], ['friends?ranks', 'trophy', 'Ranks']].map(([to, icon, name]) => (
-      <Link key={to} to={`/world/${to}`} data-spot={`to-${to}`} className="w-box relative flex flex-col items-center gap-1.5 px-2 py-3 text-sm font-medium transition-colors hover:bg-raised"><Icon name={icon} size={24} className="text-soft" />{name}{to === 'friends' && letters > 0 && <span className="w-count">{letters}</span>}</Link>
-    ))}
-  </nav>
-)
 
 export default function World() {
-  const { game: s, letters, asked } = useWorld(), map = useMap(), navigate = useNavigate(), B = BUSINESSES[s.biz], [worth, somebody] = tapWorth(s), hot = working(s), rest = s.coolUntil - s.t
-  const others = nearby(map, s.city, S.user)
+  const s = useWorld().game, map = useMap(), navigate = useNavigate(), [more, setMore] = useState(false), B = BUSINESSES[s.biz], [worth, somebody] = tapWorth(s), hot = working(s), rest = s.coolUntil - s.t, r = live(s)
+  const others = nearby(map, s.city, S.user), first = !s.stage && !s.done.length, steps = first ? [] : advice(s, Math.max(s.cash, 40) + Math.max(0, calm(s).net) * 6).slice(0, 5), [k, part, colour] = verdict(r)
   const press = (e) => { if (e.type === 'pointerdown' ? e.button === 0 : e.detail === 0) serve() } // at once, not when the finger is lifted
   return (
     <>
       <TownScene others={others.map((c) => ({ ...meOf(c), id: c.id }))} onOther={(id) => navigate(pathOf(others.find((c) => c.id === id)))} />
       <main className="w-page">
-        <div>
-          <div className="flex"><button type="button" data-spot="serve" className="w-btn w-serve" onPointerDown={press} onClick={press} aria-label={`${B.serve}: ${num(worth)} S bills`}><Icon name={B.lines[0].icon} size={26} />{somebody ? <><span>{B.serve}</span><Money n={worth} plus /></> : <span>Nobody in line yet</span>}</button></div>
-          {hot && (
-            <div className="mt-2 flex items-center gap-2 px-1 text-[0.8125rem] text-muted">
-              <Icon name="bolt" size={18} className="text-gold" /><Bar k={rest > RUSH.rest ? (rest - RUSH.rest) / RUSH.lasts : rest > 0 ? 0 : s.heat / RUSH.need} colour="#f0bf45" className="flex-1" />
-              <span className="w-32 text-right">{rest > RUSH.rest ? 'Rush hour, all ×2' : rest > 0 ? `Again in ${rest} s` : 'Tap for a rush hour'}</span>
-            </div>
-          )}
+        {(hot || steps.length > 0) && (
+          <section className="w-box" data-spot="moves" aria-label="This hour">
+            {hot && <button type="button" onClick={() => setMore(true)} className="block w-full px-3.5 pb-3 pt-2.5 text-left"><span className="mb-1.5 flex items-baseline justify-between gap-3"><span className="font-display text-[1.0625rem] leading-tight">{VERDICT[bottleneck(r)][0]}</span><span className="tnum text-sm text-soft">{part}</span></span><Bar k={k} colour={colour} /></button>}
+            {steps.length > 0 && <ul className={`w-list ${hot ? 'border-t border-line' : ''}`}><Step s={s} a={steps[0]} /></ul>}
+          </section>
+        )}
+        {steps.length > 1 && <Fold name="More ideas"><ul className="-mb-3.5 -mt-1">{steps.slice(1).map((a) => <Step key={a.do.join()} s={s} a={a} />)}</ul></Fold>}
+        <div className="w-foot">
+          <button type="button" data-spot="serve" className="w-btn w-serve" onPointerDown={press} onClick={press} aria-label={`${B.serve}: ${num(worth)} S bills`}>
+            <Icon name={B.lines[0].icon} size={26} />
+            <span className="text-left leading-tight">{somebody ? B.serve : 'Nobody in line yet'}{hot && <small className="block font-sans text-[0.75rem] opacity-80">{rest > RUSH.rest ? 'Rush hour, all ×2' : rest > 0 ? `Again in ${rest} s` : 'Tap fast for a rush hour'}</small>}</span>
+            {somebody && <Money n={worth} plus />}
+            {hot && <span className="absolute inset-x-0 bottom-0 h-1.5 bg-night/20" aria-hidden="true"><i className="block h-full origin-left bg-night/70 transition-transform duration-300" style={{ transform: `scaleX(${rest > RUSH.rest ? (rest - RUSH.rest) / RUSH.lasts : rest > 0 ? 0 : s.heat / RUSH.need})` }} /></span>}
+          </button>
         </div>
-        {hot && <Balance s={s} />}
-        <Moves s={s} />
-        {hot && <Card title="Where the money goes" term="expenses" right={s.stage > 0 && <Link to="/world/finance" className="text-sm font-medium text-soft hover:text-ink">Finance</Link>}><p className="mb-2.5 text-sm text-soft">In an average hour you take in <Money n={calm(s).rev} className="text-ink" /></p><Split b={hourOf(calm(s))} /></Card>}
-        <Doors letters={letters.length + asked.length} />
       </main>
+      {more && <Balance s={s} onClose={() => setMore(false)} />}
     </>
   )
 }

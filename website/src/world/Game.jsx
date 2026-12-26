@@ -32,12 +32,12 @@ export default function Game() {
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<World />} />
-        <Route path="product" element={<Product />} />
-        <Route path="marketing" element={<Marketing />} />
-        <Route path="finance" element={<Finance />} />
-        <Route path="admin" element={<Admin />} />
+        <Route path="product/:part?" element={<Product />} />
+        <Route path="marketing/:part?" element={<Marketing />} />
+        <Route path="finance/:part?" element={<Finance />} />
+        <Route path="admin/:part?" element={<Admin />} />
         <Route path="india" element={<India />} />
-        <Route path="friends" element={<Friends />} />
+        <Route path="friends/:part?" element={<Friends />} />
         <Route path="settings" element={<Settings />} />
       </Route>
       <Route path="new" element={<Start />} />

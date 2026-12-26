@@ -10,8 +10,8 @@ export const still = () => window.matchMedia('(prefers-reduced-motion: reduce)')
 export const NOTE = '<rect x=".5" y=".5" width="21" height="13" rx="3.2"/><path d="M13.3 4.7c-.5-.7-1.3-1.1-2.3-1.1-1.3 0-2.2.7-2.2 1.7 0 2.3 4.6 1.1 4.6 3.5 0 1-1 1.7-2.4 1.7-1.1 0-2-.4-2.5-1.2"/><circle cx="4.1" cy="7" r="1"/><circle cx="17.9" cy="7" r="1"/>'
 export const Bill = () => <svg viewBox="0 0 22 14" className="w-bill" role="img" aria-label="S bills" dangerouslySetInnerHTML={{ __html: NOTE }} />
 export const Money = ({ n, plus = false, className = '' }) => <span className={`tnum whitespace-nowrap ${className}`}>{n < 0 ? '−' : plus && n > 0 ? '+' : ''}<Bill />{num(Math.abs(n))}</span>
-// A text in which § stands for the picture of an S bill.
-export const Say = ({ children }) => String(children).split('§').flatMap((part, i) => (i ? [<Bill key={i} />, part] : [part]))
+// A text in which § stands for the picture of an S bill. Its numbers are marked: the 1 of the title font looks like a capital I, so in the game digits come from the reading font (world.css).
+export const Say = ({ children }) => String(children).split(/(§|\d(?:[\d.,]*\d)?)/).map((part, i) => (part === '§' ? <Bill key={i} /> : i % 2 ? <span key={i} className="tnum">{part}</span> : part))
 
 // ---- a pixel picture that lives -------------------------------------------------------------------------------------------------------------------------
 // make(W, H) builds the stage once the size is known (it gets unit, the size of its pixels on the screen, and el, the element), draw(stage, g, t, dt) runs some 16 times a second while somebody can see it. One pixel of the picture is

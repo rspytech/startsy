@@ -5,6 +5,7 @@ import { num, real } from './format'
 const KIND = { all: 'Everything', want: 'Customers', cap: 'Capacity', cogs: 'COGS' }
 export const change = (k, m) => (k === 'star' ? `${m > 0 ? '+' : '−'}${Math.round(Math.abs(m) * 10) / 10} stars` : `${KIND[k]} ${m >= 2 ? `×${Math.round(m * 10) / 10}` : `${m > 1 ? '+' : '−'}${Math.round(Math.abs(m - 1) * 100)}%`}`)
 export const helps = ([k, m]) => (k === 'cogs' ? m < 1 : k === 'star' ? m > 0 : m > 1)
+export const good = (d) => (d[0] === 'boost' ? helps([d[1], d[2]]) : d[0] !== 'secs' || d[1] > 0)
 export function effect(d, s) {
   if (d[0] === 'secs') return `${d[1] < 0 ? '−' : '+'}§${num(worthOf(s, Math.abs(d[1])))}`
   if (d[0] === 'cash' || d[0] === 'fund') return `+§${num(d[1])}`

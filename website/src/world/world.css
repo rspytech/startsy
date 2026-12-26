@@ -2,11 +2,14 @@
    2026-12-25: "make the buttons more modern and classy this is very boxy and looks like minecraft", "use proper icons"): round,
    flat, thin lines, one green, gold only for what can be claimed. Colours and fonts are in styles.css, the icons in icons.jsx. */
 :root { --edge: var(--color-line-strong); --panel: var(--color-surface); --hue: var(--color-go); --hue2: #00a84a; }
-.w-app { --sh: clamp(168px, 31svh, 330px); position: relative; height: 100dvh; display: grid; grid-template: "hud" auto "mid" minmax(0, 1fr) "says" auto "dock" auto / 100%; background: var(--color-night); overflow: hidden; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.w-app { --sh: clamp(168px, 31svh, 330px); --head: 114px; position: relative; height: 100dvh; display: grid; grid-template: "hud" auto "tabs" auto "mid" minmax(0, 1fr) "next" auto "dock" auto / 100%; background: var(--color-night); overflow: hidden; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 .w-app[data-scene="town"] { --sh: clamp(230px, 40svh, 400px); }
-.w-app[data-scene="map"] { --sh: clamp(260px, 50svh, 560px); }
+.w-app[data-scene="map"] { --sh: clamp(260px, 55svh, 600px); }
+.w-app[data-scene="new"] { --sh: max(230px, 100dvh - 282px); --head: 63px; } /* the very first minute: the town, one button, nothing else */
 .w-mid { grid-area: mid; position: relative; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
 .w-app input, .w-app textarea { -webkit-user-select: text; user-select: text; }
+/* the 1 of the title font looks like a capital I, so numbers come from the reading font */
+.w-app :is(.font-display, .w-btn) .tnum, .w-app .font-display.tnum, .w-cash, .w-float { font-family: var(--font-sans); font-weight: 500; }
 
 /* a card */
 .w-box { background: var(--panel); border: 1px solid var(--edge); border-radius: 16px; }
@@ -25,9 +28,11 @@
 .w-btn:disabled { --f: rgb(255 255 255 / 0.05); --h: rgb(255 255 255 / 0.05); --c: var(--color-muted); cursor: default; }
 .w-btn .w-bill { --note: var(--c); --mark: var(--f); }
 .w-btn:is(.quiet, :disabled) .w-bill { --mark: #1a1c1c; }
-.w-btn.small { min-height: 38px; padding: 0 15px; font-size: 0.8125rem; }
+.w-btn.small { min-height: 40px; padding: 0 16px; font-size: 0.8125rem; }
+.w-btn.tiny { min-height: 34px; padding: 0 10px 0 14px; font-size: 0.8125rem; gap: 4px; }
+.w-btn.tiny::before { content: ""; position: absolute; inset: -6px; }
 /* a price: it fills up until there is enough money for it */
-.w-buy { flex-direction: column; gap: 2px; width: 106px; flex-shrink: 0; padding: 0 6px; min-height: 52px; border-radius: 15px; }
+.w-buy { flex-direction: column; gap: 2px; width: 102px; flex-shrink: 0; padding: 0 6px; min-height: 48px; border-radius: 15px; }
 .w-buy small { font-family: var(--font-sans); font-size: 0.6875rem; line-height: 1.1; opacity: 0.8; }
 .w-buy .fill { position: absolute; inset: 0; background: rgb(0 222 98 / 0.16); transform-origin: left; transition: transform 1s linear; }
 .w-buy > :not(.fill) { position: relative; }
@@ -44,15 +49,33 @@
 .w-bar > i { position: absolute; inset: 0; border-radius: 999px; background: var(--bar, var(--color-go)); transform-origin: left; transition: transform 500ms var(--ease-out-quint); }
 .w-bar.thin { height: 5px; }
 .w-seg { display: flex; gap: 2px; padding: 3px; background: rgb(255 255 255 / 0.06); border-radius: 999px; }
-.w-seg > button { flex: 1; min-height: 36px; padding: 0 12px; border-radius: 999px; color: var(--color-muted); font-size: 0.8125rem; font-weight: 500; white-space: nowrap; transition: background-color 160ms, color 160ms; }
-.w-seg > button:hover { color: var(--color-ink); }
-.w-seg > button[aria-pressed="true"] { background: var(--color-ink); color: var(--color-night); }
+.w-seg > :is(button, a) { flex: 1; display: grid; place-items: center; min-height: 36px; padding: 0 12px; border-radius: 999px; color: var(--color-muted); font-size: 0.8125rem; font-weight: 500; white-space: nowrap; transition: background-color 160ms, color 160ms; }
+.w-seg > :is(button, a):hover { color: var(--color-ink); }
+.w-seg > :is([aria-pressed="true"], [aria-current="page"]) { background: var(--color-ink); color: var(--color-night); }
 .w-switch { position: relative; width: 46px; height: 28px; flex-shrink: 0; border-radius: 999px; background: rgb(255 255 255 / 0.16); transition: background-color 180ms; }
 .w-switch > i { position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 999px; background: var(--color-ink); transition: transform 180ms var(--ease-out-quint); }
 .w-switch[aria-checked="true"] { background: var(--color-go); }
 .w-switch[aria-checked="true"] > i { transform: translateX(18px); background: var(--color-night); }
 .w-why { display: inline-grid; place-items: center; width: 30px; height: 30px; margin: -9px -7px -8px -3px; border-radius: 999px; color: var(--color-muted); vertical-align: middle; cursor: pointer; transition: color 160ms; }
 .w-why:hover { color: var(--color-go); }
+
+/* a list: a picture, a name, one number, one button; a tap on the line opens the rest */
+.w-list { padding: 0 12px; }
+.w-item { display: flex; align-items: center; gap: 12px; min-height: 64px; padding-block: 6px; }
+.w-item + .w-item { border-top: 1px solid var(--color-line); }
+.w-item > :is(a, button):first-child:hover .font-display { color: var(--color-go); }
+.w-item > :is(a, button):first-child .font-display { transition: color 160ms; }
+.w-fold > summary { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 14px; color: var(--color-soft); cursor: pointer; list-style: none; transition: color 160ms; }
+.w-fold > summary::-webkit-details-marker { display: none; }
+.w-fold > summary:hover { color: var(--color-ink); }
+.w-fold > summary > svg:last-child { transition: transform 200ms var(--ease-out-quint); }
+.w-fold[open] > summary > svg:last-child { transform: rotate(180deg); }
+.w-pick { position: relative; display: inline-flex; align-items: center; min-height: 40px; border: 1px solid var(--color-line-strong); border-radius: 999px; background: rgb(255 255 255 / 0.05); color: var(--color-ink); font-size: 0.875rem; }
+.w-pick > select { min-height: 40px; width: 100%; padding: 0 34px 0 16px; background: transparent; border-radius: 999px; appearance: none; cursor: pointer; }
+.w-pick > select > *, .w-pick option { background: #151717; }
+.w-pick > svg { position: absolute; right: 12px; pointer-events: none; color: var(--color-muted); }
+.w-tag { display: inline-flex; align-items: center; min-height: 26px; padding: 0 10px; border-radius: 999px; background: rgb(0 222 98 / 0.13); color: var(--color-go); font-size: 0.8125rem; line-height: 1.25; }
+.w-tag.bad { background: rgb(242 109 109 / 0.14); color: var(--color-alert); }
 
 /* the bar at the bottom, and the head of the page */
 .w-dock { grid-area: dock; display: flex; justify-content: center; border-top: 1px solid var(--color-line); background: #0f1010; padding-bottom: env(safe-area-inset-bottom); }
@@ -63,38 +86,43 @@
 .w-dock > a:active > i { transform: scale(0.92); }
 .w-dock > a[aria-current="page"] { color: var(--color-ink); }
 .w-dock > a[aria-current="page"] > i { background: rgb(0 222 98 / 0.16); color: var(--color-go); }
-.w-hud { grid-area: hud; display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: #0f1010; border-bottom: 1px solid var(--color-line); position: relative; z-index: 5; }
-.w-cash { font-family: var(--font-display); font-size: 1.5rem; line-height: 1.1; white-space: nowrap; }
-.w-cash b { display: inline-block; width: 0.61em; text-align: center; font-weight: 400; }
-.w-cash b.s { width: 0.26em; }
+.w-hud { grid-area: hud; display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: #0f1010; position: relative; z-index: 5; }
+.w-hud:not(:has(+ .w-tabs)) { border-bottom: 1px solid var(--color-line); }
+.w-money { flex: 1; min-width: 0; min-height: 46px; padding: 0 4px; text-align: left; }
+.w-cash { font-size: 1.375rem; line-height: 1.15; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.w-cash b { font-weight: inherit; }
+.w-tabs { grid-area: tabs; padding: 0 10px 9px; background: #0f1010; border-bottom: 1px solid var(--color-line); position: relative; z-index: 5; }
 .w-app .w-scene { grid-area: scene; background: #0c0e0e; height: var(--sh); }
 .w-over { grid-area: scene; position: absolute; inset: 0 0 auto; height: var(--sh); overflow: hidden; pointer-events: none; z-index: 3; }
 .w-over > * > *, .w-over > button { pointer-events: auto; }
-.w-goal { grid-area: goal; order: 1; position: sticky; top: 0; flex-shrink: 0; border-block: 1px solid var(--color-line); background: #111212; z-index: 6; }
-.w-trouble { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0 14px; border-bottom: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-alert) 13%, #111212); font-size: 0.875rem; text-align: left; transition: background-color 160ms; }
-.w-trouble:hover { background: color-mix(in srgb, var(--color-alert) 20%, #111212); }
-.w-page { grid-area: page; order: 2; flex: 1 0 auto; padding: 10px 8px 20px; }
-.w-page > * + * { margin-top: 12px; }
+.w-page { grid-area: page; order: 2; flex: 1 0 auto; display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 640px; margin-inline: auto; padding: 10px 10px 20px; animation: w-up 240ms var(--ease-out-quint) both; }
+.w-foot { position: sticky; bottom: 0; z-index: 4; display: flex; margin: auto 0 0; padding-block: 2px 10px; background: var(--color-night); }
+.w-page:has(> .w-foot) { padding-bottom: 0; }
 [data-spot] { scroll-margin-block: 84px; }
-.w-says { grid-area: says; display: flex; align-items: center; gap: 12px; margin: 0 8px 8px; padding: 10px 12px 10px 14px; border: 1px solid rgb(0 222 98 / 0.3); border-radius: 18px; background: #111a15; }
-.w-toasts { position: absolute; inset: 72px 8px auto; z-index: 30; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
+/* the one line above the pages: what to do next, said by Dot */
+.w-next { grid-area: next; display: flex; align-items: center; gap: 12px; min-height: 62px; padding: 8px 12px; border-top: 1px solid var(--color-line); background: #111413; position: relative; z-index: 5; }
+.w-next.red { background: color-mix(in srgb, var(--color-alert) 13%, #111212); }
+.w-toasts { position: absolute; inset: auto 8px calc(100% - var(--head) - var(--sh) + 10px); z-index: 30; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
 .w-toast { display: flex; align-items: center; gap: 10px; max-width: 420px; padding: 11px 20px 11px 16px; border: 1px solid var(--color-line-strong); border-radius: 24px; background: #1c1f1f; font-size: 0.875rem; line-height: 1.35; box-shadow: 0 8px 24px rgb(0 0 0 / 0.45); }
 .w-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 12px 0 9px; border-radius: 999px; background: rgb(10 10 10 / 0.78); font-size: 0.75rem; font-weight: 500; line-height: 1.2; }
 .w-back { display: inline-flex; align-items: center; gap: 6px; min-height: 46px; padding: 0 16px 0 12px; flex-shrink: 0; border: 1px solid var(--color-line-strong); border-radius: 999px; font-family: var(--font-display); font-size: 0.9375rem; color: var(--color-soft); background: rgb(255 255 255 / 0.05); transition: color 160ms, background-color 160ms, transform 160ms var(--ease-out-quint); }
 .w-back:hover { color: var(--color-ink); background: rgb(255 255 255 / 0.12); }
 .w-back:active { transform: scale(0.965); }
-.w-serve { flex: 1; min-height: 66px; padding: 0 16px; font-size: 1.125rem; gap: 12px; touch-action: manipulation; }
+.w-serve { flex: 1; min-height: 62px; padding: 0 16px; font-size: 1.125rem; gap: 12px; touch-action: manipulation; }
 @media (max-width: 1023px) { .w-back { padding: 0 12px 0 10px; } .w-back > span { position: absolute; clip-path: inset(50%); } }
 @media (min-width: 1024px) {
-  .w-app { grid-template: "hud hud" auto "scene goal" auto "scene page" minmax(0, 1fr) "dock dock" auto / minmax(0, 1fr) 456px; }
+  .w-app { grid-template: "hud hud" auto "scene tabs" auto "scene page" minmax(0, 1fr) "scene next" auto "dock dock" auto / minmax(0, 1fr) 456px; }
   .w-mid { display: contents; }
   .w-app .w-scene { height: auto; }
   .w-over { position: relative; inset: auto; height: auto; }
-  .w-goal { position: relative; border-block-start: 0; }
-  .w-goal, .w-page { border-left: 1px solid var(--color-line); }
-  .w-page { padding: 14px 14px 28px; overflow-y: auto; overscroll-behavior: contain; }
-  .w-says { grid-area: scene; align-self: end; justify-self: start; z-index: 5; max-width: min(460px, 100% - 260px); margin: 16px; padding: 12px 16px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.4); }
+  .w-tabs, .w-page, .w-next { border-left: 1px solid var(--color-line); }
+  .w-hud:has(+ .w-tabs) { border-bottom: 1px solid var(--color-line); }
+  .w-tabs { padding: 12px 14px; background: none; }
+  .w-page { max-width: none; padding: 14px 14px 28px; overflow-y: auto; overscroll-behavior: contain; }
+  .w-next { padding: 10px 14px; }
+  .w-toasts { inset: auto 456px 92px 0; }
   .w-hud { padding: 10px 14px; }
+  .w-money { text-align: center; }
   .w-dock { gap: 6px; padding-block: 8px; }
   .w-dock > a, .w-dock > button { flex-direction: row; gap: 10px; min-height: 48px; max-width: 180px; border-radius: 999px; font-size: 0.875rem; transition: background-color 160ms, color 160ms; }
   .w-dock > * > i { width: auto; height: auto; background: none !important; }
@@ -128,5 +156,4 @@
 @keyframes w-pop { 0% { transform: scale(0.6); opacity: 0; } 60% { transform: scale(1.12); opacity: 1; } 100% { transform: none; } }
 .w-pop { animation: w-pop 320ms var(--ease-out-quint) both; }
 @keyframes w-up { from { opacity: 0; transform: translateY(8px); } }
-.w-page > * { animation: w-up 260ms var(--ease-out-quint) both; }
 @media (prefers-reduced-motion: reduce) { .w-here, .w-hop { animation: none !important; box-shadow: 0 0 0 4px var(--color-gold); } .w-hop { box-shadow: none; } .w-drop { animation: none !important; transform: translateY(90px); } }
