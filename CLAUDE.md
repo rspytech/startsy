@@ -771,8 +771,12 @@ Still open:
   numbers or actions, the rest behind a tap; never more than two rows of navigation; one green button; labels of 1 to 3 words; a warning
   leads to where it is solved; steps instead of long forms; no function is lost. The plan:
   - Frame: the money line (a tap shows the hour's costs), people, one menu (settings, badges, how others see you, tell others). Below it at
-    most three segments, then a lower picture with one sign at a time. Above the five tabs one line of Dot with the next goal: it replaces the
+    most three segments, then the picture, as high as today, with one sign at a time. Above the five tabs one line of Dot with the next goal: it replaces the
     goal strip, his tips, the verdict and most of "Best next steps". Digits in Roboto, because Alata's 1 looks like an I.
+  - **It must not lose its essence** (founder, 2026-12-26: "but it wont loose any essence right?"). So: the pixel pictures keep today's height and
+    movement; a purchase, a hire and serving stay one tap on the page; what comes in and goes out stays on top; every business word that shows
+    keeps its small i; the rules and numbers in `web-backend/src/world/` are not touched. A tap on Dot's line opens his explanation, and he
+    still explains each page the first time.
   - World: Town, India, Ranks. Product: Products, Price, Quality. Marketing: Channels (the best three, all on a tap), Customers. Finance:
     Overview, Funding, Books. Admin: Team, Licences, Office. People: Inbox, Friends, Deals. A row is icon, name, one number, one button;
     a tap on it opens the rest in a sheet.
