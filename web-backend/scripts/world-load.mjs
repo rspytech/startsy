@@ -186,6 +186,7 @@ async function player(u, n) {
 
   // With somebody else in the startup only the server's game counts: it hears every move over the live connection and tells both what has happened.
   let T = null, socket = null;
+  const staff = n % 2 && n < CREW * 2; // an Operations manager may do less than the founder
   const until2 = (s, t) => { while (s.t < t) E.step(s); };
   const join = (x) => { T = { s: x.game, n: x.n, k: x.k, open: [], at: 0, beat: Date.now() + 20_000 }; g = { s: x.game }; };
   const hear = ({ log }) => {
@@ -198,7 +199,7 @@ async function player(u, n) {
   const together = () => { // one second of it; what can't be paid is never sent
     if (!T) return;
     all.plays++;
-    for (const m of [Math.random() < 0.6 && ["tap", 1 + below(5)], Math.random() < 0.3 && any(BUYS())]) if (m && E.act(structuredClone(T.s), m)) { T.open.push([++T.k, ...m]); all.moves++; }
+    for (const m of [Math.random() < 0.6 && ["tap", 1 + below(5)], Math.random() < 0.3 && any(BUYS())]) if (m && (!staff || E.may(0, m)) && E.act(structuredClone(T.s), m)) { T.open.push([++T.k, ...m]); all.moves++; }
     const beat = Date.now() > T.beat;
     if (!beat && !T.open.some((m) => m[1] !== "tap") && !(T.open.length && Date.now() - T.at > 3000)) return;
     T.at = Date.now(); if (beat) T.beat = T.at + 20_000;
@@ -261,6 +262,8 @@ async function player(u, n) {
       () => tap("somebody's startup", () => get(`/world/s/${other()}`)),
       () => tap("cheer", () => post("/world/cheer", { id: String(any(users.slice(0, OLD || 1))._id) })),
       () => tap("the Community", () => get("/home")),
+      () => tap("a rival", () => get(`/world/market?city=${g.s.city}`)),
+      () => tap("builders to hire", () => get("/world/builders?q=&page=0")),
     ])();
   }
   clearInterval(clock); clearInterval(saving); clearTimeout(soon);
