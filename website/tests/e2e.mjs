@@ -618,7 +618,7 @@ for (const screen of Object.keys(screens)) {
 
     await page.goto('/admin/world') // a city on the map, then from a number to the startups behind it, to one of them
     await page.getByRole('button', { name: 'Delhi', exact: true }).click()
-    await page.getByRole('button', { name: 'Change something here' }).waitFor()
+    await page.getByRole('button', { name: 'Change things' }).waitFor()
     await page.getByRole('main').getByRole('link', { name: /^Startups\s*\d/ }).click()
     await page.getByRole('link', { name: new RegExp(`Solemate ${tag}`) }).first().click()
     await page.getByRole('heading', { name: `Solemate ${tag}` }).waitFor()

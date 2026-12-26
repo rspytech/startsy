@@ -72,7 +72,7 @@ export function Startup() {
       <Seg label="What to look at" className="max-w-lg" value={part} onChange={(v) => setQ(v ? { part: v } : {}, { replace: true })} options={[['', 'Overview'], ['books', 'Books'], ['company', 'Company']]} />
       {part === '' && (
         <>
-          <Figures list={[['Worth', `§${num(valueOf(s))}`, 'valuation'], ['Cash', `§${num(s.cash)}`], ['Profit an hour', signed(r.net), 'net', r.net < 0 ? 'text-alert' : 'text-go']]} />
+          <Figures list={[['Worth', `§${num(valueOf(s))}`, 'valuation'], ['Cash', `§${num(s.cash)}`], ['Hourly profit', signed(r.net), 'net', r.net < 0 ? 'text-alert' : 'text-go']]} />
           {(s.bad.length > 0 || hit.length > 0) && (
             <ul className="w-box w-list">
               {s.bad.map((b) => <Item key={b.k} pic={<Icon name={ISSUE[b.k].icon} className="text-alert" />} name={issueText(b, s.biz).title} sub={b.to > s.t ? `Over by itself in ${real(b.to - s.t)}` : 'Being repaired'} />)}

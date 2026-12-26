@@ -11,7 +11,7 @@ let made = null, asked = 0
 function build(x) { // { cities: { id: { n, top: [cards, the most valuable first], same: { business: how many share the customers } } }, players, online, news }
   const cities = Object.fromEntries(Object.entries(x?.cities || {}).map(([id, c]) => [id, { n: c.n, top: [...c.top], same: { ...c.same } }]))
   for (const r of rivalsAt(S.day)) { const c = (cities[r.city] ||= { n: 0, top: [], same: {} }); c.n++; c.top.push(r); if (counts(r.stage)) c.same[r.biz] = (c.same[r.biz] || 0) + 1 }
-  for (const c of Object.values(cities)) c.top.sort((a, b) => b.value - a.value)
+  for (const c of Object.values(cities)) { c.top.sort((a, b) => b.value - a.value); if (!x) c.same = null } // before the server has answered nobody knows who else is there
   made = { cities, players: x?.players || 0, online: x?.online || 0, news: x?.news || [], real: !!x }
   subs.forEach((f) => f())
 }

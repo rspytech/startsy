@@ -107,8 +107,8 @@ function Map({ open, env }) {
         <div className="space-y-3 border-t border-line p-3.5">
           <div className="flex items-baseline justify-between gap-3"><h2 className="font-display text-lg leading-tight">{CITY[city].name}</h2><p className="text-sm text-muted">{here.n ? many(here.n, 'startup') : 'No startup yet'}</p></div>
           {on.map((x) => <p key={x.id} className={`flex items-center gap-2 text-sm ${CALAMITY[x.what].good ? 'text-gold' : 'text-alert'}`}><Icon name={CALAMITY[x.what].icon} size={16} />{x.title || CALAMITY[x.what].name}</p>)}
-          {here.n > 0 && <ul className="-my-2">{here.top.slice(0, 3).map((x) => <Item key={x.who.id} pic={<Tile biz={x.biz} hue={x.hue} size={36} />} name={x.name} sub={STAGES[x.stage].name} to={`/admin/world/startups/${x.who.id}`} right={<Money n={x.value} className="text-sm" />} />)}</ul>}
-          <div className="flex gap-2">{here.n > 3 && <Btn small tone="quiet" className="flex-1" onClick={() => navigate(to({ place: city }))}>All {here.n}</Btn>}<Btn small tone="quiet" className="flex-1" onClick={() => navigate(`/admin/world/control?at=${city}`)}>Change something here</Btn></div>
+          {here.n > 0 && <ul className="-mt-2 mb-1">{here.top.slice(0, 3).map((x) => <Item key={x.who.id} pic={<Tile biz={x.biz} hue={x.hue} size={36} />} name={x.name} sub={STAGES[x.stage].name} to={`/admin/world/startups/${x.who.id}`} right={<Money n={x.value} className="text-sm" />} />)}</ul>}
+          <div className="flex gap-2">{here.n > 3 && <Btn small tone="quiet" className="flex-1" onClick={() => navigate(to({ place: city }))}>All {here.n}</Btn>}<Btn small tone="quiet" className="flex-1" onClick={() => navigate(`/admin/world/control?at=${city}`)}>Change things</Btn></div>
         </div>
       )}
     </section>
