@@ -28,14 +28,15 @@ const cardOf = (d) => {
   return {
     name: s.name, biz: s.biz, city: s.city, hue: s.hue, stage: s.stage, value: Math.round(valueOf(s)), net: Math.round(r.net), star: Math.round(r.star * 100) / 100, at: [...s.at],
     price: s.price, ads: Math.round((100 * r.ads) / Math.max(1, r.gross)) / 100, serve: Math.round((100 * r.served) / r.want) / 100, seen: +d.seenAt || Date.now(), // what the others in a city are compared with (market.js)
-    team: sum(s.team), lines: s.line.filter((n) => n > 0).length, rounds: s.rounds.length, own: Math.round(s.own * 100), badges: [...s.me.badges], rep: s.me.rep, exits: s.me.exits.slice(-5), day: clock(s.t).day, opened: +d.openedAt,
+    team: sum(s.team), lines: s.line.filter((n) => n > 0).length, rounds: s.rounds.length, own: Math.round(s.own * 100), badges: [...s.me.badges], rep: s.me.rep, exits: s.me.exits.slice(-5), jobs: (s.me.jobs || []).slice(-5), crew: Object.entries(s.crew).map(([h, [id]]) => [Number(h), id]),
+    day: clock(s.t).day, opened: +d.openedAt, // jobs: where its founder has worked before; crew: the real builders who work here
   };
 };
 // The same startup for the owner of startsy only (Admin -> World): never part of a card.
 const booksOf = (s) => { const r = calm(s); return { rev: Math.round(r.rev), spend: Math.round(r.rev - r.net), cash: Math.round(s.cash), loan: Math.round(s.loan?.owe || 0), bad: s.bad.map((b) => b.k), play: s.tot.play }; };
 export function show(d) { // after every change of a game; the board is loaded by then
   const id = String(d._id);
-  if (d.game && !d.game.over) { if (!cards.has(id)) lists.clear(); d.card = cardOf(d); d.books = booksOf(d.game); cards.set(id, d.card); crown(id, d.card); } else { d.card = d.books = null; cards.delete(id); lists.clear(); }
+  if (d.game && !d.game.over && !d.job) { if (!cards.has(id)) lists.clear(); d.card = cardOf(d); d.books = booksOf(d.game); cards.set(id, d.card); crown(id, d.card); } else { d.card = d.books = null; cards.delete(id); lists.clear(); }
 }
 export const takesPart = (c) => counts(c.stage) > 0 && Date.now() - c.seen < 3 * DAY; // it shares the customers of its cities (market.js); one nobody has played for three days takes nobody's
 export const hide = (id) => { cards.delete(String(id)); lists.clear(); };
@@ -58,6 +59,7 @@ function crown(id, c) {
   told.set(old, today());
   Notification.create({ userId: old, type: "world_crown", actorId: id, text: `${c.name} has overtaken ${was.name}: it is number one in ${CITY[c.city].name} now.` }).catch(() => {});
 }
+export const workers = () => new Map([...cards].flatMap(([at, c]) => c.crew.map(([h, id]) => [id, { at, h, c }]))); // who works in whose startup: member's id -> the founder's id, the department, the card
 export const isFirst = (id) => { const c = cards.get(String(id)); return !!c && firstIn(c.city) === String(id); };
 
 // ---- what has just happened in the world -----------------------------------------------------------------------------------------------

@@ -28,7 +28,7 @@ export const CITY = Object.fromEntries(CITIES.map((c) => [c.id, c]));
 export function create({ biz, name, city, hue = 0, seed = 1, me = {} }) {
   return {
     v: VERSION, biz, name, city, hue, seed, t: 0, cash: 0, q: 5,
-    line: [1, 0, 0, 0, 0, 0], chan: CHANNELS.map(() => 0), off: [], team: HEADS.map(() => 0), who: HEADS.map(() => 0), auto: [0, 0],
+    line: [1, 0, 0, 0, 0, 0], chan: CHANNELS.map(() => 0), off: [], team: HEADS.map(() => 0), who: HEADS.map(() => 0), crew: {}, auto: [0, 0], // crew: departments run by a real person: { h: [their id, their part of a usual salary, since, earned so far] }
     ups: [], papers: [], at: [city], price: 2, office: 0, stage: 0, done: [], rounds: [], own: 1, loan: null,
     boosts: [], heat: 0, coolUntil: 0, moveAt: 0, ev: null, evAt: 150, evs: [], drop: 0, dropAt: 95, tapAt: -1, seen: [],
     env: null, bad: [], badAt: 500, bads: [], had: [], safe: 0, // how things are around it (economy.js), its open issues, insurance
@@ -107,8 +107,17 @@ export const TRAITS = [
   { id: "star", name: "10x star", does: [1.5, 1.5], pay: 2.5, bonus: 1.4 },
   { id: "veteran", name: "Big-tech veteran", does: [0.7, 1.25], pay: 2 },
   { id: "trained", name: "Trained fresher", does: [1.05, 1.05], pay: 0.75 },
+  { id: "real", name: "Real builder", does: [1.25, 1.25], pay: 1 }, // somebody from startsy who plays along (services/world/crew.js)
 ];
-export const FRESHER = 1, STAR = 2, VETERAN = 3, TRAINED = 4;
+export const FRESHER = 1, STAR = 2, VETERAN = 3, TRAINED = 4, REAL = 5;
+// The salary of a job for an hour. With a real builder a part of the usual one was agreed, so it grows with every training like all the others.
+export const wage = (h, level, who, part = 1) => ((HEADS[h].pay * (pow(PAY_GROW, level) - 1)) / (PAY_GROW - 1)) * TRAITS[who].pay * part;
+const wageOf = (s, h) => wage(h, s.team[h], s.who[h], s.crew[h]?.[1]);
+export const PART = [0.5, 3]; // what can be agreed: from half the usual salary to three times as much
+export const monthly = (h, level, part) => wage(h, Math.max(1, level), REAL, part) * 24 * MONTH;
+// What a real builder may do: everything that is going on, and all of their own department. The rest is for the founder to decide.
+const ANYBODY = ["tap", "catch", "ev", "mend", "call", "ease", "goal", "visit"], DUTY = [["line", "city"], ["chan", "pause", "move"], ["paper", "safe", "repay"], ["up", "price"], ["office", "head", "swap"]];
+export const may = (h, [kind, a]) => ANYBODY.includes(kind) || DUTY[h].includes(kind) || (kind === "auto" && a === h);
 export const LATE = 5; // the stage from which a startup is big: Series A
 // Three people apply for every job: a steady one, and two of the other three kinds. Each stage brings new ones.
 export const applicants = (s, h) => { const no = h || s.stage ? 1 + Math.floor(hash(s.seed, 700 + h, s.stage) * 3) : VETERAN; return [0, FRESHER, STAR, VETERAN].filter((k) => k !== no); };
@@ -174,7 +183,7 @@ export function rates(s, busy = 1, boosted = true) {
   }
   const crisis = bad.want < 1 || bad.cap < 1 || bad.cogs > 1;
   let heads = 0;
-  for (let h = 0; h < HEADS.length; h++) if (s.team[h]) { const T = TRAITS[s.who[h]]; heads += ((HEADS[h].pay * (pow(PAY_GROW, s.team[h]) - 1)) / (PAY_GROW - 1)) * T.pay * (crisis && T.bonus ? T.bonus : 1); }
+  for (let h = 0; h < HEADS.length; h++) if (s.team[h]) heads += wageOf(s, h) * ((crisis && TRAITS[s.who[h]].bonus) || 1);
   const gross = rev - cogs, cover = s.safe ? Math.max(0, gross) * COVER.share : 0; // the insurance
   const pay = upkeep * STAFF * saves + heads, rent = upkeep * (1 - STAFF) * saves + cover, fee = s.loan ? s.loan.edi / 24 : 0;
   const net = gross - pay - rent - ads - fee;
@@ -210,6 +219,7 @@ function earn(s, r, hours) { // the sales of so much time
 function pays(s, r, hours) { // the bills of so much time. Who has less than half an hour's gross profit left gets time from the landlord and the team, so nobody is ever stuck.
   const bills = r.pay + r.rent + r.ads + r.fee, share = s.cash < r.gross * 0.5 && r.net < r.gross * 0.1 ? clamp((r.gross * 0.9) / bills, 0, 1) : 1, k = hours * share;
   books(s, PAY, r.pay * k); books(s, RENT, r.rent * k); books(s, ADS, r.ads * k); books(s, FEE, r.fee * k);
+  for (const h in s.crew) s.crew[h][3] += wageOf(s, h) * k;
   if (s.loan) { s.loan.owe -= r.fee * k; if (s.loan.owe <= 0.5) { s.loan = null; touched(s); } }
   s.cash = Math.max(0, s.cash - bills * k);
 }
@@ -286,6 +296,8 @@ export function give(s, list) {
     else if (d[0] === "deal") { s.tot.deals++; if (d[1]) s.tot.fits++; } // d[1]: one of the two makes what the other needs
     else if (d[0] === "cheer") s.tot.cheers++;
     else if (d[0] === "fund") { cash += d[1]; s.own *= 1 - d[2]; }
+    else if (d[0] === "hire") { const [, h, id, part] = d; s.team[h] ||= 1; s.who[h] = REAL; s.crew[h] = [id, part, s.t, 0]; } // a real person takes over, and nothing that was learned is lost
+    else if (d[0] === "quit") { const h = d[1]; delete s.crew[h]; s.who[h] = 0; s.team[h] = Math.ceil(s.team[h] * 0.8); } // somebody from the town has to learn it again
   }
   cash = Math.round(cash);
   s.cash = Math.max(0, s.cash + cash); books(s, MORE, cash);
@@ -399,8 +411,8 @@ const levels = (kind, open) => (s, i, n) => {
   return { level: s[kind][i], opened: !was, doubled: was > 0 && doubled(s[kind][i]) > doubled(was) };
 };
 const ACTS = {
-  tap(s, n) { // at most once a second, with all the taps of that second
-    if (!whole(n, 1, 12) || s.tapAt === s.t) return null;
+  tap(s, n, all) { // at most once a second, with all the taps of that second. all: with real builders several people tap, and the server counts for each of them
+    if (!whole(n, 1, all ? 999 : 12) || (!all && s.tapAt === s.t)) return null;
     s.tapAt = s.t;
     const r = live(s);
     let each = r.basket * r.tap, k = n, rush = false;
@@ -425,7 +437,7 @@ const ACTS = {
   },
   swap(s, h, who) { // somebody else takes over, and a part of what was learned goes; or a fresher goes on a course, and stays
     const course = who === TRAINED;
-    if (!whole(h, 0, HEADS.length - 1) || !s.team[h] || who === s.who[h] || !(course ? s.who[h] === FRESHER : applicants(s, h).includes(who)) || !spend(s, swapCost(s, h))) return null;
+    if (!whole(h, 0, HEADS.length - 1) || !s.team[h] || s.crew[h] || who === s.who[h] || !(course ? s.who[h] === FRESHER : applicants(s, h).includes(who)) || !spend(s, swapCost(s, h))) return null;
     s.who[h] = who; if (!course) s.team[h] = Math.ceil(s.team[h] * 0.8);
     touched(s);
     return { who, level: s.team[h] };
@@ -495,10 +507,11 @@ const ACTS = {
     return { move: true };
   },
   catch(s) {
-    if (!s.drop) return null;
+    const at = s.drop; // what is in it does not depend on the second in which it is caught
+    if (!at) return null;
     s.drop = 0; s.tot.drops++;
-    if (hash(s.seed, s.t, 11) < 0.35) { give(s, [["boost", "all", 2, 30, "gift"]]); return { boost: true }; }
-    return { cash: give(s, [["secs", 20 + Math.floor(hash(s.seed, s.t, 12) * 25)]]) };
+    if (hash(s.seed, at, 11) < 0.35) { give(s, [["boost", "all", 2, 30, "gift"]]); return { boost: true }; }
+    return { cash: give(s, [["secs", 20 + Math.floor(hash(s.seed, at, 12) * 25)]]) };
   },
   ev(s, k) {
     const e = s.ev && whole(k, 0, 3) && EVENTS[s.ev[0]].options[k];
@@ -579,6 +592,7 @@ const ACTS = {
   },
 };
 export const repFor = (stake) => Math.floor(Math.sqrt(stake / 1e7)); // your name grows with what your own shares were worth
+export const repOf = (earned) => repFor(earned * 10); // and with what somebody else has paid you
 
 export function act(s, [kind, ...args]) {
   if (s.over || !Object.hasOwn(ACTS, kind)) return null;

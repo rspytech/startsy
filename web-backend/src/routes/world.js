@@ -7,17 +7,22 @@ import { nameAllowed } from "../config/game.js";
 import { optionalUser, requireUser } from "../middleware/auth.js";
 import { worldLimit } from "../middleware/limits.js";
 import { body, h, isId, query } from "../middleware/validate.js";
-import { authorCard } from "../services/shape.js";
+import { authorCard, cardsById } from "../services/shape.js";
 import { blockedEitherWay, blockedIds, followedIds, socialFor } from "../services/social.js";
 import { clean } from "../services/text.js";
 import { BUSINESS_IDS } from "../world/businesses.js";
 import { CITIES } from "../world/cities.js";
-import { board, inWords, isFirst, named, newsSince, online, ranking, theMap, today } from "../services/world/board.js";
+import { PART } from "../world/engine.js";
+import { HEADS } from "../world/numbers.js";
+import { onPlay } from "../services/live.js";
+import { board, inWords, isFirst, named, newsSince, online, ranking, theMap, today, workers } from "../services/world/board.js";
+import { answer, builders, closed, leave, offer } from "../services/world/crew.js";
 import { economy, envFor } from "../services/world/economy.js";
 import { gameOf } from "../services/world/games.js";
-import { answerDeal, askDeal, askFund, cheer, invite, say } from "../services/world/letters.js";
+import { answerDeal, askDeal, askFund, cheer, invite, isOpen, say } from "../services/world/letters.js";
 import { market } from "../services/world/market.js";
 import * as play from "../services/world/play.js";
+import { playing } from "../services/world/together.js";
 
 const r = Router();
 const run = (fn) => h(async (req, res) => { // an error made with say() is an answer for the player
@@ -31,6 +36,7 @@ const text = (max, what) => z.string().max(max, `Keep it under ${max} characters
 const name = text(24, "The name").refine((s) => s.length >= 2, "Use at least 2 letters.");
 const person = z.string().refine(isId, "That isn't here any more."), city = z.enum(CITIES.map((c) => c.id));
 const sid = z.string().regex(/^[a-z0-9]{6,24}$/);
+const home = async (me) => me && { _id: String((await gameOf(me._id))?.job?.at || me._id) }; // the startup somebody plays: the one they work in, else their own
 const parts = (max) => z.array(z.tuple([z.array(z.array(z.any()).min(2).max(8)).max(4000), z.number().int().min(0).max(1e9), z.string().max(200)])).max(max);
 
 // ---- playing ---------------------------------------------------------------------------------------------------------------------------------
@@ -41,6 +47,7 @@ r.post("/world/start", member, body(z.object({
   guest: z.object({ seed: z.number().int().min(0).max(2 ** 31), parts: parts(6) }).strict().optional(),
 }).strict()), run(async (req) => play.start(req.user._id, req.body, req.body.by && (await WebUser.findOne({ username: req.body.by.toLowerCase(), status: "active" }).select("_id").lean())?._id)));
 r.post("/world/name", member, body(z.object({ name }).strict()), run((req) => play.rename(req.user._id, req.body.name)));
+onPlay((id, said) => playing(id, said, closed)); // a startup that several people play: over the live connection
 r.post("/world/over", member, body(z.object({ how: z.enum(["restart", "erase"]) }).strict()), run((req) => play.over(req.user._id, req.body.how)));
 
 // ---- looking around: visitors see the startups, members also who runs them --------------------------------------------------------------------
@@ -48,26 +55,27 @@ r.get("/world/now", guest, run(() => ({ env: envFor(null), online: online(), new
 r.get("/world/map", guest, run(async (req) => ({ ...(await theMap(req.user)), online: online(), news: newsSince(0, 12) })));
 const KINDS = ["india", "week", "city", "friends"];
 r.get("/world/ranks", guest, query(z.object({ of: z.enum(KINDS).default("india"), city: city.optional() })), run(async (req) => {
-  const { of, city: place } = req.q, me = req.user;
+  const { of, city: place } = req.q, me = await home(req.user);
   if (of !== "friends") return ranking(of, me, { city: place || "mumbai" });
   if (!me) throw say("Make an account to see your friends here.", 401);
-  const d = await gameOf(me._id), ids = new Set([...(await followedIds(me._id)), ...(d?.friends || []).map(String), String(d?.by || ""), String(me._id)]);
+  const d = await gameOf(req.user._id), ids = new Set([...(await followedIds(req.user._id)), ...(d?.friends || []).map(String), String(d?.by || ""), me._id]);
   return ranking("friends", me, { ids });
 }));
-r.get("/world/market", member, query(z.object({ city })), run(async (req) => ({ list: await market(await gameOf(req.user._id), req.q.city, req.user) }))); // who shares a city with you
-// Whom to invite: people they follow who have no startup here.
+const crewOf = async (c) => { const who = await cardsById(c.crew.map((x) => x[1])); return c.crew.map(([h, id]) => ({ job: HEADS[h].name, ...authorCard(who.get(id)) })); }; // the real builders of a startup
+r.get("/world/market", member, query(z.object({ city })), run(async (req) => ({ list: await market(await gameOf((await home(req.user))._id), req.q.city, req.user) }))); // who shares a city with you
+// Whom to invite: people they follow who don't play yet.
 r.get("/world/invite", member, run(async (req) => {
-  const all = await board(), d = await gameOf(req.user._id), ids = (await followedIds(req.user._id)).filter((id) => !all.has(id)).slice(0, 200);
+  const all = await board(), d = await gameOf(req.user._id), busy = workers(), ids = (await followedIds(req.user._id)).filter((id) => !all.has(id) && !busy.has(String(id))).slice(0, 200);
   const people = await WebUser.find({ _id: { $in: ids }, status: "active", username: { $exists: true, $ne: null } }).select("username name avatarUrl roles levels").sort({ lastActiveAt: -1 }).limit(20).lean();
   return { people: people.map((u) => ({ ...authorCard(u), invited: today() - (d?.invited[String(u._id)] ?? -99) < 7 })) };
 }));
 r.get("/world/s/:username", guest, run(async (req) => {
   const all = await board(), me = req.user, u = await WebUser.findOne({ username: req.params.username.toLowerCase(), status: "active" }).lean(), id = String(u?._id), c = all.get(id);
   if (!u || (me && (await blockedEitherWay(me._id, u._id)))) throw say("We can't find that startup.", 404);
-  if (!c) return { gone: true, ...(me && { who: authorCard(u) }) };
+  if (!c) return { gone: true, ...(me && { who: authorCard(u), works: await worldOf(id) }) };
   const [row] = await named([[id, c]], me), mine = me && (await gameOf(me._id));
   return {
-    ...c, ...row, at: c.at, first: isFirst(id), isMine: id === String(me?._id),
+    ...c, ...row, at: c.at, first: isFirst(id), isMine: id === (await home(me))?._id, crew: me ? await crewOf(c) : [],
     ...(me && { who: authorCard(u), social: await socialFor(me, u), cheered: mine?.cheered[id] === today(), partner: !!mine?.partners.some((p) => p.id === id && Date.now() - p.at < 864e5) }),
   };
 }));
@@ -80,14 +88,26 @@ r.post("/world/deal", member, body(z.object({ id: person, kind: z.enum(["buy", "
 r.post("/world/deal/answer", member, body(z.object({ id: z.string().max(20), yes: z.boolean() }).strict()), run(async (req) => ({ letter: await answerDeal(req.user, req.body.id, req.body.yes) })));
 r.post("/world/fund", member, body(z.object({ text: text(300, "Your pitch").refine((s) => s.length >= 10, "Say a little more.") }).strict()), run(async (req) => ({ fund: await askFund(req.user, req.body.text) })));
 
+// ---- real builders: a job, a salary, and leaving again ------------------------------------------------------------------------------------------------
+const part = z.number().min(PART[0]).max(PART[1]).transform((x) => Math.round(x * 100) / 100); // of the usual salary of that job
+r.get("/world/builders", member, query(z.object({ q: z.string().trim().max(60).default(""), page: z.coerce.number().int().min(0).max(500).default(0) })), run((req) => builders(req.user, req.q.q, req.q.page)));
+r.post("/world/job", member, body(z.object({ id: person, h: z.number().int().min(0).max(HEADS.length - 1), part }).strict()), run(async (req) => offer(req.user, await friendly(req), req.body.h, req.body.part)));
+r.post("/world/job/answer", member, body(z.object({ id: z.string().max(20), how: z.enum(["yes", "no", "pay"]), part: part.optional() }).strict().refine((x) => x.how !== "pay" || x.part, "Name a salary.")), run((req) => answer(req.user, req.body.id, req.body.how, req.body.part)));
+r.post("/world/job/end", member, body(z.object({ id: person.optional() }).strict()), run(async (req) => { // without an id: I leave; with one: I let somebody go
+  const { id } = req.body, who = await gameOf(id || req.user._id);
+  if (!who?.job || (id && who.job.at !== String(req.user._id))) throw say("That job is over already.", 404);
+  return leave(id || req.user._id, id ? "out" : "left");
+}));
+
 // ---- the card on top of the Community, and on a profile --------------------------------------------------------------------------------------------
 export async function worldCard(me) {
-  const all = await board(), id = String(me._id), c = all.get(id), d = await gameOf(id), { place, of } = await ranking("india", me);
-  return { mine: c ? { ...inWords(c), team: c.team } : null, place, of, letters: (d?.letters.length || 0) + (d?.asked.length || 0), players: all.size, played: !!d?.openedAt };
+  const all = await board(), d = await gameOf(me._id), mine = await home(me), c = all.get(mine._id), { place, of } = await ranking("india", mine);
+  return { mine: c ? { ...inWords(c), team: c.team, ...(d?.job && { job: HEADS[d.job.h].name }) } : null, place, of, letters: (d && !d.job ? d.letters.length : 0) + (d?.asked.filter(isOpen).length || 0), players: all.size, played: !!d?.openedAt };
 }
 r.get("/world/card", member, run((req) => worldCard(req.user)));
 export async function worldOf(id) {
-  const c = (await board()).get(String(id));
-  return c ? { ...inWords(c), exits: c.exits.length, first: isFirst(id) } : null;
+  const c = (await board()).get(String(id)), job = !c && workers().get(String(id));
+  if (job) return { ...inWords(job.c), first: isFirst(job.at), job: HEADS[job.h].name, at: (await cardsById([job.at])).get(job.at)?.username }; // they work for somebody else
+  return c ? { ...inWords(c), first: isFirst(id) } : null;
 }
 export default r;

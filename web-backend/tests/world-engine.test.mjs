@@ -336,6 +336,32 @@ test("ringing the bell: the startup ends, what the founder is known for stays an
   assert.ok(HOUR * 24 === DAY);
 });
 
+test("a real builder: what was learned stays, the salary that was agreed grows with the training and is counted, and a department has its rights", () => {
+  const s = kitchen({ stage: 5, team: [10, 6, 3, 0, 0], line: [40, 20, 5, 0, 0, 0], chan: [20, 5, 0, 0, 0, 0, 0, 0], cash: 1e7 }), before = E.calm(s), hire = (h, part = 1) => E.act(s, ["mail", { does: [["hire", h, "abc", part]] }]);
+  assert.ok(hire(1, 2));
+  assert.deepEqual([s.team[1], s.who[1], s.crew[1]], [6, E.REAL, ["abc", 2, s.t, 0]]);
+  const now = E.calm(s), usual = E.wage(1, 6, 0);
+  assert.ok(now.pay - before.pay >= usual, "twice the usual salary was agreed");
+  assert.equal(Math.round(E.monthly(1, 6, 2)), Math.round(usual * 2 * 24 * 30));
+  run(s, HOUR);
+  assert.ok(Math.abs(s.crew[1][3] / (usual * 2) - 1) < 0.02, "an hour's salary");
+  assert.ok(E.act(s, ["head", 1, 1])); assert.ok(E.calm(s).pay > now.pay);
+  assert.equal(E.act(s, ["swap", 1, 0]), null, "nobody from the town takes the job of a real person");
+  E.act(s, ["away", 7200]); assert.ok(s.crew[1][3] > usual * 2);
+  hire(3); assert.equal(s.team[3], 1, "a department that was empty is run now");
+  assert.ok(E.act(s, ["mail", { does: [["quit", 1]] }]));
+  assert.deepEqual([s.team[1], s.who[1], s.crew[1]], [6, 0, undefined], "of seven levels six are left");
+  for (const [h, move, yes] of [[1, ["chan", 0, 1], true], [1, ["line", 0, 1], false], [0, ["line", 0, 1], true], [3, ["price", 0], true], [4, ["head", 0, 1], true], [2, ["paper", 1], true], [0, ["auto", 0, 1], true], [0, ["auto", 1, 1], false], [2, ["tap", 1], true], [2, ["stage"], false], [4, ["raise", 0], false], [4, ["exit", "ipo"], false], [0, ["mail", "x"], false], [0, ["away", 9], false]]) assert.equal(E.may(h, move), yes, `${h} ${move}`);
+});
+
+test("a present that falls from the sky holds the same, whenever it is caught: with two players the second is never quite the same", () => {
+  const s = kitchen({ stage: 3, line: [30, 10, 0, 0, 0, 0], team: [5, 0, 0, 0, 0] });
+  for (let i = 0; i < 300 && !s.drop; i++) E.step(s);
+  assert.ok(s.drop);
+  const later = copy(s); run(later, 3);
+  assert.equal(E.act(s, ["catch"]).boost, E.act(later, ["catch"]).boost);
+});
+
 test("Dot's tips can be switched off, and then start again from the beginning", () => {
   const s = kitchen({});
   for (const key of ["p-world", "quiet"]) assert.ok(E.act(s, ["seen", key]));

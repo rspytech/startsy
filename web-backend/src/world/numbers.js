@@ -47,12 +47,12 @@ export const AIMED = 0.6; // so much of a channel goes to the kind of customers 
 export const FEELS = { price: [1.6, 0.9, 0.6, 0.8], star: [0.08, 0.45, 0.12, 0.2], back: [-0.02, 0.02, -0.08, 0.1] };
 
 // The team: one head per department. cost: hiring, then training; pay: the salary of level 1 for an hour.
-export const HEADS = [
-  { id: "ops", cost: 250, grow: 1.25, pay: 15, from: 0 },
-  { id: "growth", cost: 5e3, grow: 1.25, pay: 100, from: 3 },
-  { id: "finance", cost: 5e4, grow: 1.25, pay: 500, from: 4 },
-  { id: "product", cost: 8e5, grow: 1.25, pay: 4e3, from: 5 },
-  { id: "care", cost: 2e7, grow: 1.25, pay: 3e4, from: 6 },
+export const HEADS = [ // name: also for the notices and the profiles, which don't load the game
+  { id: "ops", name: "Operations manager", cost: 250, grow: 1.25, pay: 15, from: 0 },
+  { id: "growth", name: "Marketing head", cost: 5e3, grow: 1.25, pay: 100, from: 3 },
+  { id: "finance", name: "Finance head", cost: 5e4, grow: 1.25, pay: 500, from: 4 },
+  { id: "product", name: "Product head", cost: 8e5, grow: 1.25, pay: 4e3, from: 5 },
+  { id: "care", name: "People and care head", cost: 2e7, grow: 1.25, pay: 3e4, from: 6 },
 ];
 export const PAY_GROW = 1.15; // what each level of training adds to the salary
 export const HEAD_STEP = 0.03; // each level makes the department this much better

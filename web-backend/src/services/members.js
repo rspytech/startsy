@@ -27,6 +27,7 @@ import { disconnectUser } from "./live.js";
 import { syncChatMembership } from "./hq.js";
 import mongoose from "mongoose";
 import { hide } from "./world/board.js";
+import { apart } from "./world/crew.js";
 import { forgetGame } from "./world/games.js";
 import { WorldGame } from "../models/WorldGame.js";
 
@@ -61,6 +62,7 @@ export async function deleteMember(user) {
   for (const s of await Startup.find({ _id: { $in: teams } }).lean()) await syncChatMembership(s);
 
   // startsy world: their game goes, and what the first version of the game (until December 2026) kept about them.
+  await apart(id);
   hide(id);
   forgetGame(id);
   const old = (name, match) => mongoose.connection.collection(name).deleteMany(match);

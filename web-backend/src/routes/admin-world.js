@@ -14,7 +14,7 @@ import { BUSINESS_IDS } from "../world/businesses.js";
 import { MINDS } from "../world/cities.js";
 import { CALAMITY, GOODS, ISSUE, LIMITS, placeName } from "../world/economy.js";
 import { STAGES } from "../world/path.js";
-import { newsSince, online } from "../services/world/board.js";
+import { newsSince, online, workers } from "../services/world/board.js";
 import { change, changes, economy, end, envFor } from "../services/world/economy.js";
 import { gameOf } from "../services/world/games.js";
 import { PARTS, PRESENTS, answerFund, givePresent, presents } from "../services/world/letters.js";
@@ -26,15 +26,15 @@ const share = (n, of) => (of ? Math.round((n / of) * 100) : null);
 
 r.get("/world", h(async (req, res) => {
   const admins = (await WebUser.find(ADMIN_FILTER).select("_id").lean()).map((u) => u._id), now = dayOf(Date.now());
-  const rows = await WorldGame.find({ openedAt: { $ne: null }, _id: { $nin: admins } }).select("card books me came seenAt createdAt by").sort({ createdAt: 1 }).lean();
+  const rows = await WorldGame.find({ "came.0": { $exists: true }, _id: { $nin: admins } }).select("card books me came seenAt createdAt by").sort({ createdAt: 1 }).lean();
   const exits = (x) => (x.card?.exits || x.me?.exits || []).length, far = (x) => (exits(x) ? STAGES.length - 1 : x.card?.stage ?? 0);
   const could = rows.filter((x) => x.came[0] && x.came[0] < now), back = could.filter((x) => x.came.includes(nextDay(x.came[0])));
   const first = rows.slice(0, 10).map((x) => { const end = dayOf(Date.parse(x.came[0] || dayOf(x.createdAt)) + 7 * 864e5 - 5.5 * 36e5); return { days: x.came.filter((d) => d < end).length, over: now >= end }; });
-  const latest = [...rows].sort((a, b) => b.seenAt - a.seenAt).slice(0, 1000), people = await cardsById(latest.map((x) => x._id));
+  const latest = [...rows].sort((a, b) => b.seenAt - a.seenAt).slice(0, 1000), people = await cardsById(latest.map((x) => x._id)), jobs = workers();
   res.json({
     players: rows.length, today: rows.filter((x) => x.came.includes(now)).length, online: online(), invited: rows.filter((x) => x.by).length, returned: { n: back.length, of: could.length, share: share(back.length, could.length) }, first,
     stages: STAGES.map((s, k) => ({ name: s.name, n: rows.filter((x) => far(x) >= k).length })),
-    list: latest.map((x) => ({ who: authorCard(people.get(String(x._id))), name: x.card?.name || null, biz: x.card?.biz, city: x.card?.city, hue: x.card?.hue, stage: x.card?.stage, value: x.card?.value || 0, at: x.card?.at.length, ...x.books, days: x.came.length, exits: exits(x), friend: !!x.by, seenAt: x.seenAt })),
+    list: latest.map((x) => ({ who: authorCard(people.get(String(x._id))), name: x.card?.name || null, works: jobs.get(String(x._id))?.c.name || null, biz: x.card?.biz, city: x.card?.city, hue: x.card?.hue, stage: x.card?.stage, value: x.card?.value || 0, at: x.card?.at.length, ...x.books, days: x.came.length, exits: exits(x), friend: !!x.by, seenAt: x.seenAt })),
     env: envFor(null), log: changes(), news: newsSince(0, 12).reverse(),
     presents: await presents(), waiting: await WorldGame.countDocuments({ "fund.status": "open" }),
   });
@@ -50,9 +50,9 @@ r.post("/world/present", body(z.object({ kind: z.enum(Object.keys(PRESENTS)), te
 r.param("id", (req, res, next, id) => (isId(id) ? next() : res.status(404).json({ error: "Not found." })));
 r.get("/world/startup/:id", h(async (req, res) => {
   const d = await gameOf(req.params.id);
-  if (!d?.game) return res.status(404).json({ error: "That startup isn't there any more." });
-  const { game, came, seenAt, openedAt, friends, letters, fund } = d;
-  res.json({ who: authorCard((await cardsById([d._id])).get(String(d._id))), game, came, seenAt, openedAt, friends: friends.length + (d.by ? 1 : 0), letters: letters.length, fund });
+  if (!d?.game || d.job) return res.status(404).json({ error: d?.job ? "Their own startup sleeps while they work for somebody else." : "That startup isn't there any more." });
+  const { game, came, seenAt, openedAt, friends, letters, fund } = d, crew = Object.entries(game.crew), who = await cardsById([d._id, ...crew.map(([, [id]]) => id)]);
+  res.json({ who: authorCard(who.get(String(d._id))), crew: crew.map(([h, [id]]) => ({ h: Number(h), ...authorCard(who.get(id)) })), game, came, seenAt, openedAt, friends: friends.length + (d.by ? 1 : 0), letters: letters.length, fund });
 }));
 
 // Turning the world (founder, 2026-12-25): prices, moods, banks, calamities, issues. What each value may be: LIMITS in src/world/economy.js.

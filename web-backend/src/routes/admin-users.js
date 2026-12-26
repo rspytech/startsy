@@ -22,6 +22,7 @@ import { prefsOf } from "../services/email/plan.js";
 import { revokeAll } from "../services/tokens.js";
 import { disconnectUser } from "../services/live.js";
 import { deleteMember } from "../services/members.js";
+import { apart } from "../services/world/crew.js";
 import { profile, saveProfile } from "./users.js";
 
 const r = Router();
@@ -111,7 +112,7 @@ const signOut = async (userId) => {
 r.post("/users/:id/ban", member, mayChange, body(z.object({ banned: z.boolean() }).strict()), h(async (req, res) => {
   const status = req.body.banned ? "banned" : "active";
   await WebUser.updateOne({ _id: req.member._id }, { status });
-  if (req.body.banned) await signOut(req.member._id);
+  if (req.body.banned) { await signOut(req.member._id); await apart(req.member._id); }
   res.json({ ok: true, status });
 }));
 

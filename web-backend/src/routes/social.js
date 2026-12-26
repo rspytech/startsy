@@ -9,6 +9,7 @@ import { h } from "../middleware/validate.js";
 import { followLimit } from "../middleware/limits.js";
 import { authorCard } from "../services/shape.js";
 import { blockedEitherWay, mutualIds, socialFor } from "../services/social.js";
+import { apart } from "../services/world/crew.js";
 
 const r = Router();
 const PAGE = 30;
@@ -67,6 +68,7 @@ r.post("/users/:username/block", requireUser, h(async (req, res) => {
   if (String(u._id) === String(req.user._id)) return res.status(400).json({ error: "You can't block yourself." });
   await Block.updateOne({ blockerId: req.user._id, blockedId: u._id }, { $setOnInsert: { blockerId: req.user._id, blockedId: u._id } }, { upsert: true });
   await Follow.deleteMany({ $or: [{ followerId: req.user._id, followingId: u._id }, { followerId: u._id, followingId: req.user._id }] });
+  await apart(req.user._id, u._id); // in startsy world too
   res.json({ social: await socialFor(req.user, u) });
 }));
 

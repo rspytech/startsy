@@ -2,6 +2,7 @@
 // devices, starting over, and what players do for each other. The rules of the game themselves: tests/world-engine.test.mjs.
 import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
+import { io } from "socket.io-client";
 import { startServer } from "./helpers.mjs";
 import { act, around, create, mark, shares, step } from "../src/world/engine.js";
 
@@ -326,7 +327,7 @@ test("two who do the same in one city split its customers: a better price gets m
   assert.ok(Math.abs(of(O).share - 0.5) < 0.05 && Math.abs(of(O).share + of(T).share - 1) < 0.05 && of(O).name === "Chai Two" && of(T).name === "Chai One");
   assert.ok(O.do("price", 0)); assert.ok(of(O).share > 0.6, "at once, before the server knows");
   O.wait(1); await O.sync(); await again();
-  assert.ok(of(O).share > 0.55 && of(T).share < 0.45 && Math.abs(of(O).share + of(T).share - 1) < 0.04, `${of(O).share} ${of(T).share}`);
+  assert.ok(of(O).share > of(T).share + 0.02 && Math.abs(of(O).share + of(T).share - 1) < 0.04, `${of(O).share} ${of(T).share}`); // not by much: both have more customers than they can serve
   const { list } = (await as(one)("/world/market?city=leh")).data;
   assert.deepEqual(list.map((x) => [x.name, x.price]), [["Chai One", 0], ["Chai Two", 2]]); assert.equal(list[1].username, (await as(two)("/me")).data.user.username);
   assert.deepEqual((await as(one)("/world/market?city=pune")).data.list, []); assert.equal((await as(null)("/world/market?city=leh")).status, 401);
@@ -334,6 +335,135 @@ test("two who do the same in one city split its customers: a better price gets m
   await door("/world-older?email=founder4@example.com&seconds=300000&gone=1");
   T.wait(1); await T.sync();
   assert.equal(of(T), undefined, "a startup nobody plays any more takes nobody's customers");
+});
+
+// A browser in a startup that several people play: it follows the list of what has happened, tells what its player does, and has the server's game at any moment.
+const sockets = [];
+after(() => sockets.forEach((x) => x.close()));
+async function live(who, sid) {
+  const me = { s: null, n: 0, k: 0, heard: [] }, until = (t) => { while (me.s.t < t) step(me.s); };
+  const socket = io(`http://localhost:${port}`, { path: "/web/v1/live", auth: { token: who.accessToken }, transports: ["websocket"], reconnection: false });
+  sockets.push(socket);
+  await new Promise((ok, no) => { socket.on("connect", ok); socket.on("connect_error", no); });
+  socket.on("crew", ({ log }) => { for (const [n, t, seat, , ...move] of log) { if (!me.s || n <= me.n) continue; assert.equal(n, me.n + 1, "nothing is missing"); me.n = n; until(t); act(me.s, move); me.heard.push([seat, ...move]); } });
+  return Object.assign(me, {
+    async open() { const r = (await as(who)("/world/open", { sid })).data; Object.assign(me, { s: r.game, n: r.n, heard: [] }); return r; },
+    async do(...moves) {
+      const r = await socket.timeout(4000).emitWithAck("play", { sid, moves: moves.map((m) => [++me.k, ...m]) });
+      if (r.n === me.n && r.t >= me.s.t) { until(r.t); assert.equal(mark(me.s), r.mark, "both have the same startup"); } // else something newer has arrived together with the answer
+      return r;
+    },
+    with(other) { until(other.s.t); return me; },
+    here: () => socket.timeout(4000).emitWithAck("play", { sid, since: Date.now() - 1000 }),
+  });
+}
+const idOf = async (who) => (await as(who)("/me")).data.user.id;
+
+test("a real builder is hired: an offer, another salary, and then both run the same startup", async () => {
+  await door("/world-play?email=founder6@example.com&biz=studio&days=0.5&name=Chai Shai");
+  const [boss, pal, other] = await Promise.all(["founder6@example.com", "builder3@example.com", "builder5@example.com"].map((e) => s.login(e))), palId = await idOf(pal), bossId = await idOf(boss);
+  const all = (await as(boss)("/world/builders")).data, row = all.list.find((x) => x.id === palId);
+  assert.ok(row.skills.length && row.username === "builder3" && !row.asked && row.works === null && all.list.every((x) => x.roles.includes("builder")));
+  assert.ok((await as(boss)(`/world/builders?q=${encodeURIComponent(row.skills[0])}`)).data.list.every((x) => x.skills.includes(row.skills[0])));
+  assert.deepEqual((await as(boss)("/world/builders?q=nobodyhasthisskill")).data, { more: false, list: [] });
+  assert.equal((await as(null)("/world/builders")).status, 401);
+  for (const [bad, status] of [[{ id: palId, h: 9, part: 1 }, 400], [{ id: palId, h: 1, part: 9 }, 400], [{ id: palId, h: 4, part: 1 }, 400], [{ id: await idOf(owner), h: 1, part: 1 }, 404]]) assert.equal((await as(boss)("/world/job", bad)).status, status, JSON.stringify(bad));
+  assert.equal((await as(pal)("/world/job", { id: await idOf(other), h: 0, part: 1 })).status, 404, "who runs nothing can't hire");
+  assert.equal((await as(boss)("/world/job", { id: palId, h: 1, part: 1 })).status, 200);
+  assert.match((await as(boss)("/world/job", { id: palId, h: 0, part: 1 })).data.error, /haven't answered/);
+  assert.ok((await as(boss)("/world/builders")).data.list.find((x) => x.id === palId).asked);
+  const [ask] = (await as(pal)("/world/open", { sid: "palwin1" })).data.asked;
+  assert.deepEqual([ask.kind, ask.h, ask.part, ask.who.name], ["job", 1, 1, "Chai Shai"]);
+  assert.match((await as(pal)("/notifications")).data.notifications[0].text, /^Chai Shai wants you as its Marketing head/);
+  // the builder would come for more, while the founder is playing
+  const F = browser(boss, "bosswin");
+  await F.open();
+  assert.equal((await as(pal)("/world/job/answer", { id: ask.id, how: "pay" })).status, 400);
+  assert.equal((await as(pal)("/world/job/answer", { id: ask.id, how: "pay", part: 1.5 })).status, 200);
+  assert.equal((await as(pal)("/world/job/answer", { id: ask.id, how: "yes" })).status, 404, "answered once");
+  F.wait(1);
+  const [back] = (await F.sync()).asked;
+  assert.deepEqual([back.kind, back.part, back.who.username], ["pay", 1.5, "builder3"]);
+  F.wait(1); F.do("tap", 7);
+  const taps = F.s.tot.taps;
+  assert.equal((await as(boss)("/world/job/answer", { id: back.id, how: "yes" })).status, 200);
+  assert.ok((await F.sync()).moved, "from now on the server's game counts");
+  // both at once
+  const B = await live(boss, "bosswin"), P = await live(pal, "palwin2"), mine = await B.open(), theirs = await P.open();
+  assert.ok(B.s.tot.taps >= taps, "what the founder did in the last seconds is not lost");
+  assert.deepEqual([mine.seat, theirs.seat, theirs.crew.map((x) => x.username), theirs.game.crew[1].slice(0, 2)], [-1, 1, ["founder6", "builder3"], [palId, 1.5]]);
+  assert.deepEqual(theirs.letters, []);
+  await P.do(["pause", 0], ["tap", 5]);
+  await B.do(["price", 3]);
+  await Promise.all([P.do(["tap", 9]), B.do(["tap", 12]), P.do(["pause", 1]), B.do(["pause", 2])]);
+  await P.do(["tap", 1]); await B.do(["tap", 1]);
+  await new Promise((ok) => setTimeout(ok, 100)); B.with(P); P.with(B);
+  assert.deepEqual([[...B.s.off].sort(), P.s.price, mark(P.s)], [[0, 1, 2], 3, mark(B.s)]);
+  assert.ok(B.heard.some((x) => x[0] === 1 && x[1] === "pause") && P.heard.some((x) => x[0] === -1 && x[1] === "price"), "each hears what the other one does");
+  // a marketing head can't do everything, nobody taps a thousand times, and nobody makes up a letter
+  const before = JSON.stringify([P.s.line, P.s.price, P.s.rounds.length, P.s.tot.taps]);
+  await P.do(["price", 0], ["line", 0, 1], ["raise", 0, [0, 0, 0], 0], ["stage"], ["exit", "sold"], ["gift", day], ["mail", "nonsense"], ["env", Date.now()], ["away", 500], ["tap", 1e6]);
+  const now = JSON.parse(before), more = P.s.tot.taps - now[3]; now[3] += more;
+  assert.deepEqual([P.s.line, P.s.price, P.s.rounds.length, P.s.tot.taps], now); assert.ok(more <= 120);
+  assert.ok((await P.here()).here.includes(bossId));
+  // an open window elsewhere takes over, and nobody has two jobs
+  const second = await live(pal, "palwin3"); await second.open();
+  assert.ok((await P.do(["tap", 1])).elsewhere);
+  assert.match((await as(pal)("/world/start", { sid: "palwin3", biz: "cabs", name: "My Own", city: "pune", hue: 1 })).data.error, /One job at a time/);
+  assert.match((await as(boss)("/world/job", { id: palId, h: 0, part: 1 })).data.error, /work for somebody/);
+  const profile = (await as(other)("/users/builder3")).data.world;
+  assert.deepEqual([profile.name, profile.job, profile.at], ["Chai Shai", "Marketing head", "founder6"]);
+  assert.deepEqual((await as(other)("/world/s/founder6")).data.crew.map((x) => [x.job, x.username]), [["Marketing head", "builder3"]]);
+  assert.deepEqual((await as(null)("/world/s/founder6")).data.crew, []);
+  // a new server: both open it again and nothing is gone
+  await door("/world-restart");
+  assert.ok((await second.do(["tap", 1])).moved);
+  assert.equal((await second.open()).seat, 1); await B.open();
+  // an hour nobody is there, then the builder leaves: what they earned stays with them, the founder is alone again
+  await door("/world-older?email=founder6@example.com&seconds=3600");
+  const { report } = await second.open();
+  assert.ok(report.secs > 3500 && Number.isFinite(report.cash), JSON.stringify(report));
+  assert.ok(second.s.crew[1][3] > 0);
+  assert.equal((await as(other)("/world/job/end", { id: palId })).status, 404);
+  assert.equal((await as(pal)("/world/job/end", {})).status, 200);
+  await new Promise((ok) => setTimeout(ok, 200));
+  assert.ok(!B.s.crew[1] && B.s.who[1] === 0, "somebody from the town has taken over");
+  assert.ok((await second.do(["tap", 1])).moved);
+  const free = (await as(pal)("/world/open", { sid: "palwin3" })).data;
+  assert.equal(free.game, null); assert.deepEqual([free.me.jobs[0].name, free.me.jobs[0].h], ["Chai Shai", 1]); assert.ok(free.me.jobs[0].earned > 0);
+  const alone = await F.open(); assert.equal(alone.seat, undefined); F.wait(1); assert.ok(!(await F.sync()).reset);
+});
+
+test("no moonlighting: a startup of one's own sleeps while one works elsewhere, and a job ends with the startup", async () => {
+  await Promise.all([door("/world-play?email=founder7@example.com&days=3&biz=cabs&name=Rani Rides"), door("/world-play?email=builder4@example.com&days=1&biz=pets&city=leh&name=Own Thing")]);
+  const [boss, pal, third] = await Promise.all(["founder7@example.com", "builder4@example.com", "builder6@example.com"].map((e) => s.login(e))), [palId, thirdId] = [await idOf(pal), await idOf(third)];
+  const hire = async (who, id, h) => { assert.equal((await as(boss)("/world/job", { id, h, part: 1 })).status, 200); const { asked } = (await as(who)("/world/open", { sid: "anywin1" })).data; return as(who)("/world/job/answer", { id: asked.at(-1).id, how: "yes" }); };
+  const own = (await as(pal)("/world/open", { sid: "anywin1" })).data.game;
+  assert.equal((await hire(pal, palId, 0)).status, 200);
+  assert.equal((await as(boss)("/world/s/builder4")).data.works.name, "Rani Rides", "their own startup is off the map");
+  assert.ok(!JSON.stringify((await as(boss)("/world/map")).data).includes("Own Thing"));
+  assert.equal((await as(pal)("/world/open", { sid: "anywin1" })).data.game.name, "Rani Rides");
+  assert.equal((await as(pal)("/world/over", { how: "erase" })).status, 409); assert.equal((await as(pal)("/world/name", { name: "Mine" })).status, 404);
+  // whoever has people can't take a job, and one department has one head
+  assert.equal((await as(boss)("/world/job", { id: thirdId, h: 0, part: 1 })).status, 400);
+  assert.equal((await hire(third, thirdId, 1)).status, 200);
+  assert.equal((await as(boss)("/world/open", { sid: "anywin2" })).data.crew.length, 3);
+  assert.equal((await as(boss)("/world/job/end", { id: thirdId })).status, 200);
+  assert.match((await as(third)("/notifications")).data.notifications[0].text, /^Rani Rides has let you go/);
+  // the startup is closed: the builder is free, and their own one goes on where it stopped
+  assert.equal((await as(boss)("/world/over", { how: "restart" })).status, 200);
+  assert.match((await as(pal)("/notifications")).data.notifications[0].text, /^Rani Rides is closed/);
+  const awake = (await as(pal)("/world/open", { sid: "anywin1" })).data;
+  assert.equal(awake.game.name, "Own Thing"); assert.ok(awake.game.t === own.t && awake.age - own.t <= 2, "no time went by for it");
+  assert.equal((await as(boss)("/world/s/builder4")).data.name, "Own Thing");
+  // blocking somebody ends it too, and so does deleting an account
+  await door("/world-play?email=founder7@example.com&days=3&biz=cabs&name=Rani Rides");
+  assert.equal((await hire(pal, palId, 0)).status, 200); assert.equal((await hire(third, thirdId, 1)).status, 200);
+  await s.api("/users/builder4/block", { method: "POST", token: boss.accessToken });
+  assert.equal((await as(pal)("/world/open", { sid: "anywin1" })).data.game.name, "Own Thing");
+  assert.ok(!(await as(boss)("/world/builders")).data.list.some((x) => x.id === palId));
+  assert.equal((await s.api(`/admin/users/${thirdId}`, { method: "DELETE", token: owner.accessToken, body: { confirm: "builder6@example.com" } })).status, 200);
+  assert.equal((await as(boss)("/world/open", { sid: "anywin2" })).data.seat, undefined, "alone again");
 });
 
 test("a deleted member leaves the world at once", async () => {
