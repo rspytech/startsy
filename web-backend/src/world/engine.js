@@ -196,6 +196,19 @@ export const calm = (s) => { let r = calms.get(s); if (!r) calms.set(s, (r = rat
 export const live = (s) => { const h = clock(s.t).hour; let r = lives.get(s); if (!r || r.hour !== h) { r = rates(s, BUSINESSES[s.biz].curve[h]); r.hour = h; lives.set(s, r); } return r; }; // this very hour
 const touched = (s) => { calms.delete(s); lives.delete(s); };
 
+// Which side is short, the hands or the customers. busy: how much of one more percent of capacity would arrive in the sales, 0 to 1;
+// cap: the people it is enough for, over all products; i: the product that misses the most sales; kind: a key of TERMS.
+export function scales(r) {
+  let busy = 0, most = -1, i = 0;
+  r.lines.forEach((l, k) => {
+    if (!l) return;
+    const q = r.want / l.cap, x = q * q * q * q, missed = l.rev * (r.want / l.sold - 1);
+    busy += ((l.rev / r.rev) * x) / (1 + x);
+    if (missed > most) { most = missed; i = k; }
+  });
+  return { busy, cap: r.want * Math.sqrt(Math.sqrt((1 - busy) / busy)), i, kind: busy > 0.6 ? "capacity" : busy < 0.4 ? "demand" : "" };
+}
+
 // What an investor would pay for all of it: years of gross profit, more years the bigger it is.
 export function valueOf(s) {
   const r = calm(s), g = Math.max(0, r.gross);

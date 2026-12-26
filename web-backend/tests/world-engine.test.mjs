@@ -213,6 +213,13 @@ test("a city is split between those who do the same: the better strategy wins, s
   assert.ok(best(two) < best(alone), "with somebody next door the best price is a lower one");
 });
 
+test("too busy or too quiet: what a little more capacity would bring decides, and the product that misses the most is named", () => {
+  const see = (more) => { const s = mid({ env: env(), ...more }), r = E.rates(s), up = E.rates({ ...s, boosts: [["cap", 1.0001, s.t + 1]] }); return { ...E.scales(r), want: r.want, real: (up.rev / r.rev - 1) / 0.0001 }; };
+  const loud = { chan: [150, 90, 60, 20, 0, 0, 0, 0] }, all = [{}, { line: [400, 300, 200, 0, 0, 0] }, loud, { ...loud, line: [200, 20, 90, 0, 0, 0] }, { chan: [1, 0, 0, 0, 0, 0, 0, 0] }].map(see);
+  for (const x of all) assert.ok(Math.abs(x.busy - x.real) < 0.01 && (x.cap < x.want) === (x.busy > 0.5), JSON.stringify(x));
+  assert.deepEqual([all[0].kind, all[1].kind, all[2].kind, all[3].i, all[4].kind], ["", "demand", "capacity", 1, "demand"]);
+});
+
 test("deals: the one that fits is worth more, and the right partner helps in a bad hour", () => {
   assert.ok(feeds("packaging", "kitchen") && !feeds("kitchen", "packaging"));
   assert.deepEqual(dealOf("buy", "kitchen", "packaging"), { fits: true, days: 4, mine: ["cogs", 0.85], theirs: ["want", 1.2] });

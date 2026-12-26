@@ -3,10 +3,10 @@
 // Offices, banks and apps have startsy names here, never real ones (founder, 2026-12-25): S Bank, S Tax, S Office, S Exchange, S Pay ...
 import { BUSINESSES } from '../../../web-backend/src/world/businesses.js'
 import { COVER } from '../../../web-backend/src/world/economy.js'
-import { CITY, around, calm, clock, crowd, live, netOf, runRate, shares, valueOf } from '../../../web-backend/src/world/engine.js'
+import { CITY, around, calm, clock, crowd, live, netOf, runRate, scales, shares, valueOf } from '../../../web-backend/src/world/engine.js'
 import { OFFICE } from '../../../web-backend/src/world/numbers.js'
 import { PAPERS } from '../../../web-backend/src/world/path.js'
-import { lower, num, pct, small } from './format'
+import { num, pct, small } from './format'
 
 const day = (s) => s.days.at(-1)?.slice(1) || s.today
 export const cacOf = (r) => (r.paid ? r.ads / r.paid : 0)
@@ -32,9 +32,9 @@ export const TERMS = {
   repeat: ['Repeat rate', 'How many of a hundred customers come back. The surest sign that the product is good.', (s, r) => pct(r.back), 'The rating, a Customer care head, and customers who decide by trust.'],
   basket: ['Average order', 'What one customer leaves with you each time, as gross profit.', (s, r) => `§${small(r.basket)}`, 'More products mean fuller baskets.'],
   rating: ['Rating', 'What people say about you, from 1 to 5 stars. Customers who compare or trust look at it first.', (s, r) => `${r.star.toFixed(1)} stars`, 'Improvements with a star, a Product head, a fair price.'],
-  capacity: ['Capacity', 'How many people you can serve in an hour. Every product has its own capacity, and at the one that is full people leave without it.', (s, r) => `${num(slowest(r).cap)} people an hour with ${lower(BUSINESSES[s.biz].lines[slowest(r).i].name)}, your slowest product`, 'Raise the level of the product that is full, or train Operations.'],
+  capacity: ['Capacity', 'How many people you can serve in an hour. Every product has its own capacity, and at the one that is full people leave without it.', (s, r) => `${num(scales(r).cap)} people an hour, over all products`, 'Raise the level of the product that is full, or train Operations.'],
   demand: ['Demand', 'How many people want to buy from you in an hour. The other half of capacity: both must grow.', (s, r) => `${num(r.want)} people an hour`, 'Marketing, the price, the rating and more cities.'],
-  bottleneck: ['Bottleneck', 'The one thing that holds the whole business back at the moment. Fixing anything else changes little.', (s, r) => (bottleneck(r) === 'capacity' ? 'Capacity: people leave the line' : bottleneck(r) === 'demand' ? 'Demand: you could serve more' : 'None: both are in balance'), 'People leaving the line: more capacity. Empty counters: more marketing.'],
+  bottleneck: ['Bottleneck', 'The one thing that holds the whole business back at the moment. Fixing anything else changes little.', (s, r) => ({ capacity: 'Capacity: people leave the line', demand: 'Demand: you could serve more', '': 'None: both are in balance' })[scales(r).kind], 'People leaving the line: more capacity. Empty counters: more marketing.'],
   pricing: ['Pricing strategy', 'Penetration: very cheap, to win a market. Premium: fewer people, more on each. The market price is what others ask.', null, 'Cities that look at the price first punish a high one. Where people compare or trust, a good rating carries it.'],
   funnel: ['Marketing funnel', 'The way from hearing of you to coming back. At every step some people drop out.', (s, r) => `${num(r.want)} people an hour reach your door`, 'Look for the narrowest step and work on that one.'],
   share: ['Market share', 'The part of a city\'s customers that buys from you. Where others do the same, people go to the better one. Four things decide: the price, the rating, how much of the gross profit goes into marketing, and how many of those who come are served. Being big does not.', (s) => { const list = shares(s); return list.length ? list.slice(0, 3).map((x) => `${pct(x.share)} in ${CITY[x.city].name}`).join(', ') : 'Nobody else does this in your cities' }, 'Look at what the strongest one does better, or open where nobody does the same.'],
@@ -68,7 +68,5 @@ export const TERMS = {
   fit: ['Product-market fit', 'When people come back by themselves and tell others. Before that, more marketing only fills a leaking bucket.', (s, r) => `${r.star.toFixed(1)} stars, ${pct(r.back)} come back`, 'Listen, improve, repeat.'],
   cities: ['Expansion', 'A branch in a second city: more people, new habits. Every branch costs more than the one before.', (s) => `${s.at.length} of 52 cities, ${num(crowd(s).W * 60)} passers-by an hour`, 'Choose cities whose people like what you sell.'],
 }
-export const slowest = (r) => r.lines.map((l, i) => l && { ...l, i }).filter(Boolean).reduce((a, b) => (b.cap < a.cap ? b : a)) // the product that fewest people can get in an hour
-export const bottleneck = (r) => (r.lost > r.want * 0.16 ? 'capacity' : r.lines.filter(Boolean).every((l) => l.full < 0.72) ? 'demand' : '')
 export const nowOf = (key, s) => TERMS[key]?.[2]?.(s, calm(s))
 export const dayNet = (s) => netOf(day(s))
