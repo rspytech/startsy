@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { BUSINESSES, BUSINESS_IDS, LAYERS, canPromote, dealOf, feeds } from "../src/world/businesses.js";
 import { CITIES, MINDS } from "../src/world/cities.js";
-import { BASKET, CALAMITIES, CROWDED, FOREVER, GOODS, ISSUES, LOCAL, NORMAL, REGIONS, BREAKS, SCARCE, conditions, dayOf, goodsFor, issueText, market, regionOf, wild } from "../src/world/economy.js";
+import { BASKET, CALAMITIES, FOREVER, GOODS, ISSUES, LOCAL, NORMAL, REGIONS, BREAKS, SCARCE, conditions, dayOf, goodsFor, issueText, market, regionOf, wild } from "../src/world/economy.js";
 import { EVENTS } from "../src/world/events.js";
 import { CHANNELS, DAY, HEADS, HOUR, LINES, OFFICE, PRICES, UPGRADES } from "../src/world/numbers.js";
 import { BADGES, PAPERS, ROUNDS, STAGES } from "../src/world/path.js";
@@ -188,14 +188,29 @@ test("issues: they stay until they are repaired, by hand or by somebody, and ins
   assert.ok(!E.act(sent, ["env", env()]), "an older state is no news"); assert.deepEqual(E.act(sent, ["env", env({ n: 6, now: [{ id: "b1", kind: "issue", what: "rumour", at: "kitchen" }] })]).began, [], "once");
 });
 
-test("the neighbours: what nobody makes next door costs more, and too many of the same crowd each other", () => {
+test("the neighbours: what nobody makes next door costs more", () => {
   const made = (goods) => env({ made: { pune: goods } }), all = Object.keys(LOCAL);
   for (const biz of BUSINESS_IDS) { const part = Object.entries(BASKET[biz]).filter(([g]) => LOCAL[g]).reduce((n, [, p]) => n + p / 100, 0); assert.ok(Math.abs(goodsFor(env(), biz, "pune") - goodsFor(made(all), biz, "pune") - part * (SCARCE - 1)) < 1e-9, biz); }
   assert.ok(E.calm(mid({ env: made(["paper", "power"]) })).net > E.calm(mid({ env: env() })).net && E.calm(mid({ env: env({ made: { leh: all } }) })).net === E.calm(mid({ env: env() })).net, "it has to be your own city");
-  const alone = E.calm(mid({ env: env() })), many = E.calm(mid({ env: env({ many: { pune: ["kitchen"] } }) }));
-  assert.ok(Math.abs(many.ads / alone.ads - CROWDED) < 1e-9 && many.want === alone.want && E.calm(mid({ env: env({ many: { pune: ["cabs"] } }) })).ads === alone.ads);
-  const now = 1798190000000, e = conditions([{ id: "m1", kind: "made", what: "paper", at: "pune", from: now - 5000, to: FOREVER }, { id: "m2", kind: "many", what: "cabs", at: "pune", from: now - 9000, to: now - 10 }], now);
-  assert.deepEqual([e.made, e.many, e.n], [{ pune: ["paper"] }, {}, now - 10]);
+  const now = 1798190000000, e = conditions([{ id: "m1", kind: "made", what: "paper", at: "pune", from: now - 5000, to: FOREVER }, { id: "m2", kind: "made", what: "fuel", at: "pune", from: now - 9000, to: now - 10 }], now);
+  assert.deepEqual([e.made, e.n], [{ pune: ["paper"] }, now - 10]);
+});
+
+test("a city is split between those who do the same: the better strategy wins, size never counts, and nobody loses more than half", () => {
+  const card = (s) => { const r = E.calm(s); return { biz: s.biz, price: s.price, star: r.star, ads: r.ads / r.gross, serve: r.served / r.want }; };
+  const beside = (me, them, n = 1) => { const o = mid({ at: ["pune"], ...them }), s = mid({ at: ["pune"], ...me }), c = card(mid({ at: ["pune"], ...me })), Q = (n * E.pull(card(o), "pune") * E.counts(o.stage)) / E.effort(c); s.env = env({ market: { pune: [Q, n * E.counts(o.stage), n, "Them", "x", 0] } }); return [E.shares(s)[0], s]; };
+  const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} is ${b}`), alone = mid({ at: ["pune"], env: env() });
+  const [even, two] = beside({}, {});
+  near(even.share, 0.5); near(even.keeps, 0.65); near(E.calm(two).want / E.calm(alone).want, 0.65); near(E.calm(two).ads, E.calm(alone).ads);
+  for (const [better, worse] of [[{ price: 1 }, { price: 3 }], [{ ups: [2, 6] }, {}], [{ chan: [60, 50, 40, 20, 0, 0, 0, 0] }, {}], [{}, { line: [3, 0, 0, 0, 0, 0] }]]) { const [x] = beside(better, worse), [y] = beside(worse, better); assert.ok(x.share > 0.5 && y.share < 0.5 && x.keeps > y.keeps, JSON.stringify(better)); near(x.share + y.share, 1); }
+  assert.ok(beside({ price: 0 }, { price: 5 })[0].keeps > 1, "whoever wins a busy street clearly has more customers than alone");
+  assert.equal(beside({}, {}, 30)[0].keeps, 0.5, "never more than half is lost"); assert.ok(beside({ price: 0 }, { price: 4 }, 3)[0].keeps > beside({}, {}, 3)[0].keeps, "being better pays in a crowd too");
+  near(beside({ stage: 1 }, {})[0].keeps, 1); near(beside({ stage: 2 }, {})[0].keeps, 1 - 0.35 / 3); assert.ok(beside({}, { stage: 2 })[0].keeps > even.keeps, "whoever is new is left alone, and takes little");
+  const wide = mid({ env: env({ market: { kochi: [1e9, 1, 1, "Them", "x", 0], leh: [1e9, 1, 1, "Them", "x", 0] } }) }), lost = 1 - E.calm(wide).want / E.calm(mid({ env: env() })).want;
+  assert.ok(lost > 0 && lost < 0.1 && E.shares(wide).length === 1, "one of three cities, and none where it isn't");
+  const why = E.reasons({ ...card(alone), price: 1 }, { ...card(alone), star: 4.5, ads: 0.01, serve: 0.6 }, "pune"); assert.ok(why.price > 1 && why.star < 1 && why.ads > 1 && why.serve > 1);
+  const best = (s) => PRICES.map((p, k) => [E.rates({ ...s, price: k }, 1, false).net, k]).sort((x, y) => y[0] - x[0])[0][1];
+  assert.ok(best(two) < best(alone), "with somebody next door the best price is a lower one");
 });
 
 test("deals: the one that fits is worth more, and the right partner helps in a bad hour", () => {

@@ -3,7 +3,7 @@
 import { WorldGame } from "../../models/WorldGame.js";
 import { Notification } from "../../models/Notification.js";
 import { BUSINESSES, brief } from "../../world/businesses.js";
-import { CITY, calm, clock, valueOf } from "../../world/engine.js";
+import { CITY, calm, clock, counts, valueOf } from "../../world/engine.js";
 import { STAGES } from "../../world/path.js";
 import { rivalsAt } from "../../world/rivals.js";
 import { cardsById } from "../shape.js";
@@ -26,7 +26,8 @@ export const forgetBoard = () => { cards.clear(); lists.clear(); kings.clear(); 
 const cardOf = (d) => {
   const s = d.game, r = calm(s);
   return {
-    name: s.name, biz: s.biz, city: s.city, hue: s.hue, stage: s.stage, value: Math.round(valueOf(s)), net: Math.round(r.net), star: Math.round(r.star * 10) / 10, at: [...s.at],
+    name: s.name, biz: s.biz, city: s.city, hue: s.hue, stage: s.stage, value: Math.round(valueOf(s)), net: Math.round(r.net), star: Math.round(r.star * 100) / 100, at: [...s.at],
+    price: s.price, ads: Math.round((100 * r.ads) / Math.max(1, r.gross)) / 100, serve: Math.round((100 * r.served) / r.want) / 100, seen: +d.seenAt || Date.now(), // what the others in a city are compared with (market.js)
     team: sum(s.team), lines: s.line.filter((n) => n > 0).length, rounds: s.rounds.length, own: Math.round(s.own * 100), badges: [...s.me.badges], rep: s.me.rep, exits: s.me.exits.slice(-5), day: clock(s.t).day, opened: +d.openedAt,
   };
 };
@@ -36,6 +37,7 @@ export function show(d) { // after every change of a game; the board is loaded b
   const id = String(d._id);
   if (d.game && !d.game.over) { if (!cards.has(id)) lists.clear(); d.card = cardOf(d); d.books = booksOf(d.game); cards.set(id, d.card); crown(id, d.card); } else { d.card = d.books = null; cards.delete(id); lists.clear(); }
 }
+export const takesPart = (c) => counts(c.stage) > 0 && Date.now() - c.seen < 3 * DAY; // it shares the customers of its cities (market.js); one nobody has played for three days takes nobody's
 export const hide = (id) => { cards.delete(String(id)); lists.clear(); };
 
 // ---- number one of a city: worth more than every other startup there, the one run by the game included ----------------------------------
@@ -88,7 +90,8 @@ const sorted = () => lists.get("all", async () => [...(await board())].sort((a, 
 
 export const theMap = (me) => lists.get(me ? "map" : "map|guest", async () => {
   const cities = {};
-  for (const row of await sorted()) { const c = (cities[row[1].city] ||= { n: 0, top: [] }); c.n++; if (c.top.length < 3) c.top.push(row); }
+  const at = (id) => (cities[id] ||= { n: 0, top: [], same: {} }); // same: how many of each business have a shop there
+  for (const row of await sorted()) { const [, { city, biz, at: all }] = row, c = at(city); c.n++; if (c.top.length < 3) c.top.push(row); if (takesPart(row[1])) for (const x of all) { const { same } = at(x); same[biz] = (same[biz] || 0) + 1; } }
   await cardsById(Object.values(cities).flatMap((c) => c.top.map(([id]) => id))); // all the names in one go
   for (const c of Object.values(cities)) c.top = await named(c.top, me);
   return { cities, players: cards.size };

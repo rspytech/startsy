@@ -54,7 +54,7 @@ const { runAwayOnce } = await import("../src/services/email/away.js");
 const { runProfileOnce } = await import("../src/services/email/profile.js");
 const { WebUser } = await import("../src/models/WebUser.js");
 const { sentPushes } = await import("../src/services/push.js");
-const { forgetBoard } = await import("../src/services/world/board.js");
+const { forgetBoard, show } = await import("../src/services/world/board.js");
 const { forgetEconomy } = await import("../src/services/world/economy.js");
 const { forgetGames, gameFor, touch } = await import("../src/services/world/games.js");
 const { giveStartup, seedWorld } = await import("./world-demo.mjs");
@@ -91,11 +91,11 @@ http.createServer(async (req, res) => {
   if (url.pathname === "/run-away") return res.end(JSON.stringify(await runAwayOnce(new Date(url.searchParams.get("now") || Date.now())).catch((e) => ({ error: e.message }))));
   if (url.pathname === "/run-profile") return res.end(JSON.stringify(await runProfileOnce(new Date(url.searchParams.get("now") || Date.now())).catch((e) => ({ error: e.message }))));
   // startsy world: /world-restart saves the games and empties the memory, as a new server would find them (?crash=1: without saving),
-  // /world-older?email=&seconds= pretends a startup was opened that much earlier, /world-play?email=&biz=&city=&days=&who=&name=
+  // /world-older?email=&seconds= pretends a startup was opened that much earlier (and with gone=1 that nobody has played it since), /world-play?email=&biz=&city=&days=&who=&name=
   // gives somebody a startup that has been played for so many days (scripts/world-demo.mjs).
   const mine = async () => gameFor((await WebUser.findOne({ email: url.searchParams.get("email") }).lean())._id);
   if (url.pathname === "/world-restart") { await forgetGames(url.searchParams.get("crash") !== "1"); forgetBoard(); forgetEconomy(); return res.end("{}"); }
-  if (url.pathname === "/world-older") { const d = await mine(), ms = Number(url.searchParams.get("seconds")) * 1000; d.openedAt = new Date(+d.openedAt - ms); if (d.told) d.told.at -= ms; touch(d, true); return res.end("{}"); }
+  if (url.pathname === "/world-older") { const d = await mine(), ms = Number(url.searchParams.get("seconds")) * 1000; d.openedAt = new Date(+d.openedAt - ms); if (d.told) d.told.at -= ms; if (url.searchParams.get("gone")) { d.seenAt = new Date(d.seenAt - ms); show(d); } touch(d, true); return res.end("{}"); }
   if (url.pathname === "/world-play") { const { email, days, hue, ...rest } = Object.fromEntries(url.searchParams), d = await giveStartup(email, { ...rest, days: Number(days || 1), hue: Number(hue || 0) }); return res.end(JSON.stringify({ stage: d.game.stage, t: d.game.t })); }
   if (url.pathname === "/forget") { forgetEverything(); return res.end("{}"); } // everybody arrives for the first time again (services/arrive.js)
   if (url.pathname === "/last-active") { // pretend this person's last visit was then

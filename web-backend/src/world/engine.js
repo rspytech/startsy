@@ -7,7 +7,7 @@ import { AIMED, BRANCH, BRANCH_ADDS, BRANCH_GROW, CHANNELS, DAY, DOUBLE, EMPTY, 
 import { BADGE, BADGES, EXIT_FROM, FREE, GENEROUS, GIFTS, GIFT_FROM, LIFT, PAPERS, PITCH, ROUNDS, STAGES, USES } from "./path.js";
 import { BUSINESSES, FAVOURITE, LAYERS } from "./businesses.js";
 import { CITIES, MINDS } from "./cities.js";
-import { CALAMITY, COVER, CROWDED, EASE, EVERY, ISSUE, ISSUES, NORMAL, goodsFor, hitsOf, isIn, willOf } from "./economy.js";
+import { CALAMITY, COVER, EASE, EVERY, ISSUE, ISSUES, NORMAL, goodsFor, hitsOf, isIn, willOf } from "./economy.js";
 import { EVENTS } from "./events.js";
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -46,18 +46,42 @@ const boost = (s, kind) => { let m = 1; for (const b of s.boosts) if (b[0] === k
 export const paperDone = (s, k) => s.papers.some((p) => p[0] === k && p[1] <= s.t);
 export const around = (s) => s.env || NORMAL; // how things are: prices, moods, banks, calamities
 // Everybody the startup can reach: how many of each kind of mind live in its cities, counted in home cities, and how willing they
-// are to buy at the moment. goods: how much dearer everything it needs is; crowded: how much dearer marketing is where too many do the same.
+// are to buy at the moment. goods: how much dearer everything it needs is; rivals: the cities it shares with others (below).
 const crowds = new WeakMap(), weight = (c, i) => (i ? CITY[c].size * BRANCH_ADDS : 1);
 export function crowd(s) {
   const kept = crowds.get(s.at), env = around(s);
   if (kept && kept.n === s.at.length && kept.env === env) return kept;
   const mix = [0, 0, 0, 0], mind = MINDS.map((m) => env.want[m.id] ?? 1);
+  const rivals = [];
   let W = 0;
-  s.at.forEach((c, i) => { const w = weight(c, i), will = w * willOf(env, s.biz, c); W += w; for (let k = 0; k < 4; k++) mix[k] += (will * mind[k] * CITY[c].mix[k]) / 100; });
-  const made = { n: s.at.length, env, W, mix, goods: goodsFor(env, s.biz, s.at[0]), crowded: env.many[s.at[0]]?.includes(s.biz) ? CROWDED : 1 };
+  s.at.forEach((c, i) => {
+    const w = weight(c, i), will = w * willOf(env, s.biz, c), part = mind.map((m, k) => (will * m * CITY[c].mix[k]) / 100);
+    W += w; for (let k = 0; k < 4; k++) mix[k] += part[k];
+    if (env.market?.[c]) rivals.push([c, part, ...env.market[c]]);
+  });
+  const made = { n: s.at.length, env, W, mix, goods: goodsFor(env, s.biz, s.at[0]), rivals };
   crowds.set(s.at, made);
   return made;
 }
+// How a city is split between the startups that do the same there (founder, 2026-12-26: "the customers will split and go to the one
+// who has a better strategy"). Size never counts, only what a customer notices: the price, the rating, how much is done for marketing,
+// and whether they are served when they come. Two who are equally good get 65% each of what one would have alone, because two shops
+// also bring more people into the street. Nobody ever loses more than half, and a young startup is left alone at first.
+export const SPLIT = { grows: 0.3, least: 0.5, most: 1.3 };
+export const counts = (stage) => clamp((stage - 1) / 3, 0, 1); // so much a startup takes part: not before product-market fit, fully from the Seed round on
+const cube = (v) => v * v * v; // being a tenth better brings a third more customers
+const liking = (biz, price, star) => BUSINESSES[biz].love.map((l, j) => l * (1 + (PRICES[price].want - 1) * FEELS.price[j]) * Math.max(0.2, 1 + (star - 3) * FEELS.star[j] * LAYERS[BUSINESSES[biz].layer].star)); // how much each kind of customer likes a price and a rating
+const taste = (likes, star, city) => { const m = CITY[city].mix; return ((likes[0] * m[0] + likes[1] * m[1] + likes[2] * m[2] + likes[3] * m[3]) * (star - 1)) / 100; }; // and what the people of one city make of that
+const loud = (c) => 1 + 5 * Math.min(0.2, c.ads), prompt = (c) => 0.5 + c.serve; // ads: the part of the gross profit that goes into marketing; serve: the part of those who come who are served
+export const effort = (c) => cube(loud(c) * prompt(c));
+export const pull = (c, city) => cube(taste(liking(c.biz, c.price, c.star), c.star, city)) * effort(c); // c: a startup as others see it (services/world/board.js)
+const shareOf = (likes, star, city, Q) => { const own = cube(taste(likes, star, city)); return own / (own + Q); }; // Q: how strongly the others pull, for every bit of effort this one makes
+const keeps = (s, share, others) => 1 + (clamp(share * (1 + SPLIT.grows * others), SPLIT.least, SPLIT.most) - 1) * counts(s.stage);
+export const shares = (s) => { const { star } = calm(s), likes = liking(s.biz, s.price, star); return crowd(s).rivals.map(([city, , Q, others, n, name, id, first]) => { const share = shareOf(likes, star, city, Q); return { city, share, keeps: keeps(s, share, others), n, name, id, first: !!first }; }); }; // for the pages: n others, and the strongest of them
+export const reasons = (a, b, city) => { // why more people go to a than to b: over 1 where a is better
+  const by = (price, star) => taste(liking(a.biz, price, star), star, city);
+  return { price: by(a.price, a.star) / by(b.price, a.star), star: by(a.price, a.star) / by(a.price, b.star), ads: loud(a) / loud(b), serve: prompt(a) / prompt(b) };
+};
 // The part of the startup that is in the middle of a calamity: 0 to 1.
 export const partIn = (s, place) => { let all = 0, hit = 0; s.at.forEach((c, i) => { const w = weight(c, i); all += w; if (isIn(place, c)) hit += w; }); return hit / all; };
 const hurts = (kind, v) => (kind === "cogs" ? v > 1 : kind === "star" ? v < 0 : v < 1);
@@ -111,17 +135,16 @@ export function rates(s, busy = 1, boosted = true) {
   for (const [, , , , use, lift] of s.rounds) { hands *= 1 + USES[use].cap * lift; wantMult *= 1 + USES[use].want * lift; } // what the investors' money was spent on
 
   // Who comes: people who pass by and people the marketing brings, each kind as much as it likes the price and the rating.
-  const like = [0, 0, 0, 0], fresh = [0, 0, 0, 0];
-  let likes = 0;
-  for (let k = 0; k < 4; k++) { like[k] = C.mix[k] * B.love[k] * (1 + (P.want - 1) * FEELS.price[k]) * Math.max(0.2, 1 + (star - 3) * FEELS.star[k] * Y.star); likes += like[k]; }
-  for (let k = 0; k < 4; k++) fresh[k] = WALKIN * like[k];
+  const like = [...C.mix], fresh = [0, 0, 0, 0], likes = liking(s.biz, s.price, star);
+  for (const [city, part, Q, others] of C.rivals) { const k = keeps(s, shareOf(likes, star, city, Q), others) - 1; for (let j = 0; j < 4; j++) like[j] += part[j] * k; }
+  for (let k = 0; k < 4; k++) { like[k] *= likes[k]; fresh[k] = WALKIN * like[k]; }
   let paid = 0, ads = 0;
   const grown = wantMult; // bigger campaigns cost more; a lucky hour, a busy one or a good head of marketing does not
   wantMult *= now * (1 + HEAD_STEP * headDoes(s, 1));
   const saves = 1 / (1 + 0.02 * headDoes(s, 2)); // a good finance head keeps the bills down
   const chans = CHANNELS.map((c, j) => {
     if (!s.chan[j] || s.off.includes(j)) return null; // not there yet, or paused
-    const n = s.chan[j] * doubled(s.chan[j]) * c.brings, cost = n * c.cac * C.W * grown * saves * Y.ads * C.crowded, wide = c.mind === null ? 1 : 1 - AIMED;
+    const n = s.chan[j] * doubled(s.chan[j]) * c.brings, cost = n * c.cac * C.W * grown * saves * Y.ads, wide = c.mind === null ? 1 : 1 - AIMED;
     let brings = 0;
     for (let k = 0; k < 4; k++) { const f = n * B.fit[j] * like[k] * (wide + (c.mind === k ? AIMED * 4 : 0)); fresh[k] += f; brings += f; }
     paid += brings * wantMult; ads += cost;

@@ -3,7 +3,7 @@
 import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
 import { startServer } from "./helpers.mjs";
-import { act, around, create, mark, step } from "../src/world/engine.js";
+import { act, around, create, mark, shares, step } from "../src/world/engine.js";
 
 const port = 5394;
 let s, a, b, c, owner;
@@ -316,6 +316,24 @@ test("the owner's numbers, a reported name, and starting over", async () => {
   assert.equal((await A.start({ name: "Second Try" })).data.game.me.badges.length, badges);
   await as(a)("/world/over", { how: "erase" });
   assert.deepEqual((await A.start({ name: "Third Try" })).data.game.me.badges, []);
+});
+
+test("two who do the same in one city split its customers: a better price gets more, and the other one hears of it", async () => {
+  for (const [who, name] of [["founder4", "Chai One"], ["founder5", "Chai Two"]]) await door(`/world-play?email=${who}@example.com&biz=studio&city=leh&days=2&name=${encodeURIComponent(name)}`);
+  const [one, two] = await Promise.all(["founder4@example.com", "founder5@example.com"].map((e) => s.login(e))), O = browser(one, "tab111"), T = browser(two, "tab222"), again = async () => { for (const X of [O, T, O, T, O, T, O, T]) { X.wait(1); await X.sync(); } };
+  await O.open(); await T.open(); await again();
+  const of = (X) => shares(X.s).find((x) => x.city === "leh");
+  assert.ok(Math.abs(of(O).share - 0.5) < 0.05 && Math.abs(of(O).share + of(T).share - 1) < 0.05 && of(O).name === "Chai Two" && of(T).name === "Chai One");
+  assert.ok(O.do("price", 0)); assert.ok(of(O).share > 0.6, "at once, before the server knows");
+  O.wait(1); await O.sync(); await again();
+  assert.ok(of(O).share > 0.55 && of(T).share < 0.45 && Math.abs(of(O).share + of(T).share - 1) < 0.04, `${of(O).share} ${of(T).share}`);
+  const { list } = (await as(one)("/world/market?city=leh")).data;
+  assert.deepEqual(list.map((x) => [x.name, x.price]), [["Chai One", 0], ["Chai Two", 2]]); assert.equal(list[1].username, (await as(two)("/me")).data.user.username);
+  assert.deepEqual((await as(one)("/world/market?city=pune")).data.list, []); assert.equal((await as(null)("/world/market?city=leh")).status, 401);
+  assert.ok((await as(two)("/notifications")).data.notifications.some((n) => n.type === "world_rival" && /^Chai One gets more customers in Leh than Chai Two now\.$/.test(n.text)));
+  await door("/world-older?email=founder4@example.com&seconds=300000&gone=1");
+  T.wait(1); await T.sync();
+  assert.equal(of(T), undefined, "a startup nobody plays any more takes nobody's customers");
 });
 
 test("a deleted member leaves the world at once", async () => {

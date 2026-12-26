@@ -3,7 +3,7 @@
 // Offices, banks and apps have startsy names here, never real ones (founder, 2026-12-25): S Bank, S Tax, S Office, S Exchange, S Pay ...
 import { BUSINESSES } from '../../../web-backend/src/world/businesses.js'
 import { COVER } from '../../../web-backend/src/world/economy.js'
-import { around, calm, clock, crowd, live, netOf, runRate, valueOf } from '../../../web-backend/src/world/engine.js'
+import { CITY, around, calm, clock, crowd, live, netOf, runRate, shares, valueOf } from '../../../web-backend/src/world/engine.js'
 import { OFFICE } from '../../../web-backend/src/world/numbers.js'
 import { PAPERS } from '../../../web-backend/src/world/path.js'
 import { lower, num, pct, small } from './format'
@@ -37,6 +37,7 @@ export const TERMS = {
   bottleneck: ['Bottleneck', 'The one thing that holds the whole business back at the moment. Fixing anything else changes little.', (s, r) => (bottleneck(r) === 'capacity' ? 'Capacity: people leave the line' : bottleneck(r) === 'demand' ? 'Demand: you could serve more' : 'None: both are in balance'), 'People leaving the line: more capacity. Empty counters: more marketing.'],
   pricing: ['Pricing strategy', 'Penetration: very cheap, to win a market. Premium: fewer people, more on each. The market price is what others ask.', null, 'Cities that look at the price first punish a high one. Where people compare or trust, a good rating carries it.'],
   funnel: ['Marketing funnel', 'The way from hearing of you to coming back. At every step some people drop out.', (s, r) => `${num(r.want)} people an hour reach your door`, 'Look for the narrowest step and work on that one.'],
+  share: ['Market share', 'The part of a city\'s customers that buys from you. Where others do the same, people go to the better one. Four things decide: the price, the rating, how much of the gross profit goes into marketing, and how many of those who come are served. Being big does not.', (s) => { const list = shares(s); return list.length ? list.slice(0, 3).map((x) => `${pct(x.share)} in ${CITY[x.city].name}`).join(', ') : 'Nobody else does this in your cities' }, 'Look at what the strongest one does better, or open where nobody does the same.'],
   segments: ['Customer segments', 'Groups of people who decide in the same way. Here: price first, compare first, trend first and trust first. Every city has its own mix.', null, 'Choose channels that speak to the biggest group where you are.'],
   footfall: ['Footfall', 'People who simply pass by and come in, without any marketing.', (s, r) => `${num(r.come - r.paid)} an hour`, 'More cities, a better rating.'],
   valuation: ['Valuation', 'What an investor would say the whole company is worth. They look at your profit and how fast you can grow.', (s) => `§${num(valueOf(s))}`, 'Grow the gross profit. The bigger the machine, the more years of profit they pay for.'],

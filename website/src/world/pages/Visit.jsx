@@ -6,12 +6,13 @@ import { Avatar, Spinner, useLoad } from '../../components/ui'
 import { api } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 import { BUSINESSES } from '../../../../web-backend/src/world/businesses.js'
-import { CITY, clock } from '../../../../web-backend/src/world/engine.js'
+import { CITY, clock, shares } from '../../../../web-backend/src/world/engine.js'
 import { LINES } from '../../../../web-backend/src/world/numbers.js'
 import { BADGES, STAGES } from '../../../../web-backend/src/world/path.js'
 import { rivalsAt } from '../../../../web-backend/src/world/rivals.js'
 import { Back, useToasts } from '../Layout'
 import { Street } from '../Pictures'
+import { Rival } from '../Rivals'
 import { DEALS, Deal } from '../Startups'
 import Tell from '../Tell'
 import { HUES } from '../art/iso'
@@ -57,7 +58,7 @@ function Cheer({ c, tone }) { // once a day; both get something for it
 
 function Startup({ c, s }) { // s: my own, if I have one
   const { toast } = useOutletContext(), { user } = useAuth(), [tell, setTell] = useState(false), [deal, setDeal] = useState(false), B = BUSINESSES[c.biz], sells = c.game ? LINES.filter((l) => l.from <= c.stage).length : c.lines
-  const where = c.at?.map((x) => CITY[x].name) || [CITY[c.city].name], more = where.length - 4, trade = s && !c.isMine && !c.game && user, ready = trade && !c.partner && Math.min(s.stage, c.stage) >= DEALS
+  const where = c.at?.map((x) => CITY[x].name) || [CITY[c.city].name], more = where.length - 4, trade = s && !c.isMine && !c.game && user, ready = trade && !c.partner && Math.min(s.stage, c.stage) >= DEALS, duel = s && !c.isMine && c.biz === s.biz && shares(s).find((x) => (c.at || [c.city]).includes(x.city))
   const facts = [
     ['pin', more > 0 ? `${where.slice(0, 4).join(', ')} and ${many(more, 'more city', 'more cities')}` : where.join(', ').replace(/, ([^,]*)$/, ' and $1')],
     !c.game && ['clock', `Open for ${many(c.day, 'day')}`],
@@ -76,6 +77,7 @@ function Startup({ c, s }) { // s: my own, if I have one
         {!s && <p className="px-1 text-soft">startsy world is a free game. Pick a business and a city, serve your first customer by hand, and build it up to a tower.{!c.game && ` With ${c.name} next door you both get a head start.`}</p>}
         <Figures list={c.game ? [['Worth', `§${num(c.value)}`, 'valuation'], ['Stage', `${c.stage + 1} of ${STAGES.length}`]] : [['Worth', `§${num(c.value)}`, 'valuation'], ['An hour', `§${num(c.net)}`, 'net', c.net < 0 ? 'text-alert' : ''], ['Rating', c.star.toFixed(1), 'rating']]} />
         {c.isMine ? <Btn onClick={() => setTell(true)}><Icon name="share" size={18} />Tell others</Btn> : user && !c.game && <div className="flex gap-2">{ready && <Btn className="flex-1" onClick={() => setDeal(true)}><Icon name="shake" size={18} />Offer a deal</Btn>}<Cheer c={c} tone={ready ? 'quiet' : ''} /></div>}
+        {duel && <ul className="w-box w-list"><Rival s={s} x={duel} name={`Rivals in ${CITY[duel.city].name}`} sub="Your part of the customers" icon="people" /></ul>}
         {c.who && !c.isMine && <Founder who={c.who} social={c.social} />}
         <div className="w-box [&>:first-child]:border-t-0">
           <Fold bare name={STAGES[c.stage].name} right={c.game ? '' : `Stage ${c.stage + 1} of ${STAGES.length}`}>

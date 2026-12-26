@@ -41,7 +41,7 @@ const cityIn = (place) => (CITY[place] ? place : CITIES.filter((c) => isIn(place
 const same = (a, b) => a.kind === b.kind && a.what === b.what && (KEEPS.includes(a.kind) || a.at === b.at)
 function planned({ env, log }, lines) { // the world with these changes in it
   const now = Date.now()
-  return { ...conditions([...log.filter((l) => !lines.some((x) => same(l, x))), ...lines.map((x, i) => ({ ...x, id: `plan${i}`, from: now, to: FOREVER }))], now), made: env.made, many: env.many }
+  return { ...conditions([...log.filter((l) => !lines.some((x) => same(l, x))), ...lines.map((x, i) => ({ ...x, id: `plan${i}`, from: now, to: FOREVER }))], now), made: env.made }
 }
 function Effect({ line, lasts = 'Until changed' }) {
   const { data, open } = useOutletContext(), place = line.at || (placeName(line.what) ? line.what : 'all'), env = planned(data, [line]), city = cityIn(place)

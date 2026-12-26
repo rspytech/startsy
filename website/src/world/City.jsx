@@ -1,9 +1,9 @@
 // startsy world: one city as a card. How well a business suits it, and behind a tap who lives there, who builds there and what nobody makes there yet.
 import { CITIES, MINDS } from '../../../web-backend/src/world/cities.js'
-import { CALAMITY, LOCAL, MANY, REGIONS, SCARCE, isIn, isScarce, regionOf } from '../../../web-backend/src/world/economy.js'
+import { CALAMITY, LOCAL, REGIONS, SCARCE, isIn, isScarce, regionOf } from '../../../web-backend/src/world/economy.js'
 import { CITY, matchOf } from '../../../web-backend/src/world/engine.js'
 import { Link } from 'react-router-dom'
-import { lower, pct } from './format'
+import { lower, many, pct } from './format'
 import { Row } from './Startups'
 import { brief } from './steps'
 import { Fold, Icon, Tile, Why } from './ui'
@@ -24,9 +24,9 @@ export const Cities = ({ value, onChange, more = () => '', className = '' }) => 
     </select><Icon name="open" size={16} />
   </label>
 )
-// there: { n, top } from map.js; env: how the world is at the moment, or null while nobody knows; action: the one button; ranks: with a way to the ranking
-export default function City({ id, biz, there = { n: 0, top: [] }, env, me, onClose, action, ranks, children }) {
-  const c = CITY[id], [word, tone] = suits(biz, id), missing = env ? Object.keys(LOCAL).filter((g) => isScarce(env, g, id)) : []
+// there: { n, top, same } from map.js, here: we are one of them; env: how the world is at the moment, or null while nobody knows; action: the one button; ranks: with a way to the ranking
+export default function City({ id, biz, there = { n: 0, top: [] }, here, env, me, onClose, action, ranks, children }) {
+  const c = CITY[id], rivals = here ? 0 : there.same?.[biz], [word, tone] = suits(biz, id), missing = env ? Object.keys(LOCAL).filter((g) => isScarce(env, g, id)) : []
   return (
     <section className="w-box" aria-live="polite">
       <div className="flex items-center gap-3 py-2.5 pl-3 pr-2">
@@ -36,11 +36,11 @@ export default function City({ id, biz, there = { n: 0, top: [] }, env, me, onCl
         {onClose && <button type="button" onClick={onClose} aria-label="Back to all of India" className="grid size-10 shrink-0 place-items-center text-muted hover:text-ink"><Icon name="close" size={18} /></button>}
       </div>
       {env?.now.filter((x) => x.kind === 'calamity' && isIn(x.at, id)).map((x) => <p key={x.id} className={`flex items-center gap-2.5 px-4 pb-3 text-sm ${CALAMITY[x.what].good ? 'text-gold' : 'text-alert'}`}><Icon name={CALAMITY[x.what].icon} size={18} />{x.title || CALAMITY[x.what].name}</p>)}
+      {!here && there.same && <p className="flex items-center gap-2.5 px-4 pb-3 text-sm text-soft"><Icon name={rivals ? 'people' : 'crown'} size={18} className={rivals ? 'text-muted' : 'text-gold'} /><span>{rivals ? `${many(rivals, 'startup like yours is', 'startups like yours are')} here already` : 'Nobody does this here yet'}<Why term="share" /></span></p>}
       {children}
       <Fold bare name="Who lives here"><Mix mix={c.mix} /></Fold>
       <Fold bare name="Startups here" right={there.n}>
         {there.top.length > 0 && <ol className="-mt-2">{there.top.slice(0, 3).map((x, i) => <Row key={x.id} c={x} place={i + 1} me={me} />)}</ol>}
-        {env?.many[id]?.includes(biz) && <p className="pt-2 text-[0.8125rem] text-soft">{MANY} or more founders do the same here, so a new customer costs more than elsewhere.</p>}
         {missing.length > 0 && <p className="pt-2 text-[0.8125rem] text-soft">Nobody here makes {missing.map((g) => MAKES[g]).join(', ').replace(/, ([^,]*)$/, ' or $1')} yet. Whoever needs it pays {Math.round((SCARCE - 1) * 100)}% more.<Why term="commodities" /></p>}
         {ranks && <Link to={`/world/ranks?of=city&city=${id}`} className="w-btn quiet small mt-3 !flex">See the ranking</Link>}
       </Fold>

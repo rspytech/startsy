@@ -29,10 +29,9 @@ export const BASKET = { // of a hundred S bills that making something costs, so 
   sneakers: { cloth: 60, chem: 15, paper: 15, fuel: 10 }, skincare: { chem: 50, paper: 30, power: 10, net: 10 }, diagnostics: { chem: 45, fuel: 20, net: 20, paper: 15 },
   wellness: { cloth: 40, net: 40, power: 20 }, fitness: { power: 40, metal: 30, cloth: 30 }, events: { power: 35, fuel: 25, grain: 25, net: 15 },
 };
-// Four of them can be made next door. Where nobody who plays makes one, it comes from far away and costs SCARCE as much. Where MANY
-// startups do the same thing, they pay CROWDED as much for every new customer: a smaller city is waiting.
+// Four of them can be made next door. Where nobody who plays makes one, it comes from far away and costs SCARCE as much.
 export const LOCAL = { paper: ["packaging"], power: ["solar", "charging"], fuel: ["freight"], net: ["payments"] };
-export const SCARCE = 1.15, MANY = 4, CROWDED = 1.12;
+export const SCARCE = 1.15;
 
 // ---- places ---------------------------------------------------------------------------------------------------------------------------------
 export const REGIONS = [
@@ -167,11 +166,11 @@ export function wild(day) { // calamities that happen by themselves: none, one o
 //   goods: what = a commodity, x = how much dearer; want: what = "all", a kind of customer, a region, a city or a business, x = how
 //   willing they are; bank: what = one of BANK; dial: "issues" (how often they turn up) or "nature" (calamities by themselves);
 //   calamity, issue: what = which one, at = where or whom it hits, a member's id included; stop: what = the id of a wild one;
-//   made, many: somebody who plays makes a commodity of LOCAL in the city `at`; too many do the same business there.
+//   made: somebody who plays makes a commodity of LOCAL in the city `at`.
 // member: whose browser asks, because an issue can be meant for a single startup.
 const isMember = (at) => /^[0-9a-f]{24}$/.test(at);
 export function conditions(log, at, member = null) {
-  const day = dayOf(at), env = { n: dayStart(day), goods: market(day), want: {}, bank: { ...BANK }, issues: 1, made: {}, many: {}, now: [] }, on = [], stopped = [];
+  const day = dayOf(at), env = { n: dayStart(day), goods: market(day), want: {}, bank: { ...BANK }, issues: 1, made: {}, now: [] }, on = [], stopped = [];
   const edge = (t) => { if (t <= at && t > env.n) env.n = t; }; // n: the moment of the last change. From then on it was as it is now
   let nature = 1;
   for (const x of log) {
@@ -181,7 +180,7 @@ export function conditions(log, at, member = null) {
     if (x.kind === "goods") env.goods[x.what] = round(env.goods[x.what] * x.x);
     else if (x.kind === "want") env.want[x.what] = x.x;
     else if (x.kind === "bank") env.bank[x.what] = x.x;
-    else if (x.kind === "made" || x.kind === "many") (env[x.kind][x.at] ||= []).push(x.what);
+    else if (x.kind === "made") (env.made[x.at] ||= []).push(x.what);
     else if (x.kind === "stop") stopped.push(x.what);
     else if (x.kind === "dial") { if (x.what === "nature") nature = x.x; else env.issues = x.x; }
     else on.push(x);
@@ -193,7 +192,7 @@ export function conditions(log, at, member = null) {
   env.now = on.slice(-MOST).map(({ id, kind, what, at: where, force, title, text, to }) => ({ id, kind, what, at: where, to, ...(force && { force }), ...(title && { title }), ...(text && { text }) }));
   return env;
 }
-export const NORMAL = { n: 0, goods: Object.fromEntries(GOODS.map((g) => [g.id, 1])), want: {}, bank: BANK, issues: 1, made: {}, many: {}, now: [] }; // before anybody has told a startup how things are
+export const NORMAL = { n: 0, goods: Object.fromEntries(GOODS.map((g) => [g.id, 1])), want: {}, bank: BANK, issues: 1, made: {}, now: [] }; // before anybody has told a startup how things are
 export const isScarce = (env, g, city) => !!LOCAL[g] && !env.made[city]?.includes(g); // nobody who plays makes it there
 export const goodsFor = (env, biz, city) => Object.entries(BASKET[biz]).reduce((n, [g, part]) => n + (part * (env.goods[g] ?? 1) * (isScarce(env, g, city) ? SCARCE : 1)) / 100, 0); // how much dearer everything a business needs is
 export const willOf = (env, biz, city) => (env.want.all ?? 1) * (env.want[biz] ?? 1) * (env.want[regionOf[city]] ?? 1) * (env.want[city] ?? 1);

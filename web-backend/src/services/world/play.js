@@ -6,6 +6,7 @@ import { gameFor, gameOf, touch } from "./games.js";
 import { newsSince, online, show, tell, today, whoIs } from "./board.js";
 import { envAt, envFor, note } from "./economy.js";
 import { collect, joined, say } from "./letters.js";
+import { arrived, split } from "./market.js";
 
 const AHEAD = 5; // seconds a browser's clock may be in front of ours
 const GUEST = 14 * 86400; // how old a startup may be that was begun without an account
@@ -16,8 +17,9 @@ const date = () => new Date(Date.now() + 5.5 * 36e5).toISOString().slice(0, 10);
 
 // What every answer to a playing browser carries. full: the whole game too.
 async function answer(d, full, since) {
+  if (d.game) await split(d);
   const asked = d.asked.filter((a) => Date.now() - a.at < 2 * 864e5), who = d.letters.length || asked.length ? await whoIs([...d.letters, ...asked].map((x) => x.from)) : {};
-  const news = newsSince(since || 0).filter((x) => x.id !== String(d._id)), env = d.game && envFor(d._id), newer = env && env.n > around(d.game).n;
+  const news = newsSince(since || 0).filter((x) => x.id !== String(d._id)), env = d.game && envFor(d._id, d.market), newer = env && env.n > around(d.game).n;
   if (newer) d.told ||= { n: env.n, at: Date.now() };
   return {
     version: VERSION, rev: d.rev, kept: d.saved, age: d.game ? age(d) : 0, name: d.game?.name,
@@ -46,7 +48,7 @@ export async function sync(id, { sid, v, rev, parts, since }) {
     const s = copy(d.game), read = new Set();
     const fix = (move) => {
       if (move[0] === "gift") return [today(), today(Date.now() - 600_000)].includes(move[1]) ? move : null; // yesterday's still counts for ten minutes
-      if (move[0] === "env") return known(move[1], id);
+      if (move[0] === "env") return known(move[1], id, d.market);
       if (move[0] !== "mail") return move;
       const letter = !read.has(move[1]) && d.letters.find((l) => l.id === move[1]);
       if (!letter) return null;
@@ -57,7 +59,8 @@ export async function sync(id, { sid, v, rev, parts, since }) {
     d.game = s; d.rev++;
     if (read.size) d.letters = d.letters.filter((l) => !read.has(l.id));
     for (const [, kind, what] of log) {
-      if (kind === "city") tell(d, "city", what);
+      if (kind === "city") { tell(d, "city", what); arrived(d, [what]); }
+      if (kind === "stage" && s.stage === 2) arrived(d, s.at); // from now on the others count
       if (kind === "stage" && s.stage > 2) tell(d, "stage", s.stage);
       if (kind === "raise") tell(d, "raise", s.rounds.at(-1)[0]);
     }
@@ -65,7 +68,7 @@ export async function sync(id, { sid, v, rev, parts, since }) {
   }
   if (!d.game || around(d.game).n >= (d.told?.n ?? Infinity)) d.told = null;
   const late = d.told && Date.now() - d.told.at > PATIENCE;
-  if (late) { act(d.game, ["env", envFor(id)]); d.rev++; d.told = null; }
+  if (late) { act(d.game, ["env", envFor(id, d.market)]); d.rev++; d.told = null; }
   d.seenAt = new Date();
   if (!d.came.includes(date())) d.came = [...d.came, date()];
   show(d);
@@ -74,7 +77,7 @@ export async function sync(id, { sid, v, rev, parts, since }) {
   note().catch((e) => console.error("World economy not saved:", e.message));
   return late ? { ...(await answer(d, true, since)), reset: true } : answer(d, false, since);
 }
-const known = (n, id) => { const env = envAt(n, id); return env && ["env", env]; }; // a browser says since when it is like this, the server knows what it is like
+const known = (n, id, market) => { const env = envAt(n, id, market); return env && ["env", env]; }; // a browser says since when it is like this, the server knows what it is like
 
 export async function start(id, { sid, biz, name, city, hue, guest }, by) {
   const d = await gameFor(id), first = !d.openedAt;
@@ -85,7 +88,7 @@ export async function start(id, { sid, biz, name, city, hue, guest }, by) {
     if (to > GUEST || !replay(c, log, to, (move) => (move[0] === "env" ? known(move[1], null) : move[0] === "mail" || (move[0] === "gift" && !(move[1] <= today() && move[1] > today() - 14)) ? null : move)) || mark(c) !== sign) break;
     s = c;
   }
-  Object.assign(d, { game: s, openedAt: new Date(Date.now() - s.t * 1000), rev: d.rev + 1, sid, seenAt: new Date(), asked: [] });
+  Object.assign(d, { game: s, openedAt: new Date(Date.now() - s.t * 1000), rev: d.rev + 1, sid, seenAt: new Date(), asked: [], market: [] });
   if (!d.came.includes(date())) d.came = [...d.came, date()];
   show(d);
   tell(d, "open", city);
@@ -98,7 +101,7 @@ export async function over(id, how) { // restart: the startup goes, what the fou
   const d = await gameOf(id);
   if (!d) return;
   const me = d.game?.me || d.me;
-  Object.assign(d, { me: how === "erase" ? { friends: me.friends || 0 } : me, game: null, asked: [], letters: [], rev: d.rev + 1, sid: null });
+  Object.assign(d, { me: how === "erase" ? { friends: me.friends || 0 } : me, game: null, asked: [], letters: [], market: [], rev: d.rev + 1, sid: null });
   if (how === "erase") Object.assign(d, { partners: [], fund: null });
   show(d);
   touch(d, true);

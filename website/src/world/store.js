@@ -156,6 +156,11 @@ function hear(env) { // things around the startups have changed: the game goes o
   for (const c of before) if (!now.some((x) => x.id === c.id)) tell('over', c)
   if (old.n && Math.abs(dearer) >= 0.05) tell('goods', dearer)
   if (old.n && old.bank.open !== env.bank.open) tell('bank', env.bank.open)
+  for (const [city, x] of Object.entries(env.market || {})) { // who shares a city with us: the first thing that is new about it
+    const [, , n, name, , first] = x, was = old.market?.[city]
+    if (!was || n > was[2]) return tell('rival', { city, n, name })
+    if (first !== was[5]) return tell('rival', { city, name, first })
+  }
 }
 function askNow() { // a guest has no account to save to, but the same world around them
   nextNow = Date.now() + 120_000

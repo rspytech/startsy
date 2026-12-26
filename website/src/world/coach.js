@@ -1,7 +1,7 @@
 // startsy world: what Dot says while somebody learns the game, on the one line above the pages. He never blocks anything: he shows the
 // one thing to tap next, says in one short sentence what it means, and goes quiet when he is told to. What he has said is kept with the startup.
 import { BUSINESSES } from '../../../web-backend/src/world/businesses.js'
-import { calm, levelCost } from '../../../web-backend/src/world/engine.js'
+import { CITY, calm, levelCost, shares } from '../../../web-backend/src/world/engine.js'
 import { nextGoal } from './steps'
 import { num } from './format'
 
@@ -35,6 +35,8 @@ export function coach(s, page, at) {
   if (at) return null // he has shown something a moment ago
   if (s.stage === 1 && s.done.length >= 2 && !seen('p-india')) return go('india', null, 'You are not the only one building. Look at India.')
   if (s.stage === 2 && s.done.length >= 1 && !seen('p-friends')) return go('friends', null, 'Everything is easier with friends. Have a look.')
+  const rival = s.stage >= 2 && !seen('c-rival') && shares(s)[0]
+  if (rival) return { ...go('marketing', 'market', `${rival.name} does the same in ${CITY[rival.city].name}. The better one gets more customers.`), key: 'c-rival' }
   if (s.stage >= 2 && calm(s).net < 0 && !seen('c-burn')) return { key: 'c-burn', say: 'More goes out than comes in. Pause a weak campaign, or sell more.' }
   return null
 }

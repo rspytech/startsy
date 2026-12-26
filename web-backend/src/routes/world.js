@@ -16,6 +16,7 @@ import { board, inWords, isFirst, named, newsSince, online, ranking, theMap, tod
 import { economy, envFor } from "../services/world/economy.js";
 import { gameOf } from "../services/world/games.js";
 import { answerDeal, askDeal, askFund, cheer, invite, say } from "../services/world/letters.js";
+import { market } from "../services/world/market.js";
 import * as play from "../services/world/play.js";
 
 const r = Router();
@@ -53,6 +54,7 @@ r.get("/world/ranks", guest, query(z.object({ of: z.enum(KINDS).default("india")
   const d = await gameOf(me._id), ids = new Set([...(await followedIds(me._id)), ...(d?.friends || []).map(String), String(d?.by || ""), String(me._id)]);
   return ranking("friends", me, { ids });
 }));
+r.get("/world/market", member, query(z.object({ city })), run(async (req) => ({ list: await market(await gameOf(req.user._id), req.q.city, req.user) }))); // who shares a city with you
 // Whom to invite: people they follow who have no startup here.
 r.get("/world/invite", member, run(async (req) => {
   const all = await board(), d = await gameOf(req.user._id), ids = (await followedIds(req.user._id)).filter((id) => !all.has(id)).slice(0, 200);

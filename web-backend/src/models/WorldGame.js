@@ -14,6 +14,7 @@ const worldGameSchema = new mongoose.Schema(
     letters: { type: [Any], default: [] }, asked: { type: [Any], default: [] }, partners: { type: [Any], default: [] }, // services/world/letters.js
     cheered: { type: Any, default: {} }, invited: { type: Any, default: {} }, got: { type: [String], default: [] }, // got: presents from startsy they had
     fund: { type: Any, default: null }, // their last question to the startsy fund
+    market: { type: [Any], default: [] }, // how their cities are split with others who do the same: services/world/market.js
     came: { type: [String], default: [] }, // the real days they played (India's dates), for the owner's "Do they come back?"
     seenAt: { type: Date, default: null },
   },

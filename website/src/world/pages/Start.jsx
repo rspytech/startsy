@@ -63,7 +63,7 @@ function What({ pick }) {
 
 // ---- 2: where ------------------------------------------------------------------------------------------------------------------------------------
 function Where({ biz, home, picked, pick, map, env }) {
-  const best = CITIES.filter((c) => c.id !== home && !env?.many[c.id]?.includes(biz)).sort((a, b) => matchOf(biz, b.id) - matchOf(biz, a.id)).slice(0, home ? 2 : 3)
+  const best = CITIES.filter((c) => c.id !== home && !map.cities[c.id]?.same[biz]).sort((a, b) => matchOf(biz, b.id) - matchOf(biz, a.id)).slice(0, home ? 2 : 3)
   if (picked) return <City id={picked} biz={biz} there={map.cities[picked]} env={env} onClose={() => pick(null)} />
   return (
     <>

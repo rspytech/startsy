@@ -1,10 +1,10 @@
 // How things are around the startups of startsy world: what the owner turns in Admin -> World, and what the startups change for
-// their neighbours (who makes packaging, power, freight or payments in a city, and where too many do the same). It is one list of
+// their neighbours (who makes packaging, power, freight or payments in a city). It is one list of
 // lines with a beginning and an end, in one Setting record and in memory; src/world/economy.js reads it. What was true at a moment
 // in the past never changes, because the server plays a browser's moves again with it.
 import crypto from "node:crypto";
 import { Setting } from "../../models/Setting.js";
-import { BANK, FOREVER, LOCAL, MANY, conditions, wild, dayOf } from "../../world/economy.js";
+import { BANK, FOREVER, LOCAL, conditions, wild, dayOf } from "../../world/economy.js";
 import { emitTo, liveIds } from "../live.js";
 import { board } from "./board.js";
 
@@ -13,12 +13,14 @@ let log = null, loading = null, last = 0, noted = 0;
 export const economy = async () => log || (loading ||= Setting.findById("economy").lean().then((x) => (log = x?.value?.log || []), (e) => { loading = null; throw e; }));
 export const forgetEconomy = () => { log = loading = null; noted = 0; };
 const save = () => Setting.updateOne({ _id: "economy" }, { $set: { "value.log": log } }, { upsert: true });
-const moment = () => (last = Math.max(Date.now(), last + 1)); // two changes are never at the same moment
+export const moment = () => (last = Math.max(Date.now(), last + 1)); // two changes are never at the same moment
 
-export const envFor = (id) => conditions(log, Date.now(), id);
-export function envAt(n, id) { // as it was at the moment n; null when nothing changed then
+// market: how the cities of this member are split (market.js), since when.
+const joined = (env, m) => (m ? { ...env, n: Math.max(env.n, m[0]), market: m[1] } : env);
+export const envFor = (id, market = []) => joined(conditions(log, Date.now(), id), market.at(-1));
+export function envAt(n, id, market = []) { // as it was at the moment n; null when nothing changed then
   if (!Number.isInteger(n) || n > Date.now() || n < Date.now() - KEEP + DAY) return null;
-  const env = conditions(log, n, id);
+  const env = joined(conditions(log, n, id), market.findLast((m) => m[0] <= n));
   return env.n === n ? env : null;
 }
 
@@ -42,20 +44,16 @@ export async function end(id) { // takes a change back, or ends a calamity that 
   return true;
 }
 const tellAll = () => emitTo(liveIds(), "world", { within: 8 }); // everybody's game asks for it, spread over some seconds
-export const changes = () => log.filter((l) => l.kind !== "made" && l.kind !== "many").slice(-60).reverse(); // what the owner did, the newest first
+export const changes = () => log.filter((l) => l.kind !== "made").slice(-60).reverse(); // what the owner did, the newest first
 
 // ---- the neighbours ------------------------------------------------------------------------------------------------------------------------
 // shortcut: a startup nobody plays any more counts too, until there are so many of them that a city looks full without being it
 export async function note() { // looked at every ten minutes; it travels with the answers everybody gets anyway
   if (Date.now() - noted < 600_000) return;
   noted = Date.now();
-  const is = new Set(), same = {};
-  for (const { biz, city } of (await board()).values()) {
-    for (const [good, makers] of Object.entries(LOCAL)) if (makers.includes(biz)) is.add(`made|${good}|${city}`);
-    const key = `${biz}|${city}`;
-    if ((same[key] = (same[key] || 0) + 1) === MANY) is.add(`many|${key}`);
-  }
-  const now = moment(), keyOf = (l) => `${l.kind}|${l.what}|${l.at}`, open = log.filter((l) => (l.kind === "made" || l.kind === "many") && l.to > now), had = new Set(open.map(keyOf));
+  const is = new Set();
+  for (const { biz, city } of (await board()).values()) for (const [good, makers] of Object.entries(LOCAL)) if (makers.includes(biz)) is.add(`made|${good}|${city}`);
+  const now = moment(), keyOf = (l) => `${l.kind}|${l.what}|${l.at}`, open = log.filter((l) => l.kind === "made" && l.to > now), had = new Set(open.map(keyOf));
   const gone = open.filter((l) => !is.has(keyOf(l))), fresh = [...is].filter((k) => !had.has(k));
   if (!gone.length && !fresh.length) return;
   log = [...log.filter((l) => l.to > now - KEEP).map((l) => (gone.includes(l) ? { ...l, to: now } : l)), ...fresh.map((k) => { const [kind, what, at] = k.split("|"); return { id: k, kind, what, at, from: now, to: FOREVER }; })];

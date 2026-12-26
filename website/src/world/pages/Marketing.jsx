@@ -3,13 +3,14 @@ import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { BUSINESSES } from '../../../../web-backend/src/world/businesses.js'
 import { MINDS } from '../../../../web-backend/src/world/cities.js'
-import { CROWDED, MANY, willOf } from '../../../../web-backend/src/world/economy.js'
+import { willOf } from '../../../../web-backend/src/world/economy.js'
 import { CITY, MOVE, advice, around, calm, clock, crowd, doubled, levelCost, live, rates } from '../../../../web-backend/src/world/engine.js'
 import { CHANNELS } from '../../../../web-backend/src/world/numbers.js'
 import { STAGES } from '../../../../web-backend/src/world/path.js'
 import { MIND } from '../City'
 import { Street } from '../art/rooms'
 import { Person, cheer, cheering } from '../Pictures'
+import { Competition } from '../Rivals'
 import { lower, num, pct, real, small } from '../format'
 import { sound } from '../sound'
 import { brief, chan } from '../steps'
@@ -78,14 +79,8 @@ function Channels({ s }) {
 
 // ---- customers ---------------------------------------------------------------------------------------------------------------------------------------
 function News({ s }) { // what nobody but the whole market decides
-  const will = Math.round((willOf(around(s), s.biz, s.city) - 1) * 100), many = crowd(s).crowded > 1, at = CITY[s.city].name
-  if (!will && !many) return null
-  return (
-    <ul className="w-box space-y-2 px-3.5 py-3 text-sm text-soft">
-      {will !== 0 && <li className="flex items-start gap-2.5"><Icon name={will > 0 ? 'up' : 'down'} size={18} className={`mt-px ${will > 0 ? 'text-go' : 'text-alert'}`} />{at} buys {Math.abs(will)}% {will > 0 ? 'more' : 'less'} at the moment</li>}
-      {many && <li className="flex items-start gap-2.5"><Icon name="people" size={18} className="mt-px text-alert" />{MANY} or more do the same in {at}: a new customer costs {Math.round((CROWDED - 1) * 100)}% more</li>}
-    </ul>
-  )
+  const will = Math.round((willOf(around(s), s.biz, s.city) - 1) * 100)
+  return will !== 0 && <p className="w-box flex items-start gap-2.5 px-3.5 py-3 text-sm text-soft"><Icon name={will > 0 ? 'up' : 'down'} size={18} className={`mt-px ${will > 0 ? 'text-go' : 'text-alert'}`} />{CITY[s.city].name} buys {Math.abs(will)}% {will > 0 ? 'more' : 'less'} at the moment</p>
 }
 function From({ r }) { // where the people of an average hour come from
   const parts = [['Pass by', r.come - r.paid, '#8d9392', 'footfall'], ['Marketing', r.paid, '#00de62', 'cac'], ['Come back', r.want - r.come, '#ffffff', 'repeat']]
@@ -131,6 +126,7 @@ function Customers({ s }) {
     <>
       <News s={s} />
       <From r={r} />
+      <Competition s={s} />
       {cac > 0 && <Fold name={<span className="flex items-center gap-2"><i className={`size-2 rounded-full ${ratio >= 3 ? 'bg-go' : ratio < 1 ? 'bg-alert' : 'bg-gold'}`} />A customer brings {small(ratio)}× their cost</span>}><Figures list={[['CAC', `§${small(cac)}`, 'cac'], ['LTV', `§${small(ltv)}`, 'ltv'], ['LTV : CAC', `${small(ratio)}`, 'ratio']]} /></Fold>}
       <People s={s} />
     </>

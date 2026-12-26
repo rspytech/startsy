@@ -488,9 +488,10 @@ for (const screen of Object.keys(screens)) {
     await fits(page)
   }))
 
-  test(`${screen}: startsy world together: a cheer, a deal asked for and signed, a letter for each`, () => withPage(screen, async (page) => {
+  test(`${screen}: startsy world together: a cheer, a deal asked for and signed, a letter for each, and a rival in the same city`, () => withPage(screen, async (page) => {
     const [mine, theirs] = screen === 'phone' ? ['founder2', 'builder1'] : ['founder8', 'builder0'] // nobody whose password another test has changed
-    for (const [who, biz, name] of [[mine, 'kitchen', 'Chai'], [theirs, 'packaging', 'Leaf']]) assert.ok((await giveStartup(who, { biz, name: `${name} ${tag}`, days: 9 })).stage >= 2, 'far enough for deals')
+    const city = screen === 'phone' ? 'nashik' : 'nagpur', rival = screen === 'phone' ? 'builder2' : 'builder9'
+    for (const [who, biz, name] of [[mine, 'kitchen', 'Chai'], [theirs, 'packaging', 'Leaf'], [rival, 'kitchen', 'Idli']]) assert.ok((await giveStartup(who, { biz, city, name: `${name} ${tag}`, days: 9 })).stage >= 2, 'far enough for deals, and to share customers')
     await uiLogin(page, `${mine}@example.com`)
     const other = await secondPerson(screen, `${theirs}@example.com`)
     await other.page.goto('/world')
@@ -519,6 +520,13 @@ for (const screen of Object.keys(screens)) {
     await signed.waitFor({ state: 'detached' })
     await page.goto('/notifications')
     await page.getByRole('link', { name: new RegExp(`Leaf ${tag} said yes to your deal`) }).waitFor()
+    await page.goto('/world/marketing/customers') // two kitchens in one city: who gets how much of it, and why
+    await page.locator('[data-spot="market"]').getByRole('listitem').first().getByRole('button').click()
+    const split = page.getByRole('dialog', { name: /^Customers in / })
+    await split.getByRole('listitem').filter({ hasText: `Idli ${tag}` }).filter({ hasText: '%' }).waitFor()
+    await split.getByRole('button', { name: /^Price/ }).click()
+    await page.waitForURL(/\/world\/product\/price$/)
+    await fits(page)
     assert.deepEqual(other.errors, [], "no errors in the other founder's console")
     await other.close()
   }))

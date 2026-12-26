@@ -6,7 +6,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { BUSINESSES } from '../../../web-backend/src/world/businesses.js'
 import { CALAMITY, EASE, FOREVER, FORCES, ISSUE, issueText, placeName } from '../../../web-backend/src/world/economy.js'
-import { MOVE, calamities, calm, clock, live, repairCost, working, worthOf } from '../../../web-backend/src/world/engine.js'
+import { CITY, MOVE, calamities, calm, clock, live, repairCost, working, worthOf } from '../../../web-backend/src/world/engine.js'
 import { EVENTS } from '../../../web-backend/src/world/events.js'
 import { BADGES, GIFTS, GIFT_FROM, STAGES } from '../../../web-backend/src/world/path.js'
 import { useAuth } from '../lib/auth'
@@ -35,7 +35,7 @@ const PARTS = { // the parts of a page, never more than three
   friends: [['', 'Inbox'], ['friends', 'Friends'], ['deals', 'Deals']],
 }
 const HOME = ['', 'india', 'ranks'] // the parts of World are pages of their own
-const PART = { price: 'price', rating: 'quality', round: 'funding', exit: 'funding', office: 'office' } // which part of its page a place is in
+const PART = { price: 'price', rating: 'quality', round: 'funding', exit: 'funding', office: 'office', market: 'customers' } // which part of its page a place is in
 const partOf = (spot) => PART[spot] || (spot?.startsWith('paper-') ? 'licences' : '')
 const pathTo = (...to) => ['/world', ...to].filter(Boolean).join('/')
 export function Back() { // founder, 2026-12-25: "it should have a back to the app button"
@@ -87,7 +87,7 @@ function Dock({ page, toast }) {
 
 // ---- the one line above the pages: what to do next ----------------------------------------------------------------------------------------------
 function Next({ at, tip, show, open, party }) { // something to claim first, then something to repair, then what Dot has to say, then the goal. at: the address of this page
-  const s = useWorld().game, g = nextGoal(s), done = !g || g.done, bad = !done && s.bad[0], say = !done && !bad && tip?.say, to = say && tip.to !== undefined ? { page: tip.to, spot: tip.aim } : g
+  const s = useWorld().game, g = nextGoal(s), done = !g || g.done, bad = !done && s.bad[0], say = !done && !bad && tip?.say, to = say && tip.to !== undefined ? { page: tip.to, spot: tip.aim } : g, there = to && pathTo(to.page, partOf(to.spot)) === at
   const claim = () => { const r = play('goal', g.i); if (r) { sound('claim'); cheer(); show(null) } }
   const up = () => { const r = play('stage'); if (r) { sound('stage'); cheer(); party(r.stage) } }
   return (
@@ -103,8 +103,8 @@ function Next({ at, tip, show, open, party }) { // something to claim first, the
       {!g ? (s.stage === STAGES.length - 1 ? <Link to="/world/finance/funding" data-spot="goal" className="w-btn gold small w-pop shrink-0">Go public</Link> : <Btn tone="gold" small snd="" onClick={up} data-spot="goal" className="w-pop shrink-0">Move up</Btn>)
         : g.done ? <Btn tone="gold" small snd="" onClick={claim} data-spot="goal" className="w-pop shrink-0">Claim <Money n={STAGES[s.stage].gives} plus /></Btn>
           : bad ? <Btn tone="red" small data-spot="trouble" onClick={() => open('fix')} className="shrink-0">Fix</Btn>
-            : say && tip.key ? <Btn tone="quiet" small onClick={() => play('seen', tip.key)} className="shrink-0">Got it</Btn>
-              : pathTo(to.page, partOf(to.spot)) !== at && <Btn tone="quiet" small onClick={() => show(to)} className="shrink-0">Go</Btn>}
+            : say && tip.key && (tip.to === undefined || there) ? <Btn tone="quiet" small onClick={() => play('seen', tip.key)} className="shrink-0">Got it</Btn>
+              : !there && <Btn tone="quiet" small onClick={() => { if (say && tip.key) play('seen', tip.key); show(to) }} className="shrink-0">Go</Btn>}
     </section>
   )
 }
@@ -213,11 +213,15 @@ function Now({ onClose, open }) { // everything that helps or hurts at the momen
   )
 }
 const TONE = { tick: 'text-go', gift: 'text-gold', close: 'text-alert', alert: 'text-alert', lock: 'text-muted' }
-export function useToasts() { // [say something for some seconds, what is being said]
+export function useToasts() { // [say something for some seconds, what is being said]: two at a time, the others wait for their turn
   const [list, setList] = useState([]), n = useRef(0)
-  return [useCallback((icon, text) => { const id = ++n.current; setList((l) => [...l.slice(-1), { id, icon, text }]); setTimeout(() => setList((l) => l.filter((x) => x.id !== id)), 5200) }, []), <Toasts key="toasts" list={list} />]
+  return [useCallback((icon, text) => { const id = ++n.current; setList((l) => [...l.slice(0, 2), ...l.slice(2).slice(-3), { id, icon, text }]) }, []),
+    <div key="toasts" className="w-toasts" role="status">{list.slice(0, 2).map((x) => <Toast key={x.id} {...x} onDone={() => setList((l) => l.filter((y) => y.id !== x.id))} />)}</div>]
 }
-const Toasts = ({ list }) => <div className="w-toasts" role="status">{list.map((x) => <span key={x.id} className="w-toast w-pop"><Icon name={x.icon} className={TONE[x.icon] || 'text-soft'} /><span className="min-w-0"><Say>{x.text}</Say></span></span>)}</div>
+function Toast({ icon, text, onDone }) {
+  useEffect(() => { const t = setTimeout(onDone, 5200); return () => clearTimeout(t) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  return <span className="w-toast w-pop"><Icon name={icon} className={TONE[icon] || 'text-soft'} /><span className="min-w-0"><Say>{text}</Say></span></span>
+}
 
 // ---- something has happened ----------------------------------------------------------------------------------------------------------------------
 function Event({ onClose }) { // two ways out, each with what it brings
@@ -334,6 +338,7 @@ export default function Layout() {
     if (kind === 'over') toast('tick', `Over: ${lower(what.title || CALAMITY[what.what].name)} in ${placeName(what.at)}.`)
     if (kind === 'goods') toast(what > 0 ? 'alert' : 'tick', `Everything you need costs ${pct(Math.abs(what))} ${what > 0 ? 'more' : 'less'} now.`)
     if (kind === 'bank') toast(what ? 'tick' : 'lock', what ? 'The S Bank lends money again.' : 'The S Bank lends nothing at the moment.')
+    if (kind === 'rival') { const at = CITY[what.city].name; toast(what.first ? 'crown' : 'people', what.first === undefined ? `${what.n > 1 ? `${what.n} startups do` : `${what.name} does`} the same as you in ${at}. You share the customers.` : what.first ? `You get the most customers in ${at} now.` : `${what.name} gets more customers in ${at} than you now.`) }
     if (kind === 'letter') { sound('letter'); toast('letter', 'Something has come for you.') }
     if (kind === 'rush') sound('rush')
     if (kind === 'toast') toast(...what)

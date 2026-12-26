@@ -8,7 +8,7 @@ import { timeAgo } from '../../lib/format'
 import { Avatar, Empty, ErrorState, PostSkeleton, useLoad, useTitle } from '../../components/ui'
 
 const ICON = { comment: MessageCircle, reply: Reply, upvote: ArrowBigUp, moderation: Info, welcome: Sparkles, follow: UserPlus, hq_shipped: Rocket }
-const WORLD = { world_invite: '/world', world_crown: '/world/ranks' }
+const WORLD = { world_invite: '/world', world_crown: '/world/ranks', world_rival: '/world/marketing/customers' }
 const worldLink = (n) => (n.type === 'world_fund' ? (n.actor ? '/admin/world/fund' : '/world') : WORLD[n.type] || '/world/friends') // with somebody's name, a fund notice is a pitch to the owner
 const hqLink = (n) => (n.itemId ? `/hq/${n.hqId}/items/${n.itemId}` : n.type === 'hq_invite' ? '/hq' : n.type === 'hq_added' ? `/hq/${n.hqId}/team` : null)
 

@@ -1,16 +1,16 @@
 // startsy world: who builds where in India. The founders come from the server, looked up once a minute at most. The startups run by
 // the game itself (one in every city, always marked as such) are worked out here, so the map is full from the first day on.
 import { useEffect, useSyncExternalStore } from 'react'
-import { calm } from '../../../web-backend/src/world/engine.js'
+import { calm, counts } from '../../../web-backend/src/world/engine.js'
 import { rivalsAt } from '../../../web-backend/src/world/rivals.js'
 import { api } from '../lib/api'
 import { S } from './store'
 
 const subs = new Set()
 let made = null, asked = 0
-function build(x) { // { cities: { id: { n, top: [cards, the most valuable first] } }, players, online, news }
-  const cities = Object.fromEntries(Object.entries(x?.cities || {}).map(([id, c]) => [id, { n: c.n, top: [...c.top] }]))
-  for (const r of rivalsAt(S.day)) { const c = (cities[r.city] ||= { n: 0, top: [] }); c.n++; c.top.push(r) }
+function build(x) { // { cities: { id: { n, top: [cards, the most valuable first], same: { business: how many share the customers } } }, players, online, news }
+  const cities = Object.fromEntries(Object.entries(x?.cities || {}).map(([id, c]) => [id, { n: c.n, top: [...c.top], same: { ...c.same } }]))
+  for (const r of rivalsAt(S.day)) { const c = (cities[r.city] ||= { n: 0, top: [], same: {} }); c.n++; c.top.push(r); if (counts(r.stage)) c.same[r.biz] = (c.same[r.biz] || 0) + 1 }
   for (const c of Object.values(cities)) c.top.sort((a, b) => b.value - a.value)
   made = { cities, players: x?.players || 0, online: x?.online || 0, news: x?.news || [], real: !!x }
   subs.forEach((f) => f())
