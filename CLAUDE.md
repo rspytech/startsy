@@ -101,7 +101,7 @@ As of **2026-12-26** (one server for the app and the website):
 |---|---|---|
 | App `frontend/` | `production-app` @ 15c16a6 (PR #35, 2026-12-21): login first with Dot, calmer type, update popup, saved feed, Search tab with the levels game; version 1.1.0, APK build 20ff9bbc | `development-app`: one small change, **not released**: founder or builder, never both (sign-up and Settings) |
 | Old app server `backend/` | removed from `production-app` (PR #22); Render `startsy` **suspended** 2026-12-16 (Render → startsy → Resume brings it back) | removed |
-| Website `website/` | `production-web` @ 6d88977 (PR #39, 2026-12-25: the waiting place with Dot's chai stall, a starting server signs nobody out; #38 startsy world, the game, on top of the Community and on `/`; #37 profile reminder emails in Admin → Emails; #34 speed work, Search page with the levels game, level tags, Settings top right; #29 admin controls, feedback, links, Emails page) | `development-web`: **the new startsy world, not released** (made anew after the founder played the first version; section 9), one role per member |
+| Website `website/` | `production-web` @ 6d88977 (PR #39, 2026-12-25: the waiting place with Dot's chai stall, a starting server signs nobody out; #38 startsy world, the game, on top of the Community and on `/`; #37 profile reminder emails in Admin → Emails; #34 speed work, Search page with the levels game, level tags, Settings top right; #29 admin controls, feedback, links, Emails page) | `development-web`: **the new startsy world, not released** (made anew after the founder played the first version, then simpler screens, competition in a city and real builders; section 9), one role per member |
 | Server `web-backend/` (website and app) | Render `startsy-web` runs 6d88977 (PR #39: startsy world light enough for 100 players at once on the free plan, section 9; #38: startsy world; `GET /app/download`; #37: profile reminders, switched on; #36: `GET /public/pulse`, the totals for the phone widget) | `development-web`: the server of the new game, one role per member, and a reload no longer signs people out (section 11), **not released** |
 | Notification emails | **off** (`EMAIL_NOTIFICATIONS` not set) | built and tested |
 
@@ -197,14 +197,14 @@ cd website && npm install && VITE_API_URL=http://localhost:5300 npm run dev    #
   `rajaschaudhari9@gmail.com` (admin, test copy only).
 - `DEMO=1` (set for `r1-web-api` in the main checkout's `.claude/launch.json`) adds 40 made-up demo members and 60 days
   of made-up visits, so Admin → Insights has something to show on a PC. The automated tests leave it off.
-- Checks: `npm test` in `web-backend/` (140 tests; each file starts its own server and database, so files may run side by
-  side), `npm run lint` and `npm run test:e2e` in `website/` (46 browser tests, phone 360 px and desktop 1280 px, start their own
+- Checks: `npm test` in `web-backend/` (147 tests; each file starts its own server and database, so files may run side by
+  side), `npm run lint` and `npm run test:e2e` in `website/` (48 browser tests, phone 360 px and desktop 1280 px, start their own
   test server; `node --test --test-name-pattern="^phone:" tests/e2e.mjs` runs a part). Lint also fails when a page uses a part it
   never imports (`startsy/jsx-known` in `eslint.config.js`): the build does not notice that, the visitor would.
 - Test server side doors (port 5301): `/code?email=`, `/pushes`, `/forget` (empties the short-term memory: everybody arrives for the
   first time), and for startsy world `/world-play?email=&biz=&city=&days=&who=casual&name=` (gives somebody a startup that has been
-  played for so many days), `/world-older?email=&seconds=` (pretends a startup was opened that much earlier), `/world-restart` (saves
-  the games and forgets them, like a restart; `?crash=1` without saving).
+  played for so many days), `/world-older?email=&seconds=` (pretends a startup was opened that much earlier; `&gone=1` also that nobody has
+  played it since), `/world-restart` (saves the games and forgets them, like a restart; `?crash=1` without saving).
 - A test server that is killed leaves its made-up database behind (`mongo-mem-…` in the temp folder, 300 MB each). The next one
   deletes those whose server is gone. By 2026-12-25 there were 788 of them and the disk was full, hence this rule: keep it.
 - The test server returns the same placeholder URL for every upload, so lists of images need index-based React keys.
@@ -317,7 +317,7 @@ Removed on 2026-12-16 at the founder's request (one server for the app and the w
   them until they pick one; the live app 1.1.0 still offers two boxes and gets a friendly refusal. Levels and points of the other role
   wait, and rankings count only who has the role now. (Not released yet.)
 - Admin `/admin` (the owner, whose email is in `web-backend/src/config/admins.js`, and the members the owner makes admins):
-  numbers, **Insights**, **World** and **Fund** (owner only), **Links**, **Users**, **Feedback**, **Emails** (owner only), moderation queue (3 reports hide a
+  numbers, **Insights**, **World** (owner only: Live, Startups, Control, Fund), **Links**, **Users**, **Feedback**, **Emails** (owner only), moderation queue (3 reports hide a
   post), official articles, topics, up to 3 pinned posts.
 - Conversion (released 2026-12-10): landing top bar turns solid on scroll; phones get a Join bar after the first
   screen (hidden while the page's own Join buttons show); preview posts open; a closing "Find the people to build it
@@ -404,16 +404,21 @@ The founder: "should not load even at 100 concurrent users. Its loading really s
 
   | People at once | Usual wait | Slowest 5% | Longest | Over 3 s | Over a minute | Processor (limit 10%) | Memory |
   |---|---|---|---|---|---|---|---|
-  | 100 | 0.04 s | 1.5 s | 4.5 s | 0.7% | none | 6.3% | 118 MB |
-  | 100, five minutes long | 0.03 s | 0.4 s | 9.3 s | 0.8% | none | 6.3% | 128 MB |
-  | 100, all in the same second | 0.03 s | 4.1 s | 8.4 s | 7% | none | 5.8% | 127 MB |
-  | 100 newcomers who sign up first, within a minute | 0.07 s | 0.4 s | 2.5 s | none | none | 4.8% | 109 MB |
-  | 200 | 0.2 s | 3.6 s | 17 s | 6% | none | 9.5% | 173 MB |
-  | 300 | 1.0 s | 17 s | 83 s | 19% | 26 of 2,070 | 10% | 188 MB |
+  | 100, 20 of them hired by others | 0.06 s | 0.6 s | 2.3 s | none | none | 5.6% | 117 MB |
+  | the same, five minutes long | 0.04 s | 0.3 s | 8.3 s | 0.6% | none | 5.3% | 129 MB |
+  | the same, all in one second | 0.06 s | 5.4 s | 12.5 s | 7.5% | none | 7.4% | 141 MB |
+  | 100, all of them in pairs | 0.06 s | 2.2 s | 11.9 s | 3.2% | none | 7.1% | 130 MB |
+  | 100 newcomers who sign up first, within a minute | 0.09 s | 0.4 s | 1.4 s | none | none | 5.2% | 115 MB |
+  | 200, 40 of them hired | 0.26 s | 3.1 s | 28 s | 5% | none | 9.6% | 192 MB |
+  | 300, 60 of them hired | 1.1 s | 30 s | 85 s | 16% | 30 of 1,349 | 10% | 172 MB |
 
-  The long waits are the arriving, not the playing, and in no run did the server disagree with a browser about a game. Measure again
-  with `web-backend/scripts/world-load.mjs` (its first lines list the settings; `NEW` = so many sign up first, `ARRIVE` = within so
-  many seconds). On Windows the processor limit stops the server for a second at a time: believe only Linux (`SERVER=docker`).
+  The long waits are the arriving, not the playing. GitHub's machines are not all equally fast: the first line gave 13 s as the longest wait
+  the time before. In no run did the server disagree with a browser about a game. With 100 people the server answers a move in a shared
+  startup within a few thousandths of a second (slowest 5%: 0.1 s). With 200 one move in nine waited more than 8 s (the browser then opens
+  the game again by itself), and with 300 two people in one startup hardly hear of each other any more. Measure again with
+  `web-backend/scripts/world-load.mjs` (its first lines list the settings; `NEW` = so many sign up first, `CREW` = so many work in another
+  player's startup, `ARRIVE` = within so many seconds). On Windows the processor limit stops the server for a second at a time: believe
+  only Linux (`SERVER=docker`).
 - **How it got light.** The game is played in the browser with the server's own rules; every 28 seconds the browser sends its moves
   and the server plays them again (docs/WORLD.md, "One game, two places"). What a page needs is in the server's memory:
   `services/arrive.js` (everything about somebody who comes back, in one database call), `services/unread.js`,
@@ -443,13 +448,13 @@ The founder: "should not load even at 100 concurrent users. Its loading really s
   - It sleeps after 15 quiet minutes and takes about a minute to wake. No trick to keep it awake: it is against the
     point of the free plan.
   - 750 free hours a month are enough for one server day and night (the old app server is suspended and uses none).
-  - **5 GB of traffic a month**, answers and calls to the database together. One player of the new game uses about 2.2 MB an hour,
-    so that is about 220 people playing 20 minutes every day, or about 22 hours a month with 100 at once. Above it
+  - **5 GB of traffic a month**, answers and calls to the database together. One player of the new game uses about 2.6 MB an hour,
+    so that is about 190 people playing 20 minutes every day, or about 19 hours a month with 100 at once. Above it
     Render stops the server until next month, or bills $0.15 a GB if a card is on file.
   - Brevo sends 300 emails a day, so at most 300 sign-ups a day; and 10 codes an hour go to one network address
     (`codePerIp`), so a class on one college Wi-Fi can't sign up together. The founder keeps it at 10 (2026-12-25):
     with more, one abuser could use up the day's emails faster. (The new game can be tried without an account.)
-  - Atlas free: 100 calls a second (100 players need about 31, 99 in the busiest second), 0.5 GB, asleep after 30 days without a
+  - Atlas free: 100 calls a second (100 players need about 28, 88 in the busiest second), 0.5 GB, asleep after 30 days without a
     connection.
 
 ### Search page and the levels game (released 2026-12-21, PR #34)
@@ -538,10 +543,14 @@ The founder: "should not load even at 100 concurrent users. Its loading really s
   on it and it's very confusing, when in startsy app, we click on open startsy world it should open a whole new webapp itself". The new
   one is an idle game: open one of 25 businesses in one of 52 cities, serve people by hand, buy levels, hire, raise money, up to the
   IPO; pages World, Product, Marketing, Finance, Admin; "Back to startsy" top left; pixel art in the pictures only.
+- **Since 2026-12-26** (founder's wishes, all in `docs/WORLD.md`): simpler screens ("The game screen looks too complicated"; the rules every new
+  screen has to keep are in its part 2); competition (startups with the same business share the customers of a city, the better strategy gets
+  more); real builders (a founder picks one of all builders on startsy by their skills, both agree on a monthly salary, then they run one
+  startup together; nobody is in two, an own one sleeps as long). This has nothing to do with the HQ teams.
 - **Where startsy shows it:** `/world` (`website/src/world/`), a card on top of `/home` (`components/WorldCard.jsx`), the member's startup
   on every profile (`components/WorldProfile.jsx`), a scene on `/` right below the three cards (`pages/public/World.jsx`; in few words, founder,
   2026-12-26: a startup simulator game to fail in instead of in real life), notices
-  (`world_…`), posts with the startup's pixel picture (`src/world/share.js`), Admin -> World and Fund (owner only). Those pages never load
+  (`world_…`), posts with the startup's pixel picture (`src/world/share.js`), Admin -> World (owner only). Those pages never load
   the game's rules: the server sends them names and icons, `src/world/light.jsx` draws them.
 - **Getting in:** Play on `/` -> `/signup?play=1` (account, then profile; startup name and skills can wait) -> `/world`, where Dot shows the
   way. A friend's link (`/world/?by=<username>`) or `/world` itself without an account: play at once, "Save your startup" makes an
@@ -554,8 +563,8 @@ The founder: "should not load even at 100 concurrent users. Its loading really s
 - Deleting an account deletes the startup and its letters. Everybody starts fresh: the records of the first version stay in the
   database, unused (`docs/WORLD.md`, last lines). Undoing the release would bring them back.
 - Insights: `world_play` and `world_save` (counted as Join), `world_home`, `world_visit`, `world_open`, `world_guest`, `world_invite`,
-  `world_posted`, `world_deal`, `world_over`, `world_back`, section "startsy world".
-- Tests: `tests/world-engine.test.mjs`, `tests/world.test.mjs`, five browser tests, each on phone and desktop, and one for
+  `world_posted`, `world_deal`, `world_hire`, `world_job`, `world_leave`, `world_over`, `world_back`, section "startsy world".
+- Tests: `tests/world-engine.test.mjs`, `tests/world.test.mjs`, six browser tests, each on phone and desktop, and one for
   zooming the map with two fingers. The Android app does not have the game.
 
 ### The startup game (on `/` from 2026-12-20, PR #33, to 2026-12-25, PR #38)
@@ -699,6 +708,9 @@ labels, purple, uppercase tracked labels or exclamation marks.
 | 2026-12-25 | A member is a founder or a builder, never both, and can switch in Settings |
 | 2026-12-25 | The free plan stays while the pilot shows how many people come; where somebody has to wait, the site says so honestly and gives them something to play |
 | 2026-12-25 | At most 10 sign-ups an hour from one network: stays as it is |
+| 2026-12-26 | Simpler screens in the game and in Admin -> World, without losing its essence: clear within 3 seconds, three or four numbers, at most two rows of navigation, one green button, the rest behind a tap |
+| 2026-12-26 | Competition: startups with the same business in a city share its customers, and the better strategy gets more |
+| 2026-12-26 | Founders can hire real builders in the game: all builders with their skills, a monthly salary both agree on, then one startup together. No moonlighting: whoever works in somebody else's startup has no own one until they leave |
 | 2026-12-16 | One server for the app and the website (`web-backend/`); the old app server, its admin panel and code removed; old app server suspended the same day; old app database `startsy` kept for now |
 
 ---
@@ -763,26 +775,9 @@ Still open:
   - The first thing to watch is Admin -> World, "Do they come back?". The fund needs the founder every day or two: a pitch
     nobody answers closes after three days, with a small present. Names that break the rules can be taken away there.
   - Look at the traffic once people play: Render -> Billing (5 GB a month are free, section 9).
-  - Not checked on a real phone (only in browsers of phone size, with real touch events). Left out for now: seats for co-founders, shares
-    in other players' startups, speed and pause, the Android app (`docs/WORLD.md`, last section).
+  - Not checked on a real phone (only in browsers of phone size, with real touch events). Left out for now: shares in other players'
+    startups, speed and pause, the Android app (`docs/WORLD.md`, last section).
   - Rupees stay outside the game: the levels game (`config/play.js`) and the HQ card on `/`.
-- **Simpler screens for the game: proposed 2026-12-26, nothing of it is built before the founder's go-ahead** ("The game screen looks too
-  complicated"). The founder's rules, for every game screen and for Admin -> World and Fund: its purpose is clear within 3 seconds; 3 or 4
-  numbers or actions, the rest behind a tap; never more than two rows of navigation; one green button; labels of 1 to 3 words; a warning
-  leads to where it is solved; steps instead of long forms; no function is lost. The plan:
-  - Frame: the money line (a tap shows the hour's costs), people, one menu (settings, badges, how others see you, tell others). Below it at
-    most three segments, then the picture, as high as today, with one sign at a time. Above the five tabs one line of Dot with the next goal: it replaces the
-    goal strip, his tips, the verdict and most of "Best next steps". Digits in Roboto, because Alata's 1 looks like an I.
-  - **It must not lose its essence** (founder, 2026-12-26: "but it wont loose any essence right?"). So: the pixel pictures keep today's height and
-    movement; a purchase, a hire and serving stay one tap on the page; what comes in and goes out stays on top; every business word that shows
-    keeps its small i; the rules and numbers in `web-backend/src/world/` are not touched. A tap on Dot's line opens his explanation, and he
-    still explains each page the first time.
-  - World: Town, India, Ranks. Product: Products, Price, Quality. Marketing: Channels (the best three, all on a tap), Customers. Finance:
-    Overview, Funding, Books. Admin: Team, Licences, Office. People: Inbox, Friends, Deals. A row is icon, name, one number, one button;
-    a tap on it opens the rest in a sheet.
-  - A new startup shows the picture, the next line and the big button, nothing else. Opening one: businesses as tiles, details folded.
-  - Owner: the page's title opens the list of all admin pages. World is Live, Startups, Control, Fund; Control is six tiles, then three steps
-    with a preview before anything starts.
 - **One role in the app:** `development-app` has it, the next APK brings it. Until then the live app's second tick gets "Pick one".
 
 1. **Share the new APK**: every user of the old app must uninstall it first (new signing key) and sign up again on
