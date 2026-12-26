@@ -150,6 +150,7 @@ export function pointAt(spot, scroll = true) {
   const el = spot && document.querySelector(`[data-spot="${spot}"]`)
   document.querySelectorAll('.w-here').forEach((x) => { if (x !== el) x.classList.remove('w-here') })
   if (!el) return false
+  el.closest('details:not([open])')?.setAttribute('open', '') // behind a line that is still closed
   if (scroll && !el.classList.contains('w-here')) el.scrollIntoView({ block: 'nearest', behavior: still() ? 'auto' : 'smooth' })
   el.classList.add('w-here')
   return true

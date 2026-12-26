@@ -167,10 +167,11 @@ function askNow() { // a guest has no account to save to, but the same world aro
   }, () => {}) // no connection: the next one will do
 }
 function news(list) { for (const x of list || []) if (!S.news.some((n) => n.n === x.n)) S.news = [...S.news, x].slice(-12) }
+let posted = false // the first letters of this visit have come
 function take(x, sent) { // what every answer brings
   if (x.name && S.game) S.game.name = x.name
   if (x.age && L) L.opened = since(x.age, sent)
-  if (x.letters) { const n = S.letters.length; S.letters = x.letters.filter((l) => !read.has(l.id)); if (S.letters.length > n && S.phase === 'ready') tell('letter') }
+  if (x.letters) { const n = posted ? S.letters.length : Infinity; posted = true; S.letters = x.letters.filter((l) => !read.has(l.id)); if (S.letters.length > n) tell('letter') } // what was there before the page opened only shows as a number
   if (x.asked) S.asked = x.asked
   for (const k of ['partners', 'fund', 'friends', 'online', 'day']) if (x[k] !== undefined) S[k] = x[k]
   news(x.news); hear(x.env)

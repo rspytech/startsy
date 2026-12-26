@@ -1,23 +1,39 @@
-// /world/product: what you sell. Six products from the first cup to the big dream, the price, and what makes people love it.
+// /world/product: what you sell, what you ask for it (/price), and what people say about it (/quality).
 import { useState } from 'react'
+import { useParams } from 'react-router-dom'
 import { BUSINESSES } from '../../../../web-backend/src/world/businesses.js'
 import { BASKET, GOODS, LOCAL, SCARCE, isScarce } from '../../../../web-backend/src/world/economy.js'
-import { CITY, around, calm, clock, doubled, levelCost, lineOpen, live, most, nextDouble, rates, upgradeOpen } from '../../../../web-backend/src/world/engine.js'
+import { CITY, advice, around, calm, clock, doubled, gainOf, levelCost, lineOpen, live, most, nextDouble, rates, upgradeOpen } from '../../../../web-backend/src/world/engine.js'
 import { LINES, PRICES, UPGRADES } from '../../../../web-backend/src/world/numbers.js'
 import { STAGES } from '../../../../web-backend/src/world/path.js'
 import { Workshop } from '../art/rooms'
 import { cheering } from '../Pictures'
-import { lower, num, pct, small } from '../format'
+import { lower, num, pct, real, small } from '../format'
 import { sound } from '../sound'
 import { upDoes, upIcon } from '../steps'
 import { S, play, useWorld } from '../store'
-import { Bar, Buy, Card, Icon, Money, Say, Scene, Seg, Stars, Tile, Why } from '../ui'
+import { Bar, Btn, Buy, Figures, Fold, Icon, Item, Money, Scene, Seg, Sheet, Stars, Tag, Tile, Why } from '../ui'
 
+// How many levels one tap buys. Marketing has the same.
 export const STEPS = [[1, '×1'], [10, '×10'], ['double', 'To ×2'], ['max', 'Max']]
 export const howMany = (s, kind, i, step) => (step === 'max' ? most(s, kind, i) : step === 'double' ? Math.max(1, (nextDouble(s[kind][i]) || s[kind][i] + 1) - s[kind][i]) : step)
-export const Doubling = ({ n }) => { // the way to the level at which the output doubles
+export function Much({ step, setStep }) { // every tap on it takes the next one
+  const at = STEPS.findIndex(([v]) => v === step)
+  return <Btn tone="quiet" className="tiny" aria-label={`Buy ${STEPS[at][1]} at once. Change`} onClick={() => setStep(STEPS[(at + 1) % STEPS.length][0])}>Buy <span className="tnum">{STEPS[at][1]}</span><Icon name="choose" size={14} className="text-muted" /></Btn>
+}
+export function Doubling({ n, words }) { // the way to the level at which the output doubles
   const to = nextDouble(n), from = [0, 25, 50, 100, 200, 300, 400, 500, 600].filter((d) => d <= n).at(-1)
-  return to ? <span className="flex items-center gap-2"><Bar k={(n - from) / (to - from)} thin className="flex-1" /><span className="tnum shrink-0 text-[0.75rem] text-muted">×2 at {to}</span></span> : null
+  return to && <span className="block"><Bar k={(n - from) / (to - from)} thin />{words && <span className="tnum mt-1.5 flex justify-between text-[0.8125rem] text-muted"><span>Doubles at level {to}</span><span>{to - n} to go</span></span>}</span>
+}
+export function Levels({ s, kind, i, step, setStep, name, start }) { // in the window of a product or a channel: how many, for how much, and how soon it pays back
+  const n = s[kind][i], count = howMany(s, kind, i, step), cost = levelCost(s, kind, i, count), gain = gainOf(s, (x) => { x[kind][i] += count })
+  return (
+    <>
+      {n > 4 && <Seg label="How many levels at once" value={step} onChange={setStep} options={STEPS} />}
+      <Buy best className="wide" name={name} cost={cost} label={n ? `+${count} level${count === 1 ? '' : 's'}` : start} onBuy={() => play(kind, i, count)} />
+      {gain > 0 && <p className="text-center text-[0.8125rem] text-muted">Pays back in {real((cost / gain) * 60)}</p>}
+    </>
+  )
 }
 function Room() {
   const make = (W, H) => new Workshop(W, H)
@@ -28,94 +44,89 @@ function Room() {
   }
   return <Scene make={make} draw={draw} low={148} label="Your workshop: one station for each product" />
 }
-function Line({ s, i, step }) {
-  const L = BUSINESSES[s.biz].lines[i], open = lineOpen(s, i), n = s.line[i], r = calm(s).lines[i], count = howMany(s, 'line', i, step)
-  if (!open) return (
-    <li className="w-box flex items-center gap-3 px-3 py-3" data-spot={`line-${i}`}>
-      <Tile icon={L.icon} dark /><div className="min-w-0 flex-1"><p className="font-display leading-tight text-soft">{L.name}{L.what && <Why name={L.name} what={L.what} />}</p><p className="text-[0.8125rem] text-muted">{LINES[i].from > s.stage ? `Opens with ${STAGES[LINES[i].from].name}` : `Sell ${lower(BUSINESSES[s.biz].lines[i - 1].name)} first`}</p></div><Icon name="lock" className="mr-1 text-muted" />
-    </li>
-  )
+
+// ---- products -------------------------------------------------------------------------------------------------------------------------------------
+function One({ s, i, onClose, ...much }) {
+  const L = BUSINESSES[s.biz].lines[i], n = s.line[i], r = calm(s).lines[i]
   return (
-    <li className="w-box flex items-center gap-2.5 px-2.5 py-2.5" data-spot={`line-${i}`}>
-      <Tile icon={L.icon} hue={s.hue} />
-      <div className="min-w-0 flex-1">
-        <p className="flex items-baseline justify-between gap-2"><span className="font-display leading-tight">{L.name}{L.what && <Why name={L.name} what={L.what} />}</span>{n > 0 && <span className="tnum shrink-0 text-[0.8125rem] text-muted">Lv {n}{doubled(n) > 1 && <b className="font-medium text-gold"> ×{doubled(n)}</b>}</span>}</p>
-        {n ? <>
-          <div className="my-1.5"><Doubling n={n} /></div>
-          <p className="tnum flex flex-wrap items-center gap-x-3 text-[0.8125rem]"><span className="text-go" title="Revenue in an hour">+{num(r.rev)}</span><span className="text-soft" title="COGS in an hour">−{num(r.rev - r.gross)}</span><span className={r.full > 0.94 ? 'text-alert' : 'text-muted'}>{pct(r.full)} busy</span></p>
-        </> : <p className="tnum text-[0.8125rem] text-muted"><Say>{`Sells for §${num(L.price[0])}, costs §${num(L.price[1])} a ${L.one}`}</Say></p>}
-      </div>
-      <Buy cost={levelCost(s, 'line', i, count)} label={n ? `+${count} level${count === 1 ? '' : 's'}` : 'Start selling'} onBuy={() => play('line', i, count)} />
-    </li>
+    <Sheet title={L.name} icon={<Tile icon={L.icon} hue={s.hue} size={48} />} sub={n ? `Level ${n}${doubled(n) > 1 ? `, output ×${doubled(n)}` : ''}` : `Sells for §${num(L.price[0])}, costs §${num(L.price[1])} a ${L.one}`} onClose={onClose}>
+      {L.what && <p className="text-soft">{L.what}</p>}
+      {n > 0 && <Doubling n={n} words />}
+      {n > 0 && <Figures list={[['Revenue', `§${num(r.rev)}`, 'revenue'], ['COGS', `§${num(r.rev - r.gross)}`, 'cogs'], ['In use', pct(r.full), 'capacity', r.full > 0.94 ? 'text-alert' : '']]} />}
+      <Levels s={s} kind="line" i={i} name={L.name} start="Start selling" {...much} />
+    </Sheet>
   )
 }
-function Basket({ s }) { // what the COGS are made of, and what each part costs today
-  const env = around(s), r = calm(s), k = Math.round((r.goods - 1) * 100)
+function Products({ s }) {
+  const [step, setStep] = useState(1), [one, setOne] = useState(null), r = calm(s), B = BUSINESSES[s.biz], best = advice(s, s.cash).find((a) => a.do[0] === 'line')?.do[1], next = LINES.findIndex((_, i) => !lineOpen(s, i))
   return (
-    <Card title="What goes into it" term="commodities" right={<span className={`tnum text-sm ${k > 0 ? 'text-alert' : k < 0 ? 'text-go' : 'text-soft'}`}>{k ? `${k > 0 ? '+' : '−'}${Math.abs(k)}% today` : 'As usual today'}</span>}>
-      <ul className="space-y-2.5">
-        {Object.entries(BASKET[s.biz]).map(([id, part]) => {
-          const G = GOODS.find((g) => g.id === id), far = isScarce(env, id, s.city), p = Math.round((env.goods[id] * (far ? SCARCE : 1) - 1) * 100)
-          return (
-            <li key={id} className="flex items-center gap-2.5 text-sm">
-              <Icon name={G.icon} className="text-muted" />
-              <span className="min-w-0 flex-1">{G.name}<span className="block text-[0.8125rem] text-muted">{part}% of your COGS{LOCAL[id] && (far ? `, nobody makes it in ${CITY[s.city].name}` : `, made in ${CITY[s.city].name}`)}</span></span>
-              <span className={`tnum shrink-0 ${p > 0 ? 'text-alert' : p < 0 ? 'text-go' : 'text-muted'}`}>{p ? `${p > 0 ? '+' : '−'}${Math.abs(p)}%` : 'As usual'}</span>
-            </li>
-          )
+    <>
+      <header className="flex min-h-8 items-center justify-between gap-3 px-1"><h1 className="text-sm text-muted">Profit an hour<Why term="gross" /></h1>{s.line[0] > 4 && <Much step={step} setStep={setStep} />}</header>
+      <ul className="w-box w-list">
+        {B.lines.map((L, i) => {
+          const n = s.line[i], count = howMany(s, 'line', i, step), full = r.lines[i]?.full > 0.94
+          if (i === next) return <Item key={i} spot={`line-${i}`} icon="lock" dark name={L.name} sub={LINES[i].from > s.stage ? `Opens with ${STAGES[LINES[i].from].name}` : `Sell ${lower(B.lines[i - 1].name)} first`} />
+          return lineOpen(s, i) && <Item key={i} spot={`line-${i}`} icon={L.icon} hue={s.hue} name={L.name} onOpen={() => setOne(i)}
+            sub={n ? <><span className="mb-1.5 flex justify-between gap-2"><span>Level {n}{full && <span className="text-alert">, full</span>}</span><Money n={r.lines[i].gross} plus className="text-go" /></span><Doubling n={n} /></> : 'New'}
+            right={<Buy name={L.name} label={n ? `+${count}` : 'Start'} cost={levelCost(s, 'line', i, count)} best={i === best} onBuy={() => play('line', i, count)} />} />
         })}
       </ul>
-    </Card>
+      {one !== null && <One s={s} i={one} step={step} setStep={setStep} onClose={() => setOne(null)} />}
+    </>
   )
 }
+
+// ---- the price: choose, look what it would do, set it ------------------------------------------------------------------------------------------------------------
+const more = (v, unit = '%') => `${v > 0 ? '+' : v < 0 ? '−' : '±'}${Math.abs(v)}${unit}`
+const tone = (v) => (v > 0 ? 'text-go' : v < 0 ? 'text-alert' : '')
 function Pricing({ s }) {
-  const L = BUSINESSES[s.biz].lines[0], r = calm(s).lines[0]
+  const [k, setK] = useState(s.price), L = BUSINESSES[s.biz].lines[0], now = calm(s), then = k === s.price ? now : rates({ ...s, price: k }, 1, false), mine = k === s.price
+  const net = then.net - now.net, want = Math.round((then.want / now.want - 1) * 100), star = Math.round((then.star - now.star) * 100) / 100
   return (
-    <Card title="Price" term="pricing" spot="price" right={<span className="tnum text-sm text-soft"><Money n={r.rev / r.units} /> a {L.one}</span>}>
-      <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Pricing strategy">
-        {PRICES.map((p, k) => {
-          const now = k === s.price, net = rates({ ...s, price: k }, 1, false).net - calm(s).net
-          return (
-            <button key={p.name} type="button" aria-pressed={now} onClick={() => { if (play('price', k)) sound('buy') }} className={`w-box px-1.5 py-2.5 text-center transition-colors ${now ? 'on' : 'hover:bg-raised'}`}>
-              <span className="block font-display text-[0.9375rem] leading-tight">{p.name}</span>
-              <span className="block text-[0.75rem] text-muted">{k === 2 ? 'As others' : `${p.is > 0 ? '+' : '−'}${Math.round(Math.abs(p.is) * 100)}% price`}</span>
-              <span className={`tnum block text-[0.75rem] ${now ? 'text-go' : net > 0 ? 'text-go' : 'text-muted'}`}>{now ? 'Yours now' : <Money n={net} plus />}</span>
-            </button>
-          )
-        })}
-      </div>
-      <p className="mt-2.5 text-[0.8125rem] text-muted">The number shows what an hour would bring compared with now. A lower price fills an empty shop, a higher one empties a full one.</p>
-    </Card>
+    <>
+      <section className="w-box space-y-3.5 px-3.5 py-3.5" data-spot="price">
+        <header className="flex items-baseline justify-between gap-3"><h1 className="font-display text-lg leading-tight">{PRICES[k].name}<Why term="pricing" /></h1><span className="text-sm text-muted"><Money n={then.lines[0].rev / then.lines[0].units} className="text-lg font-medium text-ink" /> a {L.one}</span></header>
+        <div className="grid grid-cols-6 gap-1.5" role="group" aria-label="Pricing strategy">
+          {PRICES.map((p, i) => <button key={p.name} type="button" aria-pressed={i === k} aria-label={`${p.name}, ${p.is ? more(Math.round(p.is * 100)) : 'as others'}`} onClick={() => { sound('open'); setK(i) }} className={`w-box tnum relative min-h-11 text-center text-sm transition-colors ${i === k ? 'on' : 'text-soft hover:bg-raised'}`}>{p.is ? more(Math.round(p.is * 100)) : 'Usual'}</button>)}
+        </div>
+        {mine ? <p className="flex min-h-12 items-center justify-center gap-2 text-sm text-go"><Icon name="tick" size={18} />Your price now</p> : <Figures list={[['Profit', `${net < 0 ? '−' : '+'}§${num(Math.abs(net))}`, 'net', tone(net)], ['People', more(want), 'demand', tone(want)], ['Rating', more(star, ''), 'rating', tone(star)]]} />}
+      </section>
+      <Fold name="Per customer"><Figures list={[['Average order', `§${small(now.basket)}`, 'basket'], ['Gross margin', pct(now.gross / Math.max(1, now.rev)), 'margin']]} /></Fold>
+      {!mine && <div className="w-foot"><Btn className="flex-1" snd="buy" onClick={() => play('price', k)}>Set this price</Btn></div>}
+    </>
   )
 }
-function Rating({ s }) {
-  const r = calm(s), B = BUSINESSES[s.biz], open = UPGRADES.map((_, k) => k).filter((k) => upgradeOpen(s, k)).slice(0, 4)
+
+// ---- quality --------------------------------------------------------------------------------------------------------------------------------------
+function Basket({ s, onClose }) { // what the COGS are made of, and what each part costs today
+  const env = around(s)
   return (
-    <Card title="Rating" term="rating" spot="rating" right={<span className="flex items-center gap-2"><span className="tnum font-display text-lg">{r.star.toFixed(1)}</span><Stars n={r.star} /></span>}>
-      <p className="mb-3 flex flex-wrap gap-x-4 text-sm text-soft"><span>{pct(r.back)} come back<Why term="repeat" /></span><span className="tnum">{s.ups.length} of {UPGRADES.length} improvements made</span></p>
-      <ul className="space-y-3">
-        {open.map((k) => (
-          <li key={k} className="flex items-center gap-2.5"><Tile icon={upIcon(s.biz, k)} hue={s.hue} /><div className="min-w-0 flex-1"><p className="font-display leading-tight">{B.ups[k][0]}</p><p className="text-[0.8125rem] leading-snug text-muted">{B.ups[k][1]}</p><p className="text-[0.8125rem] text-go">{upDoes(s.biz, k)}</p></div><Buy cost={UPGRADES[k].cost} label="Improve" onBuy={() => play('up', k)} done="double" /></li>
-        ))}
-        {!open.length && <li className="text-sm text-muted">Every improvement is made. Nobody does it better.</li>}
+    <Sheet title="What goes into it" sub="Today, compared with usual" onClose={onClose}>
+      <ul className="-my-2">
+        {Object.entries(BASKET[s.biz]).map(([id, part]) => { const G = GOODS.find((g) => g.id === id), far = isScarce(env, id, s.city), p = Math.round((env.goods[id] * (far ? SCARCE : 1) - 1) * 100); return <Item key={id} icon={G.icon} hue={s.hue} name={G.name} sub={`${part}% of your COGS${LOCAL[id] ? (far ? `, nobody makes it in ${CITY[s.city].name}` : `, made in ${CITY[s.city].name}`) : ''}`} right={<span className={`tnum shrink-0 ${p > 0 ? 'text-alert' : p < 0 ? 'text-go' : 'text-muted'}`}>{p ? more(p) : 'As usual'}</span>} /> })}
       </ul>
-    </Card>
+    </Sheet>
+  )
+}
+function Quality({ s }) {
+  const [basket, setBasket] = useState(false), r = calm(s), B = BUSINESSES[s.biz], open = UPGRADES.map((_, k) => k).filter((k) => upgradeOpen(s, k)).slice(0, 4), goods = Math.round((r.goods - 1) * 100)
+  const up = (k, best) => <Item key={k} icon={upIcon(s.biz, k)} hue={s.hue} name={B.ups[k][0]} sub={<><span className="mb-1.5 block">{B.ups[k][1]}</span><Tag>{upDoes(s.biz, k)}</Tag></>} right={<Buy name={B.ups[k][0]} label="Improve" cost={UPGRADES[k].cost} best={best} onBuy={() => play('up', k)} done="double" />} />
+  return (
+    <>
+      <section className="w-box flex items-center gap-4 px-4 py-3.5" data-spot="rating"><span className="tnum font-display text-4xl leading-none">{r.star.toFixed(1)}</span><div><h1 className="leading-none"><Stars n={r.star} size={20} /><Why term="rating" /></h1><p className="mt-1.5 text-sm text-soft">{pct(r.back)} come back<Why term="repeat" /></p></div></section>
+      {open.length ? <ul className="w-box w-list">{up(open[0], true)}</ul> : <p className="px-1 text-soft">Every improvement is made. Nobody does it better.</p>}
+      {open.length > 1 && <Fold name="More improvements" right={`${s.ups.length} of ${UPGRADES.length} made`}><ul className="-my-3">{open.slice(1).map((k) => up(k))}</ul></Fold>}
+      {s.stage > 0 && <ul className="w-box w-list"><Item icon={GOODS.find((g) => g.id === Object.keys(BASKET[s.biz])[0]).icon} hue={s.hue} name="What goes into it" onOpen={() => setBasket(true)} right={<><span className={`tnum text-sm ${tone(-goods)}`}>{goods ? more(goods) : 'As usual'}</span><Icon name="right" size={18} className="text-muted" /></>} /></ul>}
+      {basket && <Basket s={s} onClose={() => setBasket(false)} />}
+    </>
   )
 }
 export default function Product() {
-  const s = useWorld().game, [step, setStep] = useState(1), r = calm(s)
+  const s = useWorld().game, { part } = useParams()
   return (
     <>
       <Room />
-      <main className="w-page">
-        <div className="flex items-center justify-between gap-3"><h1 className="font-display text-xl">{BUSINESSES[s.biz].kind}<Why name={BUSINESSES[s.biz].name} what={BUSINESSES[s.biz].what} /></h1>{s.line[0] > 4 && <Seg label="How many levels at once" value={step} onChange={setStep} options={STEPS} className="max-w-64 flex-1" />}</div>
-        <p className="flex items-center gap-x-3 px-1 text-[0.8125rem] text-muted"><span><span className="text-go">+</span> revenue<Why term="revenue" /></span><span><span className="text-soft">−</span> COGS<Why term="cogs" /></span><span>in an hour</span></p>
-        <ul className="space-y-2">{LINES.map((_, i) => <Line key={i} s={s} i={i} step={step} />)}</ul>
-        <p className="flex flex-wrap items-center justify-center gap-x-5 text-[0.8125rem] text-muted"><span>Average order <span className="tnum text-soft"><Say>{`§${small(r.basket)}`}</Say></span><Why term="basket" /></span><span>Gross margin <span className="tnum text-soft">{pct(r.gross / Math.max(1, r.rev))}</span><Why term="margin" /></span></p>
-        {s.stage > 0 && <Pricing s={s} />}
-        <Rating s={s} />
-        {s.stage > 0 && <Basket s={s} />}
-      </main>
+      <main className="w-page">{part === 'price' ? <Pricing s={s} /> : part === 'quality' ? <Quality s={s} /> : <Products s={s} />}</main>
     </>
   )
 }

@@ -63,7 +63,7 @@ function Hud({ open }) {
   )
 }
 function Tabs({ page, part }) {
-  const home = HOME.includes(page), list = PARTS[home ? '' : page]
+  const home = HOME.includes(page), list = PARTS[home ? '' : page]?.filter(([to]) => to !== 'price' || S.game.stage) // nobody sets a price on the first day
   if (!list) return null
   return (
     <nav className="w-tabs" aria-label="Parts of this page">
