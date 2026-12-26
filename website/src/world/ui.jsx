@@ -64,8 +64,9 @@ export function Item({ icon, pic, hue, dark, name, sub, right, spot, onOpen, to,
 export const Fold = ({ name, right, bare, children, ...more }) => ( // what not everybody needs: one line until somebody opens it. bare: inside a card
   <details className={`w-fold ${bare ? 'border-t border-line' : 'w-box'}`} {...more}><summary><span className="min-w-0 flex-1">{name}</span>{right !== undefined && <span className="tnum text-sm text-muted">{right}</span>}<Icon name="open" size={18} className="text-muted" /></summary><div className="px-3.5 pb-3.5">{children}</div></details>
 )
-export const Pick = ({ label, value, onChange, options, className = '' }) => ( // one of many, in the phone's own list
-  <label className={`w-pick ${className}`}><span className="sr-only">{label}</span><select value={value} onChange={(e) => onChange(e.target.value)}>{options.map(([v, name]) => <option key={v} value={v}>{name}</option>)}</select><Icon name="open" size={16} /></label>
+const choice = ([v, name]) => (Array.isArray(name) ? <optgroup key={v} label={v}>{name.map(choice)}</optgroup> : <option key={v} value={v}>{name}</option>)
+export const Pick = ({ label, value, onChange, options, className = '' }) => ( // one of many, in the phone's own list. options: [value, name], or [heading, options]
+  <label className={`w-pick ${className}`}><span className="sr-only">{label}</span><select value={value} onChange={(e) => onChange(e.target.value)}>{options.map(choice)}</select><Icon name="open" size={16} /></label>
 )
 
 // ---- what a word means ----------------------------------------------------------------------------------------------------------------------
