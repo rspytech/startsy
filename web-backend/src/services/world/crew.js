@@ -63,7 +63,7 @@ export async function answer(me, id, how, part) { // how: yes, no, or pay: what 
     const o = a.kind === "job" && them?.offers.findLast((x) => x.to === String(me._id));
     if (o) { o.how = how; touch(them, true); }
   };
-  if (how === "no") { done(); note(a.from, "world_job", me._id, a.kind === "job" ? `${called(me)} doesn't want to be your ${title(a.h)}.` : `${d.game?.name || "The startup"} doesn't want to pay what you asked for.`); return; }
+  if (how === "no") { done(); note(a.from, "world_team", me._id, a.kind === "job" ? `${called(me)} doesn't want to be your ${title(a.h)}.` : `${d.game?.name || "The startup"} doesn't want to pay what you asked for.`); return; }
   const staff = m?.game && (several(m) || m.joins.length);
   if (m === mine && (m.job || staff)) throw say(m.job ? "One job at a time. Leave the one you have first." : "People work for you. Let them go first."); // the question stays open
   const why = !m ? "They aren't here any more." : m.job ? "They work for somebody else now." : staff ? "People work for them now. They can't come."
@@ -72,7 +72,7 @@ export async function answer(me, id, how, part) { // how: yes, no, or pay: what 
   done();
   if (how === "pay" && a.kind === "job") { ask(d, { kind: "pay", from: me._id, h: a.h, part, level: Math.max(1, d.game.team[a.h]) }); note(a.from, "world_job", me._id, `${called(me)} would join as your ${title(a.h)}, for another salary.`); return; }
   begin(d, m, a.h, a.part);
-  note(a.from, "world_job", me._id, a.kind === "job" ? `${called(me)} is your ${title(a.h)} now. You run ${d.game.name} together.` : `You are the ${title(a.h)} of ${d.game.name} now.`);
+  note(a.from, "world_team", me._id, a.kind === "job" ? `${called(me)} is your ${title(a.h)} now. You run ${d.game.name} together.` : `You are the ${title(a.h)} of ${d.game.name} now.`);
 }
 function begin(d, m, h, part) {
   m.job = { at: String(d._id), h, since: Date.now() };
@@ -121,8 +121,8 @@ export async function leave(id, how = "left") { // somebody's job ends
   } else { if (d) d.joins = d.joins.filter((j) => j[1] !== String(id)); ended(m); }
   if (d) touch(d, true);
   const [toFounder, toBuilder] = LEFT[how](called(await WebUser.findById(id).select("name username").lean()), name);
-  if (toFounder && d) note(d._id, "world_job", id, toFounder);
-  if (toBuilder) note(id, "world_job", d?._id || null, toBuilder);
+  if (toFounder && d) note(d._id, "world_team", id, toFounder);
+  if (toBuilder) note(id, "world_team", d?._id || null, toBuilder);
   emitTo([id], "world", {});
 }
 export async function closed(d) { // the startup has been sold or listed: everybody who worked there is free, and what the founder is known for stays

@@ -5,7 +5,7 @@ import { onWrite, unreadCache } from "../services/cache.js";
 const notificationSchema = new mongoose.Schema(
   {
     userId: { type: mongoose.Schema.Types.ObjectId, ref: "WebUser", required: true },
-    type: { type: String, enum: ["comment", "reply", "upvote", "moderation", "welcome", "follow", "hq_invite", "hq_added", "hq_removed", "hq_assigned", "hq_due", "hq_review", "hq_shipped", "hq_changes", "world_offer", "world_deal", "world_cheer", "world_friend", "world_invite", "world_crown", "world_fund", "world_rival", "world_job"], required: true },
+    type: { type: String, enum: ["comment", "reply", "upvote", "moderation", "welcome", "follow", "hq_invite", "hq_added", "hq_removed", "hq_assigned", "hq_due", "hq_review", "hq_shipped", "hq_changes", "world_offer", "world_team", "world_deal", "world_cheer", "world_friend", "world_invite", "world_crown", "world_fund", "world_rival", "world_job"], required: true },
     actorId: { type: mongoose.Schema.Types.ObjectId, ref: "WebUser", default: null }, // null = anonymous or startsy
     postId: { type: mongoose.Schema.Types.ObjectId, ref: "Post", default: null },
     commentId: { type: mongoose.Schema.Types.ObjectId, ref: "Comment", default: null },
