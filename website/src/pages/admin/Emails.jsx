@@ -9,6 +9,7 @@ export default function Emails() {
   const { data, error, loading, retry, set } = useLoad(() => api('/admin/emails'), [])
   const [state, setState] = useState({ busy: '', error: '', ok: '' })
   const [to, setTo] = useState('all')
+  const [world, setWorld] = useState('new') // which version is shown: without or with a startup in startsy world
   // While a send is going, look again every few seconds so the count moves.
   const going = !!data?.send
   useEffect(() => {
@@ -19,6 +20,7 @@ export default function Emails() {
   if (loading) return <div className="flex justify-center py-16"><Spinner /></div>
   if (error) return <ErrorState error={error} onRetry={retry} />
   const { rules, send, lastSend, people } = data
+  const shown = data.previews[world]
   const members = (n) => `${n.toLocaleString('en-IN')} ${n === 1 ? 'member' : 'members'}`
 
   const act = async (name, path, body, ok) => {
@@ -37,7 +39,7 @@ export default function Emails() {
   const test = async () => {
     setState({ busy: 'test', error: '', ok: '' })
     try {
-      const r = await api('/admin/emails/test', { method: 'POST' })
+      const r = await api('/admin/emails/test', { method: 'POST', body: { world } })
       setState({ busy: '', error: '', ok: `Sent to ${r.to}. Check your inbox and spam folder.` })
     } catch (e) { setState({ busy: '', error: e.message, ok: '' }) }
   }
@@ -46,7 +48,7 @@ export default function Emails() {
     <div className="px-4 py-5">
       <ProfileReminders data={data} set={set} />
       <h2 className="mt-10 border-t border-line pt-8 font-display text-lg">Activity summary</h2>
-      <p className="mt-1 max-w-prose text-soft">Tells each member what happened on their profile since their last summary: unread direct messages (who wrote, not what), new followers, upvotes and comments, plus new posts on startsy. It goes out only when you press Send.</p>
+      <p className="mt-1 max-w-prose text-soft">Tells each member what happened on their profile since their last summary: unread direct messages (who wrote, not what), new followers, upvotes and comments, plus new posts on startsy. Whoever has no startup in startsy world yet gets the game as an announcement on top, once; whoever has one reads how it is doing. It goes out only when you press Send.</p>
       {send ? (
         <div role="status" className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-go/50 bg-surface p-4">
           <div className="min-w-0 flex-1 basis-60">
@@ -59,7 +61,7 @@ export default function Emails() {
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <Select label="Send to" value={to} onChange={setTo} options={[{ value: 'all', label: `Everyone (${people.all})` }, { value: 'away', label: `Not here for ${rules.awayDays} days (${people.away})` }]} />
           <button className="btn btn-go" disabled={!!state.busy || !people[to]} onClick={sendNow}>{state.busy === 'send' ? 'Starting…' : 'Send now'}</button>
-          <button className="btn btn-quiet" disabled={!!state.busy || !data.preview} onClick={test}>{state.busy === 'test' ? 'Sending…' : 'Send me a test'}</button>
+          <button className="btn btn-quiet" disabled={!!state.busy || !shown} onClick={test}>{state.busy === 'test' ? 'Sending…' : 'Send me a test'}</button>
         </div>
       )}
       <div className="mt-3" aria-live="polite">{state.ok && <p className="text-sm text-go">{state.ok}</p>}<FormError>{state.error}</FormError></div>
@@ -77,13 +79,16 @@ export default function Emails() {
       </dl>
 
       <h3 className="mt-8 font-display text-lg">How it looks</h3>
-      {data.preview ? (
+      <div role="radiogroup" aria-label="Which version" className="mt-3 flex flex-wrap gap-2">
+        {[['new', 'Without a startup'], ['mine', 'With a startup']].map(([k, name]) => <button key={k} type="button" role="radio" aria-checked={world === k} aria-pressed={world === k} className="chip" onClick={() => setWorld(k)}>{name}</button>)}
+      </div>
+      {shown ? (
         <>
-          <p className="mt-1 text-sm text-muted">Yours, made from the last 30 days. Subject: <span className="text-soft">{data.preview.subject}</span></p>
+          <p className="mt-1 text-sm text-muted">Yours, made from the last 30 days{shown.example && `, with ${shown.example} as an example`}. Subject: <span className="text-soft">{shown.subject}</span></p>
           {/* sandbox: no scripts, and links open in a new tab */}
-          <iframe title="Email preview" sandbox="allow-popups allow-popups-to-escape-sandbox" srcDoc={data.preview.html.replace('<head>', '<head><base target="_blank">').replace('<html', '<html style="color-scheme:dark"')} className="mt-3 h-[720px] w-full rounded-xl border border-line-strong bg-night" />
+          <iframe title="Email preview" sandbox="allow-popups allow-popups-to-escape-sandbox" srcDoc={preview(shown.html)} className="mt-3 h-[720px] w-full rounded-xl border border-line-strong bg-night" />
         </>
-      ) : <p className="mt-1 text-sm text-muted">Nothing to show yet: no posts in the last 30 days.</p>}
+      ) : <p className="mt-1 text-sm text-muted">Nobody has a startup in startsy world yet.</p>}
     </div>
   )
 }

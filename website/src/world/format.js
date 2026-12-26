@@ -1,14 +1,7 @@
 // startsy world: numbers as India writes them, with lakh and crore. Money is in S bills; in texts the sign § stands for the small
 // picture of one (ui.jsx draws it), and where no picture can be shown plain() writes the words.
-const three = (v) => (v >= 100 ? Math.round(v).toLocaleString('en-IN') : v >= 10 ? String(Math.floor(v * 10) / 10) : String(Math.floor(v * 100) / 100))
-export function num(v) {
-  const a = Math.abs(v), sign = v < 0 ? '−' : ''
-  if (a < 1e5) return sign + Math.floor(a).toLocaleString('en-IN')
-  if (a < 1e7) return `${sign}${three(a / 1e5)}\u00a0L` // never a new line between a number and its unit
-  if (a < 1e12) return `${sign}${three(a / 1e7)}\u00a0Cr`
-  if (a < 1e17) return `${sign}${three(a / 1e12)}\u00a0L\u00a0Cr`
-  return `${sign}${(a / 1e12).toExponential(2).replace('e+', 'e')}\u00a0L\u00a0Cr`
-}
+import { num, three } from '../../../web-backend/src/world/money.js'
+export { num }
 export const small = (v) => (Math.abs(v) < 10 ? String(Math.round(v * 10) / 10) : num(Math.round(v))) // for numbers that can be 2.4
 export const words = (v) => { const a = Math.abs(v); return (a < 1e5 ? num(Math.round(v)) : a < 1e7 ? `${three(a / 1e5)} lakh` : a < 1e12 ? `${three(a / 1e7)} crore` : `${three(a / 1e12)} lakh crore`) + ' S bills' }
 export const plain = (text) => text.replace(/§([\d.,]+(?: (?:lakh crore|lakh|crore))?)/g, '$1 S bills')

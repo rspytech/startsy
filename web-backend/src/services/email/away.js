@@ -1,5 +1,5 @@
 // The activity summary email: what happened on a member's profile (unread direct messages, new followers, upvotes and comments on their posts)
-// and the new posts, since their last summary (at most 30 days back). The owner sends it by hand from Admin -> Emails
+// the new posts and startsy world (world.js), since their last summary (at most 30 days back). The owner sends it by hand from Admin -> Emails
 // (founder, 2026-12-20), to everyone or only to members who have been away. Nobody gets an empty one. Gmail allows
 // about 100 emails a day, so a bigger send carries on the next day by itself. On Render's free plan that runs only
 // while the server is awake (someone is using the site).
@@ -19,6 +19,7 @@ import { awayEmail } from "./away-template.js";
 import { emailLinks } from "./worker.js";
 import { sendEmail } from "./send.js";
 import { runProfileOnce, teamBudget } from "./profile.js";
+import { exampleWorld, worldFor, worldMail } from "./world.js";
 
 export const AWAY = { awayDays: 3, perDay: env.summaryPerDay, lookBackDays: 30 };
 
@@ -74,13 +75,14 @@ export async function digestFor(user, since, now = new Date()) {
   const mine = await Post.find({ authorId: user._id, status: "visible" }).select("title body").lean();
   const ids = mine.map((p) => p._id);
   const fresh = { status: "visible", authorId: { $nin: hide }, createdAt: at };
-  const [follows, votes, comments, posts, postCount, dms] = await Promise.all([
+  const [follows, votes, comments, posts, postCount, dms, world] = await Promise.all([
     Follow.find({ followingId: user._id, followerId: { $nin: hide }, createdAt: at }).sort({ createdAt: -1 }).lean(),
     Vote.find({ targetId: { $in: ids }, userId: { $nin: hide }, createdAt: at }).sort({ createdAt: -1 }).lean(),
     Comment.find({ postId: { $in: ids }, ...fresh }).sort({ createdAt: -1 }).lean(),
     Post.find(fresh).sort({ upvoteCount: -1, commentCount: -1, createdAt: -1 }).limit(4).lean(),
     Post.countDocuments(fresh),
     unreadDms(user, since, now, hide),
+    worldFor(user, since, hide.slice(1)),
   ]);
   const actorIds = [...follows.map((f) => f.followerId), ...votes.map((v) => v.userId), ...comments.map((c) => c.authorId), ...posts.map((p) => p.authorId), ...dms.map((d) => d.senderId)];
   const people = new Map((await WebUser.find({ _id: { $in: actorIds }, status: "active" })
@@ -102,11 +104,12 @@ export async function digestFor(user, since, now = new Date()) {
     })
     .filter((p) => p.upvotes || p.comments)
     .sort((a, b) => b.upvotes + b.comments - (a.upvotes + a.comments));
-  if (!messages.length && !followers.length && !onPosts.length && !posts.length) return null;
+  if (!messages.length && !followers.length && !onPosts.length && !posts.length && !world.fresh) return null;
   const sum = (k) => onPosts.reduce((s, p) => s + p[k], 0);
   return {
     name: (user.name || "").trim().split(/\s+/)[0],
     since,
+    world,
     counts: { messages: messages.reduce((s, m) => s + m.count, 0), followers: followers.length, upvotes: sum("upvotes"), comments: sum("comments"), posts: postCount },
     messages,
     followers: followers.map((u) => ({ name: u.name || u.username, username: u.username, avatarUrl: u.avatarUrl, line: u.founder?.oneLiner || (u.builder?.skills || []).slice(0, 3).join(", ") || u.college || u.city || "" })),
@@ -117,16 +120,21 @@ export async function digestFor(user, since, now = new Date()) {
 
 export const buildAway = (user, digest) => awayEmail({ ...digest, site: env.siteUrl, links: emailLinks(user, "away") });
 
-// The owner's preview and test email: their own last 30 days, from real records.
+// The owner's previews and test emails: their own last 30 days, from real records. new: for somebody without a startup in startsy world,
+// mine: for somebody who has one (null while nobody has).
 export async function previewFor(user, now = new Date()) {
-  const digest = await digestFor(user, new Date(now - AWAY.lookBackDays * DAY), now);
-  return digest && buildAway(user, digest);
+  const asNew = { ...(user.toObject?.() || user), worldMail: null };
+  const [digest, mine] = await Promise.all([digestFor(asNew, new Date(now - AWAY.lookBackDays * DAY), now), exampleWorld(asNew)]);
+  return {
+    new: buildAway(user, { ...digest, world: { kind: "new", first: true, players: digest.world.players || 0 } }),
+    mine: mine && { ...buildAway(user, { ...digest, world: mine }), example: mine.example ? mine.name : "" },
+  };
 }
 
 const deliver = (user, mail) => sendEmail({ to: user.email, subject: mail.subject, html: mail.html, text: mail.text, unsubscribeUrl: emailLinks(user, "away").oneClick, fromTeam: true });
 
-export async function sendTest(user) {
-  const mail = await previewFor(user);
+export async function sendTest(user, kind = "new") {
+  const mail = (await previewFor(user))[kind];
   if (!mail) return false;
   await deliver(user, { ...mail, subject: `Test: ${mail.subject}` });
   return true;
@@ -153,14 +161,14 @@ export async function runAwayOnce(now = new Date()) {
       if (budget <= 0) return { ...report, waiting: true }; // the rest tomorrow
       if (+((await awayState()).send?.startedAt || 0) !== +send.startedAt) return { ...report, stopped: true };
       // Mark it first, so two copies of the server (during a deploy) never email the same person twice.
-      const claimed = await WebUser.updateOne({ _id: user._id, lastAwayEmailAt: before }, { lastAwayEmailAt: now });
+      const claimed = await WebUser.updateOne({ _id: user._id, lastAwayEmailAt: before }, { lastAwayEmailAt: now, worldMail: worldMail(digest.world, now) });
       if (!claimed.modifiedCount) continue;
       try {
         await deliver(user, buildAway(user, digest));
       } catch (e) {
         report.failed += 1;
         // Clearly refused: they can get it next time. No clear answer: it may have been sent, so don't repeat it.
-        if (e.refused) await WebUser.updateOne({ _id: user._id }, { lastAwayEmailAt: before });
+        if (e.refused) await WebUser.updateOne({ _id: user._id }, { lastAwayEmailAt: before, worldMail: user.worldMail || null });
         await saveAwayState({ lastError: e.message, lastErrorAt: now });
         console.error("Summary email failed:", e.message);
         return report; // the next one would most likely fail too; try again on the next run

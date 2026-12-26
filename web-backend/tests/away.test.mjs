@@ -47,7 +47,7 @@ test("the email: followers, upvotes, comments and new posts; anonymous stays ano
   const [mail, ...more] = await mailsTo("builder5@example.com");
   assert.equal(more.length, 0);
   assert.equal(mail.from, "teamstartsy@gmail.com");
-  assert.match(mail.subject, /followed you on startsy/);
+  assert.match(mail.subject, /startsy world is open/); // no startup yet: the announcement leads, once (away-world.test.mjs)
   for (const part of [/They followed you/, /On your posts/, /1 upvote from/, /Let&#39;s talk|Let's talk/, /New on startsy/, /Asked anonymously/, /utm_campaign=away/, /Unsubscribe/]) assert.match(mail.html, part);
   assert.ok(!/<b>to join|<i>designer|\*\*/.test(mail.html), "no stray HTML or markdown");
   assert.equal((mail.html.match(/See profile/g) || []).length, 1, "a blocked person is left out");
@@ -75,7 +75,7 @@ test("unread direct messages: who and how many, never the words; read ones are l
   assert.equal((await call("/admin/emails/send", "POST", { to: "away" })).status, 200);
   await until((x) => !x.send);
   const [mail] = await mailsTo("builder8@example.com");
-  assert.match(mail.subject, /sent you 2 messages on startsy/);
+  assert.match(mail.subject, /startsy world is open/);
   assert.match(mail.html, /They messaged you/);
   assert.match(mail.html, /2 unread messages/);
   assert.ok(mail.html.includes(`/messages/${ids.founder8}?`) && !mail.html.includes(ids.founder7));
@@ -115,7 +115,9 @@ test("stop ends a send", async () => {
 test("the owner's page: preview, test email only to themselves", async () => {
   const d = await page();
   assert.equal(d.teamEmail, "teamstartsy@gmail.com");
-  assert.match(d.preview.html, /startsy summary/);
+  assert.match(d.previews.new.html, /Play startsy world/);
+  assert.equal(d.previews.mine, null, "nobody has a startup here");
+  assert.equal((await call("/admin/emails/test", "POST", { world: "mine" })).status, 400);
   assert.equal((await call("/admin/emails/test", "POST")).data.to, "rajaschaudhari9@gmail.com");
   assert.match((await side("/emails")).emails.at(-1).subject, /^Test: /);
 });
