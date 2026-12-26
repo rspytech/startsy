@@ -43,7 +43,7 @@ export default function StatusBar() {
   }, [late, held])
 
   if (open)
-    return <Place online={online} ready={ready} next={pathname.startsWith('/world') ? 'Open the world' : 'Go on'} onClose={() => { setOpen(false); if (!ready) setClosed(true) }} />
+    return <Place online={online} ready={ready} next={pathname.startsWith('/world') ? 'Open startsy world' : 'Go on'} onClose={() => { setOpen(false); if (!ready) setClosed(true) }} />
   if (!online)
     return (
       <div role="status" className="flex items-center justify-center gap-2 bg-raised px-4 py-2 text-sm text-soft">

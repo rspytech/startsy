@@ -25,7 +25,7 @@ const write = (route, content) => {
 // Search engines (2026-12-17): each page gets its own title, description and address (canonical), and pages that
 // only work for members are kept out of search results (noindex). Addresses end in "/" because GitHub Pages
 // redirects /blog to /blog/.
-function withMeta(page, { title, desc, route, noindex }) {
+function withMeta(page, { title, desc, route, noindex, image }) {
   const url = `${SITE}/${route ? `${route}/` : ''}`
   let out = page
     .replace(/<title>.*?<\/title>/, `<title>${esc(title)}</title>`)
@@ -33,19 +33,21 @@ function withMeta(page, { title, desc, route, noindex }) {
     .replace(/(<meta property="og:url" content=")[^"]*"/, `$1${esc(url)}"`)
     .replace(/(<meta property="og:title" content=")[^"]*"/, `$1${esc(title)}"`)
   if (desc) out = out.replace(/(<meta name="description" content=")[^"]*"/, `$1${esc(desc)}"`).replace(/(<meta property="og:description" content=")[^"]*"/, `$1${esc(desc)}"`)
+  if (image) out = out.replace(/(<meta property="og:image" content=")[^"]*"/, `$1${SITE}/${image}"`).replace('<meta name="twitter:card" content="summary" />', '<meta name="twitter:card" content="summary_large_image" />')
   if (noindex) out = out.replace('</head>', '  <meta name="robots" content="noindex" />\n  </head>')
   return out
 }
 const PAGES = {
   blog: { title: 'Blog · startsy', desc: "Articles from India's first-time founders and builders: what worked, what didn't, and what they would do again." },
   signup: { title: 'Join startsy', desc: "Join startsy free with your email. Meet India's first-time founders and the builders who join them, ask anything (anonymously if you like) and build your first team." },
+  world: { title: 'startsy world: run a startup before you start one', desc: 'A free startup simulator game. Open a startup in one of 52 Indian cities, hire, advertise and raise money next to other founders. Fail here, not in real life.', image: 'world.png' }, // what a friend sees in a chat
   privacy: { title: 'Privacy policy · startsy', desc: 'What startsy collects, why, and how to have it removed.' },
   terms: { title: 'Terms of use · startsy', desc: 'The rules for using startsy.' },
   login: { title: 'Log in · startsy', noindex: true },
   forgot: { title: 'Reset your password · startsy', noindex: true },
   unsubscribe: { title: 'Unsubscribe · startsy', noindex: true },
 }
-for (const r of ['home', 'hq', 'messages', 'notifications', 'search', 'settings', 'feedback', 'admin', 'world', 'world/india', 'world/new', 'world/team', 'world/boards']) PAGES[r] = { title: 'startsy', noindex: true }
+for (const r of ['home', 'hq', 'messages', 'notifications', 'search', 'settings', 'feedback', 'admin', ...['product', 'marketing', 'finance', 'admin', 'india', 'friends', 'settings', 'new', 'me'].map((r) => `world/${r}`)]) PAGES[r] = { title: 'startsy', noindex: true }
 for (const [r, meta] of Object.entries(PAGES)) write(r, withMeta(html, { ...meta, route: r }))
 fs.writeFileSync(path.join(dist, '404.html'), html)
 
@@ -59,8 +61,8 @@ const homeText = `<div style="min-height:100vh;display:flex;align-items:center;j
         <h2>Learn from founders. Find builders for your first team.</h2><p>Follow the people you rate. Once they follow back, message them.</p>
         <h2>Post your idea. Ask anything. Anonymously, if you like.</h2><p>Straight answers from founders who've been there.</p>
         <h2>Run your startup from one HQ.</h2><p>Team, tasks, reviews and a ship log, all in one place.</p>
-        <h2>Open a startup in a living copy of India.</h2><p>startsy world is a free game. 5,000 people live there, each with a home, a budget and an opinion. Ask what they miss, build it, set a price and see who stays. Real founders and builders play in the same India.</p>
-        <p><a href="/signup/">Join startsy</a> · <a href="/login/">Log in</a> · <a href="/blog/">Read the blog</a></p>
+        <h2>Run a startup before you start one.</h2><p>startsy world is a free startup simulator game: fail here, not in real life. Open a startup in one of 52 cities, from a cloud kitchen to a space company. Make products, hire people, do your marketing, read your books, take investors in, and see on the map of India what other founders build.</p>
+        <p><a href="/signup/">Join startsy</a> · <a href="/world/">Play startsy world</a> · <a href="/login/">Log in</a> · <a href="/blog/">Read the blog</a></p>
       </main>`
 fs.writeFileSync(path.join(dist, 'index.html'), html.replace('<div id="root"></div>', `<div id="root">${homeText}</div>`))
 
@@ -134,7 +136,7 @@ try {
     write(path.join('blog', p.slug), page)
   }
   const day = (d) => (d ? new Date(d).toISOString().slice(0, 10) : '')
-  const urls = [['', day(Date.now())], ['blog/', day(list[0]?.createdAt)], ['signup/'], ['privacy/'], ['terms/'], ...list.map((p) => [`blog/${p.slug}/`, day(p.updatedAt || p.createdAt)])]
+  const urls = [['', day(Date.now())], ['blog/', day(list[0]?.createdAt)], ['signup/'], ['world/'], ['privacy/'], ['terms/'], ...list.map((p) => [`blog/${p.slug}/`, day(p.updatedAt || p.createdAt)])]
   fs.writeFileSync(path.join(dist, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(([u, d]) => `  <url><loc>${SITE}/${u}</loc>${d ? `<lastmod>${d}</lastmod>` : ''}</url>`).join('\n')}\n</urlset>\n`)
   console.log(`postbuild: ${list.length} article pages`)
 } catch (e) {

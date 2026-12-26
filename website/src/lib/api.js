@@ -32,14 +32,13 @@ export const tokens = {
   clear() {
     accessToken = null
     localStorage.removeItem(REFRESH_KEY)
-    localStorage.removeItem('startsy.town') // the last look at their town (lib/world.js)
   },
   refreshToken: () => localStorage.getItem(REFRESH_KEY),
 }
 
 // startsy world has an address for every person, town and job, and before the first call to each a browser asks the server for
 // permission: a second trip. So the whole game goes to one address, /w, which answers as if it had gone to its own.
-async function send(path, { method = 'GET', body, form, auth = true, old = false } = {}) {
+async function send(path, { method = 'GET', body, form, auth = true, old = false, keepalive } = {}) { // keepalive: also when the page is just being closed
   const game = !old && path.startsWith('/world')
   const out = game ? { path, method, body } : body
   const headers = {}
@@ -48,7 +47,7 @@ async function send(path, { method = 'GET', body, form, auth = true, old = false
   const done = form ? () => {} : watch() // a photo may take its time: that is not the server being slow
   let res
   try {
-    res = await fetch(API + (game ? '/w' : path), { method: game ? 'POST' : method, headers, body: form || (out ? JSON.stringify(out) : undefined) })
+    res = await fetch(API + (game ? '/w' : path), { method: game ? 'POST' : method, headers, body: form || (out ? JSON.stringify(out) : undefined), keepalive })
   } finally { done(res?.status < 500) }
   // While a new version goes out, the site can be a few minutes ahead of the server.
   return game && res.status === 404 && (await res.clone().json().catch(() => null))?.error === 'Not found.' ? send(path, { method, body, auth, old: true }) : res

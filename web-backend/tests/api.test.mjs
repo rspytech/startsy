@@ -39,10 +39,13 @@ test("sign-up: email -> code -> password -> profile", async () => {
   assert.equal(r.status, 409, "taken username");
   r = await s.api("/me", { method: "PATCH", token, body: { username: "Bad Name!" } });
   assert.equal(r.status, 400);
-  r = await s.api("/me", { method: "PATCH", token, body: { name: "New Founder", username: "newfounder", roles: ["founder", "builder"], college: "VJTI", founder: { startupName: "Acme", oneLiner: "We help", stage: "idea" }, builder: { skills: ["React"], hoursPerWeek: 10 } } });
+  r = await s.api("/me", { method: "PATCH", token, body: { username: "newfounder", roles: ["founder", "builder"] } });
+  assert.equal(r.status, 400, "founder or builder, never both");
+  assert.match(r.data.error, /Pick one/);
+  r = await s.api("/me", { method: "PATCH", token, body: { name: "New Founder", username: "newfounder", roles: ["founder"], college: "VJTI", founder: { startupName: "Acme", oneLiner: "We help", stage: "idea" }, builder: { skills: ["React"], hoursPerWeek: 10 } } });
   assert.equal(r.status, 200);
   assert.equal(r.data.user.profileComplete, true);
-  assert.deepEqual(r.data.user.roles, ["founder", "builder"]);
+  assert.deepEqual(r.data.user.roles, ["founder"]);
   // the same email cannot sign up twice, and the answer does not say so
   r = await s.api("/auth/start", { method: "POST", body: { email } });
   assert.equal(r.status, 200);
@@ -55,9 +58,10 @@ test("login, refresh rotation, logout", async () => {
   let r = await s.api("/auth/refresh", { method: "POST", body: { refreshToken: t.refreshToken } });
   assert.equal(r.status, 200);
   const again = await s.api("/auth/refresh", { method: "POST", body: { refreshToken: t.refreshToken } });
-  assert.equal(again.status, 401, "an old refresh token is used up");
+  assert.equal(again.status, 200, "the page was reloaded before the answer came: still signed in");
   r = await s.api("/auth/logout", { method: "POST", body: { refreshToken: r.data.refreshToken } });
   assert.equal(r.status, 200);
+  for (const old of [t.refreshToken, again.data.refreshToken]) assert.equal((await s.api("/auth/refresh", { method: "POST", body: { refreshToken: old } })).status, 401, "nothing of a sign-in outlives its log-out");
   assert.equal((await s.api("/me")).status, 401);
   assert.equal((await s.api("/me", { token: "garbage" })).status, 401);
 });

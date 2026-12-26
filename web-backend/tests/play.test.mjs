@@ -85,6 +85,17 @@ test("the tag, the ranking and the top 3 in the feed", async () => {
   assert.equal(post.author.levels.builder, 2);
 });
 
+test("one role from now on: whoever switches leaves the other ranking, and finds the points again after switching back", async () => {
+  const pick = (role) => s.api("/me", { method: "PATCH", token: both, body: { roles: [role] } });
+  const place = async () => (await get("/play/board?track=builder", both)).me;
+  assert.equal((await place()).level, 2, "has both roles from before, nothing is taken away");
+  assert.deepEqual((await pick("founder")).data.user.roles, ["founder"]);
+  assert.equal(await place(), null);
+  assert.equal((await send("/play/start", both, { track: "builder", level: 1 })).status, 403);
+  assert.deepEqual((await pick("builder")).data.user.roles, ["builder"]);
+  assert.equal((await place()).level, 2);
+});
+
 test("people search", async () => {
   assert.equal((await s.api("/users/search?q=founder", {})).status, 401);
   assert.equal((await s.api("/users/search?q=f", { token: builder })).status, 400);

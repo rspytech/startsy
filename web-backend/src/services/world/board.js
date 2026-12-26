@@ -1,0 +1,113 @@
+// What everybody may see of a startup: on the map of India, in the rankings, on its page, on Home and on a profile. One card per
+// player, in memory, made again whenever their game goes on. Only the numbers a real startup would tell the world are on it.
+import { WorldGame } from "../../models/WorldGame.js";
+import { Notification } from "../../models/Notification.js";
+import { BUSINESSES, brief } from "../../world/businesses.js";
+import { CITY, calm, clock, counts, valueOf } from "../../world/engine.js";
+import { STAGES } from "../../world/path.js";
+import { rivalsAt } from "../../world/rivals.js";
+import { cardsById } from "../shape.js";
+import { memo } from "../cache.js";
+import { played } from "./games.js";
+
+export const today = (at = Date.now()) => Math.floor((at + 5.5 * 36e5) / 864e5); // India's day, as a number
+const DAY = 864e5, sum = (a) => a.reduce((n, v) => n + v, 0);
+const cards = new Map(); // member's id -> card
+const lists = memo(15_000);
+let loading = null;
+
+export const board = () => (loading ||= WorldGame.find({ card: { $ne: null } }).select("card").lean().then((rows) => {
+  for (const { _id, card } of rows) if (!cards.has(String(_id))) cards.set(String(_id), card);
+  for (const { card } of rows) if (!kings.has(card.city)) kings.set(card.city, firstIn(card.city));
+  return cards;
+}).catch((e) => { loading = null; throw e; }));
+export const forgetBoard = () => { cards.clear(); lists.clear(); kings.clear(); loading = null; };
+
+const cardOf = (d) => {
+  const s = d.game, r = calm(s);
+  return {
+    name: s.name, biz: s.biz, city: s.city, hue: s.hue, stage: s.stage, value: Math.round(valueOf(s)), net: Math.round(r.net), star: Math.round(r.star * 100) / 100, at: [...s.at],
+    price: s.price, ads: Math.round((100 * r.ads) / Math.max(1, r.gross)) / 100, serve: Math.round((100 * r.served) / r.want) / 100, seen: +d.seenAt || Date.now(), // what the others in a city are compared with (market.js)
+    team: sum(s.team), lines: s.line.filter((n) => n > 0).length, rounds: s.rounds.length, own: Math.round(s.own * 100), badges: [...s.me.badges], rep: s.me.rep, exits: s.me.exits.slice(-5), jobs: (s.me.jobs || []).slice(-5), crew: Object.entries(s.crew).map(([h, [id]]) => [Number(h), id]),
+    day: clock(s.t).day, opened: +d.openedAt, // jobs: where its founder has worked before; crew: the real builders who work here
+  };
+};
+// The same startup for the owner of startsy only (Admin -> World): never part of a card.
+const booksOf = (s) => { const r = calm(s); return { rev: Math.round(r.rev), spend: Math.round(r.rev - r.net), cash: Math.round(s.cash), loan: Math.round(s.loan?.owe || 0), bad: s.bad.map((b) => b.k), play: s.tot.play }; };
+export function show(d) { // after every change of a game; the board is loaded by then
+  const id = String(d._id);
+  if (d.game && !d.game.over && !d.job) { if (!cards.has(id)) lists.clear(); d.card = cardOf(d); d.books = booksOf(d.game); cards.set(id, d.card); crown(id, d.card); } else { d.card = d.books = null; cards.delete(id); lists.clear(); }
+}
+export const takesPart = (c) => counts(c.stage) > 0 && Date.now() - c.seen < 3 * DAY; // it shares the customers of its cities (market.js); one nobody has played for three days takes nobody's
+export const hide = (id) => { cards.delete(String(id)); lists.clear(); };
+
+// ---- number one of a city: worth more than every other startup there, the one run by the game included ----------------------------------
+const kings = new Map(), told = new Map(); // told: who heard today that somebody has overtaken them
+let rivals = { day: 0 };
+const rivalIn = (city) => { if (rivals.day !== today()) rivals = { day: today(), of: Object.fromEntries(rivalsAt(today()).map((r) => [r.city, r.value])) }; return rivals.of[city]; };
+function firstIn(city) {
+  let best = null;
+  for (const [id, c] of cards) if (c.city === city && c.value > (best?.value ?? rivalIn(city))) best = { id, value: c.value };
+  return best?.id || null;
+}
+function crown(id, c) {
+  const old = kings.get(c.city), was = old && cards.get(old);
+  if (old === id || (was && c.value < was.value * 1.02) || firstIn(c.city) !== id) return;
+  kings.set(c.city, id);
+  tell({ _id: id, game: c }, "first", c.city);
+  if (!was || told.get(old) === today()) return;
+  told.set(old, today());
+  Notification.create({ userId: old, type: "world_crown", actorId: id, text: `${c.name} has overtaken ${was.name}: it is number one in ${CITY[c.city].name} now.` }).catch(() => {});
+}
+export const workers = () => new Map([...cards].flatMap(([at, c]) => c.crew.map(([h, id]) => [id, { at, h, c }]))); // who works in whose startup: member's id -> the founder's id, the department, the card
+export const isFirst = (id) => { const c = cards.get(String(id)); return !!c && firstIn(c.city) === String(id); };
+
+// ---- what has just happened in the world -----------------------------------------------------------------------------------------------
+const news = [];
+export function tell(d, kind, what) { // open, stage, raise, city, exit, first
+  const { name, biz, city, hue } = d.game, id = String(d._id), old = news.findIndex((x) => x.id === id && x.kind === kind && Date.now() - x.n < 5 * 60_000);
+  if (old >= 0) news.splice(old, 1); // five new cities in a row are one piece of news
+  news.push({ n: Math.max(Date.now(), (news.at(-1)?.n || 0) + 1), id, kind, what, name, biz, city, hue });
+  if (news.length > 40) news.shift();
+}
+export const newsSince = (n, most = 4) => news.filter((x) => x.n > n && cards.has(x.id)).slice(-most);
+
+// ---- lists ------------------------------------------------------------------------------------------------------------------------------
+const small = (id, c, who) => ({ id, name: c.name, biz: c.biz, city: c.city, hue: c.hue, stage: c.stage, value: c.value, cities: c.at.length, ...(who && { username: who.username, by: who.name || who.username }) });
+// In words, for Home and the profiles: those pages don't load the game's rules.
+export const inWords = (c) => ({ name: c.name, icon: BUSINESSES[c.biz].icon, what: brief(c.biz), hue: c.hue, city: c.city, where: CITY[c.city].name, stage: c.stage, step: STAGES[c.stage].name, value: c.value, cities: c.at.length });
+export async function named(rows, me) { // [[id, card]] with the founders' names, for members only; whoever is suspended is left out
+  const people = await cardsById(rows.map(([id]) => id));
+  return rows.filter(([id]) => people.get(id)?.status === "active").map(([id, c]) => small(id, c, me && people.get(id)));
+}
+export async function whoIs(ids) { // for letters and questions: id -> who sent it, with their startup if they run one
+  const people = await cardsById(ids), out = {};
+  for (const id of new Set(ids.filter(Boolean).map(String))) {
+    const u = people.get(id), c = cards.get(id);
+    if (u) out[id] = c ? small(id, c, u) : { id, username: u.username, by: u.name || u.username };
+  }
+  return out;
+}
+const sorted = () => lists.get("all", async () => [...(await board())].sort((a, b) => b[1].value - a[1].value));
+
+export const theMap = (me) => lists.get(me ? "map" : "map|guest", async () => {
+  const cities = {};
+  const at = (id) => (cities[id] ||= { n: 0, top: [], same: {} }); // same: how many of each business have a shop there
+  for (const row of await sorted()) { const [, { city, biz, at: all }] = row, c = at(city); c.n++; if (c.top.length < 3) c.top.push(row); if (takesPart(row[1])) for (const x of all) { const { same } = at(x); same[biz] = (same[biz] || 0) + 1; } }
+  await cardsById(Object.values(cities).flatMap((c) => c.top.map(([id]) => id))); // all the names in one go
+  for (const c of Object.values(cities)) c.top = await named(c.top, me);
+  return { cities, players: cards.size };
+});
+const FULL = 40; // with fewer real startups than this the ones run by the game are in the rankings too, so there is somebody to overtake
+export async function ranking(kind, me, { city, ids } = {}) {
+  let rows = await sorted();
+  const alone = rows.length < FULL;
+  if (kind === "week") rows = rows.filter(([, c]) => Date.now() - c.opened < 7 * DAY);
+  if (kind === "city") rows = rows.filter(([, c]) => c.city === city);
+  if (kind === "friends") rows = rows.filter(([id]) => ids.has(id));
+  const extra = alone && (kind === "india" || kind === "city") ? rivalsAt(today()).filter((r) => kind === "india" || r.city === city) : [];
+  const mine = me && rows.find(([id]) => id === String(me._id));
+  const list = [...(await named(rows.slice(0, 50), me)), ...extra].sort((a, b) => b.value - a.value).slice(0, 50);
+  return { list, place: mine ? 1 + rows.filter(([, c]) => c.value > mine[1].value).length + extra.filter((r) => r.value > mine[1].value).length : null, of: rows.length + extra.length };
+}
+export const online = () => played(2 * 60_000);

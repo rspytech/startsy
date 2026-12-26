@@ -36,8 +36,6 @@ export const blockCache = memo(10 * 60_000); // who a person blocked, or was blo
 export const followCache = memo(10 * 60_000); // whom a person follows
 export const votedCache = memo(10 * 60_000, 500); // which posts a person has upvoted, of those they were shown
 export const unreadCache = memo(2 * 60_000); // the numbers on somebody's Messages and Notifications tabs; services/live.js drops them
-// startsy world, services/world/records.js: player cards, startups, somebody's last closed startup, open offers, records of work
-export const playerCache = memo(10 * 60_000), startupCache = memo(10 * 60_000), lastCache = memo(10 * 60_000), offerCache = memo(10 * 60_000), workCache = memo(10 * 60_000);
 
 const WRITES = ["save", "insertMany", "updateOne", "updateMany", "findOneAndUpdate", "findOneAndDelete", "replaceOne", "deleteOne", "deleteMany"];
 // Runs fn after anything is written through this schema's model.

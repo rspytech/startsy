@@ -1,0 +1,133 @@
+// /world/s/<username>: a startup as everybody may see it. For players it is one more page of their game. Posts and friends link here
+// too, so Outside, the frame for everybody without a startup, also speaks to people who have never heard of the game.
+import { useEffect, useLayoutEffect, useState } from 'react'
+import { Link, Outlet, useNavigate, useOutletContext, useParams } from 'react-router-dom'
+import { Avatar, Spinner, useLoad } from '../../components/ui'
+import { api } from '../../lib/api'
+import { useAuth } from '../../lib/auth'
+import { BUSINESSES } from '../../../../web-backend/src/world/businesses.js'
+import { CITY, clock, shares } from '../../../../web-backend/src/world/engine.js'
+import { LINES } from '../../../../web-backend/src/world/numbers.js'
+import { BADGES, STAGES } from '../../../../web-backend/src/world/path.js'
+import { rivalsAt } from '../../../../web-backend/src/world/rivals.js'
+import { called } from '../Crew'
+import { Back, useToasts } from '../Layout'
+import { Street } from '../Pictures'
+import { Rival } from '../Rivals'
+import { DEALS, Deal } from '../Startups'
+import Tell from '../Tell'
+import { HUES } from '../art/iso'
+import { meOf } from '../art/picture'
+import { many, num } from '../format'
+import { nearby, pathOf, useMap } from '../map'
+import { sound } from '../sound'
+import { brief } from '../steps'
+import { S, by, cheer, useWorld } from '../store'
+import { Btn, Explains, Figures, Fold, Icon, Item, Money, Tile, Why } from '../ui'
+
+export function Outside() {
+  const W = useWorld(), { username } = useParams(), navigate = useNavigate(), [toast, toasts] = useToasts()
+  useEffect(() => { document.title = 'startsy world' }, [])
+  const go = () => { if (!username.startsWith('game-')) by(username); navigate('/world/new') }
+  return (
+    <Explains>{() => (
+      <div className="w-app" data-scene="town">
+        <header className="w-hud"><Back /><p className="min-w-0 flex-1 truncate text-center font-display text-lg">startsy world</p><span className="w-14 lg:w-28" /></header>
+        <div className="w-mid"><Outlet context={{ toast }} /></div>
+        {(W.phase === 'none' || W.game?.over) && <div className="w-dock"><div className="flex w-full max-w-md px-3 py-2.5"><Btn className="flex-1" data-cta="world_play" onClick={go}>Open your own startup</Btn></div></div>}
+        {toasts}
+      </div>
+    )}</Explains>
+  )
+}
+
+function Founder({ who, social }) { // one line of the list of people
+  const { toast } = useOutletContext(), [now, setNow] = useState(social), [busy, setBusy] = useState(false)
+  const follow = async () => { setBusy(true); try { setNow((await api(`/users/${who.username}/follow`, { method: 'POST' })).social) } catch (e) { toast('close', e.message) } setBusy(false) }
+  return (
+    <Item pic={<Avatar user={who} size={44} />} name={called(who)} sub={`Founder, @${who.username}${now.followsViewer ? ', follows you' : ''}`} to={`/u/${who.username}`}
+      right={now.viewerFollows ? <span className="flex shrink-0 items-center gap-1.5 text-[0.8125rem] text-muted"><Icon name="tick" size={16} />Following</span> : <Btn small tone="quiet" className="shrink-0" disabled={busy} onClick={follow}>{now.followsViewer ? 'Follow back' : 'Follow'}</Btn>} />
+  )
+}
+function Cheer({ c, tone }) { // once a day; both get something for it
+  const { toast } = useOutletContext(), [done, setDone] = useState(c.cheered)
+  const go = async () => { setDone(true); try { await cheer(c.id); sound('claim'); toast('heart', `A present is on its way to ${c.name}. Their thanks ${S.seat < 0 ? 'is yours already' : 'waits for your own startup'}.`) } catch (e) { setDone(false); toast('close', e.message) } }
+  return <Btn tone={tone} snd="" className="flex-1" disabled={done} onClick={go}><Icon name="heart" size={18} />{done ? 'Cheered' : 'Cheer'}</Btn>
+}
+
+function Startup({ c, s }) { // s: my own, if I have one
+  const { toast } = useOutletContext(), { user } = useAuth(), [tell, setTell] = useState(false), [deal, setDeal] = useState(false), B = BUSINESSES[c.biz], sells = c.game ? LINES.filter((l) => l.from <= c.stage).length : c.lines
+  const where = c.at?.map((x) => CITY[x].name) || [CITY[c.city].name], more = where.length - 4, trade = s && S.seat < 0 && !c.isMine && !c.game && user, ready = trade && !c.partner && Math.min(s.stage, c.stage) >= DEALS, duel = s && !c.isMine && c.biz === s.biz && shares(s).find((x) => (c.at || [c.city]).includes(x.city))
+  const facts = [
+    ['pin', more > 0 ? `${where.slice(0, 4).join(', ')} and ${many(more, 'more city', 'more cities')}` : where.join(', ').replace(/, ([^,]*)$/, ' and $1')],
+    !c.game && ['clock', `Open for ${many(c.day, 'day')}`],
+    c.rounds > 0 && ['shake', `${many(c.rounds, 'funding round')} closed, ${c.own}% still belongs to the founder`, 'dilution'],
+    c.rep > 0 && ['trophy', `${num(c.rep)} reputation from earlier startups`, 'reputation'],
+    c.first && ['crown', `Number one in ${CITY[c.city].name}`],
+    trade && !ready && (c.partner ? ['shake', `You have a deal. The next one with ${c.name} is possible tomorrow`, 'goodwill'] : ['lock', `Deals open with ${STAGES[DEALS].name}, once ${s.stage < DEALS ? 'you are there' : `${c.name} is there`}`, 'goodwill']),
+  ].filter(Boolean)
+  return (
+    <>
+      <main className="w-page">
+        <header className="flex items-center gap-3 px-1">
+          <Tile biz={c.biz} hue={c.hue} size={48} />
+          <div className="min-w-0 flex-1"><h1 className="truncate font-display text-xl leading-tight">{c.name}</h1><p className="truncate text-[0.8125rem] text-muted">{brief(c.biz)} in {CITY[c.city].name}{c.game && ', run by the game'}</p></div>
+        </header>
+        {!s && <p className="px-1 text-soft">startsy world is a free game. Pick a business and a city, serve your first customer by hand, and build it up to a tower.{!c.game && ` With ${c.name} next door you both get a head start.`}</p>}
+        <Figures list={c.game ? [['Worth', `§${num(c.value)}`, 'valuation'], ['Stage', `${c.stage + 1} of ${STAGES.length}`]] : [['Worth', `§${num(c.value)}`, 'valuation'], ['An hour', `§${num(c.net)}`, 'net', c.net < 0 ? 'text-alert' : ''], ['Rating', c.star.toFixed(1), 'rating']]} />
+        {c.isMine ? S.seat < 0 && <Btn onClick={() => setTell(true)}><Icon name="share" size={18} />Tell others</Btn> : user && !c.game && <div className="flex gap-2">{ready && <Btn className="flex-1" onClick={() => setDeal(true)}><Icon name="shake" size={18} />Offer a deal</Btn>}<Cheer c={c} tone={ready ? 'quiet' : ''} /></div>}
+        {duel && <ul className="w-box w-list"><Rival s={s} x={duel} name={`Rivals in ${CITY[duel.city].name}`} sub="Your part of the customers" icon="people" /></ul>}
+        {c.who && (!c.isMine || c.crew?.length > 0) && <ul className="w-box w-list">{!c.isMine && <Founder who={c.who} social={c.social} />}{c.crew?.map((p) => <Item key={p.id} pic={<Avatar user={p} size={44} />} name={called(p)} sub={p.job} to={`/u/${p.username}`} right={<Icon name="right" size={18} className="text-muted" />} />)}</ul>}
+        <div className="w-box [&>:first-child]:border-t-0">
+          <Fold bare name={STAGES[c.stage].name} right={c.game ? '' : `Stage ${c.stage + 1} of ${STAGES.length}`}>
+            <div className="flex gap-1" aria-hidden="true">{STAGES.map((x, i) => <i key={x.name} className="h-2 flex-1 rounded-full bg-white/10" style={i <= c.stage ? { background: HUES[c.hue][0] } : undefined} />)}</div>
+            <ul className="mt-3 space-y-2">{facts.map(([icon, text, term]) => <li key={icon} className="flex items-start gap-2.5 text-sm text-soft"><Icon name={icon} size={18} className="mt-0.5 text-muted" /><span>{text}{term && <Why term={term} />}</span></li>)}</ul>
+          </Fold>
+          <Fold bare name="What they sell" right={`${sells} of ${B.lines.length}`}>
+            <ul className="grid grid-cols-2 gap-x-3 gap-y-2.5">{B.lines.map((l, i) => <li key={l.name} className={`flex items-center gap-2.5 text-sm ${i < sells ? '' : 'text-muted'}`}><Tile icon={i < sells ? l.icon : 'lock'} hue={c.hue} size={36} dark={i >= sells} /><span className="min-w-0 leading-tight">{l.name}</span></li>)}</ul>
+          </Fold>
+          {c.badges?.length > 0 && <Fold bare name="Badges" right={`${c.badges.length} of ${BADGES.length}`}><ul className="flex flex-wrap gap-2">{BADGES.filter((b) => c.badges.includes(b.id)).map((b) => <li key={b.id} title={b.name} className="grid size-10 place-items-center rounded-xl border border-gold/50 bg-gold/10"><Icon name={b.icon} size={20} className="text-gold" /><span className="sr-only">{b.name}</span></li>)}</ul></Fold>}
+          {c.exits?.length > 0 && <Fold bare name="Built before" right={c.exits.length}><ul className="space-y-1.5 text-sm">{c.exits.map((x, i) => <li key={i} className="flex items-center justify-between gap-3"><span className="truncate text-soft">{x.name}, {x.how === 'ipo' ? 'went public' : 'sold'} after {many(x.day, 'day')}</span><Money n={x.value} className="shrink-0" /></li>)}</ul></Fold>}
+        </div>
+      </main>
+      {tell && <Tell s={s} what={s.stage ? 'stage' : 'opened'} toast={toast} onClose={() => setTell(false)} />}
+      {deal && <Deal c={c} s={s} toast={toast} onClose={() => setDeal(false)} />}
+    </>
+  )
+}
+function Nobody({ c, error, retry, plays }) { // no startup here
+  const { user } = useAuth(), { toast } = useOutletContext(), who = c?.who, me = who && who.id === user?.id, [asked, setAsked] = useState(false), name = who && called(who), lost = error && error.status !== 404
+  const ask = async () => { setAsked(true); try { await api('/world/invite', { method: 'POST', body: { id: who.id } }); toast('tick', `${name} finds your invitation on startsy.`) } catch (e) { setAsked(false); toast('close', e.message) } }
+  if (c?.works) return ( // they build somebody else's startup
+    <main className="w-page">
+      <section className="w-box px-4 py-5 text-center">
+        <Avatar user={who} size={56} />
+        <h1 className="mt-2 font-display text-xl">{name} works at {c.works.name}</h1>
+        <p className="mt-1.5 text-soft">{c.works.job}. One startup at a time.</p>
+        <Link to={`/world/s/${c.works.at}`} className="w-btn mt-4 !flex">Visit {c.works.name}</Link>
+      </section>
+    </main>
+  )
+  return (
+    <main className="w-page">
+      <section className="w-box px-4 py-5 text-center">
+        <h1 className="font-display text-xl">{lost ? 'This street does not open' : who && !me ? `${name} has no startup here yet` : 'This corner is empty'}</h1>
+        <p className="mt-1.5 text-soft">{lost ? error.message : who && !me ? 'An invitation costs nothing, and with a friend next door you both get a head start.' : 'Whoever was here has moved on. It could be yours.'}</p>
+        {lost && <Btn className="mt-4 w-full" onClick={retry}>Try again</Btn>}
+        {who && !me && <Btn className="mt-4 w-full" disabled={asked} data-cta="world_invite" onClick={ask}>{asked ? 'Invited' : `Invite ${name}`}</Btn>}
+        {plays && <Link to="/world/india" className="w-btn quiet mt-2 !flex">See who builds in India</Link>}
+      </section>
+    </main>
+  )
+}
+export default function Visit() {
+  const { username } = useParams(), { day, game } = useWorld(), map = useMap(), navigate = useNavigate(), rival = username.startsWith('game-') && rivalsAt(day).find((r) => r.id === username)
+  const { data, error, retry } = useLoad(rival ? [] : `/world/s/${username}`), c = rival || data, here = c?.biz ? c : null, s = game && !game.over ? game : null, others = here ? nearby(map, c.city, c.id) : []
+  useLayoutEffect(() => document.querySelector('.w-mid')?.scrollTo(0, 0), []) // from one neighbour to the next
+  return (
+    <>
+      {(c || error) && <Street s={here} hour={s ? clock(s.t).hour : 17} others={others.map((x) => ({ ...meOf(x), id: x.id }))} onOther={(id) => navigate(pathOf(others.find((x) => x.id === id)))} />}
+      {here ? <Startup c={c} s={s} /> : c || error ? <Nobody c={c} error={error} retry={retry} plays={!!s} /> : <main className="w-page"><Spinner /></main>}
+    </>
+  )
+}

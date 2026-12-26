@@ -13,7 +13,7 @@ builders, ask questions, share what they're building and now run their startup w
 - **Founders:** students and first-time founders with an idea, a prototype or a launched product.
 - **Builders:** developers, designers, marketers and anyone who wants to join a startup team (a few hours a week
   is enough).
-- Someone can be both at once.
+- Everyone is one or the other, and can switch in Settings at any time.
 
 ## Status: what you can promote now
 
@@ -104,7 +104,7 @@ the menu address is startsy.in/hq. "My Startup" works well as the marketing name
 | Feature | What it does | Status |
 |---|---|---|
 | Sign up with email | Email, a 6-digit code, then a password. No phone number needed | Live |
-| Choose your side | "Founder", "Builder" or both. Buttons on the landing page take people straight in with the right choice already made | Live |
+| Choose your side | "Founder" or "Builder", and you can switch later in Settings. Buttons on the landing page take people straight in with the right choice already made | Live |
 | Quick profile setup | Name, username, college or city. Founders add their startup name, one line and stage (Idea, Prototype or Launched). Builders add skills and hours a week | Live |
 | Welcome checklist | After joining: add a photo or bio, introduce yourself, follow 3 people, ask your first question. Shows "0 of 4 done" | Live |
 | Intro in one tap | "Write intro" fills a short introduction from the profile, scrolls to it, and offers endings such as "find a co-founder" or "join a startup" | Live |

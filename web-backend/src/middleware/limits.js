@@ -50,7 +50,6 @@ export const messageLimit = perUser(60, 60_000); // 60 chat messages a minute
 export const chatLimit = perUser(60, 60 * 60_000); // 60 new chats / group changes an hour
 export const playLimit = perUser(240, 60 * 60_000); // levels game: 40 rounds an hour (a start and five answers each)
 export const worldLimit = perUser(1200, 60 * 60_000); // startsy world: pages and moves
-export const worldTalkLimit = perUser(60, 60 * 60_000); // startsy world: questions to its people
 
 // Sending a 6-digit code (sign-up, forgot password) costs an email, so it has its own, tighter limits:
 // - per email address: 3 codes an hour, and at most one every 30 seconds (the "Resend in 30 s" button);

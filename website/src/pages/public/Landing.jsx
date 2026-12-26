@@ -155,7 +155,7 @@ function Intro({ buttonsRef }) {
       </div>
       {status !== 'in' && (
         <Rise className="pt-4 font-roboto text-sm text-[#ccc]" delay={0.1}>
-          <p>Building and helping others build? Pick both. Already a member? <Link to="/login" className="text-white underline underline-offset-4">Log in</Link></p>
+          <p>Not sure which? You can switch any time. Already a member? <Link to="/login" className="text-white underline underline-offset-4">Log in</Link></p>
         </Rise>
       )}
     </section>

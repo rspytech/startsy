@@ -9,6 +9,7 @@ import { imageUpload, sniffImage, storeImage } from "../services/upload.js";
 import { clean } from "../services/text.js";
 import { meUser, publicUser } from "../services/shape.js";
 import { socialFor } from "../services/social.js";
+import { worldOf } from "./world.js";
 
 const r = Router();
 export const USERNAME = /^(?![._])[a-z0-9._]{3,24}(?<![._])$/;
@@ -21,7 +22,7 @@ export const profile = z
   .object({
     name: text(60).optional(),
     username: z.string().trim().toLowerCase().regex(USERNAME, "3 to 24 lowercase letters, numbers, . or _ (not at the start or end).").optional(),
-    roles: z.array(z.enum(["founder", "builder"])).min(1, "Pick Founder, Builder or both.").max(2).optional(),
+    roles: z.array(z.enum(["founder", "builder"])).length(1, "Pick one: Founder or Builder. You can switch later.").optional(), // a list of one: members from before 2026-12-25 can still have both, until they pick
     college: text(100).optional(),
     city: text(60).optional(),
     bio: text(500).optional(),
@@ -48,7 +49,6 @@ export async function saveProfile(userId, fields) {
     else set[k] = v;
   }
   if (set.username && (RESERVED.has(set.username) || (await WebUser.exists({ username: set.username, _id: { $ne: userId } })))) return null;
-  if (set.roles) set.roles = [...new Set(set.roles)];
   return WebUser.findByIdAndUpdate(userId, { $set: set }, { new: true }).lean();
 }
 
@@ -78,7 +78,9 @@ r.get("/users/:username", optionalUser, h(async (req, res) => {
   const user = await WebUser.findOne({ username: String(req.params.username).toLowerCase(), status: "active" }).lean();
   if (!user) return res.status(404).json({ error: "No one with that username." });
   // social: follower / following counts and, for someone else's profile, follow, block and message state.
-  res.json({ user: publicUser(user), social: await socialFor(req.user, user) });
+  // world: their startup in startsy world, if they run one.
+  const [social, world] = await Promise.all([socialFor(req.user, user), worldOf(user._id)]);
+  res.json({ user: publicUser(user), social, world });
 }));
 
 export default r;

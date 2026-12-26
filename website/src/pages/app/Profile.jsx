@@ -10,6 +10,7 @@ import { fullDate, STAGES } from '../../lib/format'
 import RoleTag from '../../components/RoleTag'
 import FeedList from '../../components/FeedList'
 import HqCards from '../../components/HqCard'
+import WorldProfile from '../../components/WorldProfile'
 import { Avatar, Empty, ErrorState, Stuck, useLoad, useTitle } from '../../components/ui'
 
 // Follow / Following, Message (when you follow each other) and a menu with Block.
@@ -102,6 +103,7 @@ export default function Profile() {
             </p>
           </div>
         )}
+        {data.world !== undefined && <WorldProfile world={data.world} user={u} isMe={isMe} />}
       </section>
       <div className="flex gap-1.5 border-b border-line px-4 py-3" role="group" aria-label="Show">
         {[['', 'All'], ['post', 'Posts'], ['question', 'Questions'], ['article', 'Articles']].map(([v, l]) => <button key={l} className="chip" aria-pressed={type === v} onClick={() => setType(v)}>{l}</button>)}

@@ -26,7 +26,7 @@ const ISSUE_AREAS = [
   { key: "world", label: "startsy world", details: [
     { key: "cant_play", label: "I can't start or go on playing" },
     { key: "wrong", label: "Something in the world is wrong" },
-    { key: "together", label: "A team, a deal or the fund doesn't work" },
+    { key: "together", label: "A deal, a friend or the fund doesn't work" },
     { key: "slow", label: "It is slow" }, OTHER] },
   { key: "hq", label: "HQ (My Startup)", details: [
     { key: "setup", label: "I can't set up my HQ" },

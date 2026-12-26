@@ -14,6 +14,7 @@ import { h, query } from "../middleware/validate.js";
 import { feedCache, peopleCache } from "../services/cache.js";
 import { blockedIds, followedIds } from "../services/social.js";
 import { shapePosts } from "../services/shape.js";
+import { wordsOf } from "../services/text.js";
 
 const r = Router();
 
@@ -147,10 +148,9 @@ r.get("/users/suggested", requireUser, h(async (req, res) => res.json(await sugg
 // ---------- finding people (the Search page) ----------
 // By name, username, college, city, startup or skill; at most 20, most recently active first. Your own account,
 // anyone blocked either way and unfinished profiles are left out. following = you already follow them.
-const escape = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 r.get("/users/search", requireUser, query(z.object({ q: z.string().trim().min(2, "Type at least 2 letters.").max(60) })), h(async (req, res) => {
   const me = req.user;
-  const words = req.q.q.split(/\s+/).slice(0, 4).map((w) => new RegExp(escape(w), "i"));
+  const words = wordsOf(req.q.q);
   const blocked = await blockedIds(me._id);
   const found = await WebUser.find({
     status: "active", username: { $exists: true, $ne: "" }, "roles.0": { $exists: true },

@@ -270,7 +270,7 @@ function Period({ range, setRange, live }) {
 }
 
 // Who did something, busiest first, with what they did.
-const DID = { posted: ['post', 'posts'], commented: ['comment', 'comments'], upvoted: ['upvote', 'upvotes'], followed: ['follow', 'follows'], messaged: ['message', 'messages'], hq: ['hand-in', 'hand-ins'], world: ['move in the world', 'moves in the world'] }
+const DID = { posted: ['post', 'posts'], commented: ['comment', 'comments'], upvoted: ['upvote', 'upvotes'], followed: ['follow', 'follows'], messaged: ['message', 'messages'], hq: ['hand-in', 'hand-ins'], world: ['day in startsy world', 'days in startsy world'] }
 function Who({ people }) {
   const [all, setAll] = useState(false)
   if (!people.length) return <p className="text-sm text-muted">Nobody did anything in this period.</p>

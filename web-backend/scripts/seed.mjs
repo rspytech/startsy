@@ -24,7 +24,7 @@ export async function seed() {
     base(1, { email: "notadmin@example.com", username: "secondadmin", name: "Not On Admin List", roles: ["builder"], builder: { skills: ["Ops"], hoursPerWeek: 5 } }),
   ];
   for (let i = 0; i < 10; i++)
-    users.push(base(i, { email: `founder${i}@example.com`, username: `founder${i}`, name: `Test Founder ${i}`, roles: i % 4 === 0 ? ["founder", "builder"] : ["founder"],
+    users.push(base(i, { email: `founder${i}@example.com`, username: `founder${i}`, name: `Test Founder ${i}`, roles: i === 4 ? ["founder", "builder"] : ["founder"], // founder4: like members from before 2026-12-25 who have not picked one yet
       founder: { startupName: `Startup ${i}`, oneLiner: `Making campus life easier, idea ${i}`, stage: ["idea", "prototype", "launched"][i % 3] } }));
   for (let i = 0; i < 10; i++)
     users.push(base(i + 3, { email: `builder${i}@example.com`, username: `builder${i}`, name: `Test Builder ${i}`, roles: ["builder"],

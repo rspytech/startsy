@@ -1,4 +1,4 @@
-// /signup in 3 steps: 1) email, code, password  2) Founder, Builder or both  3) a short profile.
+// /signup in 3 steps: 1) email, code, password  2) Founder or Builder  3) a short profile.
 // Someone signed in with an unfinished profile lands here at step 2.
 // Whoever pressed Play (?play=1) comes the same way into startsy world: Dot goes along, the profile asks only for what other
 // players need, and the last button opens the world.
@@ -30,7 +30,7 @@ const DOT = {
   email: [{ eyes: 'happy', arms: 'wave' }, 'Good choice. First an account, so your startup has an owner.'],
   code: [{ eyes: 'n', arms: 'hips', lookY: -1 }, 'The code is in your inbox by now. Promotions counts as an inbox too.'],
   password: [{ eyes: 'shut', mouth: 'smile' }, "Type away. I'm not looking."],
-  role: [{ eyes: 'determined', arms: 'hips' }, 'Founders open startups. Builders do the work with them. You can be both.'],
+  role: [{ eyes: 'determined', arms: 'hips' }, 'On startsy you are one or the other. In the game everybody runs a startup.'],
   profile: [{ eyes: 'happy', arms: 'point' }, 'Nearly there. This is how other players find you.'],
 }
 const Guide = ({ at }) => <div className="-mt-4 mb-6"><Says pose={DOT[at][0]} line={DOT[at][1]} /></div>
@@ -83,7 +83,7 @@ function AccountStep({ play }) {
   const title = play ? 'Your account' : role ? `Joining as a ${ROLE_NAME[role]}` : 'Create your account'
   return (
     <AuthFrame title={title} intro={<>
-      {role && stage === 'email' && <span className="mb-2 block text-sm">Doing both? You can pick Founder and Builder in step 2. <Link to={`/signup?role=${other}`} replace className="text-ink underline">Change to {ROLE_NAME[other]}</Link></span>}
+      {role && stage === 'email' && <span className="mb-2 block text-sm"><Link to={`/signup?role=${other}`} replace className="text-ink underline">Join as a {ROLE_NAME[other]} instead</Link></span>}
       {intro}
     </>} step={[1, 3]} top={play && <Guide at={stage} />} below={<>Already a member? <Link to="/login" state={play ? { from: '/world' } : undefined} className="text-ink underline">Log in</Link>. By joining you accept the <Link to="/terms" className="underline">terms</Link> and <Link to="/privacy" className="underline">privacy policy</Link>.</>}>
       {stage === 'email' && (
@@ -121,7 +121,7 @@ function AccountStep({ play }) {
 
 function RoleOption({ on, onClick, Icon, title, text }) {
   return (
-    <button type="button" aria-pressed={on} onClick={onClick}
+    <button type="button" role="radio" aria-checked={on} onClick={onClick}
       className={`flex w-full items-start gap-4 rounded-xl border px-4 py-4 text-left transition-colors ${on ? 'border-go bg-surface' : 'border-line-strong hover:border-white/30'}`}>
       <Icon size={22} strokeWidth={1.75} className={on ? 'mt-0.5 text-go' : 'mt-0.5 text-muted'} aria-hidden="true" />
       <span className="flex-1">
@@ -139,14 +139,13 @@ function ProfileSteps({ play }) {
   const [params] = useSearchParams()
   const initialRole = params.get('role')
   const [step, setStep] = useState(user.roles?.length ? 3 : 2)
-  const [roles, setRoles] = useState(user.roles?.length ? user.roles : ['founder', 'builder'].includes(initialRole) ? [initialRole] : [])
+  const [role, setRole] = useState(user.roles?.[0] || (ROLE_NAME[initialRole] ? initialRole : ''))
   const [f, setF] = useState({ name: user.name || '', username: user.username || '', place: user.college || user.city || '', startupName: '', oneLiner: '', stage: '', skills: '', hoursPerWeek: '', proofLink: '' })
   const [nameState, setNameState] = useState(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   useStuck(busy)
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
-  const toggle = (r) => setRoles((rs) => (rs.includes(r) ? rs.filter((x) => x !== r) : [...rs, r]))
 
   useEffect(() => {
     const u = f.username
@@ -157,8 +156,8 @@ function ProfileSteps({ play }) {
     return () => clearTimeout(t)
   }, [f.username])
 
-  const founder = roles.includes('founder')
-  const builder = roles.includes('builder')
+  const founder = role === 'founder'
+  const builder = role === 'builder'
   const ready = f.name.trim() && nameState === 'ok' && f.place.trim() && (play || ((!founder || (f.startupName.trim() && f.oneLiner.trim() && f.stage)) && (!builder || f.skills.trim())))
 
   const finish = async (e) => {
@@ -166,7 +165,7 @@ function ProfileSteps({ play }) {
     setError('')
     setBusy(true)
     try {
-      const body = { name: f.name.trim(), username: f.username, roles, college: f.place.trim() }
+      const body = { name: f.name.trim(), username: f.username, roles: [role], college: f.place.trim() }
       if (founder) body.founder = { startupName: f.startupName.trim(), oneLiner: f.oneLiner.trim(), stage: f.stage }
       if (builder) body.builder = { skills: f.skills.split(',').map((s) => s.trim()).filter(Boolean).slice(0, 12), hoursPerWeek: Number(f.hoursPerWeek) || 0, proofLink: f.proofLink.trim(), openToJoin: true }
       const { user: saved } = await api('/me', { method: 'PATCH', body })
@@ -181,12 +180,12 @@ function ProfileSteps({ play }) {
 
   if (step === 2)
     return (
-      <AuthFrame title={play ? 'How do you want to play?' : 'What brings you here?'} intro={play ? 'Pick one or both. It is your role on startsy too, and you can change it later.' : 'Pick one or both. You can change this later.'} step={[2, 3]} top={play && <Guide at="role" />}>
-        <div className="flex flex-col gap-3" role="group" aria-label="Your role">
-          <RoleOption on={founder} onClick={() => toggle('founder')} Icon={Rocket} title="Founder" text={play ? 'Open a startup and find out who wants it.' : "I'm building something."} />
-          <RoleOption on={builder} onClick={() => toggle('builder')} Icon={Hammer} title="Builder" text={play ? 'Take jobs for game money and join teams.' : 'I want to join or help a startup.'} />
+      <AuthFrame title={play ? 'Founder or builder?' : 'What brings you here?'} intro={play ? 'This is who you are on startsy. You can switch later in Settings.' : 'Pick one. You can switch later in Settings.'} step={[2, 3]} top={play && <Guide at="role" />}>
+        <div className="flex flex-col gap-3" role="radiogroup" aria-label="Your role">
+          <RoleOption on={founder} onClick={() => setRole('founder')} Icon={Rocket} title="Founder" text="I'm building something." />
+          <RoleOption on={builder} onClick={() => setRole('builder')} Icon={Hammer} title="Builder" text="I want to join or help a startup." />
         </div>
-        <button className="btn btn-go mt-6 h-12 w-full" disabled={!roles.length} onClick={() => setStep(3)}>Continue</button>
+        <button className="btn btn-go mt-6 h-12 w-full" disabled={!role} onClick={() => setStep(3)}>Continue</button>
       </AuthFrame>
     )
 
@@ -223,7 +222,7 @@ function ProfileSteps({ play }) {
           </fieldset>
         )}
         <FormError>{error}</FormError>
-        <button className="btn btn-go mt-2 h-12" disabled={busy || !ready}>{busy ? 'Saving…' : play ? 'Next, my player' : 'Finish and enter startsy'}</button>
+        <button className="btn btn-go mt-2 h-12" disabled={busy || !ready}>{busy ? 'Saving…' : play ? 'Next, my startup' : 'Finish and enter startsy'}</button>
         <button type="button" className="self-start text-sm text-muted hover:text-ink" onClick={() => setStep(2)}>Back</button>
       </form>
     </AuthFrame>

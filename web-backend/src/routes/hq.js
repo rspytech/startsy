@@ -89,7 +89,7 @@ const hqFields = {
 };
 
 r.post("/hq", requireUser, chatLimit, body(z.object(hqFields).strict()), h(async (req, res) => {
-  if (!req.user.username || !req.user.roles?.includes("founder")) return res.status(403).json({ error: "Only founders can set up an HQ. Add the Founder role in Settings first." });
+  if (!req.user.username || !req.user.roles?.includes("founder")) return res.status(403).json({ error: "Only founders can set up an HQ. You can switch to Founder in Settings." });
   if (await Startup.exists({ ownerId: req.user._id })) return res.status(409).json({ error: "You already have an HQ." });
   let slug = slugify(req.body.name) || "startup";
   if (await Startup.exists({ slug })) slug = `${slug}-${Date.now().toString(36)}`;

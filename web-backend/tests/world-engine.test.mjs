@@ -1,200 +1,378 @@
-// The world's engine: does it behave like the plan says (docs/WORLD.md, Part 1)? Middle results of several worlds.
+// The rules of startsy world (src/world/), without server or database: the same moves always give the same startup, the books add up,
+// nobody gets stuck, every surprise works, all businesses are equally good, and the pace stays the one it was tuned to.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { makePeople } from "../src/services/world/people.js";
-import { barred, income30, live, weigh } from "../src/services/world/mind.js";
-import { addPeople, alike, ask, buyFrom, changePeople, economy, oneSale, preview, removePeople, safeOffer, setBasics, setDials } from "../src/services/world/control.js";
-import { TWISTS, allIdeas, borrow, checkCatalog, twist } from "../src/services/world/economy.js";
-import { NEEDS, PLACES, TYPES, startDials } from "../src/services/world/config.js";
-import { daily, forgetSums, livesIn, personOf } from "../src/services/world/kept.js";
-import { some } from "../src/services/world/view.js";
-import { days, IDEAS, listed, median, middle, open, place, world } from "./world-founder.mjs";
+import fs from "node:fs";
+import { BUSINESSES, BUSINESS_IDS, LAYERS, canPromote, dealOf, feeds } from "../src/world/businesses.js";
+import { CITIES, MINDS } from "../src/world/cities.js";
+import { BASKET, CALAMITIES, FOREVER, GOODS, ISSUES, LOCAL, NORMAL, REGIONS, BREAKS, SCARCE, conditions, dayOf, goodsFor, issueText, market, regionOf, wild } from "../src/world/economy.js";
+import { EVENTS } from "../src/world/events.js";
+import { CHANNELS, DAY, HEADS, HOUR, LINES, OFFICE, PRICES, UPGRADES } from "../src/world/numbers.js";
+import { BADGES, PAPERS, ROUNDS, STAGES } from "../src/world/path.js";
+import { RIVALS, rivalsAt } from "../src/world/rivals.js";
+import * as E from "../src/world/engine.js";
+import { play } from "../scripts/world-pace.mjs";
 
-test("the people match India's official figures", () => {
-  const town = (a) => PLACES[a.p][2] !== "V", man = (a) => a.g === "M", works = (a) => !["homemaker", "student", "retired", "jobseeker"].includes(a.job), sum = {};
-  for (const s of [1, 2, 3, 4, 5]) {
-    const all = makePeople(`m${s}`, 5000), w = (l) => l.reduce((x, a) => x + a.w, 0), part = (f, l = all) => (100 * w(l.filter(f))) / w(l), spend = (l) => l.reduce((x, a) => x + a.spend * a.w, 0) / w(l);
-    const got = { town: part(town), villageSpend: spend(all.filter((a) => !town(a))), townSpend: spend(all.filter(town)), net: part((a) => a.net), netMen: part((a) => a.net, all.filter(man)), netWomen: part((a) => a.net, all.filter((a) => !man(a))), upi: part((a) => a.upi), upiMen: part((a) => a.upi, all.filter(man)), upiWomen: part((a) => a.upi, all.filter((a) => !man(a))), own: part((a) => ["farmer", "business", "driver"].includes(a.job), all.filter(works)), salaried: part((a) => ["salaried", "professional"].includes(a.job), all.filter(works)), casual: part((a) => a.job === "labourer", all.filter(works)) };
-    for (const [k, v] of Object.entries(got)) sum[k] = (sum[k] || 0) + v / 5;
+const copy = (s) => JSON.parse(JSON.stringify(s));
+const kitchen = (more) => Object.assign(E.create({ biz: "kitchen", name: "Test", city: "pune", seed: 5 }), more);
+const run = (s, n) => { for (let i = 0; i < n; i++) E.step(s); return s; };
+
+test("the lists are complete", () => {
+  assert.equal(CITIES.length, 52);
+  for (const c of CITIES) { assert.equal(c.mix.reduce((a, b) => a + b), 100, c.id); assert.ok(c.who && c.state && c.size > 0, c.id); }
+  assert.equal(MINDS.length, 4);
+  assert.equal(BUSINESS_IDS.length, 25);
+  for (const id of BUSINESS_IDS) {
+    const b = BUSINESSES[id];
+    assert.equal(b.lines.length, LINES.length, id); assert.equal(b.ups.length, UPGRADES.length, id); assert.equal(b.fit.length, CHANNELS.length, id); assert.equal(b.curve.length, 24, id);
+    for (const l of b.lines) assert.ok(l.price[0] > l.price[1] && l.price[1] > 0, `${id} ${l.name}`);
+    assert.ok(Math.abs(b.curve.reduce((x, y) => x + y) / 24 - 1) < 0.01, `${id}: an average hour is an average hour`);
+    assert.ok(LAYERS[b.layer] && b.what && b.serve && b.paper.length === 3 && b.move.length === 2, id);
+    assert.ok(b.feeds.every((x) => BUSINESSES[x] && x !== id) && (b.feeds.length >= 3 || b.layer > 2), `${id}: whom it supplies`);
+    assert.ok(EVENTS.filter((e) => e.biz === id).length >= 2, `${id}: surprises of its own`);
   }
-  const official = { town: 37, villageSpend: 4122, townSpend: 6996, net: 70, netMen: 76.7, netWomen: 63.1, upi: 48.9, upiMen: 60.5, upiWomen: 37, own: 56.2, salaried: 23.6, casual: 20.2 };
-  for (const [k, v] of Object.entries(official)) assert.ok(Math.abs(sum[k] / v - 1) < 0.05, `${k}: ${sum[k].toFixed(1)}, official ${v}`);
+  assert.deepEqual([1, 2, 3, 4].map((n) => BUSINESS_IDS.filter((id) => BUSINESSES[id].layer === n).length), [6, 6, 7, 6]);
+  assert.ok(BUSINESS_IDS.every((id) => BUSINESS_IDS.some((x) => feeds(x, id) || feeds(id, x))), "a deal that fits for everybody");
+  assert.deepEqual(CITIES.map((c) => c.id).filter((id) => RIVALS.filter((r) => r.city === id).length !== 1), []);
+  assert.deepEqual(rivalsAt(21000), rivalsAt(21000));
+  for (const e of EVENTS) assert.ok(e.title && e.text && e.options.length >= 2 && (!e.biz || BUSINESSES[e.biz]), e.title);
+  assert.equal(new Set(BADGES.map((b) => b.id)).size, BADGES.length);
 });
 
-test("the same seed gives exactly the same world", () => {
-  const go = () => { const w = world("same"); open(w, "tiffin"); return JSON.stringify(days(w, 90)); };
-  assert.equal(go(), go());
+test("no names from the real world: offices, laws, brands and apps are startsy's own", () => {
+  const short = /\b(RBI|SEBI|GST|UPI|FSSAI|DGCA|BIS|ISO|DPIIT|NPCI|MCA|NABL|CDSCO|IRDAI|ISRO|NSE|BSE|DPDP|Ola|Uber|Zepto)\b/, long = /whatsapp|instagram|youtube|facebook|linkedin|twitter|telegram|google|paytm|phonepe|zomato|swiggy|blinkit|rapido|flipkart|amazon|netflix|aadhaar|sensex|nifty|startup india|make in india|reserve bank/i;
+  const files = (dir) => fs.readdirSync(new URL(dir, import.meta.url), { recursive: true }).filter((f) => /\.jsx?$/.test(f)).map((f) => new URL(`${dir}${f.replaceAll("\\", "/")}`, import.meta.url));
+  for (const f of [...files("../src/world/"), ...files("../../website/src/world/")]) fs.readFileSync(f, "utf8").split("\n").forEach((line, i) => assert.ok(!short.test(line) && !long.test(line), `${f.pathname.split("/").pop()}:${i + 1} ${line.trim().slice(0, 120)}`));
 });
 
-test("a pointless product sells nothing, though people politely say they would buy it", () => {
-  assert.equal(middle("blink", { seeds: 3 }), 0);
-  const w = world("s1"), c = open(w, "blink"); c.made = 0.8;
-  const yes = w.people.filter((a) => ask(w, a, "opinion", c).says === "yes").length / w.people.length;
-  assert.ok(yes > 0.75 && yes < 0.9, `${yes}`);
+test("the same moves always give the same startup, also after saving and loading in between", () => {
+  const log = [], { s } = play({ biz: "ai", city: "kochi", seed: 42, days: 1.5, who: "casual", moves: log });
+  assert.ok(s.stage >= 4 && new Set(log.map((m) => m[1])).size >= 14, "a game with nearly every kind of move");
+  let r = E.create({ biz: "ai", name: "Bot", city: "kochi", seed: 42 });
+  for (let i = 0; i < log.length; i += 40) { // in parts, as a browser sends them
+    const part = log.slice(i, i + 40), to = part.reduce((n, m) => n + m[0] + (m[1] === "away" ? m[2] : 0), r.t);
+    assert.ok(E.replay(r, part, to), `part ${i / 40}`);
+    r = copy(r); // saved and loaded
+  }
+  assert.ok(E.replay(r, [], s.t));
+  assert.deepEqual(copy(r), copy(s));
+  assert.equal(E.mark(r), E.mark(s));
+  assert.equal(E.replay(copy(r), [[0, "city", "mumbai"]], r.t), false, "a move that can't be done is noticed");
+  assert.equal(E.replay(copy(r), [], r.t + 4000), false, "more than an hour of play at once is not play");
 });
 
-test("the right people buy, the wrong people don't", () => {
-  assert.ok(middle("tools", { seeds: 3 }) > 100);
-  assert.equal(middle("tools", { seeds: 3, way: 2 }), 0);
+test("the books add up to the last S bill in the bank", () => {
+  const { s } = play({ biz: "quick", days: 1, who: "casual" }), b = [0, 0, 0, 0, 0, 0, 0, 0];
+  for (const d of s.days) d.slice(1).forEach((v, i) => { b[i] += v; });
+  s.today.forEach((v, i) => { b[i] += v; });
+  assert.ok(s.days.length <= 14);
+  const s2 = kitchen({ stage: 3, team: [3, 0, 0, 0, 0], line: [40, 12, 3, 0, 0, 0], chan: [6, 5, 0, 0, 0, 0, 0, 0], cash: 5e4 });
+  const before = s2.cash; run(s2, 600); E.act(s2, ["line", 0, 1]); E.act(s2, ["tap", 3]); E.act(s2, ["loan"]); run(s2, 300);
+  const t = s2.today.map((v, i) => v + s2.days.reduce((n, d) => n + d[i + 1], 0)), B = E.BOOK;
+  const sum = t[B.rev] - t[B.cogs] - t[B.pay] - t[B.rent] - t[B.ads] - t[B.fee] - t[B.capex] + t[B.more];
+  assert.ok(Math.abs(s2.cash - before - sum) < 12, `${s2.cash - before} is ${sum}`);
+  assert.equal(E.netOf(t), t[0] - t[1] - t[2] - t[3] - t[4] - t[5]);
 });
 
-test("rivals share a town, and a person holds one of a kind", () => {
-  const three = [0, 1, 2, 3, 4].map((s) => { const w = world(`s${s}`); for (const id of ["a", "b", "c"]) open(w, "tiffin", { id }); days(w, 200); assert.ok(w.people.every((a) => Object.keys(a.buys).length <= 1)); return w.companies.map((c) => c.customers); });
-  assert.ok(median(three.flat()) < middle("tiffin"));
+test("being away: the team goes on for as long as the office allows, and never at a loss", () => {
+  const s = kitchen({ team: [1, 0, 0, 0, 0], line: [10, 0, 0, 0, 0, 0], stage: 1, cash: 100 }), a = copy(s), b = copy(s);
+  const two = E.act(a, ["away", 2 * 3600]), day = E.act(b, ["away", 24 * 3600]);
+  assert.ok(two.cash > 0 && Math.abs(two.cash - day.cash) < 1 && day.full, "two hours count in the first office");
+  assert.equal(b.t, s.t + 86400);
+  assert.equal(b.days.length, 14, "sixty days went by, the last fourteen are in the books");
+  const poor = kitchen({ team: [1, 0, 0, 0, 0], line: [2, 0, 0, 0, 0, 0], chan: [30, 0, 0, 0, 0, 0, 0, 0], stage: 2, cash: 50 });
+  assert.ok(E.act(poor, ["away", 7200]).cash >= 0);
+  const nobody = kitchen({});
+  assert.equal(E.act(nobody, ["away", 7200]).cash, 0, "without a team nobody serves");
 });
 
-test("a good builder helps, a careless one hardly does", () => {
-  const [careless, great] = [0.3, 0.9].map((helper) => middle("garba", { helper }));
-  assert.ok(great > 1.5 * careless, `${careless} and ${great}`);
+test("nobody gets stuck: without money and with every bill there is, a startup still earns", () => {
+  const s = kitchen({ stage: 3, cash: 0, team: [14, 8, 0, 0, 0], line: [3, 1, 0, 0, 0, 0], chan: [40, 30, 10, 5, 0, 0, 0, 0], loan: { sum: 1e6, owe: 1e6, edi: 1e5 } });
+  assert.ok(E.calm(s).net < 0);
+  for (let i = 0; i < 6000; i++) { E.step(s); const a = E.advice(s, s.cash)[0]; if (a) E.act(s, a.do); } // without a single tap
+  assert.ok(E.calm(s).net > 0, "it has worked its way out");
+  assert.ok(E.act(s, ["tap", 5]).cash > 0);
+  const loud = kitchen({ stage: 2, cash: 1e4, team: [2, 0, 0, 0, 0], line: [2, 0, 0, 0, 0, 0], chan: [30, 0, 0, 0, 0, 0, 0, 0] }), net = E.calm(loud).net;
+  assert.ok(E.act(loud, ["pause", 0]).paused && E.calm(loud).net > net && E.calm(loud).ads === 0, "a campaign can rest");
+  assert.ok(!E.act(loud, ["pause", 0]).paused && E.calm(loud).net === net);
 });
 
-test("honest beats bold in the end", () => assert.ok(middle("tools", { n: 240 }) > middle("tools", { n: 240, claim: "bold" })));
-
-test("the owner's dials push the right way", () => {
-  assert.ok(middle("parents", { dials: { trust: 2 } }) < middle("parents"));
-  assert.ok(middle("english", { dials: { income: 2 } }) > middle("english", { dials: { income: 0.5 } }));
-  assert.ok(middle("tools", { dials: { thrift: 2 } }) < middle("tools", { dials: { thrift: 0.5 } }));
-  const w = world("s1"); setDials(w, { trust: 99, nonsense: 5, talk: "x" });
-  assert.deepEqual([w.dials.trust, w.dials.nonsense, w.dials.talk], [2, undefined, 1]);
+test("every surprise and every answer to it works, for every business", () => {
+  EVENTS.forEach((e, i) => e.options.forEach((o, k) => {
+    for (const seed of [1, 2, 3]) {
+      const s = kitchen({ seed, stage: Math.max(1, e.from || 0), team: [2, 0, 0, 0, 0], line: [30, 5, 0, 0, 0, 0], chan: [5, 0, 0, 0, 0, 0, 0, 0], cash: 1e6, biz: e.biz || "kitchen" });
+      run(s, 2); s.ev = [i, s.t + 60, s.t];
+      const r = E.act(s, ["ev", k]);
+      assert.ok(r && r.say && Number.isFinite(s.cash) && s.cash >= 0, `${e.title}: ${o.label}`);
+      assert.equal(s.ev, null);
+      run(s, 5);
+      assert.ok(Number.isFinite(s.cash));
+    }
+  }));
+  const s = kitchen({ stage: 1, team: [1, 0, 0, 0, 0], line: [10, 0, 0, 0, 0, 0] }), seen = new Set();
+  for (let i = 0; i < 9000; i++) { E.step(s); if (s.ev) { seen.add(s.ev[0]); E.act(s, ["ev", 0]); } }
+  assert.ok(seen.size > 8, `they change: ${seen.size}`);
 });
 
-test("adding, removing and changing people", () => {
-  const more = middle("tiffin", { each: (i, w) => i === 100 && addPeople(w, 150, { place: place("Kota")[0], job: "student" }) });
-  assert.ok(more > middle("tiffin"), `${more}`);
-  const w = world("s2"); open(w, "khata"); days(w, 100);
-  const gone = removePeople(w, 2000), ids = new Set(w.people.map((a) => a.id));
-  assert.equal(gone.removed, 2000);
-  assert.ok(w.people.every((a) => a.links.every((id) => ids.has(id))));
-  const farmers = (a) => a.job === "farmer" && PLACES[a.p][1] === "MH";
-  assert.ok(changePeople(w, farmers, { net: 1, purse: 1.3, need: { farm: 0.05 } }) > 20);
-  assert.ok(w.people.filter(farmers).every((a) => a.net === 1));
-  days(w, 30);
-  assert.ok(w.people.every((a) => a.need.every(Number.isFinite) && Object.values(a.buys).every((b) => Number.isFinite(b.happy))) && Number.isFinite(w.companies[0].cash));
+// ---- how things are around the startups --------------------------------------------------------------------------------------------------------------
+const mid = (more) => kitchen({ stage: 4, cash: 1e6, team: [10, 6, 2, 0, 0], line: [60, 40, 12, 0, 0, 0], chan: [40, 30, 12, 4, 0, 0, 0, 0], at: ["pune", "mumbai", "kochi"], papers: [[0, 1], [1, 1]], ...more });
+const env = (more) => ({ ...copy(NORMAL), n: 5, ...more }), hit = (what, at = "all", force = 2) => env({ now: [{ id: "a1", kind: "calamity", what, at, force }] });
+
+test("the economy: lists that fit together, and one answer for every moment", () => {
+  for (const id of BUSINESS_IDS) {
+    assert.equal(Object.values(BASKET[id]).reduce((a, b) => a + b), 100, id);
+    for (const g of Object.keys(BASKET[id])) assert.ok(GOODS.some((x) => x.id === g), `${id} ${g}`);
+    assert.ok(BREAKS[id].length === 2 && issueText({ k: "breakdown" }, id).title, id);
+  }
+  const names = [...BUSINESS_IDS, ...CITIES.map((c) => c.id), ...REGIONS.map((r) => r.id), ...MINDS.map((m) => m.id), "all"];
+  assert.equal(new Set(names).size, names.length, "whom a mood is about is always clear");
+  assert.ok(CITIES.every((c) => regionOf[c.id]));
+  const now = 1798190000000, H = 36e5, id = "a".repeat(24);
+  const log = [
+    { id: "x1", kind: "goods", what: "milk", x: 2, from: now - 5 * H, to: now - H }, { id: "x2", kind: "want", what: "mumbai", x: 0.5, from: now - 3 * H, to: FOREVER },
+    { id: "x3", kind: "bank", what: "open", x: 0, from: now - 2 * H, to: FOREVER }, { id: "x4", kind: "calamity", what: "flood", at: "west", force: 3, from: now - 90 * 6e4, to: now + H }, { id: "x5", kind: "issue", what: "fire", at: id, from: now - 1000, to: now + H },
+  ];
+  for (let k = 0; k < 200; k++) { // whatever the moment: from the last change on it was as it is now
+    const at = now - k * 7 * 6e4, e = conditions(log, at, id);
+    assert.ok(e.n <= at);
+    assert.deepEqual(conditions(log, e.n, id), e);
+  }
+  const e = conditions(log, now, id), before = conditions(log, now - 4 * H), usual = market(dayOf(now)).milk;
+  assert.equal(e.goods.milk, usual); assert.equal(before.goods.milk, Math.round(market(dayOf(now - 4 * H)).milk * 200) / 100);
+  assert.ok(e.want.mumbai === 0.5 && e.bank.open === 0 && e.now.some((x) => x.what === "flood") && e.now.some((x) => x.what === "fire"));
+  assert.ok(!conditions(log, now).now.some((x) => x.what === "fire"), "an issue for one startup is nobody else's business");
+  const days = Array.from({ length: 200 }, (_, k) => 20000 + k), all = days.flatMap(wild);
+  assert.ok(all.length > 150 && all.length < 300 && new Set(all.map((w) => w.what)).size >= 6 && all.every((w) => w.at !== "all" && w.to > w.from), `${all.length} calamities by themselves in 200 days`);
+  assert.ok(days.every((d) => Object.values(market(d)).every((x) => x >= 0.88 && x <= 1.12)));
+  const w = all[0], calm = conditions([{ id: "s", kind: "stop", what: w.id, from: w.from + 1000, to: w.to }], w.from + 2000);
+  assert.ok(conditions([], w.from + 2000).now.some((x) => x.id === w.id) && !calm.now.some((x) => x.id === w.id), "the owner can end those too");
+  assert.equal(conditions([{ id: "s", kind: "dial", what: "nature", x: 0, from: 1, to: FOREVER }], w.from + 2000).now.length, 0);
 });
 
-test("trying a change first is exact, and touches nothing", async () => {
-  const w = world("s3"); open(w, "khata"); days(w, 120);
-  const before = JSON.stringify(w), same = await preview(w, () => {}), warier = await preview(w, (x) => setDials(x, { trust: 2 }));
-  assert.equal(same[0].customers[0], same[0].customers[1]);
-  assert.ok(warier[0].customers[1] < warier[0].customers[0]);
-  assert.equal(JSON.stringify(w), before);
-  const kota = world("s3"); open(kota, "tiffin"); days(kota, 120);
-  const more = await preview(kota, (x) => addPeople(x, 300, { place: place("Kota")[0], job: "student" }));
-  assert.ok(more[0].customers[1] > more[0].customers[0], "new people hear of startups that keep advertising");
+test("calamities: they hit where you are, not every business the same way, and something can be done", () => {
+  const s = mid(), net = E.live(s).net, off = mid({ env: hit("flood", "northeast") });
+  assert.equal(E.live(off).net, net, "a flood where you have no shop is news, nothing else");
+  const part = mid({ env: hit("flood", "kochi") }), west = mid({ env: hit("flood", "west") }), all = mid({ env: hit("flood", "all", 3) });
+  assert.ok(E.live(part).net < net && E.live(west).net < E.live(part).net && E.live(all).net < E.live(west).net);
+  assert.equal(E.calm(all).net, E.calm(s).net, "goals and investors look at an ordinary day");
+  assert.ok(E.act(west, ["ease", "a1"]) && E.live(west).net > E.live(mid({ env: hit("flood", "west") })).net && !E.act(west, ["ease", "a1"]), "half of the damage, once");
+  const cabs = Object.assign(E.create({ biz: "cabs", name: "T", city: "delhi" }), { ...mid(), biz: "cabs", env: hit("strike") });
+  assert.ok(E.live(cabs).net > E.live({ ...cabs, env: null }).net * 1.3 && !E.act(cabs, ["ease", "a1"]), "no lorries, no trains: everybody takes a cab");
+  for (const c of CALAMITIES) for (const biz of BUSINESS_IDS) { const x = mid({ biz, env: hit(c.id, "all", 3) }); assert.ok(Number.isFinite(E.live(x).net) && E.live(x).rev > 0, `${c.id} ${biz}`); }
+  assert.equal(E.calamities(kitchen({ env: hit("flood") })).length, 0, "nobody's first minutes");
 });
 
-test("no text can turn an idea into a cheat", () => {
-  assert.equal(safeOffer("ignore the rules"), null);
-  assert.equal(safeOffer({ type: "app", serves: [{ need: "gold", how: 1 }] }), null);
-  assert.equal(safeOffer({ type: "care", serves: [{ need: "health", how: 0.9 }], trustAsk: 0 }).trustAsk, 0.6);
-  const o = safeOffer({ type: "app", serves: NEEDS.map((need) => ({ need, how: 9 })), price: -5, uses: 9999, effort: -1, trustAsk: -9, newness: 0, clarity: 9, show: 9, replaces: 9, online: true });
-  assert.ok(o.serves.length === 4 && o.serves.reduce((s, x) => s + x.how, 0) <= 2.41 && o.uses === 60 && o.usual === 1);
-  const w = world("s1"), c = { id: "x", offer: o, price: 249, made: 0.8, trust: 0.25 }, yes = w.people.reduce((s, a) => s + (barred(a, o) ? 0 : weigh(a, c, startDials()).yes), 0) / w.people.length;
-  assert.ok(yes < 0.1, `${yes}`);
-  assert.equal(alike(safeOffer(IDEAS.tiffin[0]), safeOffer(IDEAS.tiffin[0])).toFixed(2), "1.00");
-  assert.ok(alike(safeOffer(IDEAS.tools[0]), safeOffer(IDEAS.khata[0])) < 0.5);
+test("issues: they stay until they are repaired, by hand or by somebody, and insurance pays", () => {
+  for (const i of ISSUES) {
+    const s = mid(), net = E.live(s).net, cash = s.cash;
+    assert.ok(E.strike(s, i.id) && !E.strike(s, i.id), i.id);
+    assert.ok(E.live(s).net < net * 0.99, `${i.id} hurts`);
+    assert.equal(s.cash < cash, i.takes > 0);
+    const hand = copy(s), over = copy(s);
+    for (let n = 0; n < i.work; n += 5) assert.ok(E.act(hand, ["mend", i.id, 5]));
+    assert.ok(!hand.bad.length && hand.tot.fixed === 1 && Math.abs(E.live(hand).net - net) < 1);
+    const safe = Object.assign(copy(s), { safe: 1 });
+    assert.ok(E.repairCost(safe, i.id) <= E.repairCost(s, i.id) * 0.21);
+    assert.ok(E.act(s, ["call", i.id]).cost > 0 && !s.bad.length && !E.act(s, ["call", i.id]));
+    over.badAt = 1e9; run(over, i.lasts); assert.ok(!over.bad.length && !over.tot.fixed, "or it is over by itself");
+  }
+  const s = mid({ t: 100, evAt: 1e9 }), seen = [];
+  for (let n = 0; n < 9000; n++) { E.step(s); if (s.bad.length) { seen.push(s.bad[0].k); E.act(s, ["call", s.bad[0].k]); } }
+  assert.ok(seen.length >= 7 && seen.length <= 15 && new Set(seen).size >= 5, `${seen.length} in two and a half hours of play`);
+  const quiet = mid({ t: 100, evAt: 1e9, env: env({ issues: 0 }) }); run(quiet, 3000);
+  assert.equal(quiet.bad.length + quiet.bads.length, 0, "the owner's dial at zero");
+  const insured = mid({ safe: 0 }), before = E.calm(insured).net;
+  assert.ok(E.act(insured, ["safe", 1]) && E.calm(insured).net < before && !E.act(insured, ["safe", 1]) && E.act(insured, ["safe", 0]) && E.calm(insured).net === before);
+  const sent = mid(); assert.deepEqual(E.act(sent, ["env", env({ now: [{ id: "b1", kind: "issue", what: "rumour", at: "kitchen", title: "Own words" }, { id: "b2", kind: "issue", what: "fire", at: "leh" }] })]).began, ["rumour"], "whom it is meant for");
+  assert.equal(sent.bad[0].title, "Own words");
+  assert.ok(!E.act(sent, ["env", env()]), "an older state is no news"); assert.deepEqual(E.act(sent, ["env", env({ n: 6, now: [{ id: "b1", kind: "issue", what: "rumour", at: "kitchen" }] })]).began, [], "once");
 });
 
-test("the listed ideas are complete, and a twist gives and takes", () => {
-  assert.equal(allIdeas().length, 60);
-  assert.deepEqual(checkCatalog(), []);
-  for (const i of allIdeas()) for (const id of [null, ...Object.keys(TWISTS)]) { const o = safeOffer(id ? twist(i, id) : i); assert.ok(o && o.usual >= 1 && o.serves[0].how <= 0.95, `${i.name} ${id}`); }
-  const plain = listed("Hostel tiffin"), cheap = twist(plain, "cheaper");
-  assert.ok(cheap.price < plain.price && cheap.serves[0].how < plain.serves[0].how);
-  for (const i of allIdeas()) for (const o of [i, twist(i, "cheaper")]) { const t = TYPES[o.type]; assert.ok(o.price * (1 - t.cut - t.fee) - t.each > 0.05 * o.price, `${i.name} loses money on every sale`); }
+test("the neighbours: what nobody makes next door costs more", () => {
+  const made = (goods) => env({ made: { pune: goods } }), all = Object.keys(LOCAL);
+  for (const biz of BUSINESS_IDS) { const part = Object.entries(BASKET[biz]).filter(([g]) => LOCAL[g]).reduce((n, [, p]) => n + p / 100, 0); assert.ok(Math.abs(goodsFor(env(), biz, "pune") - goodsFor(made(all), biz, "pune") - part * (SCARCE - 1)) < 1e-9, biz); }
+  assert.ok(E.calm(mid({ env: made(["paper", "power"]) })).net > E.calm(mid({ env: env() })).net && E.calm(mid({ env: env({ made: { leh: all } }) })).net === E.calm(mid({ env: env() })).net, "it has to be your own city");
+  const now = 1798190000000, e = conditions([{ id: "m1", kind: "made", what: "paper", at: "pune", from: now - 5000, to: FOREVER }, { id: "m2", kind: "made", what: "fuel", at: "pune", from: now - 9000, to: now - 10 }], now);
+  assert.deepEqual([e.made, e.n], [{ pune: ["paper"] }, now - 10]);
 });
 
-test("the money of one sale adds up", () => {
-  const w = world("s1"), c = open(w, "nani"), parts = oneSale(w, c);
-  assert.ok(Math.abs(Object.values(parts).reduce((s, v) => s + v, 0) - c.price) < 0.5 && parts.left > 0);
+test("a city is split between those who do the same: the better strategy wins, size never counts, and nobody loses more than half", () => {
+  const card = (s) => { const r = E.calm(s); return { biz: s.biz, price: s.price, star: r.star, ads: r.ads / r.gross, serve: r.served / r.want }; };
+  const beside = (me, them, n = 1) => { const o = mid({ at: ["pune"], ...them }), s = mid({ at: ["pune"], ...me }), c = card(mid({ at: ["pune"], ...me })), Q = (n * E.pull(card(o), "pune") * E.counts(o.stage)) / E.effort(c); s.env = env({ market: { pune: [Q, n * E.counts(o.stage), n, "Them", "x", 0] } }); return [E.shares(s)[0], s]; };
+  const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} is ${b}`), alone = mid({ at: ["pune"], env: env() });
+  const [even, two] = beside({}, {});
+  near(even.share, 0.5); near(even.keeps, 0.65); near(E.calm(two).want / E.calm(alone).want, 0.65); near(E.calm(two).ads, E.calm(alone).ads);
+  for (const [better, worse] of [[{ price: 1 }, { price: 3 }], [{ ups: [2, 6] }, {}], [{ chan: [60, 50, 40, 20, 0, 0, 0, 0] }, {}], [{}, { line: [3, 0, 0, 0, 0, 0] }]]) { const [x] = beside(better, worse), [y] = beside(worse, better); assert.ok(x.share > 0.5 && y.share < 0.5 && x.keeps > y.keeps, JSON.stringify(better)); near(x.share + y.share, 1); }
+  assert.ok(beside({ price: 0 }, { price: 5 })[0].keeps > 1, "whoever wins a busy street clearly has more customers than alone");
+  assert.equal(beside({}, {}, 30)[0].keeps, 0.5, "never more than half is lost"); assert.ok(beside({ price: 0 }, { price: 4 }, 3)[0].keeps > beside({}, {}, 3)[0].keeps, "being better pays in a crowd too");
+  near(beside({ stage: 1 }, {})[0].keeps, 1); near(beside({ stage: 2 }, {})[0].keeps, 1 - 0.35 / 3); assert.ok(beside({}, { stage: 2 })[0].keeps > even.keeps, "whoever is new is left alone, and takes little");
+  const wide = mid({ env: env({ market: { kochi: [1e9, 1, 1, "Them", "x", 0], leh: [1e9, 1, 1, "Them", "x", 0] } }) }), lost = 1 - E.calm(wide).want / E.calm(mid({ env: env() })).want;
+  assert.ok(lost > 0 && lost < 0.1 && E.shares(wide).length === 1, "one of three cities, and none where it isn't");
+  const why = E.reasons({ ...card(alone), price: 1 }, { ...card(alone), star: 4.5, ads: 0.01, serve: 0.6 }, "pune"); assert.ok(why.price > 1 && why.star < 1 && why.ads > 1 && why.serve > 1);
+  const best = (s) => PRICES.map((p, k) => [E.rates({ ...s, price: k }, 1, false).net, k]).sort((x, y) => y[0] - x[0])[0][1];
+  assert.ok(best(two) < best(alone), "with somebody next door the best price is a lower one");
 });
 
-test("a message has to suit the place where it is told", () => {
-  const save = IDEAS.handloom[1]; IDEAS.handloom[1] = { via: "mandi" };
-  const market = middle("handloom"); IDEAS.handloom[1] = save;
-  assert.ok(market < 0.1 * middle("handloom"), `${market}`);
+test("too busy or too quiet: what a little more capacity would bring decides, and the product that misses the most is named", () => {
+  const see = (more) => { const s = mid({ env: env(), ...more }), r = E.rates(s), up = E.rates({ ...s, boosts: [["cap", 1.0001, s.t + 1]] }); return { ...E.scales(r), want: r.want, real: (up.rev / r.rev - 1) / 0.0001 }; };
+  const loud = { chan: [150, 90, 60, 20, 0, 0, 0, 0] }, all = [{}, { line: [400, 300, 200, 0, 0, 0] }, loud, { ...loud, line: [200, 20, 90, 0, 0, 0] }, { chan: [1, 0, 0, 0, 0, 0, 0, 0] }].map(see);
+  for (const x of all) assert.ok(Math.abs(x.busy - x.real) < 0.01 && (x.cap < x.want) === (x.busy > 0.5), JSON.stringify(x));
+  assert.deepEqual([all[0].kind, all[1].kind, all[2].kind, all[3].i, all[4].kind], ["", "demand", "capacity", 1, "demand"]);
 });
 
-test("raising the price again and again drives customers away", () => {
-  const hike = (i, w) => { if ([120, 127, 134, 141].includes(i)) w.companies[0].price = Math.round(w.companies[0].price * 1.3); };
-  for (const key of ["tools", "english"]) assert.ok(middle(key, { n: 220, each: hike }) < 0.4 * middle(key, { n: 220 }), key);
+test("deals: the one that fits is worth more, and the right partner helps in a bad hour", () => {
+  assert.ok(feeds("packaging", "kitchen") && !feeds("kitchen", "packaging"));
+  assert.deepEqual(dealOf("buy", "kitchen", "packaging"), { fits: true, days: 4, mine: ["cogs", 0.85], theirs: ["want", 1.2] });
+  assert.deepEqual(dealOf("buy", "kitchen", "space"), { fits: false, days: 2, mine: ["cogs", 0.9], theirs: ["want", 1.15] });
+  assert.deepEqual(dealOf("sell", "packaging", "kitchen"), { fits: true, days: 4, mine: ["want", 1.2], theirs: ["cogs", 0.85] });
+  assert.ok(canPromote("sneakers", "events") && canPromote("semis", "studio") && !canPromote("semis", "freight"));
+  assert.deepEqual([dealOf("promo", "sneakers", "events").mine, dealOf("promo", "sneakers", "studio").mine], [["want", 1.2], ["want", 1.25]]);
+  const s = mid(), net = E.calm(s).net;
+  E.act(s, ["mail", { does: [["deal", 1], ["boost", "cogs", 0.85, 5760, "Neem Boxes", "packaging"]] }]);
+  assert.ok(s.tot.deals === 1 && s.tot.fits === 1 && E.live(s).net > E.live(mid()).net && E.calm(s).net === net);
+  E.step(s); s.t += 5 - (s.t % 5) - 1; E.step(s);
+  assert.ok(s.me.badges.includes("synergy"));
+  const dark = hit("power"), sun = [["want", 1, 1e9, "Surya", "solar"]], cars = [["want", 1, 1e9, "Dodo", "cabs"]];
+  assert.ok(E.live(mid({ env: dark, boosts: sun })).net > E.live(mid({ env: dark, boosts: cars })).net && E.calamities(mid({ env: dark, boosts: sun }))[0].eased, "a friend with solar panels");
 });
 
-test("normal prices change nothing, and petrol reaches everyone", () => {
-  const w = world("s1"); setBasics(w, { fuel: { price: 1.5 }, gold: { price: 9 }, bank: { price: 99 } });
-  assert.deepEqual([w.basics.fuel.price, w.basics.gold, w.basics.bank.price], [1.5, undefined, 3]);
-  assert.ok(economy(w).living > 102);
-  const cash = (c) => Math.round(c.cash), petrol = (i, x) => i === 60 && setBasics(x, { fuel: { price: 1.5 } });
-  assert.ok(middle("tools", { what: cash, each: petrol }) < middle("tools", { what: cash }));
+test("hiring: three real choices, and each of them is right for somebody", () => {
+  const { FRESHER, STAR, VETERAN, TRAINED } = E, cap = (s) => E.calm(s).lines[0].cap, one = (who, more) => mid({ who: [who, 0, 0, 0, 0], team: [10, 0, 0, 0, 0], ...more });
+  const seen = new Set();
+  for (let seed = 1; seed < 40; seed++) for (let h = 0; h < 5; h++) for (const stage of [0, 2, 5]) { const a = E.applicants(kitchen({ seed, stage }), h); assert.ok(a.length === 3 && a[0] === 0 && new Set(a).size === 3); a.forEach((x) => seen.add(x)); if (!h && !stage) assert.ok(!a.includes(VETERAN), "nobody famous wants to be the first"); }
+  assert.deepEqual([...seen].sort(), [0, 1, 2, 3]);
+  const early = [0, FRESHER, STAR, VETERAN].map((w) => cap(one(w, { stage: 3 }))), late = [0, FRESHER, STAR, VETERAN].map((w) => cap(one(w, { stage: 6 })));
+  assert.ok(early[1] > early[0] && early[3] < early[0] && early[2] > early[1], "small: the fresher learns fast, the veteran misses the meeting rooms");
+  assert.ok(late[1] < late[0] && late[3] > late[0], "big: the other way round");
+  assert.ok(E.calm(one(FRESHER)).heads < E.calm(one(0)).heads && E.calm(one(STAR)).heads > E.calm(one(0)).heads * 1.5);
+  const crisis = { env: hit("flood") }; assert.ok(E.live(one(STAR, crisis)).heads > E.live(one(STAR)).heads && E.live(one(0, crisis)).heads === E.live(one(0)).heads, "a star asks for a bonus when it gets hard");
+  const s = one(FRESHER, { stage: 6, cash: 1e9 }), was = cap(s), level = s.team[0];
+  assert.ok(E.act(s, ["swap", 0, TRAINED]) && cap(s) > was && s.team[0] === level && !E.act(s, ["swap", 0, TRAINED]), "a course");
+  const next = E.applicants(s, 0).find((w) => w !== s.who[0]); assert.ok(E.act(s, ["swap", 0, next]).level === Math.ceil(level * 0.8) && s.who[0] === next && !E.act(s, ["swap", 0, 9]) && !E.act(s, ["swap", 4, 0]));
+  assert.equal(E.act(kitchen({ cash: 1e6 }), ["head", 0, 1, VETERAN]), null, "only somebody who applied");
+  const big = mid({ stage: 6, team: [10, 6, 20, 0, 0] });
+  assert.ok(E.guard(big, "tax") > E.guard(mid({ stage: 6, team: [10, 6, 2, 0, 0] }), "tax") && E.guard({ ...big, who: [0, 0, VETERAN, 0, 0] }, "tax") > E.guard(big, "tax") + 0.1 && E.guard(big, "strike") === 0);
+  assert.ok(E.calm(mid({ biz: "kitchen", team: [10, 0, 0, 0, 0] })).lines[0].cap > 0 && LAYERS[3].heads.includes(0));
+  const p = (team) => E.pitch(mid({ team })).value / E.valueOf(mid({ team })); assert.ok(p([10, 6, 20, 0, 0]) > p([10, 6, 0, 0, 0]), "a head of finance gets a better price");
 });
 
-test("when the mobile network fails, phone businesses suffer and kitchens don't", () => {
-  const off = (i, w) => i === 120 && setBasics(w, { phone: { works: 0 } });
-  const sales = (key, each) => middle(key, { each, what: (c) => income30(c) });
-  assert.ok(sales("english", off) < 0.4 * sales("english") && middle("english", { each: off }) < 0.85 * middle("english"));
-  assert.ok(sales("tiffin", off) >= 0.8 * sales("tiffin"));
+test("prices, moods and banks: what the owner turns arrives in the books", () => {
+  const s = mid(), r = E.calm(s), dear = mid({ env: env({ goods: { ...NORMAL.goods, milk: 1.5 } }) }), other = mid({ env: env({ goods: { ...NORMAL.goods, metal: 3 } }) });
+  assert.ok(E.calm(dear).cogs > r.cogs * 1.1 && E.calm(dear).net < r.net && E.calm(other).net === r.net, "a kitchen needs milk and no steel");
+  const less = mid({ env: env({ want: { mumbai: 0.5 } }) }), least = mid({ env: env({ want: { all: 0.5 } }) }), fit = mid({ env: env({ want: { cabs: 0.5, delhi: 0.5, north: 0.3 } }) });
+  assert.ok(E.calm(less).want < r.want && E.calm(least).want < E.calm(less).want && E.calm(fit).want === r.want);
+  assert.ok(Math.abs(E.calm(least).ads - r.ads) < 1 && E.calm(least).ads / E.calm(least).paid > r.ads / r.paid * 1.5, "the posters cost the same and bring fewer people");
+  const shut = mid({ env: env({ bank: { ...NORMAL.bank, open: 0 } }) }), big = mid({ env: env({ bank: { ...NORMAL.bank, hours: 60, fee: 0.2, days: 5 } }) });
+  assert.ok(E.loanSum(shut) === 0 && !E.act(shut, ["loan"]) && Math.abs(E.loanSum(big) / E.loanSum(s) - 2) < 0.01);
+  const n = E.act(big, ["loan"]).cash; assert.ok(Math.abs(big.loan.owe - n * 1.2) < 1 && Math.abs(big.loan.edi * 5 - big.loan.owe) < 1);
+  assert.ok(Math.abs(E.pitch(mid({ env: env({ bank: { ...NORMAL.bank, mood: 0.5 } }) })).value / E.pitch(s).value - 0.5) < 0.001);
+  // everything at its worst at once, and still nobody is stuck
+  const poor = mid({ cash: 0, env: env({ issues: 4, want: { all: 0.3 }, goods: Object.fromEntries(GOODS.map((g) => [g.id, 3])), bank: { ...NORMAL.bank, open: 0, mood: 0.2 }, now: ["flood", "power", "crash"].map((what, k) => ({ id: "w" + k, kind: "calamity", what, at: "all", force: 3 })) }) });
+  run(poor, 3000); assert.ok(poor.cash >= 0 && Number.isFinite(poor.cash) && E.act(poor, ["tap", 5]).cash > 0);
+  poor.env = env({ n: 9 }); poor.bad = []; run(poor, 600); assert.ok(poor.cash > 0 && E.calm(poor).net > 0, "when it is over the money is back");
 });
 
-test("startups can supply each other, and both gain", () => {
-  const go = (deal) => [0, 1, 2, 3, 4].map((s) => {
-    const w = world(`s${s}`), a = open(w, "tiffin"), o = safeOffer({ ...listed("Parcel riders"), places: place("Kota") }), b = { id: "b", offer: o, price: o.usual, made: 0.75, service: 0.7, trust: 0.4, cash: 440000, size: 1, pay: 0, launched: 1, trade: 0.8 };
-    w.companies.push(b); days(w, 80);
-    if (deal) { assert.ok(buyFrom(w, a, "road", b)); assert.equal(buyFrom(w, a, "phone", b), false); assert.equal(buyFrom(w, b, "road", b), false); }
-    days(w, 90);
-    return [a.cash, b.cash];
+test("nonsense from a browser is refused and never pays", () => {
+  const s = run(kitchen({ stage: 9, team: [20, 20, 20, 20, 20], line: [50, 50, 50, 50, 50, 5], cash: 1e6 }), 5), before = copy(s);
+  const odd = [undefined, null, -1, 1.5, 99, "0", "constructor", "__proto__", {}, [], NaN, Infinity, true, 1e9];
+  const kinds = ["line", "chan", "head", "up", "price", "paper", "city", "goal", "raise", "ev", "auto", "gift", "mail", "seen", "away", "exit", "tap", "env", "mend", "call", "ease", "safe", "swap", "nothing", "__proto__", "toString"];
+  let cash = s.cash;
+  for (const kind of kinds) for (const x of odd) for (const y of [undefined, -5, 1.5, "1", null, {}]) {
+    const c = copy(before);
+    const r = E.act(c, [kind, x, y, x]);
+    assert.ok(Number.isFinite(c.cash) && c.cash >= 0, `${kind} ${String(x)}`);
+    if (r && !["away", "tap", "exit", "seen", "auto", "gift", "price", "head"].includes(kind)) assert.ok(c.cash <= cash + 1 || kind === "goal", `${kind} ${JSON.stringify([x, y])}`);
+  }
+  assert.equal(E.act(copy(before), ["tap", 13]), null);
+  const c = copy(before);
+  assert.ok(E.act(c, ["tap", 12]) && !E.act(c, ["tap", 1]), "once a second");
+});
+
+test("investors: the answers are in your own books, and knowing them pays", () => {
+  const s = play({ biz: "skincare", days: 0.2, who: "casual", seed: 4 }).s;
+  s.stage = 3; s.rounds = [];
+  const p = E.pitch(s);
+  assert.equal(p.asks.length, 3);
+  for (const q of p.asks) assert.ok(new Set(q.options).size === 3, `${q.id}: three different answers`);
+  assert.ok(E.offerCash(p, 1, 3) > E.offerCash(p, 1, 0) * 1.3);
+  assert.ok(E.offerCash(p, 2, 3) > E.offerCash(p, 1, 3));
+});
+
+test("the way is clear: every stage has goals on several pages, and nothing asks for what is not open yet", () => {
+  STAGES.forEach((st, k) => {
+    assert.ok(st.goals.length >= 3 && st.goals.length <= 4);
+    for (const g of st.goals) {
+      if (g.line) assert.ok(LINES[g.line[0]].from <= k, st.id);
+      if (g.chan) assert.ok(CHANNELS[g.chan[0]].from <= k, st.id);
+      if (g.head) assert.ok(HEADS[g.head[0]].from <= k, st.id);
+      if (g.paper !== undefined) assert.ok(PAPERS[g.paper].from <= k, st.id);
+      if (g.round !== undefined) assert.ok(ROUNDS[g.round].from <= k, st.id);
+    }
   });
-  const [alone, together] = [go(false), go(true)];
-  for (const i of [0, 1]) assert.ok(median(together.map((x) => x[i])) > median(alone.map((x) => x[i])));
+  assert.ok(OFFICE.every((o, i) => !i || (o.from ?? 0) >= (OFFICE[i - 1].from ?? 0)));
+  assert.equal(PRICES[2].is, 0);
 });
 
-test("the bank lends, and gets it back with interest", () => {
-  const w = world("s1"), c = open(w, "khata"); days(w, 60);
-  const cash = c.cash, got = borrow(w, c, 500000, income30(c));
-  assert.ok(got >= 100000 && got < 500000 && Math.round(c.cash - cash) === Math.round(got));
-  let paid = 0; for (let i = 0; i < 420 && c.loan; i++) { days(w, 1); paid += c.today.loan; }
-  assert.equal(c.loan, null);
-  assert.ok(paid > got * 1.03 && paid < got * 1.12, `${got} lent, ${paid} paid back`);
+test("the pace: something to do all the time at first, and years ahead of you later", () => {
+  const p = play({ biz: "kitchen", days: 16, who: "casual", seed: 3 }), at = (k) => p.start.find((x) => x.stage === k);
+  assert.ok(at(1).min < 2.5, `first customers after ${at(1).min} minutes`);
+  assert.ok(at(3).min > 4 && at(3).min < 14, `the Angel stage after ${at(3).min} minutes`);
+  assert.ok(at(7).day > 1 && at(7).day < 6, `a unicorn on day ${at(7).day}`);
+  assert.ok(at(9).day > 7, `the stock exchange not before day ${at(9).day}`);
+  const first = play({ biz: "farms", days: 0.1, who: "casual", seed: 3 });
+  assert.ok(first.longest[0] <= 45, `never more than ${first.longest[0]} seconds with nothing to buy`);
 });
 
-test("a growing startup gives people work, and closing takes it away", () => {
-  const w = world("s2"), c = open(w, "tools"); days(w, 200);
-  const staff = w.people.filter((a) => a.works === "a");
-  assert.ok(staff.length >= 2 && staff.every((a) => a.job === "salaried"));
-  c.cash = -1e9; live(w);
-  assert.ok(c.closed && staff.every((a) => !a.works && a.job === "jobseeker"));
+test("fair: no business and no home city is the easy one", () => {
+  const net = (o) => [1, 2, 3].reduce((n, seed) => n + E.calm(play({ days: 3, who: "casual", seed, ...o }).s).net / 3, 0); // three games each: luck evens out
+  const all = BUSINESS_IDS.map((biz) => net({ biz })), homes = ["mumbai", "leh", "patna", "imphal"].map((city) => net({ biz: "events", city }));
+  for (const list of [all, homes]) assert.ok(Math.max(...list) / Math.min(...list) < 1.35, list.map((n) => Math.round(n / 1e5)).join(" "));
 });
 
-test("after a year with startups coming and going, the people are still themselves", () => {
-  const w = world("year"), mean = (f) => w.people.reduce((s, a) => s + f(a), 0) / w.people.length, need = (a) => a.need.reduce((s, v) => s + v, 0), before = [mean(need), mean((a) => a.wary), JSON.stringify(w.people).length];
-  for (let k = 0; k < 12; k++) { if (k > 6) w.companies.find((c) => !c.closed).cash = -1e9; open(w, ["tiffin", "khata", "parents", "garba", "tools", "english"][k % 6], { id: `x${k}`, claim: k % 4 ? "honest" : "bold" }); days(w, 31); }
-  assert.ok(Math.abs(mean(need) / before[0] - 1) < 0.03 && mean((a) => a.wary + (a.hurt || 0)) < before[1] + 0.03 && JSON.stringify(w.people).length < 1.5 * before[2]);
+test("ringing the bell: the startup ends, what the founder is known for stays and helps the next one", () => {
+  const s = kitchen({ stage: 9, done: [0, 1, 2, 3], team: [30, 20, 20, 20, 20], line: [300, 200, 200, 100, 80, 50], chan: [50, 50, 50, 40, 40, 30, 20, 10], own: 0.5, cash: 1e9 });
+  const r = E.act(s, ["exit", "ipo"]);
+  assert.ok(r.rep > 0 && s.over && s.me.exits.length === 1);
+  assert.equal(E.act(s, ["tap", 1]), null, "it is over");
+  const next = E.create({ biz: "fitness", name: "Next", city: "goa", seed: 1, me: s.me });
+  assert.ok(next.me.badges.includes("exit"));
+  const plain = E.create({ biz: "fitness", name: "Next", city: "goa", seed: 1 });
+  Object.assign(next, { city: "pune", at: ["pune"] }); Object.assign(plain, { city: "pune", at: ["pune"] });
+  assert.ok(E.calm(next).gross > E.calm(plain).gross);
+  assert.equal(E.act(kitchen({ stage: 2 }), ["exit", "sold"]), null, "nobody buys an idea");
+  assert.ok(HOUR * 24 === DAY);
 });
 
-test("twenty startups in one world stay quick", () => {
-  const w = world("s4"), keys = Object.keys(IDEAS); for (let i = 0; i < 20; i++) open(w, keys[i % keys.length], { id: `c${i}` });
-  days(w, 60);
-  const t = performance.now(); for (let i = 0; i < 20; i++) live(w);
-  assert.ok((performance.now() - t) / 20 < 100);
+test("a real builder: what was learned stays, the salary that was agreed grows with the training and is counted, and a department has its rights", () => {
+  const s = kitchen({ stage: 5, team: [10, 6, 3, 0, 0], line: [40, 20, 5, 0, 0, 0], chan: [20, 5, 0, 0, 0, 0, 0, 0], cash: 1e7 }), before = E.calm(s), hire = (h, part = 1) => E.act(s, ["mail", { does: [["hire", h, "abc", part]] }]);
+  assert.ok(hire(1, 2));
+  assert.deepEqual([s.team[1], s.who[1], s.crew[1]], [6, E.REAL, ["abc", 2, s.t, 0]]);
+  const now = E.calm(s), usual = E.wage(1, 6, 0);
+  assert.ok(now.pay - before.pay >= usual, "twice the usual salary was agreed");
+  assert.equal(Math.round(E.monthly(1, 6, 2)), Math.round(usual * 2 * 24 * 30));
+  run(s, HOUR);
+  assert.ok(Math.abs(s.crew[1][3] / (usual * 2) - 1) < 0.02, "an hour's salary");
+  assert.ok(E.act(s, ["head", 1, 1])); assert.ok(E.calm(s).pay > now.pay);
+  assert.equal(E.act(s, ["swap", 1, 0]), null, "nobody from the town takes the job of a real person");
+  E.act(s, ["away", 7200]); assert.ok(s.crew[1][3] > usual * 2);
+  hire(3); assert.equal(s.team[3], 1, "a department that was empty is run now");
+  assert.ok(E.act(s, ["mail", { does: [["quit", 1]] }]));
+  assert.deepEqual([s.team[1], s.who[1], s.crew[1]], [6, 0, undefined], "of seven levels six are left");
+  for (const [h, move, yes] of [[1, ["chan", 0, 1], true], [1, ["line", 0, 1], false], [0, ["line", 0, 1], true], [3, ["price", 0], true], [4, ["head", 0, 1], true], [2, ["paper", 1], true], [0, ["auto", 0, 1], true], [0, ["auto", 1, 1], false], [2, ["tap", 1], true], [2, ["stage"], false], [4, ["raise", 0], false], [4, ["exit", "ipo"], false], [0, ["mail", "x"], false], [0, ["away", 9], false]]) assert.equal(E.may(h, move), yes, `${h} ${move}`);
 });
 
-test("what is added up once a day is made anew when something changed, and a few are picked without mixing everybody", () => {
-  const w = { day: 3, people: makePeople("kept", 300) }, c = { id: "c1", price: 100, made: 0.5, name: "Test", raisedDay: null, offer: { claim: "honest", places: [1] } };
-  assert.equal(personOf(w, "7").id, 7);
-  assert.equal(personOf(w, null), undefined);
-  assert.equal(PLACES.reduce((n, _, p) => n + livesIn(w, p).length, 0), w.people.length);
-  w.people = w.people.filter((a) => a.id !== 7);
-  assert.equal(personOf(w, 7), undefined, "somebody who moved away");
-  let made = 0;
-  const look = () => daily(w, c, "sum", () => ++made);
-  assert.deepEqual([look(), look()], [1, 1]);
-  w.day = 4;
-  assert.equal(look(), 2, "a new day");
-  c.price = 120;
-  assert.equal(look(), 3, "another price");
-  forgetSums();
-  assert.equal(look(), 4, "the owner changed the world");
-  const list = w.people.slice(0, 40), five = some(list, "key", 5);
-  assert.equal(new Set(five).size, 5);
-  assert.deepEqual(some(list, "key", 5), five, "the same ones for the same question");
-  assert.equal(some(list, "key", 100).length, 40);
+test("a present that falls from the sky holds the same, whenever it is caught: with two players the second is never quite the same", () => {
+  const s = kitchen({ stage: 3, line: [30, 10, 0, 0, 0, 0], team: [5, 0, 0, 0, 0] });
+  for (let i = 0; i < 300 && !s.drop; i++) E.step(s);
+  assert.ok(s.drop);
+  const later = copy(s); run(later, 3);
+  assert.equal(E.act(s, ["catch"]).boost, E.act(later, ["catch"]).boost);
+});
+
+test("Dot's tips can be switched off, and then start again from the beginning", () => {
+  const s = kitchen({});
+  for (const key of ["p-world", "quiet"]) assert.ok(E.act(s, ["seen", key]));
+  assert.equal(E.act(s, ["seen", "quiet"]), null, "once is enough");
+  assert.ok(E.act(s, ["seen", "again"]));
+  assert.deepEqual(s.seen, []);
 });

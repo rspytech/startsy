@@ -15,6 +15,7 @@ const strip = (s) =>
     .replace(/&amp;/g, "&")
     .trim();
 
+export const wordsOf = (q) => q.split(/\s+/).slice(0, 4).map((w) => new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i")); // for finding people: each word anywhere in one of their fields
 export const slugify = (s) =>
   String(s)
     .toLowerCase()

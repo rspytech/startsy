@@ -1,0 +1,113 @@
+// Playing startsy world: opening the game on a device, starting a startup, taking in the moves a browser sends, starting over.
+import crypto from "node:crypto";
+import { act, around, create, mark, replay } from "../../world/engine.js";
+import { VERSION } from "../../world/numbers.js";
+import { age, came, gameFor, gameOf, touch } from "./games.js";
+import { online, show, tell, today } from "./board.js";
+import { closed, leave, takeIn, workplace } from "./crew.js";
+import { envAt, envFor, note } from "./economy.js";
+import { box, collect, joined, say } from "./letters.js";
+import { split } from "./market.js";
+import { arrive, giftToday, heard, people, several } from "./together.js";
+
+const AHEAD = 5; // seconds a browser's clock may be in front of ours
+const GUEST = 14 * 86400; // how old a startup may be that was begun without an account
+const PATIENCE = 180_000; // so long a browser may take to play what has changed around it; then the server does
+const copy = (s) => JSON.parse(JSON.stringify(s));
+
+// What every answer to a playing browser carries. full: the whole game too.
+async function answer(d, full, since) {
+  if (d.game) await split(d);
+  const more = await box(d, since), env = d.game && envFor(d._id, d.market), newer = env && env.n > around(d.game).n;
+  if (newer) d.told ||= { n: env.n, at: Date.now() };
+  return {
+    version: VERSION, rev: d.rev, kept: d.saved, age: d.game ? age(d) : 0, name: d.game?.name, ...more, ...(newer && { env }), ...(full && { game: d.game }),
+  };
+}
+
+export async function open(id, sid) { // this device plays from now on
+  const me = await gameOf(id);
+  if (!me) return { version: VERSION, day: today(), game: null, me: {}, letters: [], asked: [], online: online() };
+  const d = await workplace(me), about = () => ({ version: VERSION, day: today(), me: me.game ? me.game.me : me.me, ...(d !== me && { own: me.game?.name || null }), partners: d.partners.filter((p) => Date.now() - p.at < 864e5).map((p) => p.id), fund: d.fund, online: online() });
+  if (several(d)) return { ...(await arrive(d, me, sid)), ...about() };
+  d.sid = sid; d.told = null;
+  if (d.game) await collect(d);
+  return { ...(await answer(d, true, Date.now() - 12 * 36e5)), ...about() };
+}
+
+// The moves of a browser: `parts` go on from its number `rev`, and each is [moves, the second it ends at, how the startup looks then].
+export async function sync(id, { sid, v, rev, parts, since }) {
+  if (v !== VERSION) return { version: VERSION, other: true }; // the page and the server have different rules: one of them is about to be new
+  const d = await gameOf(id);
+  if (d?.job || (d && several(d))) return { moved: true }; // from now on only the server's game counts: together.js
+  if (!d?.game) return { none: true };
+  if (d.sid && d.sid !== sid) return { elsewhere: true };
+  d.sid = sid;
+  if (rev > d.rev) return { again: d.rev }; // this server was started after they were sent and has not seen them
+  for (const [log, to, sign] of parts.slice(d.rev - rev)) {
+    const s = copy(d.game), read = new Set();
+    const fix = (move) => {
+      if (move[0] === "gift") return giftToday(move[1]) ? move : null;
+      if (move[0] === "env") return known(move[1], id, d.market);
+      if (move[0] !== "mail") return move;
+      const letter = !read.has(move[1]) && d.letters.find((l) => l.id === move[1]);
+      if (!letter) return null;
+      read.add(letter.id);
+      return ["mail", letter];
+    };
+    if (to > age(d) + AHEAD || !replay(s, log, to, fix) || mark(s) !== sign) { console.warn(`World: a browser and the server disagree about ${id} at ${d.game.t}`); return { ...(await answer(d, true, since)), reset: true }; }
+    d.game = s; d.rev++;
+    if (read.size) d.letters = d.letters.filter((l) => !read.has(l.id));
+    for (const [, ...move] of log) heard(d, move);
+    if (s.over) { await closed(d); break; }
+  }
+  if (d.game && d.joins.length) { takeIn(d); return { moved: true }; } // somebody real begins here: now that their browser has told everything
+  if (!d.game || around(d.game).n >= (d.told?.n ?? Infinity)) d.told = null;
+  const late = d.told && Date.now() - d.told.at > PATIENCE;
+  if (late) { act(d.game, ["env", envFor(id, d.market)]); d.rev++; d.told = null; }
+  came(d);
+  show(d);
+  touch(d, !d.game);
+  if (d.game) await collect(d);
+  note().catch((e) => console.error("World economy not saved:", e.message));
+  return late ? { ...(await answer(d, true, since)), reset: true } : answer(d, false, since);
+}
+const known = (n, id, market) => { const env = envAt(n, id, market); return env && ["env", env]; }; // a browser says since when it is like this, the server knows what it is like
+
+export async function start(id, { sid, biz, name, city, hue, guest }, by) {
+  const d = await gameFor(id), first = !d.openedAt;
+  if (d.job) throw say("One job at a time. Leave the startup you work in first.", 409);
+  if (d.game) throw say("You run a startup already.", 409);
+  let s = create({ biz, name, city, hue, seed: guest?.seed ?? crypto.randomInt(2 ** 31), me: copy(d.me) });
+  if (guest && first) for (const [log, to, sign] of guest.parts) { // begun without an account: what can be played again is theirs
+    const c = copy(s);
+    if (to > GUEST || !replay(c, log, to, (move) => (move[0] === "env" ? known(move[1], null) : move[0] === "mail" || (move[0] === "gift" && !(move[1] <= today() && move[1] > today() - 14)) ? null : move)) || mark(c) !== sign) break;
+    s = c;
+  }
+  Object.assign(d, { game: s, openedAt: new Date(Date.now() - s.t * 1000), rev: d.rev + 1, sid, asked: d.asked.filter((a) => a.kind === "job"), market: [] });
+  came(d);
+  show(d);
+  tell(d, "open", city);
+  touch(d, true);
+  if (first) await joined(d, by);
+  return open(id, sid);
+}
+
+export async function over(id, how) { // restart: the startup goes, what the founder is known for stays; erase: everything goes
+  const d = await gameOf(id);
+  if (!d) return;
+  if (d.job) throw say("Leave the startup you work in first.", 409);
+  if (d.game) for (const x of people(d).slice(1).concat(d.joins.map((j) => j[1]))) await leave(x, "over");
+  const me = d.game?.me || d.me;
+  Object.assign(d, { me: how === "erase" ? { friends: me.friends || 0 } : me, game: null, asked: [], letters: [], market: [], rev: d.rev + 1, sid: null });
+  if (how === "erase") Object.assign(d, { partners: [], fund: null });
+  show(d);
+  touch(d, true);
+}
+export async function rename(id, name) {
+  const d = await gameOf(id);
+  if (!d?.game || d.job) throw say("There is no startup to rename.", 404);
+  d.game.name = name;
+  show(d);
+  touch(d, true);
+}

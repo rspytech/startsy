@@ -37,17 +37,18 @@ export async function mutualIds(userId) {
 
 // The follow/block part of a profile, as seen by `viewer`.
 export async function socialFor(viewer, user) {
-  const [followerCount, followingCount] = await Promise.all([
+  const other = viewer && String(viewer._id) !== String(user._id);
+  const [followerCount, followingCount, viewerFollows, followsViewer, viewerBlocked, blockedViewer] = await Promise.all([
     Follow.countDocuments({ followingId: user._id }),
     Follow.countDocuments({ followerId: user._id }),
+    ...(other ? [
+      Follow.exists({ followerId: viewer._id, followingId: user._id }),
+      Follow.exists({ followerId: user._id, followingId: viewer._id }),
+      Block.exists({ blockerId: viewer._id, blockedId: user._id }),
+      Block.exists({ blockerId: user._id, blockedId: viewer._id }),
+    ] : []),
   ]);
-  if (!viewer || String(viewer._id) === String(user._id)) return { followerCount, followingCount };
-  const [viewerFollows, followsViewer, viewerBlocked, blockedViewer] = await Promise.all([
-    Follow.exists({ followerId: viewer._id, followingId: user._id }),
-    Follow.exists({ followerId: user._id, followingId: viewer._id }),
-    Block.exists({ blockerId: viewer._id, blockedId: user._id }),
-    Block.exists({ blockerId: user._id, blockedId: viewer._id }),
-  ]);
+  if (!other) return { followerCount, followingCount };
   return {
     followerCount,
     followingCount,

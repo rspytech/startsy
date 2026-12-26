@@ -6,19 +6,28 @@ import { startServer } from "./helpers.mjs";
 import { inTurn, lightHash, samePassword, strengthen } from "../src/services/passwords.js";
 
 let s;
-// Grace 0: any reuse of a swapped refresh token counts as a stolen copy (live: after one minute).
+// Grace 0: a swapped refresh token that comes back is looked at closely at once (live: after one minute).
 before(async () => { s = await startServer({ port: 5380, env: { REFRESH_REUSE_GRACE_MS: "0", CODE_LIMITS: "on" } }); });
 after(() => s?.stop());
 
-test("a reused refresh token signs out every device of that sign-in", async () => {
-  const t = await s.login("founder4@example.com");
-  const fresh = await s.api("/auth/refresh", { method: "POST", body: { refreshToken: t.refreshToken } });
-  assert.equal(fresh.status, 200);
-  await new Promise((ok) => setTimeout(ok, 20));
-  assert.equal((await s.api("/auth/refresh", { method: "POST", body: { refreshToken: t.refreshToken } })).status, 401, "the old token is refused");
-  assert.equal((await s.api("/auth/refresh", { method: "POST", body: { refreshToken: fresh.data.refreshToken } })).status, 401, "and the newer one stops working too");
-  const other = await s.login("founder4@example.com"); // a separate sign-in is not affected
-  assert.equal((await s.api("/auth/refresh", { method: "POST", body: { refreshToken: other.refreshToken } })).status, 200);
+const swap = async (refreshToken) => { await new Promise((ok) => setTimeout(ok, 20)); const { status, data } = await s.api("/auth/refresh", { method: "POST", body: { refreshToken } }); return [status, data.refreshToken]; };
+test("a copied refresh token signs out every device of that sign-in", async () => {
+  const [t, other] = [await s.login("founder4@example.com"), await s.login("founder4@example.com")];
+  const [, second] = await swap(t.refreshToken), [, third] = await swap(second);
+  assert.equal((await swap(t.refreshToken))[0], 401, "the one after it is in use: this is a copy");
+  assert.equal((await swap(third))[0], 401, "and the newest one stops working too");
+  assert.equal((await swap(other.refreshToken))[0], 200, "a separate sign-in is not affected");
+});
+
+test("a page closed before its new refresh token arrived stays signed in, and a thief in that moment is found", async () => {
+  const t = await s.login("founder5@example.com"), [, lost] = await swap(t.refreshToken);
+  await swap(t.refreshToken); // lost again
+  const [status, next] = await swap(t.refreshToken);
+  assert.equal(status, 200, "nobody has used the ones that got lost");
+  const [ok, newest] = await swap(next);
+  assert.equal(ok, 200);
+  assert.equal((await swap(lost))[0], 401, "whoever has this one is somebody else");
+  assert.equal((await swap(newest))[0], 401, "so all of this sign-in ends");
 });
 
 test("30 wrong passwords from different addresses lock that account's login for an hour", async () => {

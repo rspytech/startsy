@@ -1,6 +1,6 @@
 // GET /home: everything the Community page shows, in one answer (the website used to send eight requests).
 // leaders: the top 3 of the levels game for each role (routes/play.js; the Android app shows them).
-// world: the card of startsy world on top of the page (routes/world.js), null while the world is being loaded.
+// world: the card of startsy world on top of the page (routes/world.js).
 // GET /me/unread: the two numbers on the Messages and Notifications tabs.
 // Each part also has its own address, which the Android app uses.
 import { Router } from "express";
@@ -22,7 +22,7 @@ r.get("/home", requireUser, query(listQuery.extend({ checklist: z.enum(["1"]).op
   const { checklist: wanted, ...q } = req.q;
   const [feed, pinned, topics, waiting, suggested, unread, checklist, leaders, world] = await Promise.all([
     listPosts(q, me), pinnedFor(me), activeTopics(), waitingFor(me), suggestedFor(me), unreadFor(me._id), wanted && checklistFor(me), topThree(),
-    me.username ? worldCard(me, { wait: false }).catch((e) => (console.error("World card:", e.message), null)) : null, // the game's trouble is never the feed's
+    me.username ? worldCard(me).catch((e) => (console.error("World card:", e.message), null)) : null, // the game's trouble is never the feed's
   ]);
   res.json({ feed, pinned, topics, waiting, suggested, unread, checklist, leaders, world });
 }));

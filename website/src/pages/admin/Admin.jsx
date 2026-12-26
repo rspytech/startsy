@@ -1,8 +1,9 @@
 // /admin: for admins only (the server decides). Numbers, Insights (visitor and member behaviour), startsy world and its fund
 // (owner only), trackable links, feedback, moderation queue, users, emails (owner only), pinned posts, topics, articles.
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { Link, NavLink, Route, Routes } from 'react-router-dom'
-import { BadgeCheck, Pin } from 'lucide-react'
+// The title is the menu: a tap on it opens the list of all pages (founder, 2026-12-26: never more than two rows of navigation).
+import { lazy, Suspense, useState } from 'react'
+import { Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
+import { BadgeCheck, ChartNoAxesColumnIncreasing, ChevronDown, Earth, Hash, LayoutDashboard, Link as Chain, Mail, MessageSquareText, Newspaper, Pin, Shield, Smartphone, UsersRound } from 'lucide-react'
 import { api } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 import { fullDate, timeAgo, TYPE_LABEL } from '../../lib/format'
@@ -16,28 +17,25 @@ const Links = lazy(() => import('./Links'))
 const Emails = lazy(() => import('./Emails'))
 const AppUpdate = lazy(() => import('./AppUpdate'))
 const World = lazy(() => import('./World'))
-const Fund = lazy(() => import('./Fund'))
 
-const OWNER = ['world', 'fund', 'emails', 'app'] // only the owner sees these
-const TABS = [['', 'Overview'], ['insights', 'Insights'], ['world', 'World'], ['fund', 'Fund'], ['links', 'Links'], ['users', 'Users'], ['feedback', 'Feedback'], ['emails', 'Emails'], ['app', 'App'], ['queue', 'Moderation'], ['pinned', 'Pinned'], ['articles', 'Articles'], ['topics', 'Topics']]
+const OWNER = ['world', 'emails', 'app'] // only the owner sees these
+const PAGES = [
+  ['', 'Overview', LayoutDashboard], ['insights', 'Insights', ChartNoAxesColumnIncreasing], ['world', 'World', Earth], ['users', 'Users', UsersRound], ['links', 'Links', Chain], ['feedback', 'Feedback', MessageSquareText],
+  ['emails', 'Emails', Mail], ['queue', 'Moderation', Shield], ['pinned', 'Pinned', Pin], ['articles', 'Articles', Newspaper], ['topics', 'Topics', Hash], ['app', 'App', Smartphone],
+]
 
 export default function Admin() {
   useTitle('Admin')
   const { user } = useAuth()
-  const tabs = TABS.filter(([to]) => !OWNER.includes(to) || user.isOwner)
-  const row = useRef(null)
-  useEffect(() => { // on a phone the row is wider than the screen: start at the tab that is open
-    const open = row.current.querySelector('[aria-current=page]')
-    if (open) row.current.scrollLeft = open.offsetLeft - row.current.offsetLeft - 48
-  }, [])
+  const [open, setOpen] = useState(false), at = useLocation().pathname.split('/')[2] || '', pages = PAGES.filter(([to]) => !OWNER.includes(to) || user.isOwner)
   return (
     <>
-      <div className="border-b border-line px-4 pt-4">
-        <h1 className="font-display text-2xl">Admin</h1>
-        <nav ref={row} aria-label="Admin" className="-mb-px mt-3 flex gap-1 overflow-x-auto [scrollbar-width:none] lg:flex-wrap">
-          {tabs.map(([to, l]) => (
-            <NavLink key={l} to={`/admin${to ? `/${to}` : ''}`} end={!to} className={({ isActive }) => `shrink-0 border-b-2 px-3 py-2.5 text-sm ${isActive ? 'border-go text-ink' : 'border-transparent text-muted hover:text-ink'}`}>{l}</NavLink>
-          ))}
+      <div className="px-4 pt-3">
+        <h1><button type="button" aria-expanded={open} aria-controls="admin-pages" onClick={() => setOpen(!open)} className="-ml-2 inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 font-display text-2xl transition-colors hover:text-go"><span className="sr-only">Admin: </span>{PAGES.find(([to]) => to === at)?.[1] || 'Admin'}<ChevronDown size={20} aria-hidden="true" className={`text-muted transition-transform duration-200 ${open ? 'rotate-180' : ''}`} /></button></h1>
+        <nav id="admin-pages" aria-label="Admin" hidden={!open} className="mt-2 border-b border-line pb-3">
+          <ul className="grid grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-4">
+            {pages.map(([to, name, Icon]) => <li key={name}><NavLink to={`/admin${to && `/${to}`}`} end={!to} onClick={() => setOpen(false)} className={({ isActive }) => `flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm transition-colors ${isActive ? 'bg-raised text-ink' : 'text-soft hover:bg-surface hover:text-ink'}`}>{({ isActive }) => <><Icon size={18} strokeWidth={1.75} aria-hidden="true" className={isActive ? 'text-go' : 'text-muted'} />{name}</>}</NavLink></li>)}
+          </ul>
         </nav>
       </div>
       <Suspense fallback={<div className="flex justify-center py-16"><Spinner /></div>}>
@@ -46,8 +44,8 @@ export default function Admin() {
         <Route path="insights" element={<Insights />} />
         <Route path="links" element={<Links />} />
         <Route path="feedback" element={<FeedbackInbox />} />
-        {user.isOwner && <Route path="world" element={<World />} />}
-        {user.isOwner && <Route path="fund" element={<Fund />} />}
+        {user.isOwner && <Route path="world/*" element={<World />} />}
+        {user.isOwner && <Route path="fund" element={<Navigate to="/admin/world/fund" replace />} />}
         {user.isOwner && <Route path="emails" element={<Emails />} />}
         {user.isOwner && <Route path="app" element={<AppUpdate />} />}
         <Route path="queue" element={<Queue />} />
@@ -128,7 +126,7 @@ function Queue() {
       {x.title && <p className="mt-1 font-display text-lg">{x.title}</p>}
       <p className="mt-1 line-clamp-4 whitespace-pre-line text-soft">{x.body}</p>
       {x.reports?.length > 0 && <p className="mt-2 text-sm text-muted">{x.reports.length} report{x.reports.length === 1 ? '' : 's'}: {x.reports.join('; ')}</p>}
-      {['posts', 'worlds'].includes(kind) && <Link to={kind === 'posts' ? `/post/${x.id}` : `/world/s/${x.id}`} className="mt-1 inline-block text-sm text-go hover:underline">Open</Link>}
+      {['posts', 'worlds'].includes(kind) && <Link to={kind === 'posts' ? `/post/${x.id}` : `/world/s/${x.author?.username}`} className="mt-1 inline-block text-sm text-go hover:underline">Open</Link>}
       <Decide kind={kind} item={x} onDone={drop(kind)} />
     </li>
   )
