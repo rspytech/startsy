@@ -562,6 +562,7 @@ for (const screen of Object.keys(screens)) {
 
     await theirs.getByRole('dialog', { name: `You work at Lace ${tag} now` }).getByRole('button', { name: 'Start' }).click()
     await theirs.waitForURL(`${WEB}/world/marketing`)
+    assert.equal(await theirs.getByText('is your Marketing head now').count(), 0, 'that is news for the founder, not for the builder')
     await theirs.locator('[data-spot^="chan-"]').getByRole('button', { name: /S bills$/, disabled: false }).first().click() // a level for a channel, and the founder sees it at once
     await page.getByRole('link', { name: /^Test: / }).waitFor()
     await fits(theirs)

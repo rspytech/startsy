@@ -199,7 +199,7 @@ export function open() { // this window plays from now on
     else if (!x.game) { if (L?.user) forget(); if (!S.game?.over) Object.assign(S, { game: null, phase: 'none', crew: null, seat: -1 }); take(x, sent) } // one that was sold stays on screen until the player goes on
     else alone(x, sent)
     if (seat >= 0 && S.seat < 0) S.freed = true
-    else if (seat < 0 && phase === 'ready') for (const [kind, one, other] of [['joined', S.crew, crew], ['gone', crew, S.crew]]) for (const p of one || []) if (p.h >= 0 && !other?.some((o) => o.id === p.id)) tell(kind, p) // the founder hears who has come and who has gone
+    else if (seat < 0 && S.seat < 0 && phase === 'ready') for (const [kind, one, other] of [['joined', S.crew, crew], ['gone', crew, S.crew]]) for (const p of one || []) if (p.h >= 0 && !other?.some((o) => o.id === p.id)) tell(kind, p) // the founder hears who has come and who has gone
   }).catch((e) => { trouble(e); if (S.phase === 'loading') setTimeout(() => { if (S.phase === 'loading' && S.user) open() }, 4000) }).finally(() => { opening = null; const log = late.splice(0); if (T && log.length) heard({ log }); changed() })
   return opening
 }
