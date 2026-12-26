@@ -28,7 +28,7 @@ async function answer(d, full, since) {
 export async function open(id, sid) { // this device plays from now on
   const me = await gameOf(id);
   if (!me) return { version: VERSION, day: today(), game: null, me: {}, letters: [], asked: [], online: online() };
-  const d = await workplace(me), about = () => ({ version: VERSION, day: today(), me: d.game ? d.game.me : d.me, partners: d.partners.filter((p) => Date.now() - p.at < 864e5).map((p) => p.id), fund: d.fund, friends: d.friends.length + (d.by ? 1 : 0), online: online() });
+  const d = await workplace(me), about = () => ({ version: VERSION, day: today(), me: me.game ? me.game.me : me.me, ...(d !== me && { own: me.game?.name || null }), partners: d.partners.filter((p) => Date.now() - p.at < 864e5).map((p) => p.id), fund: d.fund, online: online() });
   if (several(d)) return { ...(await arrive(d, me, sid)), ...about() };
   d.sid = sid; d.told = null;
   if (d.game) await collect(d);

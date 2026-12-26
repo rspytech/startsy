@@ -54,6 +54,7 @@ export async function arrive(d, me, sid) { // somebody opens a startup that seve
   const id = String(me._id), c = tableOf(d), was = c.at[id], r = present(d), more = await news(d, me, Date.now() - 12 * 36e5), who = await cardsById(people(d));
   c.at[id] = { sid, k: was?.sid === sid ? was.k : 0, seen: Date.now(), taps: TAPS, t: d.game.t };
   spread(d);
+  emitTo(people(d).filter((x) => x !== id), "crew", { log: [], here: here(d) }); // the others see at once who has come
   return {
     ...more, n: c.n, k: c.at[id].k, seat: seatOf(d, id), game: structuredClone(d.game), age: age(d), here: here(d), ...(r && { report: r }), // no wait from here to the answer: what comes next must be number n + 1
     crew: [[-1, String(d._id)], ...crew(d).map(([h, [x]]) => [Number(h), x])].map(([h, x]) => ({ h, ...authorCard(who.get(x)) })),

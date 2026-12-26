@@ -375,7 +375,7 @@ test("a real builder is hired: an offer, another salary, and then both run the s
   const [ask] = (await as(pal)("/world/open", { sid: "palwin1" })).data.asked;
   assert.deepEqual([ask.kind, ask.h, ask.part, ask.who.name], ["job", 1, 1, "Chai Shai"]);
   assert.match((await as(pal)("/notifications")).data.notifications[0].text, /^Chai Shai wants you as its Marketing head/);
-  // the builder would come for more, while the founder is playing
+  // the builder would join for more, while the founder is playing
   const F = browser(boss, "bosswin");
   await F.open();
   assert.equal((await as(pal)("/world/job/answer", { id: ask.id, how: "pay" })).status, 400);
@@ -454,6 +454,17 @@ test("no moonlighting: a startup of one's own sleeps while one works elsewhere, 
   assert.equal((await as(boss)("/world/over", { how: "restart" })).status, 200);
   assert.match((await as(pal)("/notifications")).data.notifications[0].text, /^Rani Rides is closed/);
   const awake = (await as(pal)("/world/open", { sid: "anywin1" })).data;
+  // a no counts for some days, and whoever has people of their own keeps the offer until they are free to take it
+  await door("/world-play?email=founder3@example.com&days=1&biz=pets&name=Sheru and Co");
+  const asker = await s.login("founder3@example.com"), offerTo = (h) => as(asker)("/world/job", { id: palId, h, part: 1 }), askedNow = async () => (await as(pal)("/world/open", { sid: "anywin1" })).data.asked, row = async () => (await as(asker)("/world/builders")).data.list.find((x) => x.id === palId).asked;
+  assert.equal((await offerTo(0)).status, 200); assert.equal(await row(), "open");
+  assert.equal((await as(pal)("/world/job", { id: thirdId, h: 0, part: 1 })).status, 200);
+  const { asked: [ask] } = (await as(third)("/world/open", { sid: "anywin3" })).data; assert.equal((await as(third)("/world/job/answer", { id: ask.id, how: "yes" })).status, 200);
+  const [mine] = await askedNow();
+  assert.match((await as(pal)("/world/job/answer", { id: mine.id, how: "yes" })).data.error, /People work for you/); assert.equal((await askedNow()).length, 1);
+  assert.equal((await as(pal)("/world/job/end", { id: thirdId })).status, 200);
+  assert.equal((await as(pal)("/world/job/answer", { id: mine.id, how: "no" })).status, 200);
+  assert.equal(await row(), "no"); assert.match((await offerTo(1)).data.error, /just said no/);
   assert.equal(awake.game.name, "Own Thing"); assert.ok(awake.game.t === own.t && awake.age - own.t <= 2, "no time went by for it");
   assert.equal((await as(boss)("/world/s/builder4")).data.name, "Own Thing");
   // blocking somebody ends it too, and so does deleting an account

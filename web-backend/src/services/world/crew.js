@@ -1,6 +1,6 @@
 // Real people in a startup (founder, 2026-12-26: "let the startsy founders have a option for hiring real people ... view all the builders on
 // the app with their skills, if he clicks on them and agree on monthly salary they can co op in the startup"). The founder names a job and
-// a salary, the builder says yes, no, or what they would come for. Then both play the same startup (together.js). Nobody has two jobs
+// a salary, the builder says yes, no, or what they would join for. Then both play the same startup (together.js). Nobody has two jobs
 // ("Don't allow moon lighting"): whoever works for somebody has no startup of their own as long. One they had before sleeps until they leave.
 import { WebUser } from "../../models/WebUser.js";
 import { DAY, HEADS, HOUR } from "../../world/numbers.js";
@@ -30,8 +30,8 @@ export async function builders(me, words, page) { // every builder on startsy, w
   return {
     more: list.length > PAGE,
     list: list.slice(0, PAGE).map((u) => {
-      const id = String(u._id);
-      return { ...authorCard(u), skills: u.builder?.skills || [], hours: u.builder?.hoursPerWeek || 0, bio: u.bio, place: u.college || u.city || "", works: jobs.get(id)?.c.name || null, runs: all.get(id)?.name || null, asked: !!mine?.offers.some((o) => o.to === id && isOpen({ ...o, kind: "job" })) };
+      const id = String(u._id), o = mine?.offers.findLast((x) => x.to === id && isOpen({ ...x, kind: "job" }));
+      return { ...authorCard(u), skills: u.builder?.skills || [], hours: u.builder?.hoursPerWeek || 0, bio: u.bio, place: u.college || u.city || "", works: jobs.get(id)?.c.name || null, runs: all.get(id)?.name || null, asked: o && (!o.how ? "open" : o.how === "no" ? "no" : null) };
     }),
   };
 }
@@ -46,6 +46,7 @@ export async function offer(me, other, h, part) {
   if (them.asked.some((a) => isOpen(a) && a.kind === "job" && a.from === String(me._id))) throw say("They haven't answered your last offer yet.");
   if (them.asked.filter(isOpen).length >= 20) throw say("They have a lot of questions to answer. Try somebody else first.");
   d.offers = d.offers.filter((o) => Date.now() - o.at < 3 * REAL_DAY);
+  if (d.offers.some((o) => o.to === String(other) && o.how === "no")) throw say("They have just said no. Try again in a few days.");
   if (d.offers.filter((o) => Date.now() - o.at < REAL_DAY).length >= 10) throw say("Ten offers a day is the limit.");
   d.offers.push({ to: String(other), at: Date.now() });
   touch(d);
@@ -53,18 +54,23 @@ export async function offer(me, other, h, part) {
   note(other, "world_job", me._id, `${s.name} wants you as its ${title(h)} in startsy world.`);
 }
 
-export async function answer(me, id, how, part) { // how: yes, no, or pay: what they would come for
+export async function answer(me, id, how, part) { // how: yes, no, or pay: what they would join for
   const mine = await gameFor(me._id), a = mine.asked.find((x) => x.id === id && isOpen(x) && (x.kind === "job" || x.kind === "pay"));
   if (!a) throw say("That question isn't open any more.", 404);
   const them = await gameOf(a.from), [d, m] = a.kind === "job" ? [them, mine] : [mine, them]; // d: the startup, m: the builder
-  const done = () => { mine.asked = mine.asked.filter((x) => x.id !== id); touch(mine, true); };
+  const done = () => {
+    mine.asked = mine.asked.filter((x) => x.id !== id); touch(mine, true);
+    const o = a.kind === "job" && them?.offers.findLast((x) => x.to === String(me._id));
+    if (o) { o.how = how; touch(them, true); }
+  };
   if (how === "no") { done(); note(a.from, "world_job", me._id, a.kind === "job" ? `${called(me)} doesn't want to be your ${title(a.h)}.` : `${d.game?.name || "The startup"} doesn't want to pay what you asked for.`); return; }
-  const why = !m ? "They aren't here any more." : m.job ? (m === mine ? "One job at a time. Leave the one you have first." : "They work for somebody else now.")
-    : m.game && (several(m) || m.joins.length) ? (m === mine ? "People work for you. Let them go first." : "People work for them now. They can't come.")
-      : !d?.game || d.game.over || d.job ? "That startup isn't there any more." : taken(d, a.h) ? "Somebody else got that job." : null;
+  const staff = m?.game && (several(m) || m.joins.length);
+  if (m === mine && (m.job || staff)) throw say(m.job ? "One job at a time. Leave the one you have first." : "People work for you. Let them go first."); // the question stays open
+  const why = !m ? "They aren't here any more." : m.job ? "They work for somebody else now." : staff ? "People work for them now. They can't come."
+    : !d?.game || d.game.over || d.job ? "That startup isn't there any more." : taken(d, a.h) ? "Somebody else got that job." : null;
   if (why) { done(); throw say(why, 409); }
   done();
-  if (how === "pay" && a.kind === "job") { ask(d, { kind: "pay", from: me._id, h: a.h, part, level: Math.max(1, d.game.team[a.h]) }); note(a.from, "world_job", me._id, `${called(me)} would come as your ${title(a.h)}, for another salary.`); return; }
+  if (how === "pay" && a.kind === "job") { ask(d, { kind: "pay", from: me._id, h: a.h, part, level: Math.max(1, d.game.team[a.h]) }); note(a.from, "world_job", me._id, `${called(me)} would join as your ${title(a.h)}, for another salary.`); return; }
   begin(d, m, a.h, a.part);
   note(a.from, "world_job", me._id, a.kind === "job" ? `${called(me)} is your ${title(a.h)} now. You run ${d.game.name} together.` : `You are the ${title(a.h)} of ${d.game.name} now.`);
 }
