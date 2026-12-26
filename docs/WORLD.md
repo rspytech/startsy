@@ -85,6 +85,8 @@ real days:
 
 The first hire comes after three to five minutes of play. Nobody rang the bell within the 45 days (the sixth product stood at level 45 to
 49 of 50): that is a goal for about seven weeks, and selling from Series B on is the shorter way to a fresh start.
+Day and night without a break and always the best move (three businesses, 2026-12-26): Series B after about an hour, the IPO stage after about
+two days (43 to 50 hours), the bell after eleven and a half to twelve. Three hours every day ring it on day 46.
 
 ## The 25 businesses
 
