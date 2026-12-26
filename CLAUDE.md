@@ -101,7 +101,7 @@ As of **2026-12-26** (one server for the app and the website):
 |---|---|---|
 | App `frontend/` | `production-app` @ 15c16a6 (PR #35, 2026-12-21): login first with Dot, calmer type, update popup, saved feed, Search tab with the levels game; version 1.1.0, APK build 20ff9bbc | `development-app`: one small change, **not released**: founder or builder, never both (sign-up and Settings) |
 | Old app server `backend/` | removed from `production-app` (PR #22); Render `startsy` **suspended** 2026-12-16 (Render → startsy → Resume brings it back) | removed |
-| Website `website/` | `production-web` @ b79791a (PR #41, 2026-12-26: every screen fits from 320 px to a wide laptop and on a phone held sideways, both versions of the summary email in Admin → Emails; #40: startsy world made anew with simpler screens, competition in a city and real builders, one role per member; #39 the waiting place with Dot's chai stall, a starting server signs nobody out; #38 startsy world, the game, on top of the Community and on `/`; #37 profile reminder emails in Admin → Emails; #34 speed work, Search page with the levels game, level tags, Settings top right; #29 admin controls, feedback, links, Emails page) | `development-web`: the same |
+| Website `website/` | `production-web` @ b79791a (PR #41, 2026-12-26: every screen fits from 320 px to a wide laptop and on a phone held sideways, both versions of the summary email in Admin → Emails; #40: startsy world made anew with simpler screens, competition in a city and real builders, one role per member; #39 the waiting place with Dot's chai stall, a starting server signs nobody out; #38 startsy world, the game, on top of the Community and on `/`; #37 profile reminder emails in Admin → Emails; #34 speed work, Search page with the levels game, level tags, Settings top right; #29 admin controls, feedback, links, Emails page) | `development-web`, **not released**: a page that breaks no longer takes the whole game down, a lost page file is asked for again three times, own dropdowns in the game and Admin → World, the stage on every page of the game |
 | Server `web-backend/` (website and app) | Render `startsy-web` runs b79791a (PR #41: startsy world in the summary email, section 9; #40: the server of the new game, one role per member, a reload no longer signs people out, section 11; #39: startsy world light enough for 100 players at once on the free plan, section 9; #38: startsy world; `GET /app/download`; #37: profile reminders, switched on; #36: `GET /public/pulse`, the totals for the phone widget) | `development-web`: the same |
 | Notification emails | **off** (`EMAIL_NOTIFICATIONS` not set) | built and tested |
 
@@ -200,7 +200,7 @@ cd website && npm install && VITE_API_URL=http://localhost:5300 npm run dev    #
 - `DEMO=1` (set for `r1-web-api` in the main checkout's `.claude/launch.json`) adds 40 made-up demo members and 60 days
   of made-up visits, so Admin → Insights has something to show on a PC. The automated tests leave it off.
 - Checks: `npm test` in `web-backend/` (150 tests; each file starts its own server and database, so files may run side by
-  side), `npm run lint` and `npm run test:e2e` in `website/` (48 browser tests, phone 360 px and desktop 1280 px, start their own
+  side), `npm run lint` and `npm run test:e2e` in `website/` (50 browser tests, phone 360 px and desktop 1280 px, start their own
   test server; `node --test --test-name-pattern="^phone:" tests/e2e.mjs` runs a part). Lint also fails when a page uses a part it
   never imports (`startsy/jsx-known` in `eslint.config.js`): the build does not notice that, the visitor would.
 - Test server side doors (port 5301): `/code?email=`, `/pushes`, `/forget` (empties the short-term memory: everybody arrives for the
@@ -631,8 +631,9 @@ The founder: "should not load even at 100 concurrent users. Its loading really s
 `posts`, `notifications`, `social`, `chats`, `discover`, `email`, `hq`, `admin`, `events`, `home`, `game`, `play`, `pulse`), `middleware/`, `services/`
 (tokens, passwords, codes, `cache`, `arrive`, uploads, text cleaning, `social`, `live`, `hq`, `linkPreview`, `insights`, `email/`, `world/`), `scripts/`, `tests/`.
 startsy world has its own folders: `website/src/world/` (the web app), `web-backend/src/world/` (the rules, used by the website and
-the server) and `web-backend/src/services/world/`. A page that crashes, or whose files are gone after a release, loads itself once more
-and then says so (`Broken` in `App.jsx`) instead of staying black.
+the server) and `web-backend/src/services/world/`. When a page's file does not arrive (weak connection, a release
+in between) the site loads itself again, up to three times; asking again without a reload is no use, the browser remembers the failure. A page that
+crashes says so with the reason in small (`components/Broken.jsx`); in the game only that page goes, the frame around it stays.
 
 ### Server facts
 - Every address starts with `/web/v1/`; `GET /web/v1/health` answers `{ ok, commit }`.
@@ -783,6 +784,9 @@ Still open:
   - Not checked on a real phone (only in browsers of phone size, with real touch events). Left out for now: shares in other players'
     startups, speed and pause, the Android app (`docs/WORLD.md`, last section).
   - Rupees stay outside the game: the levels game (`config/play.js`) and the HQ card on `/`.
+- **"That did not load" on the founder's phone (2026-12-26, 6:58 PM, `/world/ranks`):** not reproduced with the live ranking, the live files, every stage
+  of a game and a translated page. Two ways to that screen were found and closed (a page file lost several times, a picture the phone refuses to
+  draw). If it comes back after the release, the small line under it names the reason: ask for a screenshot.
 - **One role in the app:** `development-app` has it, the next APK brings it. Until then the live app's second tick gets "Pick one". Sign-up and
   Settings with it were only bundled and read, not looked at on the emulator yet: do that before the APK.
 
@@ -801,8 +805,8 @@ Still open:
    `GMAIL_RELAY_SECRET`). The founder sent the test from Admin → Emails and it looked right in Gmail on the phone.
    Nothing had been sent to members at that point.
    **2026-12-26:** `GMAIL_RELAY_URL` was gone from `startsy-web-secrets` (nobody knows why), so emails would have come from `no-reply@startsy.in`.
-   Put back with the founder's OK on the service itself (Render → `startsy-web` → Environment), not in the group; `GMAIL_RELAY_SECRET` is
-   still in the group. Admin → Emails shows the team Gmail again; a test email since then: not yet. Look at "Sent from" there before a send.
+   Put back with the founder's OK on the service itself (Render → `startsy-web` → Environment), not in the group; the right `GMAIL_RELAY_SECRET`,
+   pasted by the founder, is there too and wins over the old one in the group. Both versions of the summary went to the owner as a test that evening. Look at "Sent from" there before a send.
 5. Cloudinary: if a PDF link fails in HQ, turn on "Allow delivery of PDF and ZIP files" in its security settings.
 6. Cloudflare in front of startsy.in for security headers; optional Turnstile CAPTCHA and "Continue with Google"
    (need accounts and keys only the founder can create).
