@@ -581,6 +581,53 @@ for (const screen of Object.keys(screens)) {
     await other.close()
   }))
 
+  test(`${screen}: startsy world, the cities: a franchise opened and bought back, a living town to look around in without asking the server, a building visited`, () => withPage(screen, async (page) => {
+    const who = screen === 'phone' ? 'founder3' : 'founder4'
+    await giveStartup(who, { biz: 'snacks', name: `Bhel ${tag}`, city: 'indore', days: 1, cash: 9e8 })
+    await uiLogin(page, `${who}@example.com`)
+    await page.goto('/world/india')
+    await page.getByRole('button', { name: 'Look', exact: true }).click()
+    const town = page.getByRole('img', { name: /, a living town with \d+ startups?: / }), card = page.locator('[data-spot="cities"]')
+    await town.waitFor()
+    await card.getByText('How do you enter?').waitFor()
+    await card.getByRole('button', { name: 'Partner', exact: true }).click()
+    await card.getByRole('button', { name: 'Make a deal' }).first().waitFor() // whoever is at home there could open the door
+    await card.getByRole('button', { name: 'Franchise', exact: true }).click()
+    await card.getByText('Paid back in').waitFor()
+    await fits(page)
+    const answer = saved(page)
+    await card.getByRole('button', { name: /^Open in / }).click()
+    await page.getByText('City number 4. A new team starts there today').waitFor()
+    assert.ok(!(await answer).reset, 'the server agrees')
+    const city = (await page.getByRole('main').getByRole('heading', { level: 2 }).first().innerText())
+    await page.getByRole('button', { name: 'All of India', exact: true }).click()
+    await page.getByText('Your cities').click()
+    await page.getByRole('listitem').getByRole('button', { name: new RegExp(`^${city}, franchise`) }).click()
+    const back = page.getByRole('button', { name: `Buy back the branch in ${city}` })
+    await back.click()
+    await back.waitFor({ state: 'detached' })
+    await page.getByRole('button', { name: 'Back to all of India' }).click()
+
+    await page.getByText('All cities').click()
+    await choose(page, 'Go to a city', 'Mumbai')
+    await page.getByRole('img', { name: /^Mumbai, a living town with/ }).waitFor()
+    const near = page.locator('.w-near'), box = await near.boundingBox(), over = async (x, y) => { await page.mouse.move(box.x + x, box.y + y); return (await near.evaluate((el) => el.style.cursor)) === 'pointer' }
+    let asked = 0
+    page.on('request', (r) => { if (/"path":"\/world\/(town|map|s\/)/.test(r.postData() || '')) asked++ })
+    for (const to of [280, 120, 280, 120]) { await page.mouse.move(box.x + 200, box.y + 160); await page.mouse.down(); await page.mouse.move(box.x + to, box.y + 160, { steps: 6 }); await page.mouse.up() } // there and back
+    assert.equal(asked, 0, 'looking around happens in the browser alone')
+    await page.waitForTimeout(700) // until it has stopped gliding
+    let at = null
+    for (let y = 90; y < box.height - 60 && !at; y += 16) for (let x = 20; x < box.width - 20 && !at; x += 24) if (await over(x, y)) at = { x, y }
+    await near.click({ position: at })
+    await page.waitForURL(/\/world\/s\//)
+    await page.goBack()
+    await page.getByRole('img', { name: /^Mumbai, a living town with/ }).waitFor() // into the same street
+    await page.getByRole('button', { name: 'Further away' }).click()
+    await page.getByText('All cities').waitFor()
+    await fits(page)
+  }))
+
   test(`${screen}: startsy world with a real builder: found by skill, a salary agreed on, one startup for both, and nobody has two`, () => withPage(screen, async (page) => {
     const [boss, pal, name, skill] = screen === 'phone' ? ['founder0', 'builder6', 'Test Builder 6', 'node'] : ['founder5', 'builder8', 'Test Builder 8', 'seo'] // nobody whose password another test has changed
     assert.ok((await giveStartup(boss, { biz: 'sneakers', name: `Lace ${tag}`, days: 20 })).stage >= 3, 'far enough for a marketing head')

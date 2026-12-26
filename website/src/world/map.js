@@ -1,7 +1,7 @@
 // startsy world: who builds where in India. The founders come from the server, looked up once a minute at most. The startups run by
 // the game itself (one in every city, always marked as such) are worked out here, so the map is full from the first day on.
 import { useEffect, useSyncExternalStore } from 'react'
-import { calm, counts } from '../../../web-backend/src/world/engine.js'
+import { calm, counts, valueOf } from '../../../web-backend/src/world/engine.js'
 import { rivalsAt } from '../../../web-backend/src/world/rivals.js'
 import { api } from '../lib/api'
 import { S } from './store'
@@ -21,6 +21,22 @@ export function useMap() {
   if (!made) build(null)
   useEffect(() => { look(); const t = setInterval(() => !document.hidden && look(), 20_000); return () => clearInterval(t) }, [])
   return useSyncExternalStore(subscribe, () => made)
+}
+// Who stands in one city, the most valuable first. The three best are on the map anyway; for everybody else the server is asked once, when
+// the city is opened, and not again within two minutes, however often somebody comes back. You are always there as you are right now.
+const towns = {}, FRESH = 120_000
+const enter = (id) => {
+  const old = towns[id]
+  if (old && Date.now() - old.at < FRESH) return
+  towns[id] = { ...old, at: Date.now() }
+  api(`/world/town?city=${id}`, S.user ? {} : { auth: false }).then((x) => { towns[id] = { at: Date.now(), list: x.list }; subs.forEach((f) => f()) }, () => { towns[id].at -= FRESH - 15_000 })
+}
+export function useTown(id) {
+  const map = useMap(), known = useSyncExternalStore(subscribe, () => towns[id]?.list), s = S.game
+  useEffect(() => enter(id), [id])
+  const own = rivalsAt(S.day).find((r) => r.city === id), list = [...(known ? [...known, ...(own ? [own] : [])] : map.cities[id]?.top || [])].filter((c) => c.id !== S.id)
+  if (s && !s.over && s.at.includes(id)) list.push({ id: S.id || 'me', name: s.name, biz: s.biz, hue: s.hue, stage: s.stage, value: valueOf(s), mine: true, branch: s.city !== id }) // a branch is smaller than the house it comes from
+  return list.sort((a, b) => b.value - a.value)
 }
 // The neighbours who stand in your street: the biggest ones in your city, without yourself.
 export const nearby = (map, city, me) => (map.cities[city]?.top || []).filter((c) => c.id !== me).slice(0, 4)

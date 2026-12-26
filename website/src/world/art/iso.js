@@ -53,8 +53,8 @@ export class Stage {
   icon(name, x, y, z = 0, opts) { this.stamp(pixels(name), x, y, z, opts) }
   // The light of the hour: noon is bright, morning and evening are warm, the night is the night
   light(hour) {
-    const [gamma, r, g, b] = lightAt(hour), lut = [r, g, b].map((k) => Uint8Array.from({ length: 256 }, (_, v) => Math.min(255, Math.round(255 * (v / 255) ** gamma * k)))), a = this.base, from = (this.raw ||= a.slice())
-    for (let i = 0; i < a.length; i++) { const c = from[i]; a[i] = ((c & 0xff000000) | (lut[2][(c >> 16) & 255] << 16) | (lut[1][(c >> 8) & 255] << 8) | lut[0][c & 255]) >>> 0 }
+    const lut = lutOf(hour), a = this.base, from = (this.raw ||= a.slice())
+    for (let i = 0; i < a.length; i++) a[i] = under(from[i], lut)
   }
   begin() { this.buf.set(this.base); this.live = true }
   show(g) { g.putImageData(this.img, 0, 0) }
@@ -62,6 +62,9 @@ export class Stage {
 const HOURS = [[0, 1, 0.92, 0.98, 1.1], [5, 1, 0.95, 0.98, 1.08], [7, 0.8, 1.08, 1, 0.94], [9, 0.68, 1.02, 1.02, 0.98], [13, 0.64, 1, 1.02, 1], [16, 0.68, 1.03, 1.01, 0.95], [18, 0.78, 1.16, 0.98, 0.84], [20, 0.95, 1.02, 0.97, 1.02], [24, 1, 0.92, 0.98, 1.1]]
 function lightAt(h) { let i = 1; while (HOURS[i][0] < h) i++; const [a, ...p] = HOURS[i - 1], [b, ...q] = HOURS[i], k = (h - a) / (b - a); return p.map((v, n) => v + (q[n] - v) * k) }
 export const lit = (hour) => lightAt(hour)
+const lutOf = (hour) => { const [gamma, ...tint] = lightAt(hour); return tint.map((k) => Uint8Array.from({ length: 256 }, (_, v) => Math.min(255, Math.round(255 * (v / 255) ** gamma * k)))) }
+const under = (c, lut) => ((c & 0xff000000) | (lut[2][(c >> 16) & 255] << 16) | (lut[1][(c >> 8) & 255] << 8) | lut[0][c & 255]) >>> 0
+export const toner = (hour) => { const lut = lutOf(hour), known = new Map(); return (c) => { let v = known.get(c); if (v === undefined) known.set(c, (v = under(typeof c === 'number' ? c : rgb(c), lut))); return v } } // one colour in that light, each worked out once
 export const isDark = (hour) => hour < 6.5 || hour >= 18.5
 
 // Something drawn with boxes, kept as rows of colours, so that it can move: a car, a drone

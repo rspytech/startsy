@@ -66,7 +66,9 @@ export const TERMS = {
   time: ['Time', 'A day here lasts 24 real minutes, so an hour is one minute. A month has 30 days.', (s) => `Day ${clock(s.t).day}`, 'Busy hours come and go, as in a real street.'],
   busy: ['Rush hours', 'No business is equally busy all day. Yours has its own busy hours.', (s) => `${num(live(s).want)} people want to buy in this hour`, 'Be there when it is full.'],
   fit: ['Product-market fit', 'When people come back by themselves and tell others. Before that, more marketing only fills a leaking bucket.', (s, r) => `${r.star.toFixed(1)} stars, ${pct(r.back)} come back`, 'Listen, improve, repeat.'],
-  cities: ['Expansion', 'A branch in a second city: more people, new habits. Every branch costs more than the one before.', (s) => `${s.at.length} of 52 cities, ${num(crowd(s).W * 60)} passers-by an hour`, 'Choose cities whose people like what you sell.'],
+  cities: ['Expansion', 'A branch in a new city brings its own customers and its own team. Every branch costs more than the one before.', (s) => `${s.at.length} of 52 cities, ${num(crowd(s).W * 60)} passers-by an hour`, 'Choose cities whose people like what you sell.'],
+  entry: ['Market entry', 'How you start in a new city. An own branch: you pay for everything and keep everything. A franchise: somebody there runs it under your name for half the price, and keeps half of the customers. You can buy it back later. A partner: a startup that is at home there and has a deal with you opens the door, for half the price.', null, 'Little money: a franchise. A deal in that city: your partner.'],
+  payback: ['Payback period', 'How long it takes until a branch has earned what it has cost. This is real time, with the profit it would bring today.', null, 'The shorter, the better. A cheaper way in, or people who love what you sell.'],
 }
 export const nowOf = (key, s) => TERMS[key]?.[2]?.(s, calm(s))
 export const dayNet = (s) => netOf(day(s))

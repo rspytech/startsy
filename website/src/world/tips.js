@@ -9,6 +9,9 @@ export const TOPICS = [ // tips: [the stage it is good to know from, what Dot sa
     [1, 'Penetration brings 28% more customers, Luxury 43% fewer. Your city decides what fits.'],
     [2, 'Your own campaign is ready once a day: 45 seconds with 2.5 times the customers.'],
     [4, 'India shows which cities love what you sell. Go there first.'],
+    [4, 'A franchise opens a new city at half the price. Buy it back once you are rich.'],
+    [4, 'Your partner is at home in another city? They open it for you at half the price.'],
+    [4, 'Being in many cities is safer: a flood in one leaves all the others open.'],
   ] },
   { id: 'people', icon: 'horn', name: 'Customers', tips: [
     [1, 'Every channel speaks to its own kind of people. Marketing shows who buys from you.'],

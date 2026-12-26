@@ -384,7 +384,7 @@ export default function Layout() {
   }), [toast, party])
   const show = useCallback((g) => { // lights up what a goal is about, on whichever page that is
     if (!g) return setHint(null)
-    navigate(pathTo(g.page, partOf(g.spot)))
+    navigate(pathTo(g.page, partOf(g.spot)), { state: g.city ? { city: g.city } : null })
     setHint({ spot: g.spot, until: Date.now() + 7000 })
   }, [navigate])
   const place = W.seat >= 0 && `job-${W.crew[0].id.slice(-8)}`, isNew = place && s && !s.seen.includes(place) && place // the first minute in somebody else's startup

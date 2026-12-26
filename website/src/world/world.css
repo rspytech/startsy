@@ -100,7 +100,7 @@ li:last-child > .w-option { border-bottom: 0; }
 .w-cash { font-size: 1.375rem; line-height: 1.15; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .w-cash b { font-weight: inherit; }
 .w-tabs { grid-area: tabs; padding: 0 10px 9px; background: #0f1010; border-bottom: 1px solid var(--color-line); position: relative; z-index: 5; }
-.w-app .w-scene { grid-area: scene; background: #0c0e0e; height: var(--sh); }
+.w-app .w-scene { grid-area: scene; background: #0c0e0e; height: calc(var(--sh) * var(--part, 1)); } /* --part: a city is lower than the map, so that the page below shows what to do there */
 .w-over { grid-area: scene; position: absolute; inset: 0 0 auto; height: var(--sh); overflow: hidden; pointer-events: none; z-index: 3; }
 .w-over > * > *, .w-over > button { pointer-events: auto; }
 .w-page { grid-area: page; order: 2; flex: 1 0 auto; display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 640px; margin-inline: auto; padding: 10px 10px 20px; animation: w-up 240ms var(--ease-out-quint) both; }
@@ -236,7 +236,9 @@ li:last-child > .w-option { border-bottom: 0; }
 .w-drop { position: absolute; top: 0; padding: 4px; animation: w-fall 16s linear both; }
 @keyframes w-pop { 0% { transform: scale(0.6); opacity: 0; } 60% { transform: scale(1.12); opacity: 1; } 100% { transform: none; } }
 .w-pop { animation: w-pop 320ms var(--ease-out-quint) both; }
+@keyframes w-near { from { transform: scale(0.72); opacity: 0; } }
+.w-near { animation: w-near 260ms var(--ease-out-quint) both; } /* a city, coming out of its dot */
 @keyframes w-up { from { opacity: 0; transform: translateY(8px); } }
 @keyframes w-fade { from { opacity: 0; } }
 @keyframes w-flash { 50% { opacity: 0.25; } }
-@media (prefers-reduced-motion: reduce) { .w-sign, .w-sign > svg { animation: none !important; } .w-hole { transition: none; } .w-here, .w-hop { animation: none !important; box-shadow: 0 0 0 4px var(--color-gold); } .w-hop { box-shadow: none; } .w-drop { animation: none !important; transform: translateY(90px); } }
+@media (prefers-reduced-motion: reduce) { .w-sign, .w-sign > svg, .w-near { animation: none !important; } .w-hole { transition: none; } .w-here, .w-hop { animation: none !important; box-shadow: 0 0 0 4px var(--color-gold); } .w-hop { box-shadow: none; } .w-drop { animation: none !important; transform: translateY(90px); } }
