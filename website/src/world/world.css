@@ -109,8 +109,10 @@ li:last-child > .w-option { border-bottom: 0; }
 /* the one line above the pages: what to do next, said by Dot */
 .w-next { grid-area: next; display: flex; align-items: center; gap: 12px; min-height: 62px; padding: 8px 12px; border-top: 1px solid var(--color-line); background: #111413; position: relative; z-index: 5; }
 .w-next:has(> .w-stage) { flex-wrap: wrap; row-gap: 2px; padding-top: 0; }
-.w-stage { display: flex; flex: 0 0 100%; align-items: center; gap: 8px; min-height: 34px; font-size: 0.8125rem; line-height: 1.2; text-align: left; white-space: nowrap; }
-.w-stage > span[aria-hidden] { display: flex; flex: 1; justify-content: flex-end; gap: 3px; }
+.w-stage { display: flex; flex: 0 0 calc(100% + 10px); margin-right: -10px; font-size: 0.8125rem; line-height: 1.2; white-space: nowrap; }
+.w-stage button { display: flex; flex: 1; align-items: center; gap: 8px; min-width: 0; min-height: 34px; text-align: left; }
+.w-stage button + button { flex: 0 0 40px; justify-content: center; color: var(--color-muted); }
+.w-stage span[aria-hidden] { display: flex; flex: 1; justify-content: flex-end; gap: 3px; }
 .w-stage i { flex: 1; max-width: 18px; height: 4px; border-radius: 2px; background: #2c3131; }
 .w-stage i.past { background: var(--color-go); }
 .w-stage i.now { background: var(--color-gold); }

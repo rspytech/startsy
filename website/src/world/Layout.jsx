@@ -20,7 +20,7 @@ import Tell from './Tell'
 import { coach } from './coach'
 import { change, helps } from './effects'
 import { clockOf, lower, many, num, pct, real, words } from './format'
-import { sound } from './sound'
+import { choices, choose, sound } from './sound'
 import { S, can, changed, guest, home as goHome, on, open as openHere, play, useWorld, whose } from './store'
 import { TEAM, brief, goals, nextGoal, opens } from './steps'
 import { spends } from './terms'
@@ -88,14 +88,20 @@ function Dock({ page, toast }) {
 }
 
 // ---- the one line above the pages: what to do next ----------------------------------------------------------------------------------------------
-function Next({ at, tip, show, open, party, first }) { // something to claim first, then something to repair, then what Dot has to say, then the goal. at: the address of this page
+function Next({ at, tip, show, open, party, first, toast }) { // something to claim first, then something to repair, then what Dot has to say, then the goal. at: the address of this page
   const W = useWorld(), s = W.game, g = nextGoal(s), done = !g || g.done, bad = !done && s.bad[0], say = !done && !bad && tip?.say, to = say && tip.to !== undefined ? { page: tip.to, spot: tip.aim } : g, there = to && pathTo(to.page, partOf(to.spot)) === at
   const claim = () => { const r = play('goal', g.i); if (r) { sound('claim'); cheer(); show(null) } }
   const up = () => { const r = play('stage'); if (r) { sound('stage'); cheer(); party(r.stage) } }
+  const shut = () => { sound('open'); choose('stage', false); changed(); toast('flag', 'Closed. The menu shows your stage too, and Settings brings the line back.') } // founder, 2026-12-26: "add a button to cancel it"
   const last = s.stage === STAGES.length - 1, boss = !g && !can(last ? 'exit' : 'stage') && firstOf(W.crew[0]) // moving up is for the founder to do
   return (
     <section className={`w-next ${bad ? 'red' : ''}`} aria-label="Your next goal">
-      {!first && <button type="button" onClick={() => open('road')} className="w-stage" aria-label={`Your stage: ${STAGES[s.stage].name}, ${s.stage + 1} of ${STAGES.length}. See the whole way`}><Icon name="flag" size={16} className="text-gold" /><span className="font-medium">{STAGES[s.stage].name}</span><span aria-hidden="true">{STAGES.map((x, k) => <i key={x.id} className={k < s.stage ? 'past' : k === s.stage ? 'now' : ''} />)}</span><span className="tnum text-muted">{s.stage + 1} of {STAGES.length}</span></button>}
+      {!first && choices().stage && (
+        <div className="w-stage">
+          <button type="button" onClick={() => open('road')} aria-label={`Your stage: ${STAGES[s.stage].name}, ${s.stage + 1} of ${STAGES.length}. See the whole way`}><Icon name="flag" size={16} className="text-gold" /><span className="font-medium">{STAGES[s.stage].name}</span><span aria-hidden="true">{STAGES.map((x, k) => <i key={x.id} className={k < s.stage ? 'past' : k === s.stage ? 'now' : ''} />)}</span><span className="tnum text-muted">{s.stage + 1} of {STAGES.length}</span></button>
+          <button type="button" onClick={shut} aria-label="Close this line"><Icon name="close" size={16} /></button>
+        </div>
+      )}
       <button type="button" onClick={() => open(bad ? 'fix' : g ? 'hint' : 'road')} className="flex min-w-0 flex-1 items-center gap-3 self-stretch text-left">
         <DotFace pose={bad ? { eyes: 'worried', arms: 'up' } : done ? { eyes: 'star', arms: 'up' } : say ? { eyes: 'happy', arms: 'point' } : { eyes: 'happy' }} />
         <span className="min-w-0 flex-1">
@@ -391,7 +397,7 @@ export default function Layout() {
           <Broken key={pathname} inside><Outlet context={{ show, toast, party, open }} /></Broken>
           {over && <Over toast={toast} open={open} />}
         </div>
-        {page !== 's' && <Next at={pathname.replace(/\/$/, '')} tip={tip} show={show} open={open} party={party} first={first} />}
+        {page !== 's' && <Next at={pathname.replace(/\/$/, '')} tip={tip} show={show} open={open} party={party} first={first} toast={toast} />}
         <Dock page={page} toast={toast} />
         {toasts}
         {W.elsewhere ? <Sheet firm title="You are playing somewhere else"><p className="text-soft">Another window or device has your startup open. It can only run in one place at a time.</p><Btn className="w-full" onClick={() => openHere()}>Play here</Btn></Sheet>

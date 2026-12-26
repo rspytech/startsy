@@ -6,8 +6,8 @@ import { EXIT_FROM } from '../../../../web-backend/src/world/path.js'
 import { Job } from '../Crew'
 import { TownScene } from '../Pictures'
 import { many } from '../format'
-import { setSound, sounds } from '../sound'
-import { S, guest, over, play, rename, useWorld } from '../store'
+import { choices, choose } from '../sound'
+import { S, changed, guest, over, play, rename, useWorld } from '../store'
 import { Btn, Card, Fold, Icon, Item, Sheet, Switch, Why } from '../ui'
 
 function Name({ s, onClose }) {
@@ -42,7 +42,7 @@ function Over({ s, erase, onClose }) {
   )
 }
 export default function Settings() {
-  const s = useWorld().game, [open, setOpen] = useState(''), [set, setSet] = useState(sounds), turn = (k) => (v) => { setSound(k, v); setSet(sounds()) }, shut = () => setOpen(''), more = <Icon name="right" size={18} className="text-muted" />
+  const s = useWorld().game, [open, setOpen] = useState(''), [set, setSet] = useState(choices), turn = (k) => (v) => { choose(k, v); setSet(choices()); changed() }, shut = () => setOpen(''), more = <Icon name="right" size={18} className="text-muted" />
   const flip = (icon, name, sub, on, change) => <Item icon={icon} hue={s.hue} dark={!on} name={name} sub={sub} right={<Switch on={on} label={name} onChange={change} />} />
   return (
     <>
@@ -55,6 +55,7 @@ export default function Settings() {
           {S.seat < 0 && <Item icon="pen" hue={s.hue} name={s.name} sub="Name of your startup" onOpen={() => setOpen('name')} right={more} />}
           {flip('sound', 'Sound', 'Short tones', set.sound, turn('sound'))}
           {navigator.vibrate && window.matchMedia('(pointer: coarse)').matches && flip('buzz', 'Vibration', 'Under your finger', set.buzz, turn('buzz'))}
+          {flip('flag', 'Your stage', 'The line above the pages', set.stage, turn('stage'))}
           {flip('robot', "Dot's tips", 'Switch on to see them again', !s.seen.includes('quiet'), (v) => play('seen', v ? 'again' : 'quiet'))}
         </ul>
         {S.seat < 0 && <ul className="w-box w-list"><Item icon="undo" dark name="Start over" sub="Open something else, anywhere" onOpen={() => setOpen('restart')} right={more} /></ul>}
