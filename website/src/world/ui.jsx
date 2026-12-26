@@ -31,6 +31,9 @@ export const Card = ({ title, term, right, tone = '', spot, className = '', chil
 export const Stat = ({ name, term, value, tone = '', spot, children }) => ( // one number with its name
   <div className="w-box px-3 py-2.5" data-spot={spot}><p className="text-[0.8125rem] leading-tight text-muted">{name}{term && <Why term={term} />}</p><p className={`tnum mt-1 font-display leading-tight ${String(value).length > 8 ? 'text-[0.9375rem]' : 'text-lg'} ${tone}`}><Say>{value}</Say></p>{children}</div>
 )
+export const Figures = ({ list }) => ( // three or four numbers side by side: [name, value, term, tone]
+  <dl className="w-box grid auto-cols-fr grid-flow-col divide-x divide-line py-2.5">{list.map(([name, value, term, tone = '']) => <div key={name} className="min-w-0 px-2.5"><dt className="whitespace-nowrap text-[0.8125rem] leading-tight text-muted">{name}{term && <Why term={term} />}</dt><dd className={`tnum mt-1 whitespace-nowrap font-display leading-6 ${String(value).length > 9 ? 'text-[0.9375rem]' : 'text-lg'} ${tone}`}><Say>{value}</Say></dd></div>)}</dl>
+)
 export const Note = ({ text }) => <span className="mt-2.5 block whitespace-pre-line border-t border-line pt-2.5 text-ink">“{text}”<span className="mt-1 block text-[0.8125rem] text-muted">The startsy team</span></span> // what the fund has written about its answer
 export const Tag = ({ good = true, children }) => <span className={`w-tag ${good ? '' : 'bad'}`}><span><Say>{children}</Say></span></span> // what something brings, or takes
 export const Does = ({ list, s }) => <span className="flex flex-wrap gap-1.5">{(list || []).map((d) => [effect(d, s), good(d)]).filter(([t]) => t).map(([t, ok]) => <Tag key={t} good={ok}>{t}</Tag>)}</span> // of a surprise, a letter, a deal
@@ -58,8 +61,8 @@ export function Item({ icon, pic, hue, dark, name, sub, right, spot, onOpen, to,
     </li>
   )
 }
-export const Fold = ({ name, right, children, ...more }) => ( // what not everybody needs: one line until somebody opens it
-  <details className="w-box w-fold" {...more}><summary><span className="min-w-0 flex-1">{name}</span>{right !== undefined && <span className="tnum text-sm text-muted">{right}</span>}<Icon name="open" size={18} className="text-muted" /></summary><div className="px-3.5 pb-3.5">{children}</div></details>
+export const Fold = ({ name, right, bare, children, ...more }) => ( // what not everybody needs: one line until somebody opens it. bare: inside a card
+  <details className={`w-fold ${bare ? 'border-t border-line' : 'w-box'}`} {...more}><summary><span className="min-w-0 flex-1">{name}</span>{right !== undefined && <span className="tnum text-sm text-muted">{right}</span>}<Icon name="open" size={18} className="text-muted" /></summary><div className="px-3.5 pb-3.5">{children}</div></details>
 )
 export const Pick = ({ label, value, onChange, options, className = '' }) => ( // one of many, in the phone's own list
   <label className={`w-pick ${className}`}><span className="sr-only">{label}</span><select value={value} onChange={(e) => onChange(e.target.value)}>{options.map(([v, name]) => <option key={v} value={v}>{name}</option>)}</select><Icon name="open" size={16} /></label>

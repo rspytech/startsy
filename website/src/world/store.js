@@ -170,7 +170,7 @@ function news(list) { for (const x of list || []) if (!S.news.some((n) => n.n ==
 function take(x, sent) { // what every answer brings
   if (x.name && S.game) S.game.name = x.name
   if (x.age && L) L.opened = since(x.age, sent)
-  if (x.letters) { const n = S.letters.length; S.letters = x.letters.filter((l) => !read.has(l.id)); if (S.letters.length > n) tell('letter') }
+  if (x.letters) { const n = S.letters.length; S.letters = x.letters.filter((l) => !read.has(l.id)); if (S.letters.length > n && S.phase === 'ready') tell('letter') }
   if (x.asked) S.asked = x.asked
   for (const k of ['partners', 'fund', 'friends', 'online', 'day']) if (x[k] !== undefined) S[k] = x[k]
   news(x.news); hear(x.env)

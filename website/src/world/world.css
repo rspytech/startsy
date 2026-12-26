@@ -5,7 +5,8 @@
 .w-app { --sh: clamp(168px, 31svh, 330px); --head: 114px; position: relative; height: 100dvh; display: grid; grid-template: "hud" auto "tabs" auto "mid" minmax(0, 1fr) "next" auto "dock" auto / 100%; background: var(--color-night); overflow: hidden; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 .w-app[data-scene="town"] { --sh: clamp(230px, 40svh, 400px); }
 .w-app[data-scene="map"] { --sh: clamp(260px, 55svh, 600px); }
-.w-app[data-scene="new"] { --sh: max(230px, 100dvh - 282px); --head: 63px; } /* the very first minute: the town, one button, nothing else */
+.w-app[data-scene="new"] { --sh: max(230px, 100dvh - 282px); } /* the very first minute: the town, one button, nothing else */
+.w-app:not(:has(> .w-tabs)) { --head: 63px; }
 .w-mid { grid-area: mid; position: relative; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
 .w-app input, .w-app textarea { -webkit-user-select: text; user-select: text; }
 /* the 1 of the title font looks like a capital I, so numbers come from the reading font */
@@ -50,7 +51,7 @@
 .w-bar.thin { height: 5px; }
 .w-seg { display: flex; gap: 2px; padding: 3px; background: rgb(255 255 255 / 0.06); border-radius: 999px; }
 .w-seg > :is(button, a) { flex: 1; display: grid; place-items: center; min-height: 36px; padding: 0 12px; border-radius: 999px; color: var(--color-muted); font-size: 0.8125rem; font-weight: 500; white-space: nowrap; transition: background-color 160ms, color 160ms; }
-.w-seg > :is(button, a):hover { color: var(--color-ink); }
+.w-seg > :where(button, a):hover { color: var(--color-ink); } /* :where, so that the chosen one stays dark on white under a finger */
 .w-seg > :is([aria-pressed="true"], [aria-current="page"]) { background: var(--color-ink); color: var(--color-night); }
 .w-switch { position: relative; width: 46px; height: 28px; flex-shrink: 0; border-radius: 999px; background: rgb(255 255 255 / 0.16); transition: background-color 180ms; }
 .w-switch > i { position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 999px; background: var(--color-ink); transition: transform 180ms var(--ease-out-quint); }
