@@ -21,6 +21,7 @@ export function Scene({ make, draw, low = 150, kind = '', label, onTap, children
   useLayoutEffect(() => { now.current = { make, draw, onTap } })
   useEffect(() => {
     const el = box.current, c = canvas.current, g = c.getContext('2d')
+    if (!g) return // a phone short of memory gives no canvas: the page goes on without the picture
     let timer = 0, last = performance.now(), k = 1, seen = true
     const size = () => {
       const dpr = window.devicePixelRatio || 1, w = el.clientWidth * dpr, h = el.clientHeight * dpr
@@ -29,7 +30,7 @@ export function Scene({ make, draw, low = 150, kind = '', label, onTap, children
       const W = Math.ceil(w / k), H = Math.ceil(h / k)
       if (stage.current && c.width === W && c.height === H) return
       c.width = W; c.height = H; c.style.width = `${(W * k) / dpr}px`; c.style.height = `${(H * k) / dpr}px`
-      stage.current = Object.assign(now.current.make(W, H), { unit: k / dpr, el })
+      try { stage.current = Object.assign(now.current.make(W, H), { unit: k / dpr, el }) } catch (e) { stage.current = null; console.error(e) }
       paint()
     }
     const paint = () => { const t = performance.now(), dt = Math.min(0.25, (t - last) / 1000); last = t; if (stage.current) try { now.current.draw(stage.current, g, t / 1000, still() ? 0 : dt) } catch (e) { console.error(e) } } // a picture that fails must not take the page with it

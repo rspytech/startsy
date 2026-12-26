@@ -15,7 +15,7 @@ import { Scene, float, still } from './ui'
 
 function Rows({ rows, size, className = '' }) {
   const ref = useRef(null)
-  useEffect(() => { const g = ref.current.getContext('2d'); g.clearRect(0, 0, 40, 40); rows.forEach((r, y) => r.forEach((v, x) => { if (v) { g.fillStyle = v; g.fillRect(x, y, 1, 1) } })) }, [rows])
+  useEffect(() => { const g = ref.current.getContext('2d'); if (!g) return; g.clearRect(0, 0, 40, 40); rows.forEach((r, y) => r.forEach((v, x) => { if (v) { g.fillStyle = v; g.fillRect(x, y, 1, 1) } })) }, [rows])
   return <canvas ref={ref} width={rows[0].length} height={rows.length} aria-hidden="true" className={`px-art shrink-0 ${className}`} style={{ width: rows[0].length * size, height: rows.length * size }} />
 }
 export const Person = ({ size = 3, className, ...who }) => <Rows rows={person(who)} size={size} className={className} />

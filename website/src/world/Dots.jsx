@@ -27,7 +27,7 @@ export default function Dots({ mine, cities, home = [], news, tips = [], picked,
   const box = useRef(null), under = useRef(null), over = useRef(null), fingers = useRef(new Map()), moved = useRef(0), lifted = useRef(0), run = useRef(0), now = useRef({})
   const [{ w, h }, setSize] = useState({ w: 0, h: 0 }), [look, setLook] = useState(ALL), [lit, setLit] = useState(() => (still() ? 1 : 0)), scale = window.devicePixelRatio || 1, ready = w > 0
   const at = project(w, h, look), names = ready ? namesOf(at, w, h, (c) => (c.id === picked ? 9 : c.id === home[0] ? 8 : home.includes(c.id) ? 7 : c.id === news ? 6 : tips.includes(c.id) ? 5.5 : c.size), home[0], look.zoom > 1.5 ? 60 : home.length + 9) : []
-  const live = useCallback(() => { const n = now.current; if (n.w && over.current) drawLife(over.current.getContext('2d'), n.w, n.h, scale, n.at, performance.now() / 1000, { cities: n.home, news: n.news, picked: n.picked, still: still() }) }, [scale])
+  const live = useCallback(() => { const n = now.current, g = n.w && over.current?.getContext('2d'); if (g) drawLife(g, n.w, n.h, scale, n.at, performance.now() / 1000, { cities: n.home, news: n.news, picked: n.picked, still: still() }) }, [scale])
   const glide = useCallback((to) => { // a short move to somewhere
     cancelAnimationFrame(run.current)
     const from = now.current.look, t0 = performance.now()
@@ -55,7 +55,7 @@ export default function Dots({ mine, cities, home = [], news, tips = [], picked,
     const [x, y] = n.at(PLACE[picked])
     glide(hold({ zoom: Math.max(o.zoom, 2.4), dx: o.dx - (x - n.w / 2) / o.zoom, dy: o.dy - (y - n.h / 2) / o.zoom }, n.w, n.h))
   }, [picked, ready, glide])
-  useLayoutEffect(() => { if (w) { drawDots(under.current.getContext('2d'), w, h, scale, project(w, h, look), { zoom: look.zoom, mine, cities, picked, lit, home: home[0] }); live() } }, [w, h, scale, look, mine, cities, picked, lit, live, home])
+  useLayoutEffect(() => { const g = w && under.current.getContext('2d'); if (g) { drawDots(g, w, h, scale, project(w, h, look), { zoom: look.zoom, mine, cities, picked, lit, home: home[0] }); live() } }, [w, h, scale, look, mine, cities, picked, lit, live, home])
 
   const point = (e) => { const r = over.current.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top } }
   const pick = (id) => { if (id) sound('open'); onPick(id) }
