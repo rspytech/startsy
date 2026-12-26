@@ -4,7 +4,7 @@ import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
 import { io } from "socket.io-client";
 import { startServer } from "./helpers.mjs";
-import { act, around, create, mark, shares, step } from "../src/world/engine.js";
+import { act, around, calm, create, mark, shares, step } from "../src/world/engine.js";
 import { VERSION } from "../src/world/numbers.js";
 
 const port = 5394;
@@ -167,25 +167,89 @@ test("cheers: once a day, and both get something", async () => {
   assert.ok((await as(b)("/world/open", { sid: "phone2" })).data.letters.some((l) => l.kind === "cheer" && l.who.username === "builder1"));
 });
 
-test("a deal needs both, from the third stage on", async () => {
-  const aId = (await as(a)("/me")).data.user.id, bId = (await as(b)("/me")).data.user.id;
-  assert.match((await as(a)("/world/deal", { id: bId, kind: "promo" })).data.error, /third stage/);
+test("a deal: offered, changed, signed, and both keep their side of it", async () => {
+  const aId = (await as(a)("/me")).data.user.id, bId = (await as(b)("/me")).data.user.id, t = { i: ["team", 1], u: ["goods", 1], days: 15 };
+  assert.match((await as(a)("/world/deal", { id: bId, terms: t })).data.error, /third stage/);
   await Promise.all([door("/world-play?email=founder1@example.com&days=0.3&name=Kadak Corner"), door("/world-play?email=founder2@example.com&days=0.3&biz=packaging&name=Dabba Works")]);
-  assert.match((await as(a)("/world/deal", { id: bId, kind: "promo" })).data.error, /nothing in common/);
-  assert.equal((await as(a)("/world/deal", { id: bId, kind: "supply" })).status, 400);
-  assert.equal((await as(a)("/world/deal", { id: bId, kind: "buy" })).status, 200);
-  assert.equal((await as(a)("/world/deal", { id: bId, kind: "promo" })).status, 400);
-  const open = (await as(b)("/world/open", { sid: "phone2" })).data, ask = open.asked[0];
-  assert.equal(ask.who.name, "Kadak Corner");
-  const yes = (await as(b)("/world/deal/answer", { id: ask.id, yes: true })).data;
-  assert.deepEqual(yes.letter.does, [["deal", 1], ["boost", "want", 1.2, 5760, "Kadak Corner", "kitchen"]], "boxes for a kitchen: a deal that fits");
-  const mine = (await as(a)("/world/open", { sid: "phone1" })).data.letters.find((l) => l.kind === "deal");
-  assert.deepEqual(mine.does[1], ["boost", "cogs", 0.85, 5760, "Dabba Works", "packaging"]);
-  assert.equal((await as(b)("/world/deal/answer", { id: ask.id, yes: true })).status, 404);
-  assert.equal((await as(b)("/world/deal", { id: aId, kind: "sell" })).status, 400, "one deal a day with the same startup");
+  const list = (await as(a)("/world/partners")).data.list, table = (await as(a)(`/world/deal/${bId}`)).data;
+  assert.ok(list[0].id === bId && list[0].username === "founder2" && list[0].n === 0 && list.filter((x) => x.game).length === 3 && !list.some((x) => x.id === aId));
+  assert.ok(table.side.g > 0 && table.side.gets.team[2] >= table.side.gets.team[0] && table.side.costs.goods.every((n) => n === 0), "boxes for a kitchen cost nothing extra");
+  for (const bad of [{ ...t, days: 8 }, { ...t, i: ["pay", 0], u: ["pay", 1] }, { ...t, i: ["team", 3] }, { ...t, fee: 1e9 }, { ...t, u: ["gold", 1] }, { i: t.i, days: 15 }]) assert.equal((await as(a)("/world/deal", { id: bId, terms: bad })).status, 400, JSON.stringify(bad));
+  assert.equal((await as(a)("/world/deal", { id: aId, terms: t })).status, 400, "not with yourself");
+  assert.equal((await as(a)("/world/deal", { id: bId, terms: t })).status, 200);
+  assert.match((await as(a)("/world/deal", { id: bId, terms: t })).data.error, /haven't answered/);
+  assert.match((await as(b)("/world/deal", { id: aId, terms: t })).data.error, /made you an offer/);
+
+  const B = browser(b, "phone2"), first = (await B.open()).asked.find((x) => x.kind === "deal");
+  assert.ok(first.who.name === "Kadak Corner" && first.round === 1);
+  assert.deepEqual(first.terms, { i: ["goods", 1], u: ["team", 1], days: 15 }, "the same terms from the other side");
+  assert.equal((await as(b)("/world/deal/answer", { id: first.id, how: "change", terms: first.terms })).status, 400, "nothing changed");
+  assert.equal((await as(b)("/world/deal/answer", { id: first.id, how: "change" })).status, 400);
+  assert.equal((await as(b)("/world/deal/answer", { id: first.id, how: "change", terms: { ...first.terms, u: ["pay", 2] } })).status, 200);
+  assert.equal((await as(b)("/world/deal/answer", { id: first.id, how: "yes" })).status, 404, "it is their turn");
+
+  const A = browser(a, "phone1"), open = await A.open(), back = open.asked.find((x) => x.kind === "deal"), { fee } = back.terms;
+  assert.deepEqual([back.round, back.terms, back.was, open.sent], [2, { i: ["pay", 2], u: ["goods", 1], days: 15, fee }, t, []]);
+  assert.ok(fee > 0 && (await as(b)("/world/open", { sid: "phone2" })).data.sent[0].who.name === "Kadak Corner");
+  const { letter } = (await as(a)("/world/deal/answer", { id: back.id, how: "yes" })).data;
+  assert.deepEqual(letter.does, [["deal", 1], ["contract", { id: bId, name: "Dabba Works", biz: "packaging", hue: letter.does[1][1].hue, n: 0, terms: back.terms, days: 15, does: [["cogs", 0.86]], fee: -fee }]]);
+  const net = calm(A.s).net; A.do("mail", letter);
+  assert.ok(A.s.deals[0].name === "Dabba Works" && calm(A.s).net === net && !(await A.sync()).reset, "the server agrees about it");
+  await B.open(); const theirs = (await as(b)("/world/open", { sid: "phone2" })).data.letters.find((l) => l.kind === "deal");
+  assert.deepEqual([theirs.does[1][1].does, theirs.does[1][1].fee, theirs.does[1][1].id], [[], fee, aId]);
+  B.do("mail", theirs); assert.ok(!(await B.sync()).reset);
+  assert.match((await as(b)("/world/deal", { id: aId, terms: t })).data.error, /already/);
+  assert.ok((await as(b)("/notifications")).data.notifications.some((n) => n.type === "world_deal" && /signed your deal/.test(n.text)));
+
+  // the big order: 500 people by hand within a day, at most three quarters of them by one of the two
+  assert.deepEqual((await A.sync()).orders.map((o) => [o.id, o.me, o.they, o.of]), [[bId, 0, 0, 500]]);
+  const serve = async (X, email, n) => { await door(`/world-older?email=${email}&seconds=${n / 10 + 1}`); for (let i = 0; i < n / 10; i++) { X.wait(1); X.do("tap", 10); } const r = await X.sync(); assert.ok(!r.reset && !r.elsewhere); return r; };
+  assert.deepEqual((await serve(A, "founder1@example.com", 400)).orders.map((o) => [o.me, o.they]), [[375, 0]], "nobody does it alone");
+  assert.equal((await as(a)("/world/deal/nudge", { id: bId })).status, 200);
+  assert.equal((await as(a)("/world/deal/nudge", { id: bId })).status, 400, "once a day");
+  assert.deepEqual((await serve(B, "founder2@example.com", 100)).orders.map((o) => [o.me, o.they, o.told]), [[100, 375, false]]);
+  const done = await serve(B, "founder2@example.com", 30), paid = (await A.sync()).letters.filter((l) => l.kind === "order");
+  assert.ok(done.orders.length === 0 && done.letters.filter((l) => l.kind === "order" && l.from === aId).length === 1 && paid.length === 1 && paid[0].does[0][0] === "secs", "both are paid, once");
+  assert.equal((await as(a)("/world/deal/nudge", { id: bId })).status, 404);
+});
+
+test("a deal somebody doesn't want, and one with a startup run by the game", async () => {
+  const d = await s.login("founder3@example.com"), dId = (await as(d)("/me")).data.user.id, t = { i: ["ads", 1], u: ["ads", 1], days: 5 };
+  await door("/world-play?email=founder3@example.com&days=0.3&biz=studio&name=Reel Deal");
+  assert.equal((await as(a)("/world/deal", { id: dId, terms: t })).status, 200);
+  const D = browser(d, "phone4"), one = (await D.open()).asked[0];
+  assert.equal((await as(d)("/world/deal/answer", { id: one.id, how: "no" })).status, 200);
+  assert.equal((await as(d)("/world/deal/answer", { id: one.id, how: "yes" })).status, 404);
+  assert.ok((await as(a)("/world/open", { sid: "phone1" })).data.sent.some((x) => x.to === dId && x.no));
+
+  const { list } = (await as(d)("/world/partners")).data, r = list.find((x) => x.game), table = (await as(d)(`/world/deal/${r.id}`)).data, cheeky = { i: [table.needs === "ads" ? "team" : "ads", 0], u: [table.needs, 2], days: 5 }; // much of what they are short of, for a little of what they have enough of
+  assert.ok(table.temper && table.left === 3 && table.side.g > 0 && ["ads", "team"].includes(table.needs));
+  const no = (await as(d)("/world/deal", { id: r.id, terms: cheeky })).data;
+  assert.ok(["near", "far"].includes(no.say) && no.left === 2 && no.terms.days === 5, JSON.stringify(no));
+  const { letter, say } = (await as(d)("/world/deal", { id: r.id, terms: { i: no.terms.i, u: no.terms.u, days: 5 } })).data;
+  assert.ok(say === "yes" && letter.from === null && letter.does[1][1].name === r.name && letter.does[1][1].game, "what they have named themselves they sign");
+  await D.open(); D.do("mail", letter); assert.ok(D.s.deals[0].id === r.id && !(await D.sync()).reset);
+  assert.equal((await as(d)("/world/deal", { id: list.find((x) => x.game && x.id !== r.id).id, terms: t })).status, 400, "one at a time");
+  assert.ok(!(await as(d)("/world/partners")).data.list.some((x) => x.game));
+  for (const id of ["game-atlantis", "game-..", "nobody"]) assert.ok((await as(d)(`/world/deal/${id}`)).status === 404 && [400, 404].includes((await as(d)("/world/deal", { id, terms: t })).status), id);
+  // the ones run by the game go home after three offers
+  const e = await s.login("founder4@example.com"); await door("/world-play?email=founder4@example.com&days=0.3&biz=pets&name=Paw Post");
+  const x = (await as(e)("/world/partners")).data.list.find((x) => x.game), rude = { ...cheeky, i: [x.needs === "ads" ? "team" : "ads", 0], u: [x.needs, 2] }, says = [];
+  for (let i = 0; i < 4; i++) says.push((await as(e)("/world/deal", { id: x.id, terms: rude })).data);
+  assert.deepEqual(says.map((x) => x.left ?? x.error), [2, 1, 0, "They have gone home for today. Come back tomorrow."]);
+  assert.ok(says[2].say === "no" && !(await as(e)("/world/partners")).data.list.some((y) => y.id === x.id));
+  for (const who of [d, e]) assert.equal((await as(who)("/world/over", { how: "erase" })).status, 200);
 });
 
 test("blocked people can't reach each other here either", async () => {
+  const f = await s.login("founder5@example.com"), fId = (await as(f)("/me")).data.user.id, t = { i: ["ads", 0], u: ["ads", 0], days: 5 }; // an offer goes with whoever made it
+  await door("/world-play?email=founder5@example.com&days=0.3&biz=fitness&name=Gym Raat");
+  assert.equal((await as(f)("/world/deal", { id: (await as(a)("/me")).data.user.id, terms: t })).status, 200);
+  await s.api("/users/founder5/block", { method: "POST", token: a.accessToken });
+  assert.deepEqual([(await as(a)("/world/open", { sid: "phone1" })).data.asked, (await as(f)("/world/open", { sid: "phone6" })).data.sent], [[], []]);
+  assert.equal((await as(a)("/world/deal", { id: fId, terms: t })).status, 404);
+  assert.ok((await as(b)("/world/ranks?of=now")).data.list.some((x) => x.id === fId), "whoever plays right now, for whoever may see them");
+  await as(f)("/world/over", { how: "erase" });
   await s.api("/users/builder1/block", { method: "POST", token: b.accessToken });
   const bId = (await as(b)("/me")).data.user.id;
   assert.equal((await as(c)("/world/s/founder2")).status, 404);
@@ -197,8 +261,9 @@ test("begun without an account: what a visitor played is theirs, what they made 
   let last = 0;
   for (let i = 0; i < 200; i++) { step(guest); if (act(guest, ["tap", 2])) { log.push([guest.t - last, "tap", 2]); last = guest.t; } if (act(guest, ["line", 0, 1])) log.push([0, "line", 0, 1]); }
   const C = browser(c, "phone3");
-  const r = await C.start({ biz: "sneakers", name: "Solemate", city: "surat", guest: { seed: 77, parts: [[log, guest.t, mark(guest)], [[[0, "tap", 2]], guest.t, "invented"]] } });
+  const r = await C.start({ biz: "sneakers", name: "Solemate", city: "surat", guest: { seed: 77, parts: [[[...log.slice(0, 50), [0, "city", "mumbai"], [0, "mail", "x"], ...log.slice(50)], guest.t, "from a page with older rules"], [[[0, "tap", 2]], guest.t, "invented"]] } });
   assert.equal(r.data.game.t, 200);
+  assert.deepEqual(r.data.game.at, ["surat"]);
   assert.equal(Math.round(r.data.game.cash), Math.round(guest.cash));
   assert.equal(r.data.game.name, "Solemate");
 });
@@ -299,9 +364,9 @@ test("the owner's numbers, a reported name, and starting over", async () => {
   assert.equal((await as(owner)("/admin/world/startup/nonsense")).status, 404);
   assert.equal((await as(a)(`/admin/world/startup/${row.who.id}`)).status, 403);
   assert.ok(!("rev" in (await as(b)("/world/s/founder1")).data));
-  assert.equal(w.players, 3);
+  assert.equal(w.players, 6); // everybody who has ever opened one, the three from the deals included
   assert.ok(Array.isArray(w.news));
-  assert.equal(w.stages[0].n, 3);
+  assert.equal(w.stages[0].n, 6);
   const aId = (await as(a)("/me")).data.user.id;
   assert.equal((await as(c)("/reports", { targetType: "world", targetId: aId, reason: "rude" })).status, 201);
   assert.equal((await as(owner)("/admin/queue")).data.worlds[0].title, "Kadak Corner");

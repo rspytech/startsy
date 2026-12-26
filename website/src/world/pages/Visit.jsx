@@ -6,19 +6,21 @@ import { Avatar, Spinner, useLoad } from '../../components/ui'
 import { api } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 import { BUSINESSES } from '../../../../web-backend/src/world/businesses.js'
-import { CITY, clock, shares } from '../../../../web-backend/src/world/engine.js'
+import { OPEN } from '../../../../web-backend/src/world/deals.js'
+import { CITY, clock, dealsOf, shares } from '../../../../web-backend/src/world/engine.js'
 import { LINES } from '../../../../web-backend/src/world/numbers.js'
 import { BADGES, STAGES } from '../../../../web-backend/src/world/path.js'
 import { rivalsAt } from '../../../../web-backend/src/world/rivals.js'
 import { called } from '../Crew'
+import { knockOn, knocks, signed } from '../Deals'
 import { Back, useToasts } from '../Layout'
 import { Street } from '../Pictures'
 import { Rival } from '../Rivals'
-import { DEALS, Deal } from '../Startups'
+import { Follow } from '../Startups'
 import Tell from '../Tell'
 import { HUES } from '../art/iso'
 import { meOf } from '../art/picture'
-import { many, num } from '../format'
+import { many, num, real } from '../format'
 import { nearby, pathOf, useMap } from '../map'
 import { sound } from '../sound'
 import { brief } from '../steps'
@@ -41,14 +43,6 @@ export function Outside() {
   )
 }
 
-function Founder({ who, social }) { // one line of the list of people
-  const { toast } = useOutletContext(), [now, setNow] = useState(social), [busy, setBusy] = useState(false)
-  const follow = async () => { setBusy(true); try { setNow((await api(`/users/${who.username}/follow`, { method: 'POST' })).social) } catch (e) { toast('close', e.message) } setBusy(false) }
-  return (
-    <Item pic={<Avatar user={who} size={44} />} name={called(who)} sub={`Founder, @${who.username}${now.followsViewer ? ', follows you' : ''}`} to={`/u/${who.username}`}
-      right={now.viewerFollows ? <span className="flex shrink-0 items-center gap-1.5 text-[0.8125rem] text-muted"><Icon name="tick" size={16} />Following</span> : <Btn small tone="quiet" className="shrink-0" disabled={busy} onClick={follow}>{now.followsViewer ? 'Follow back' : 'Follow'}</Btn>} />
-  )
-}
 function Cheer({ c, tone }) { // once a day; both get something for it
   const { toast } = useOutletContext(), [done, setDone] = useState(c.cheered)
   const go = async () => { setDone(true); try { await cheer(c.id); sound('claim'); toast('heart', `A present is on its way to ${c.name}. Their thanks ${S.seat < 0 ? 'is yours already' : 'waits for your own startup'}.`) } catch (e) { setDone(false); toast('close', e.message) } }
@@ -56,15 +50,15 @@ function Cheer({ c, tone }) { // once a day; both get something for it
 }
 
 function Startup({ c, s }) { // s: my own, if I have one
-  const { toast } = useOutletContext(), { user } = useAuth(), [tell, setTell] = useState(false), [deal, setDeal] = useState(false), B = BUSINESSES[c.biz], sells = c.game ? LINES.filter((l) => l.from <= c.stage).length : c.lines
-  const where = c.at?.map((x) => CITY[x].name) || [CITY[c.city].name], more = where.length - 4, trade = s && S.seat < 0 && !c.isMine && !c.game && user, ready = trade && !c.partner && Math.min(s.stage, c.stage) >= DEALS, duel = s && !c.isMine && c.biz === s.biz && shares(s).find((x) => (c.at || [c.city]).includes(x.city))
-  const facts = [
+  const W = useWorld(), { toast, open } = useOutletContext(), { user } = useAuth(), [tell, setTell] = useState(false), B = BUSINESSES[c.biz], sells = c.game ? LINES.filter((l) => l.from <= c.stage).length : c.lines
+  const where = c.at?.map((x) => CITY[x].name) || [CITY[c.city].name], more = where.length - 4, trade = user && s && W.seat < 0 && !c.isMine, ready = trade && Math.min(s.stage, c.stage) >= OPEN, deal = trade && dealsOf(s).find((d) => d.id === c.id), knock = trade && knocks(W).find((x) => (signed(x)?.id || x.who.id) === c.id), asked = trade && W.sent.some((x) => x.to === c.id && !x.no), duel = s && !c.isMine && c.biz === s.biz && shares(s).find((x) => (c.at || [c.city]).includes(x.city))
+  const offer = ready && (knock || !deal), facts = [ // a deal is one at a time with everybody
     ['pin', more > 0 ? `${where.slice(0, 4).join(', ')} and ${many(more, 'more city', 'more cities')}` : where.join(', ').replace(/, ([^,]*)$/, ' and $1')],
     !c.game && ['clock', `Open for ${many(c.day, 'day')}`],
     c.rounds > 0 && ['shake', `${many(c.rounds, 'funding round')} closed, ${c.own}% still belongs to the founder`, 'dilution'],
     c.rep > 0 && ['trophy', `${num(c.rep)} reputation from earlier startups`, 'reputation'],
     c.first && ['crown', `Number one in ${CITY[c.city].name}`],
-    trade && !ready && (c.partner ? ['shake', `You have a deal. The next one with ${c.name} is possible tomorrow`, 'goodwill'] : ['lock', `Deals open with ${STAGES[DEALS].name}, once ${s.stage < DEALS ? 'you are there' : `${c.name} is there`}`, 'goodwill']),
+    deal ? ['shake', `Your deal runs for another ${real(deal.to - s.t)}`, 'goodwill'] : trade && !ready && ['lock', `Deals open with ${STAGES[OPEN].name}, once ${s.stage < OPEN ? 'you are there' : `${c.name} is there`}`, 'goodwill'],
   ].filter(Boolean)
   return (
     <>
@@ -75,9 +69,9 @@ function Startup({ c, s }) { // s: my own, if I have one
         </header>
         {!s && <p className="px-1 text-soft">startsy world is a free game. Pick a business and a city, serve your first customer by hand, and build it up to a tower.{!c.game && ` With ${c.name} next door you both get a head start.`}</p>}
         <Figures list={c.game ? [['Worth', `§${num(c.value)}`, 'valuation'], ['Stage', `${c.stage + 1} of ${STAGES.length}`]] : [['Worth', `§${num(c.value)}`, 'valuation'], ['An hour', `§${num(c.net)}`, 'net', c.net < 0 ? 'text-alert' : ''], ['Rating', c.star.toFixed(1), 'rating']]} />
-        {c.isMine ? S.seat < 0 && <Btn onClick={() => setTell(true)}><Icon name="share" size={18} />Tell others</Btn> : user && !c.game && <div className="flex gap-2">{ready && <Btn className="flex-1" onClick={() => setDeal(true)}><Icon name="shake" size={18} />Offer a deal</Btn>}<Cheer c={c} tone={ready ? 'quiet' : ''} /></div>}
+        {c.isMine ? S.seat < 0 && <Btn onClick={() => setTell(true)}><Icon name="share" size={18} />Tell others</Btn> : user && (offer || !c.game) && <div className="flex gap-2">{offer && <Btn className="flex-1 max-[359px]:!px-3" disabled={!knock && asked} data-cta="world_deal" onClick={() => open(knock ? knockOn(knock) : { deal: { who: c } })}><Icon name="shake" size={18} />{!knock ? (asked ? 'Offered' : 'Offer a deal') : knock.terms ? 'See their offer' : 'Shake hands'}</Btn>}{!c.game && <Cheer c={c} tone={offer ? 'quiet' : ''} />}</div>}
         {duel && <ul className="w-box w-list"><Rival s={s} x={duel} name={`Rivals in ${CITY[duel.city].name}`} sub="Your part of the customers" icon="people" /></ul>}
-        {c.who && (!c.isMine || c.crew?.length > 0) && <ul className="w-box w-list">{!c.isMine && <Founder who={c.who} social={c.social} />}{c.crew?.map((p) => <Item key={p.id} pic={<Avatar user={p} size={44} />} name={called(p)} sub={p.job} to={`/u/${p.username}`} right={<Icon name="right" size={18} className="text-muted" />} />)}</ul>}
+        {c.who && (!c.isMine || c.crew?.length > 0) && <ul className="w-box w-list">{!c.isMine && <Item pic={<Avatar user={c.who} size={44} />} name={called(c.who)} sub={`Founder, @${c.who.username}${c.social.followsViewer ? ', follows you' : ''}`} to={`/u/${c.who.username}`} right={<Follow who={c.who} social={c.social} toast={toast} />} />}{c.crew?.map((p) => <Item key={p.id} pic={<Avatar user={p} size={44} />} name={called(p)} sub={p.job} to={`/u/${p.username}`} right={<Icon name="right" size={18} className="text-muted" />} />)}</ul>}
         <div className="w-box [&>:first-child]:border-t-0">
           <Fold bare name={STAGES[c.stage].name} right={c.game ? '' : `Stage ${c.stage + 1} of ${STAGES.length}`}>
             <div className="flex gap-1" aria-hidden="true">{STAGES.map((x, i) => <i key={x.name} className="h-2 flex-1 rounded-full bg-white/10" style={i <= c.stage ? { background: HUES[c.hue][0] } : undefined} />)}</div>
@@ -91,7 +85,6 @@ function Startup({ c, s }) { // s: my own, if I have one
         </div>
       </main>
       {tell && <Tell s={s} what={s.stage ? 'stage' : 'opened'} toast={toast} onClose={() => setTell(false)} />}
-      {deal && <Deal c={c} s={s} toast={toast} onClose={() => setDeal(false)} />}
     </>
   )
 }

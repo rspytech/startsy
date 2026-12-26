@@ -153,6 +153,15 @@ li:last-child > .w-option { border-bottom: 0; }
 .w-sheet > div { display: flex; flex-direction: column; max-height: calc(100dvh - 40px); overflow: hidden; background: #151717; border: 1px solid var(--color-line-strong); border-bottom: 0; border-radius: 22px 22px 0 0; animation: sheet-in 240ms var(--ease-out-quint) both; }
 @media (min-width: 640px) { .w-sheet { margin: auto; } .w-sheet > div { border-bottom: 1px solid var(--color-line-strong); border-radius: 22px; } }
 
+/* what a deal comes to, and its button: always in sight, whatever of the terms is on the screen */
+.w-sum { position: sticky; bottom: calc(-1rem - env(safe-area-inset-bottom)); z-index: 20; margin: 0 -16px calc(-1rem - env(safe-area-inset-bottom)); padding: 10px 16px calc(1rem + env(safe-area-inset-bottom)); border-top: 1px solid var(--color-line); background: #151717; }
+
+/* two startups shake hands: both as models, and the hand between them */
+.w-pair { position: relative; display: grid; grid-template-columns: 1fr 1fr; overflow: hidden; border-radius: 21px 21px 0 0; background: #0c0e0e; }
+.w-pair > div { display: flex; justify-content: center; min-width: 0; }
+.w-pair .w-scene { width: 200%; background: none; } /* wider than their half, so they get big and their pavements touch */
+.w-pair > span { position: absolute; left: calc(50% - 26px); bottom: 12px; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 999px; background: var(--color-gold); color: var(--color-night); }
+
 /* the podium of a ranking: three startups as models, wider than their place, so their pavements touch */
 .podium { --mh: calc(var(--sh) - 100px); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 6px; padding: 0 12px; }
 .w-app .w-scene.podium { display: grid; } /* also beside the page, where a scene is a block */
@@ -190,6 +199,15 @@ li:last-child > .w-option { border-bottom: 0; }
   .w-dock > a, .w-dock > button { min-height: 0; gap: 0; font-size: 0.625rem; }
   .w-dock > * > i { width: 44px; height: 28px; }
   .podium { --mh: calc(100dvh - 160px); }
+  .w-sheet:has(.w-deal) { width: min(100%, 780px); }
+  .w-sheet:has(.w-deal), .w-sheet > .w-deal { max-height: calc(100dvh - 12px); }
+  .w-deal > :last-child:has(.w-sum) { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); column-gap: 20px; align-content: start; } /* the terms on the left, what they come to on the right */
+  .w-deal .w-terms { grid-area: 1 / 1 / span 9; }
+  .w-deal > :last-child > :not(.w-terms) { grid-column: 2; }
+  .w-sum { position: static; margin: 0; padding: 0; border: 0; }
+  .w-sheet:has(.w-pair) { width: min(100%, 700px); }
+  .w-sheet > div:has(.w-pair) { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  .w-pair { grid-row: 1 / span 2; align-self: stretch; align-items: end; border-radius: 21px 0 0 21px; }
 }
 
 /* what moves */

@@ -8,6 +8,7 @@ import { act, around, mark, may, step } from "../../world/engine.js";
 import { emitTo } from "../live.js";
 import { authorCard, cardsById } from "../shape.js";
 import { board, show, tell, today } from "./board.js";
+import { dealing } from "./deals.js";
 import { economy, envFor } from "./economy.js";
 import { age, came, gameOf, touch } from "./games.js";
 import { box, collect } from "./letters.js";
@@ -66,8 +67,8 @@ async function news(d, me, since) { // what a browser asks for now and then: let
   await split(d);
   if (me === d) await collect(d);
   show(d); touch(d); if (me !== d) touch(me);
-  const x = await box(me, since);
-  return me === d ? x : { ...x, letters: [] }; // their own wait with their own startup
+  const deals = await dealing(d), x = await box(me, since);
+  return me === d ? { ...x, ...deals } : { ...x, letters: [], sent: [], orders: deals.orders }; // their own wait with their own startup
 }
 
 function allowed(d, seat, mine, move) { // what this person may do, with what only the server knows put into it; or null

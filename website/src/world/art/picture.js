@@ -9,7 +9,7 @@ import { dotRows } from './dot'
 
 export const meOf = (s) => ({ tier: tierOf(s.stage), hue: s.hue, icon: BUSINESSES[s.biz].icon, name: s.name })
 
-// 1080 x 1080, as a PNG. what: "opened" or the stage it has just reached
+// 1080 x 1080, as a PNG. what: "opened", "deal", or the stage it has just reached
 export async function pictureOf(s, what = 'opened') {
   const c = document.createElement('canvas'), g = c.getContext('2d'), [light, shade] = HUES[s.hue], biz = BUSINESSES[s.biz], tier = tierOf(s.stage), P = [6, 6, 5, 5, 4, 4][tier], W = Math.floor(1080 / P), H = Math.floor(836 / P), cx = W / 2, cy = H * 0.62
   c.width = c.height = 1080
@@ -32,7 +32,7 @@ export async function pictureOf(s, what = 'opened') {
   const text = (t, x, y, font, colour, most = 960) => { g.font = font; g.fillStyle = colour; g.fillText(t, x, y, most) }
   g.textBaseline = 'alphabetic'
   g.fillStyle = light; g.fillRect(60, 62, 14, 44)
-  text(what === 'opened' ? 'Now open' : STAGES[s.stage].name, 92, 100, '400 48px Alata', '#ffffff', 700)
+  text(what === 'opened' ? 'Now open' : what === 'deal' ? 'We have a deal' : STAGES[s.stage].name, 92, 100, '400 48px Alata', '#ffffff', 700)
   let size = 96; do { g.font = `400 ${size}px Alata` } while (g.measureText(s.name).width > 960 && (size -= 4) > 40)
   text(s.name, 60, 922, `400 ${size}px Alata`, light)
   text(`${biz.name}, ${CITY[s.city].name}`, 60, 984, '400 42px Roboto', '#d4d4d4')

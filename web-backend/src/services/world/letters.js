@@ -6,8 +6,7 @@ import { Notification } from "../../models/Notification.js";
 import { Setting } from "../../models/Setting.js";
 import { WebUser } from "../../models/WebUser.js";
 import { ADMIN_EMAILS } from "../../config/admins.js";
-import { canPromote, dealOf } from "../../world/businesses.js";
-import { STAR, calm, valueOf } from "../../world/engine.js";
+import { calm, valueOf } from "../../world/engine.js";
 import { FREE } from "../../world/path.js";
 import { emitTo } from "../live.js";
 import { memo } from "../cache.js";
@@ -19,7 +18,7 @@ const DAY = 864e5, MOST = 40;
 export const say = (text, status = 400) => Object.assign(new Error(text), { say: text, status }); // an error that is an answer for the player
 export const called = (u) => u?.name || u?.username || "Somebody";
 export const note = (userId, type, actorId, text) => Notification.create({ userId, type, actorId, text }).catch(() => {});
-const letterFor = (kind, from, what, does) => ({ id: crypto.randomBytes(5).toString("hex"), kind, at: Date.now(), from: from ? String(from) : null, what, does });
+export const letterFor = (kind, from, what, does) => ({ id: crypto.randomBytes(5).toString("hex"), kind, at: Date.now(), from: from ? String(from) : null, what, does });
 
 export function post(d, letter) { // into somebody's box; whoever has the game open gets it at once
   d.letters.push(letter);
@@ -32,7 +31,8 @@ export function ask(d, question) { // a question they have to answer: { id, kind
   touch(d, true);
   emitTo([d._id], "world", {});
 }
-export const isOpen = (a) => Date.now() - a.at < (a.kind === "job" || a.kind === "pay" ? 3 : 2) * DAY; // so long somebody has to answer
+const DAYS = { deal: 2, job: 3, pay: 3 };
+export const isOpen = (a) => Date.now() - a.at < DAYS[a.kind] * DAY; // so long somebody has to answer
 export async function box(d, since) { // what has come for somebody, and what has happened in the world
   const asked = d.asked.filter(isOpen), who = d.letters.length || asked.length ? await whoIs([...d.letters, ...asked].map((x) => x.from)) : {}, news = newsSince(since || 0).filter((x) => x.id !== String(d._id));
   return { letters: d.letters.map((l) => ({ ...l, who: who[l.from] || null })), asked: asked.map((a) => ({ ...a, who: who[a.from] || null })), ...(news.length && { news }) };
@@ -53,38 +53,6 @@ export async function cheer(me, other) {
   const letter = letterFor("thanks", theirs._id, "", [["cheer"], ["secs", 30]]);
   if (mine.game) post(mine, letter); else touch(mine);
   return { letter };
-}
-
-// ---- deals between two startups: both must want it ----------------------------------------------------------------------------------------
-// kind: whoever asks wants to "buy" from the other, "sell" to them, or both advertise each other ("promo"). What it brings: businesses.js.
-const aDay = (s) => (s.who.some((w, h) => w === STAR && s.team[h]) ? 4 : 3); // a 10x star knows everybody
-const fresh = (list, days) => (list || []).filter((x) => Date.now() - x.at < days * DAY);
-export async function askDeal(me, other, kind) {
-  if (String(me._id) === String(other)) throw say("A deal needs somebody else.");
-  const mine = await running(me._id), theirs = await running(other);
-  if (mine.game.stage < 2 || theirs.game.stage < 2) throw say("Deals start with the third stage, Product-market fit.");
-  if (kind === "promo" && !canPromote(mine.game.biz, theirs.game.biz)) throw say("Your customers have nothing in common. Buy or sell something instead.");
-  if (theirs.asked.some((a) => isOpen(a) && a.from === String(me._id))) throw say("They haven't answered your last question yet.");
-  if (fresh(mine.partners, 1).some((p) => p.id === String(other))) throw say("You made a deal with them today. Come back tomorrow.");
-  if (theirs.asked.filter(isOpen).length >= 20) throw say("They have a lot of questions to answer. Try somebody else first.");
-  ask(theirs, { kind, from: me._id });
-  note(theirs._id, "world_offer", me._id, `${mine.game.name} wants to make a deal with ${theirs.game.name}. It helps you both.`);
-}
-export async function answerDeal(me, id, yes) {
-  const mine = await running(me._id), one = mine.asked.find((a) => a.id === id && isOpen(a) && a.kind !== "job" && a.kind !== "pay");
-  if (!one) throw say("That question isn't open any more.", 404);
-  if (!yes) { mine.asked = mine.asked.filter((a) => a.id !== id); touch(mine); return null; }
-  const most = aDay(mine.game);
-  if (fresh(mine.partners, 1).length >= most) throw say(`${most === 3 ? "Three" : "Four"} deals a day is the limit. This one can wait until tomorrow.`);
-  const theirs = await running(one.from), deal = dealOf(one.kind, theirs.game.biz, mine.game.biz);
-  mine.asked = mine.asked.filter((a) => a.id !== id);
-  const signed = (partner, [boost, mult]) => letterFor("deal", partner._id, one.kind, [["deal", deal.fits ? 1 : 0], ["boost", boost, mult, deal.days * 1440, partner.game.name, partner.game.biz]]);
-  mine.partners = [...mine.partners.slice(-19), { id: String(theirs._id), kind: one.kind, at: Date.now() }];
-  theirs.partners = [...theirs.partners.slice(-19), { id: String(me._id), kind: one.kind, at: Date.now() }];
-  const letter = signed(theirs, deal.theirs);
-  post(mine, letter); post(theirs, signed(mine, deal.mine));
-  note(theirs._id, "world_deal", me._id, `${mine.game.name} said yes to your deal. Open it in startsy world.`);
-  return letter;
 }
 
 // ---- friends --------------------------------------------------------------------------------------------------------------------------------

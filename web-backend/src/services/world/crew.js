@@ -131,10 +131,11 @@ export async function closed(d) { // the startup has been sold or listed: everyb
   Object.assign(d, { me: d.game.me, game: null, joins: [] });
   show(d); touch(d, true);
 }
-export async function apart(id, other) { // blocked: these two don't work together any more. Without other: suspended or deleted, whatever job they have or give ends
+export async function apart(id, other) { // blocked: these two don't work together any more, and what they have asked each other is gone. Without other: suspended or deleted, whatever job they have or give ends
   const d = await gameOf(id);
   if (!d) return;
   await Promise.all([board(), economy()]);
+  for (const [x, y] of other ? [[d, String(other)], [await gameOf(other), String(id)]] : []) if (x) { x.asked = x.asked.filter((a) => a.from !== y); x.sent = x.sent.filter((o) => o.to !== y); touch(x, true); }
   if (d.job && (!other || d.job.at === String(other))) await leave(id);
   if (d.game) for (const x of people(d).slice(1).concat(d.joins.map((j) => j[1]))) if (!other || x === String(other)) await leave(x, other ? "left" : "over");
 }

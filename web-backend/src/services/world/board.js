@@ -3,12 +3,13 @@
 import { WorldGame } from "../../models/WorldGame.js";
 import { Notification } from "../../models/Notification.js";
 import { BUSINESSES, brief } from "../../world/businesses.js";
-import { CITY, calm, clock, counts, valueOf } from "../../world/engine.js";
+import { PLACES, needsOf } from "../../world/deals.js";
+import { CITY, STAR, calm, clock, counts, dealsOf, valueOf } from "../../world/engine.js";
 import { STAGES } from "../../world/path.js";
 import { rivalsAt } from "../../world/rivals.js";
 import { cardsById } from "../shape.js";
 import { memo } from "../cache.js";
-import { played } from "./games.js";
+import { age, played } from "./games.js";
 
 export const today = (at = Date.now()) => Math.floor((at + 5.5 * 36e5) / 864e5); // India's day, as a number
 const DAY = 864e5, sum = (a) => a.reduce((n, v) => n + v, 0);
@@ -23,12 +24,17 @@ export const board = () => (loading ||= WorldGame.find({ card: { $ne: null } }).
 }).catch((e) => { loading = null; throw e; }));
 export const forgetBoard = () => { cards.clear(); lists.clear(); kings.clear(); loading = null; };
 
+// Whom a startup has a contract with, the signed ones it hasn't opened yet included, and for how many more it has room.
+export const partnersOf = (d) => [...dealsOf({ deals: d.game.deals, t: age(d) }), ...d.letters.flatMap((l) => l.does.filter(([what]) => what === "contract").map((x) => x[1]))].map((c) => c.id);
+export const room = (d) => PLACES + (d.game.who.some((w, h) => w === STAR && d.game.team[h]) ? 1 : 0) - partnersOf(d).length; // a 10x star knows everybody
+
 const cardOf = (d) => {
   const s = d.game, r = calm(s);
   return {
     name: s.name, biz: s.biz, city: s.city, hue: s.hue, stage: s.stage, value: Math.round(valueOf(s)), net: Math.round(r.net), star: Math.round(r.star * 100) / 100, at: [...s.at],
     price: s.price, ads: Math.round((100 * r.ads) / Math.max(1, r.gross)) / 100, serve: Math.round((100 * r.served) / r.want) / 100, seen: +d.seenAt || Date.now(), // what the others in a city are compared with (market.js)
     team: sum(s.team), lines: s.line.filter((n) => n > 0).length, rounds: s.rounds.length, own: Math.round(s.own * 100), badges: [...s.me.badges], rep: s.me.rep, exits: s.me.exits.slice(-5), jobs: (s.me.jobs || []).slice(-5), crew: Object.entries(s.crew).map(([h, [id]]) => [Number(h), id]),
+    needs: needsOf(s), free: room(d), taps: s.tot.taps, // for deals.js: "ads" or "team", places for more deals, people served by hand
     day: clock(s.t).day, opened: +d.openedAt, // jobs: where its founder has worked before; crew: the real builders who work here
   };
 };
@@ -64,7 +70,7 @@ export const isFirst = (id) => { const c = cards.get(String(id)); return !!c && 
 
 // ---- what has just happened in the world -----------------------------------------------------------------------------------------------
 const news = [];
-export function tell(d, kind, what) { // open, stage, raise, city, exit, first
+export function tell(d, kind, what) { // open, stage, raise, city, exit, first, deal
   const { name, biz, city, hue } = d.game, id = String(d._id), old = news.findIndex((x) => x.id === id && x.kind === kind && Date.now() - x.n < 5 * 60_000);
   if (old >= 0) news.splice(old, 1); // five new cities in a row are one piece of news
   news.push({ n: Math.max(Date.now(), (news.at(-1)?.n || 0) + 1), id, kind, what, name, biz, city, hue });
@@ -98,6 +104,7 @@ export const theMap = (me) => lists.get(me ? "map" : "map|guest", async () => {
   for (const c of Object.values(cities)) c.top = await named(c.top, me);
   return { cities, players: cards.size };
 });
+export const NOW = 2 * 60_000; // whoever has played within the last two minutes is here
 const FULL = 40; // with fewer real startups than this the ones run by the game are in the rankings too, so there is somebody to overtake
 export async function ranking(kind, me, { city, ids } = {}) {
   let rows = await sorted();
@@ -105,9 +112,10 @@ export async function ranking(kind, me, { city, ids } = {}) {
   if (kind === "week") rows = rows.filter(([, c]) => Date.now() - c.opened < 7 * DAY);
   if (kind === "city") rows = rows.filter(([, c]) => c.city === city);
   if (kind === "friends") rows = rows.filter(([id]) => ids.has(id));
+  if (kind === "now") rows = rows.filter(([id, c]) => id !== String(me?._id) && Date.now() - c.seen < NOW);
   const extra = alone && (kind === "india" || kind === "city") ? rivalsAt(today()).filter((r) => kind === "india" || r.city === city) : [];
   const mine = me && rows.find(([id]) => id === String(me._id));
   const list = [...(await named(rows.slice(0, 50), me)), ...extra].sort((a, b) => b.value - a.value).slice(0, 50);
   return { list, place: mine ? 1 + rows.filter(([, c]) => c.value > mine[1].value).length + extra.filter((r) => r.value > mine[1].value).length : null, of: rows.length + extra.length };
 }
-export const online = () => played(2 * 60_000);
+export const online = () => played(NOW);

@@ -15,6 +15,7 @@ export function saying(s, what) { // the words of a post; they can be changed be
   const b = BUSINESSES[s.biz], where = CITY[s.city].name
   if (what === 'raise') { const [sum] = s.rounds.at(-1); return `${s.name} has closed its ${ROUNDS[s.rounds.length - 1].name} in startsy world: ${words(sum)} on day ${clock(s.t).day}. Who builds next to me?` }
   if (what === 'exit') return s.over.how === 'ipo' ? `${s.name} is on the S Exchange now, in startsy world. It took ${s.over.day} days from the first customer to the bell.` : `I have sold ${s.name} in startsy world for ${words(s.over.value)}. The next one is already in my head.`
+  if (what === 'deal') { const d = s.deals.at(-1); return `${s.name} and ${d.name} shook hands in startsy world: ${BUSINESSES[d.biz].gives} ${b.place}. Who makes a deal with me next?` }
   if (what === 'stage') return `${s.name} has reached a new stage in startsy world: ${STAGES[s.stage].name}. ${s.at.length > 1 ? `We are in ${s.at.length} cities now.` : `It all started in ${where}.`}`
   return `I have opened a startup: ${s.name}. ${b.name} in ${where}. Come and have a look, and open your own next door.`
 }

@@ -15,7 +15,7 @@ const KEY = 'startsy.world', AWAY = 45, SYNC = 28_000, SEAL = 600, GUEST_PLAYS =
 const sid = Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => (b % 36).toString(36)).join('') + '00' // this window
 const blank = () => ({
   phase: 'loading', // loading, none (no startup yet), ready
-  user: null, game: null, letters: [], asked: [], partners: [], fund: null, online: 0, news: [], me: {}, day: Math.floor((Date.now() + 5.5 * 36e5) / 864e5),
+  user: null, game: null, letters: [], asked: [], sent: [], orders: [], fund: null, online: 0, news: [], me: {}, day: Math.floor((Date.now() + 5.5 * 36e5) / 864e5),
   report: null, // what happened while the player was away
   elsewhere: false, old: false, off: false, wall: false, // another window plays; the rules have changed; the server can't be reached; a guest must save now
   crew: null, seat: -1, here: [], last: null, // who runs this startup together (null: one alone), the player's own department (-1: the founder), who is here now, what somebody else has just done
@@ -136,7 +136,11 @@ export function tapWorth(s) { // what one tap brings: [money, whether anybody is
 }
 function flush() {
   const s = S.game, count = (...m) => { if (T) m.push(1); const r = E.act(s, m); if (r) move(m); return r }
-  if (taps && s.tapAt !== s.t) { const n = Math.min(12, taps); taps = 0; if (count('tap', n)?.rush) tell('rush') }
+  if (taps && s.tapAt !== s.t) {
+    const n = Math.min(12, taps); taps = 0
+    if (count('tap', n)?.rush) tell('rush')
+    if (S.orders.some((o) => !o.full && !orderNow(o).left && (o.full = true))) nextSync = Math.min(nextSync, Date.now() + (T ? 3500 : 800)) // the last customer of a big order: the server should know at once
+  }
   if (mends && s.mendAt !== s.t) { const [k, n] = mends; mends = null; if (count('mend', k, n)?.left === 0) tell('fixed') }
 }
 export function tap() {
@@ -184,9 +188,10 @@ let posted = false // the first letters of this visit have come
 function take(x, sent) { // what every answer brings
   if (x.name && S.game) named(x.name)
   if (x.age && L) L.opened = since(x.age, sent)
-  if (x.letters) { const n = posted ? S.letters.length : Infinity; posted = true; S.letters = x.letters.filter((l) => !read.has(l.id)); if (S.letters.length > n) tell('letter') } // what was there before the page opened only shows as a number
-  if (x.asked) S.asked = x.asked
-  for (const k of ['partners', 'fund', 'online', 'day', 'here']) if (x[k] !== undefined) S[k] = x[k]
+  const old = posted && new Set([...S.letters, ...S.asked].map((y) => y.id)), fresh = (list) => old && list.find((y) => !old.has(y.id)) // what was there before the page opened only shows as a number
+  if (x.letters) { posted = true; S.letters = x.letters.filter((l) => !read.has(l.id)); const one = fresh(S.letters); if (one) tell('letter', one) }
+  if (x.asked) { S.asked = x.asked; const one = fresh(x.asked); if (one) tell('asked', one) }
+  for (const k of ['sent', 'orders', 'fund', 'online', 'day', 'here']) if (x[k] !== undefined) S[k] = x[k]
   news(x.news); hear(x.env)
   S.off = false; fails = 0
 }
@@ -368,7 +373,7 @@ export async function over(how) { // restart: the startup goes, what you are kno
   const me = S.game?.me || S.me
   if (S.user) await api('/world/over', { method: 'POST', body: { how } })
   forget()
-  Object.assign(S, { game: null, phase: 'none', report: null, letters: [], asked: [], wall: false, me: how === 'erase' ? {} : me })
+  Object.assign(S, { game: null, phase: 'none', report: null, letters: [], asked: [], sent: [], orders: [], wall: false, me: how === 'erase' ? {} : me })
   changed()
 }
 export async function rename(name) {
@@ -387,13 +392,24 @@ export function openLetter(l) { // a present is unpacked
   return r
 }
 export async function cheer(id) { const { letter } = await api('/world/cheer', { method: 'POST', body: { id } }); return S.game && letter && can('mail') ? openLetter(letter) : null } // a builder's own letters wait with their own startup
-export async function answerDeal(a, yes) {
-  const { letter } = await api('/world/deal/answer', { method: 'POST', body: { id: a.id, yes } })
-  S.asked = S.asked.filter((x) => x.id !== a.id)
-  if (yes) S.partners = [...S.partners, a.from]
-  const r = letter ? openLetter(letter) : null
+// Deals (Deals.jsx). Terms are written as whoever holds them sees them: web-backend/src/world/deals.js.
+const offered = (who, terms) => { S.sent = [...S.sent.filter((x) => x.to !== who.id), { to: who.id, at: Date.now(), terms, who }] }
+const signed = (letter, who) => { const l = { ...letter, who }; if (!S.letters.some((x) => x.id === l.id)) S.letters = [...S.letters, l]; return l } // both have one, and the deal begins when it is opened
+export async function offerDeal(who, terms) { // gives { say, terms, left } or { letter } from a startup run by the game
+  const x = await api('/world/deal', { method: 'POST', body: { id: who.id, terms } })
+  if (x.letter) x.letter = signed(x.letter, null); else if (!x.say) offered(who, terms)
   changed()
-  return r
+  return x
 }
+export async function answerDeal(a, how, terms) { // yes gives the letter; change: it goes back with other terms
+  const gone = () => { S.asked = S.asked.filter((x) => x.id !== a.id); changed() }
+  const { letter } = await api('/world/deal/answer', { method: 'POST', body: { id: a.id, how, ...(terms && { terms }) } }).catch((e) => { if (e.status === 404) gone(); throw e })
+  if (how === 'change') offered(a.who, terms)
+  const l = letter && signed(letter, a.who)
+  gone()
+  return l
+}
+export async function nudge(o) { await api('/world/deal/nudge', { method: 'POST', body: { id: o.id } }); S.orders = S.orders.map((x) => (x.id === o.id ? { ...x, told: true } : x)); changed() }
+export const orderNow = (o) => { const me = Math.min(o.most, Math.max(o.me, S.game.tot.taps - o.base)); return { ...o, me, left: Math.max(0, o.of - me - o.they) } } // with what this browser has served since the server last looked
 export async function askFund(text) { S.fund = (await api('/world/fund', { method: 'POST', body: { text } })).fund; changed() }
 if (import.meta.env.DEV) window.world = { S, play, tap, sync, L: () => L, T: () => T } // for looking into the game on a PC

@@ -11,7 +11,8 @@ const worldGameSchema = new mongoose.Schema(
     card: { type: Any, default: null }, books: { type: Any, default: null }, // what others see of it, and what only the owner of startsy sees: services/world/board.js
     me: { type: Any, default: {} }, // reputation, badges, friends, exits: they stay when a new startup begins
     by: { type: Id, default: null }, friends: { type: [Id], default: [] }, // whose invitation they followed, and who followed theirs
-    letters: { type: [Any], default: [] }, asked: { type: [Any], default: [] }, partners: { type: [Any], default: [] }, // services/world/letters.js
+    letters: { type: [Any], default: [] }, asked: { type: [Any], default: [] }, // services/world/letters.js
+    partners: { type: [Any], default: [] }, sent: { type: [Any], default: [] }, // whom they have had deals with, and what they have offered to whom: services/world/deals.js
     cheered: { type: Any, default: {} }, invited: { type: Any, default: {} }, got: { type: [String], default: [] }, // got: presents from startsy they had
     fund: { type: Any, default: null }, // their last question to the startsy fund
     job: { type: Any, default: null }, // { at, h, since }: the founder they work for and the department they run there. Their own startup sleeps as long

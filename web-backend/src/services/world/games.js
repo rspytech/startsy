@@ -16,7 +16,7 @@ let timer = null;
 export function keepGame(id, x) { // a record just read from the database
   if (kept.has(id)) return kept.get(id); // what is in memory is never older
   if (!x) return null;
-  const d = { ...x, game: x.game ? JSON.parse(x.game) : null, saved: x.rev, dirty: false, now: false, savedAt: Date.now(), usedAt: Date.now() };
+  const d = { ...x, sent: x.sent || [], game: x.game ? JSON.parse(x.game) : null, saved: x.rev, dirty: false, now: false, savedAt: Date.now(), usedAt: Date.now() };
   kept.set(id, d);
   timer ||= setInterval(look, LOOK_EVERY).unref();
   return d;

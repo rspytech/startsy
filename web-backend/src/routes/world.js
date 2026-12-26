@@ -12,14 +12,16 @@ import { blockedEitherWay, blockedIds, followedIds, socialFor } from "../service
 import { clean } from "../services/text.js";
 import { BUSINESS_IDS } from "../world/businesses.js";
 import { CITIES } from "../world/cities.js";
+import { LENGTHS, WAYS, fair } from "../world/deals.js";
 import { PART } from "../world/engine.js";
 import { HEADS } from "../world/numbers.js";
 import { onPlay } from "../services/live.js";
 import { board, inWords, isFirst, named, newsSince, online, ranking, theMap, today, workers } from "../services/world/board.js";
 import { answer, builders, closed, leave, offer } from "../services/world/crew.js";
+import * as deals from "../services/world/deals.js";
 import { economy, envFor } from "../services/world/economy.js";
 import { gameOf } from "../services/world/games.js";
-import { answerDeal, askDeal, askFund, cheer, invite, isOpen, say } from "../services/world/letters.js";
+import { askFund, cheer, invite, isOpen, say } from "../services/world/letters.js";
 import { market } from "../services/world/market.js";
 import * as play from "../services/world/play.js";
 import { playing } from "../services/world/together.js";
@@ -53,7 +55,7 @@ r.post("/world/over", member, body(z.object({ how: z.enum(["restart", "erase"]) 
 // ---- looking around: visitors see the startups, members also who runs them --------------------------------------------------------------------
 r.get("/world/now", guest, run(() => ({ env: envFor(null), online: online(), news: newsSince(0) }))); // for whoever plays without an account
 r.get("/world/map", guest, run(async (req) => ({ ...(await theMap(req.user)), online: online(), news: newsSince(0, 12) })));
-const KINDS = ["india", "week", "city", "friends"];
+const KINDS = ["india", "week", "city", "friends", "now"];
 r.get("/world/ranks", guest, query(z.object({ of: z.enum(KINDS).default("india"), city: city.optional() })), run(async (req) => {
   const { of, city: place } = req.q, me = await home(req.user);
   if (of !== "friends") return ranking(of, me, { city: place || "mumbai" });
@@ -70,23 +72,29 @@ r.get("/world/invite", member, run(async (req) => {
   return { people: people.map((u) => ({ ...authorCard(u), invited: today() - (d?.invited[String(u._id)] ?? -99) < 7 })) };
 }));
 r.get("/world/s/:username", guest, run(async (req) => {
-  const all = await board(), me = req.user, u = await WebUser.findOne({ username: req.params.username.toLowerCase(), status: "active" }).lean(), id = String(u?._id), c = all.get(id);
+  const all = await board(), me = req.user, key = req.params.username.toLowerCase(), find = (q) => WebUser.findOne({ ...q, status: "active" }).lean();
+  const u = (await find({ username: key })) || (/^[0-9a-f]{24}$/.test(key) ? await find({ _id: key }) : null), id = String(u?._id), c = all.get(id); // a contract only knows the partner's number
   if (!u) throw say("We can't find that startup.", 404);
   const [blocked, [row] = [], mine, house, crew, social] = await Promise.all(me ? [blockedEitherWay(me._id, u._id), c && named([[id, c]], me), gameOf(me._id), home(me), c && crewOf(c), socialFor(me, u)] : [false, c && named([[id, c]])]);
   if (blocked) throw say("We can't find that startup.", 404);
   if (!c) return { gone: true, ...(me && { who: authorCard(u), works: await worldOf(id) }) };
   return {
     ...c, ...row, at: c.at, first: isFirst(id), isMine: id === house?._id, crew: crew || [],
-    ...(me && { who: authorCard(u), social, cheered: mine?.cheered[id] === today(), partner: !!mine?.partners.some((p) => p.id === id && Date.now() - p.at < 864e5) }),
+    ...(me && { who: authorCard(u), social, cheered: mine?.cheered[id] === today() }),
   };
 }));
 
 // ---- with each other ----------------------------------------------------------------------------------------------------------------------------
-const friendly = async (req) => { if ((await blockedIds(req.user._id)).includes(req.body.id)) throw say("That isn't here any more.", 404); return req.body.id; };
+const friendly = async (req, id = req.body.id) => { if ((await blockedIds(req.user._id)).includes(id)) throw say("That isn't here any more.", 404); return id; };
 r.post("/world/cheer", member, body(z.object({ id: person }).strict()), run(async (req) => cheer(req.user, await friendly(req))));
 r.post("/world/invite", member, body(z.object({ id: person }).strict()), run(async (req) => invite(req.user, await friendly(req))));
-r.post("/world/deal", member, body(z.object({ id: person, kind: z.enum(["buy", "sell", "promo"]) }).strict()), run(async (req) => askDeal(req.user, await friendly(req), req.body.kind)));
-r.post("/world/deal/answer", member, body(z.object({ id: z.string().max(20), yes: z.boolean() }).strict()), run(async (req) => ({ letter: await answerDeal(req.user, req.body.id, req.body.yes) })));
+const way = z.tuple([z.enum(Object.keys(WAYS)), z.number().int().min(0).max(2)]), startup = z.union([person, z.string().regex(/^game-[a-z]+$/)]); // game-...: one run by the game
+const terms = z.object({ i: way, u: way, days: z.number().refine((n) => LENGTHS.includes(n)) }).strict().refine(fair, "Money for money is no deal.");
+r.get("/world/partners", member, run(async (req) => deals.partners(req.user, await blockedIds(req.user._id))));
+r.get("/world/deal/:id", member, run(async (req) => { if (!startup.safeParse(req.params.id).success) throw say("That startup isn't there any more.", 404); return deals.partner(req.user, await friendly(req, req.params.id)); }));
+r.post("/world/deal", member, body(z.object({ id: startup, terms }).strict()), run(async (req) => deals.offer(req.user, await friendly(req), req.body.terms)));
+r.post("/world/deal/answer", member, body(z.object({ id: z.string().max(20), how: z.enum(["yes", "no", "change"]), terms: terms.optional() }).strict().refine((x) => x.how !== "change" || x.terms, "Name your terms.")), run((req) => deals.answer(req.user, req.body.id, req.body.how, req.body.terms)));
+r.post("/world/deal/nudge", member, body(z.object({ id: person }).strict()), run(async (req) => deals.nudge(req.user, await friendly(req))));
 r.post("/world/fund", member, body(z.object({ text: text(300, "Your pitch").refine((s) => s.length >= 10, "Say a little more.") }).strict()), run(async (req) => ({ fund: await askFund(req.user, req.body.text) })));
 
 // ---- real builders: a job, a salary, and leaving again ------------------------------------------------------------------------------------------------

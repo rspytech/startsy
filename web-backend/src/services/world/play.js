@@ -5,6 +5,7 @@ import { VERSION } from "../../world/numbers.js";
 import { age, came, gameFor, gameOf, touch } from "./games.js";
 import { online, show, tell, today } from "./board.js";
 import { closed, leave, takeIn, workplace } from "./crew.js";
+import { dealing } from "./deals.js";
 import { envAt, envFor, note } from "./economy.js";
 import { box, collect, joined, say } from "./letters.js";
 import { split } from "./market.js";
@@ -18,17 +19,17 @@ const copy = (s) => JSON.parse(JSON.stringify(s));
 // What every answer to a playing browser carries. full: the whole game too.
 async function answer(d, full, since) {
   if (d.game) await split(d);
-  const more = await box(d, since), env = d.game && envFor(d._id, d.market), newer = env && env.n > around(d.game).n;
+  const deals = await dealing(d), more = await box(d, since), env = d.game && envFor(d._id, d.market), newer = env && env.n > around(d.game).n;
   if (newer) d.told ||= { n: env.n, at: Date.now() };
   return {
-    version: VERSION, rev: d.rev, kept: d.saved, age: d.game ? age(d) : 0, name: d.game?.name, ...more, ...(newer && { env }), ...(full && { game: d.game }),
+    version: VERSION, rev: d.rev, kept: d.saved, age: d.game ? age(d) : 0, name: d.game?.name, ...deals, ...more, ...(newer && { env }), ...(full && { game: d.game }),
   };
 }
 
 export async function open(id, sid) { // this device plays from now on
   const me = await gameOf(id);
   if (!me) return { version: VERSION, day: today(), game: null, me: {}, letters: [], asked: [], online: online() };
-  const d = await workplace(me), about = () => ({ version: VERSION, day: today(), me: me.game ? me.game.me : me.me, ...(d !== me && { own: me.game?.name || null }), partners: d.partners.filter((p) => Date.now() - p.at < 864e5).map((p) => p.id), fund: d.fund, online: online() });
+  const d = await workplace(me), about = () => ({ version: VERSION, day: today(), me: me.game ? me.game.me : me.me, ...(d !== me && { own: me.game?.name || null }), fund: d.fund, online: online() });
   if (several(d)) return { ...(await arrive(d, me, sid)), ...about() };
   d.sid = sid; d.told = null;
   if (d.game) await collect(d);
@@ -79,9 +80,9 @@ export async function start(id, { sid, biz, name, city, hue, guest }, by) {
   if (d.job) throw say("One job at a time. Leave the startup you work in first.", 409);
   if (d.game) throw say("You run a startup already.", 409);
   let s = create({ biz, name, city, hue, seed: guest?.seed ?? crypto.randomInt(2 ** 31), me: copy(d.me) });
-  if (guest && first) for (const [log, to, sign] of guest.parts) { // begun without an account: what can be played again is theirs
+  if (guest && first) for (const [log, to] of guest.parts) { // begun without an account: what can be played again is theirs, also when the rules have changed in between
     const c = copy(s);
-    if (to > GUEST || !replay(c, log, to, (move) => (move[0] === "env" ? known(move[1], null) : move[0] === "mail" || (move[0] === "gift" && !(move[1] <= today() && move[1] > today() - 14)) ? null : move)) || mark(c) !== sign) break;
+    if (to > GUEST || !replay(c, log, to, (move) => (move[0] === "env" ? known(move[1], null) : move[0] === "mail" || (move[0] === "gift" && !(move[1] <= today() && move[1] > today() - 14)) ? null : move), true)) break;
     s = c;
   }
   Object.assign(d, { game: s, openedAt: new Date(Date.now() - s.t * 1000), rev: d.rev + 1, sid, asked: d.asked.filter((a) => a.kind === "job"), market: [] });
@@ -99,7 +100,7 @@ export async function over(id, how) { // restart: the startup goes, what the fou
   if (d.job) throw say("Leave the startup you work in first.", 409);
   if (d.game) for (const x of people(d).slice(1).concat(d.joins.map((j) => j[1]))) await leave(x, "over");
   const me = d.game?.me || d.me;
-  Object.assign(d, { me: how === "erase" ? { friends: me.friends || 0 } : me, game: null, asked: [], letters: [], market: [], rev: d.rev + 1, sid: null });
+  Object.assign(d, { me: how === "erase" ? { friends: me.friends || 0 } : me, game: null, asked: [], letters: [], sent: [], partners: d.partners.map((p) => ({ ...p, order: null })), market: [], rev: d.rev + 1, sid: null });
   if (how === "erase") Object.assign(d, { partners: [], fund: null });
   show(d);
   touch(d, true);

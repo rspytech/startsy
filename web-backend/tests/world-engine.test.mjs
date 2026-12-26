@@ -3,13 +3,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { BUSINESSES, BUSINESS_IDS, LAYERS, canPromote, dealOf, feeds } from "../src/world/businesses.js";
+import { BUSINESSES, BUSINESS_IDS, LAYERS, feeds } from "../src/world/businesses.js";
 import { CITIES, MINDS } from "../src/world/cities.js";
 import { BASKET, CALAMITIES, FOREVER, GOODS, ISSUES, LOCAL, NORMAL, REGIONS, BREAKS, SCARCE, conditions, dayOf, goodsFor, issueText, market, regionOf, wild } from "../src/world/economy.js";
 import { EVENTS } from "../src/world/events.js";
 import { CHANNELS, DAY, HEADS, HOUR, LINES, OFFICE, PRICES, UPGRADES } from "../src/world/numbers.js";
 import { BADGES, PAPERS, ROUNDS, STAGES } from "../src/world/path.js";
 import { RIVALS, rivalsAt } from "../src/world/rivals.js";
+import * as D from "../src/world/deals.js";
 import * as E from "../src/world/engine.js";
 import { play } from "../scripts/world-pace.mjs";
 
@@ -222,20 +223,55 @@ test("too busy or too quiet: what a little more capacity would bring decides, an
   assert.deepEqual([all[0].kind, all[1].kind, all[2].kind, all[3].i, all[4].kind], ["", "demand", "capacity", 1, "demand"]);
 });
 
-test("deals: the one that fits is worth more, and the right partner helps in a bad hour", () => {
-  assert.ok(feeds("packaging", "kitchen") && !feeds("kitchen", "packaging"));
-  assert.deepEqual(dealOf("buy", "kitchen", "packaging"), { fits: true, days: 4, mine: ["cogs", 0.85], theirs: ["want", 1.2] });
-  assert.deepEqual(dealOf("buy", "kitchen", "space"), { fits: false, days: 2, mine: ["cogs", 0.9], theirs: ["want", 1.15] });
-  assert.deepEqual(dealOf("sell", "packaging", "kitchen"), { fits: true, days: 4, mine: ["want", 1.2], theirs: ["cogs", 0.85] });
-  assert.ok(canPromote("sneakers", "events") && canPromote("semis", "studio") && !canPromote("semis", "freight"));
-  assert.deepEqual([dealOf("promo", "sneakers", "events").mine, dealOf("promo", "sneakers", "studio").mine], [["want", 1.2], ["want", 1.25]]);
-  const s = mid(), net = E.calm(s).net;
-  E.act(s, ["mail", { does: [["deal", 1], ["boost", "cogs", 0.85, 5760, "Neem Boxes", "packaging"]] }]);
-  assert.ok(s.tot.deals === 1 && s.tot.fits === 1 && E.live(s).net > E.live(mid()).net && E.calm(s).net === net);
-  E.step(s); s.t += 5 - (s.t % 5) - 1; E.step(s);
-  assert.ok(s.me.badges.includes("synergy"));
-  const dark = hit("power"), sun = [["want", 1, 1e9, "Surya", "solar"]], cars = [["want", 1, 1e9, "Dodo", "cabs"]];
-  assert.ok(E.live(mid({ env: dark, boosts: sun })).net > E.live(mid({ env: dark, boosts: cars })).net && E.calamities(mid({ env: dark, boosts: sun }))[0].eased, "a friend with solar panels");
+test("deals: both sides do something, and what the terms say is what happens in the books", () => {
+  assert.ok(feeds("packaging", "kitchen") && !feeds("kitchen", "packaging") && D.matches("kitchen", "packaging") && !D.matches("kitchen", "space"));
+  const quiet = mid({ line: [90, 60, 20, 0, 0, 0] }), busy = mid({ biz: "ai", chan: [150, 90, 60, 20, 0, 0, 0, 0] }), A = D.sideOf(quiet, "ai"), B = D.sideOf(busy, "kitchen");
+  assert.deepEqual([D.needsOf(quiet), D.needsOf(busy)], ["ads", "team"]);
+  for (const S of [A, B, D.sideOf(mid({ line: [400, 300, 200, 0, 0, 0] }), "ai"), D.sideOf(mid(), "packaging", 5)]) for (const w of ["ads", "goods", "team"]) for (const k of [0, 1, 2]) {
+    assert.ok(S.gets[w][k] >= (S.gets[w][k - 1] || 0) && S.costs[w][k] <= (S.costs[w][k - 1] || 0), `${w} ${k}: help never costs whoever gets it, and never pays whoever gives it: ${JSON.stringify(S)}`);
+  }
+  const t = { i: ["team", 1], u: ["ads", 1], days: 7 }, [me, them] = D.weigh(t, A, B), back = D.weigh(D.flip(t), B, A);
+  assert.ok(me.hour > 0 && them.hour > 0 && me.k > 0.1 && them.k > 0.1 && D.verdict([me, them]) === "fair" && back[0].hour === them.hour && back[1].k === me.k, "hands for customers: good for both");
+  const sign = (s, them, t) => { E.act(s, ["mail", { does: [["deal", 0], ["contract", { id: "x", name: "Haan Ji", biz: them, ...D.contract(t, s.biz, them) }]] }]); return s; };
+  const s = sign(copy(quiet), "ai", t), up = E.rates(s).net - E.rates(quiet).net;
+  assert.ok(Math.abs(up / me.hour - 1) < 0.1 && s.tot.deals === 1 && E.calm(s).net === E.calm(quiet).net, `${up} was promised as ${me.hour}`);
+  assert.ok(E.dealsOf(run(s, 7 * DAY - 1)).length === 1 && E.dealsOf(run(s, 1)).length === 0 && s.deals.length === 0, "a week, then it is over");
+  // away: it goes on without the player, and ends in time
+  const gone = (s) => E.act(s, ["away", 7200]).cash, all = gone(sign(copy(quiet), "ai", { ...t, days: 14 })), none = gone(copy(quiet)), half = gone(sign(copy(quiet), "ai", { ...t, days: 2.5 }));
+  assert.ok(all > none * 1.05 && Math.abs((half - none) / (all - none) - 0.5) < 0.02, "half of the time, half of what it brings");
+  // the one with the same partner again takes the place of the first; a loaded startup from before there were contracts has none
+  const two = sign(sign(copy(quiet), "ai", t), "ai", { ...t, days: 30 }); assert.ok(two.deals.length === 1 && two.deals[0].to === two.t + 30 * DAY);
+  const old = copy(quiet); delete old.deals; assert.ok(run(old, 3) && E.dealsOf(old).length === 0 && sign(old, "ai", t).deals.length === 1);
+  // a fee: a round sum every hour from the smaller one's size, a bill for the one and revenue for the other, and nobody is ever stuck with it
+  const pays = { i: ["pay", 1], u: ["ads", 2], days: 7 }, fee = D.feeOf(pays, A.g, B.g), paid = { ...pays, fee }, [poorer, richer] = D.weigh(paid, A, B);
+  assert.ok(Math.abs(fee / (Math.min(A.g, B.g) * 0.08) - 1) < 0.06 && fee === Number(fee.toPrecision(2)) && richer.hour === fee + B.costs.ads[2] && poorer.hour === A.gets.ads[2] - fee && !D.fair({ i: ["pay", 0], u: ["pay", 2] }));
+  const payer = sign(copy(quiet), "ai", paid), payee = sign(copy(busy), "kitchen", D.flip(paid)), bill = E.rates(payer), without = E.rates({ ...payer, deals: [{ ...payer.deals[0], fee: 0 }] }), got = E.rates(payee), not = E.rates({ ...payee, deals: [{ ...payee.deals[0], fee: 0 }] });
+  assert.ok(Math.abs(without.net - bill.net - fee) < 0.01 && Math.abs(bill.rent - without.rent - fee) < 0.01 && Math.abs(got.net - not.net - fee) < 0.01 && Math.abs(got.rev - not.rev - fee) < 0.01 && got.basket === not.basket, "a bill, and one more customer");
+  const broke = sign(copy(quiet), "ai", { ...paid, fee: fee * 1000 }); broke.cash = 0; run(broke, 600); assert.ok(broke.cash >= 0 && E.act(broke, ["tap", 5]).cash > 0);
+  // one makes what the other needs: more of it, and it costs nothing; a partner you know does more
+  assert.ok(D.gets(["goods", 1], "packaging", "kitchen")[1] < D.gets(["goods", 1], "space", "kitchen")[1] && D.costs(["goods", 1], "packaging", "kitchen") === null && D.costs(["goods", 1], "space", "kitchen")[1] > 1);
+  assert.ok(D.gets(["ads", 1], "ai", "kitchen", 5)[1] > D.gets(["ads", 1], "ai", "kitchen", 1)[1] && D.gets(["ads", 1], "ai", "kitchen", 5)[1] === D.gets(["ads", 1], "ai", "kitchen", 50)[1]);
+  E.act(s, ["mail", { does: [["deal", 1]] }]); s.t += 5 - (s.t % 5) - 1; E.step(s); assert.ok(s.me.badges.includes("synergy"));
+  const dark = hit("power"), sun = (biz) => sign(mid({ env: dark }), biz, { i: ["team", 0], u: ["team", 0], days: 7 });
+  assert.ok(E.calamities(sun("solar"))[0].eased && !E.calamities(sun("cabs"))[0].eased, "a friend with solar panels");
+  assert.ok(E.calamities(mid({ env: dark, boosts: [["want", 1, 1e9, "Surya", "solar"]] }))[0].eased, "also in a deal from before");
+});
+
+test("haggling: every startup of the game can be talked into a deal that is good for both, and nobody waits for ever", () => {
+  const A = D.sideOf(mid(), "ai"), day = 20820, seen = new Set();
+  for (const r of rivalsAt(day)) for (const d of [day, day + 1]) {
+    const m = D.mood(r, d), B = D.sideOfCard({ ...r, ...m }, "kitchen"), mine = D.sideOf(mid(), r.biz), best = D.suggest(mine, B), [a, b] = D.weigh(best, mine, B);
+    assert.deepEqual(m, D.mood(r, d)); assert.ok(m.gross > 1000 && Math.abs(E.priceOf(m.gross) / r.value - 1) < 0.01 && a.k > 0.03 && b.k > 0.03 && ["fair", "me", "them"].includes(D.verdict([a, b])), r.name);
+    seen.add(m.temper).add(m.needs);
+    const greedy = { i: ["ads", 0], u: ["goods", 2], days: 14 }, cheeky = { i: ["pay", 0], u: ["team", 2], days: 7 };
+    for (const t of [greedy, cheeky, best]) {
+      const [say, x] = D.haggle(t, mine, B, m.temper, 3);
+      assert.ok(["yes", "near", "far"].includes(say) && D.haggle(x, mine, B, m.temper, 1)[0] === "yes" && x.days === t.days && D.weigh(x, mine, B)[0].k > 0, `${r.name}: what they offer they sign`);
+      if (say !== "yes") assert.equal(D.haggle(t, mine, B, m.temper, 1)[0], "no");
+    }
+  }
+  assert.deepEqual([...seen].sort(), [0, 1, 2, "ads", "team"]);
+  assert.ok(A.g > 0 && D.ROUNDS > 1 && D.LENGTHS.length === 3);
 });
 
 test("hiring: three real choices, and each of them is right for somebody", () => {

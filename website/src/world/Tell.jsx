@@ -6,8 +6,8 @@ import { pictureOf } from './art/picture'
 import { addressOf, post, saying, share } from './share'
 import { Btn, Icon, Sheet } from './ui'
 
-const TITLE = { opened: (s) => `${s.name} is open`, stage: () => 'Tell the others', raise: () => 'Tell the others', exit: () => 'Tell the others' }
-export default function Tell({ s, what, last = 'Not now', toast, onClose }) { // what: 'opened', 'stage', 'raise' or 'exit'
+const TITLE = { opened: (s) => `${s.name} is open`, stage: () => 'Tell the others', raise: () => 'Tell the others', exit: () => 'Tell the others', deal: () => 'Tell the others' }
+export default function Tell({ s, what, last = 'Not now', toast, onClose }) { // what: 'opened', 'stage', 'raise', 'deal' or 'exit'
   const { user } = useAuth(), [text, setText] = useState(() => saying(s, what)), [url, setUrl] = useState(''), [busy, setBusy] = useState(false)
   useEffect(() => { let made; pictureOf(s, what).then((b) => setUrl(made = URL.createObjectURL(b))); return () => URL.revokeObjectURL(made) }, [s, what])
   const tell = async () => { setBusy(true); try { await post(s, what, user.username, text.trim()); toast('tick', 'Posted on startsy.'); onClose() } catch (e) { toast('close', e.message); setBusy(false) } }

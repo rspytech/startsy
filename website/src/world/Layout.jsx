@@ -6,7 +6,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { BUSINESSES } from '../../../web-backend/src/world/businesses.js'
 import { CALAMITY, EASE, FOREVER, FORCES, ISSUE, issueText, placeName } from '../../../web-backend/src/world/economy.js'
-import { CITY, MOVE, calamities, calm, clock, live, repairCost, working, worthOf } from '../../../web-backend/src/world/engine.js'
+import { CITY, MOVE, calamities, calm, clock, dealsOf, live, repairCost, working, worthOf } from '../../../web-backend/src/world/engine.js'
 import { EVENTS } from '../../../web-backend/src/world/events.js'
 import { BADGES, GIFTS, GIFT_FROM, STAGES } from '../../../web-backend/src/world/path.js'
 import { useAuth } from '../lib/auth'
@@ -15,6 +15,7 @@ import { Stuck } from '../components/ui'
 import Badges from './Badges'
 import { Split, hourOf } from './Books'
 import { Freed, Together, Welcome, called, first as firstOf, outside } from './Crew'
+import { Deal, Shake, knockOn, knocks, signed } from './Deals'
 import { DotFace, Model, cheer } from './Pictures'
 import Tell from './Tell'
 import { coach } from './coach'
@@ -183,16 +184,17 @@ function Menu({ onClose, open }) {
 // ---- what is going on over the picture ----------------------------------------------------------------------------------------------------------
 const WHY = { rush: ['bolt', 'Rush hour'], stage: ['flag', 'New stage'], news: ['news', 'In the news'], move: ['bell', 'Your campaign'], gift: ['gift', 'Gift'] }
 const left = (c) => (c.to < FOREVER ? real((c.to - Date.now()) / 1000) : '')
-function goingOn(s) { // calamities first, then what helps or hurts for a while: { key, icon, name, good, hits, time, storm }
+function goingOn(s) { // calamities first, then what helps or hurts for a while, then the deals: { key, icon, name, good, hits, fee, time, storm }
   const by = {}
   for (const b of s.boosts) if (b[2] > s.t) (by[b[3] || b[0]] ||= []).push(b)
   return [
     ...calamities(s).map((c) => { const C = CALAMITY[c.what]; return { key: c.id, storm: c.id, icon: C.icon, name: c.title || C.name, good: C.good, hits: c.hits, time: left(c) } }),
     ...Object.entries(by).map(([key, list]) => { const good = helps(list[0]), [icon, name] = WHY[list[0][3]] || [good ? 'shake' : 'alert', list[0][3] || (good ? 'Going well' : 'A rough patch')]; return { key, icon, name, good, hits: list, time: real(Math.max(...list.map((b) => b[2])) - s.t) } }),
+    ...dealsOf(s).map((d) => ({ key: d.id, icon: 'shake', name: d.name, good: true, hits: d.does, fee: d.fee, time: real(d.to - s.t) })),
   ]
 }
-function Over({ toast, open }) { // on the left the day and what is going on, on the right one thing to take: a surprise, today's gift, or your own campaign
-  const { game: s, day, off, crew } = useWorld(), c = clock(s.t), list = goingOn(s), [first] = list, [name, text] = BUSINESSES[s.biz].move, e = s.ev && EVENTS[s.ev[0]]
+function Over({ toast, open }) { // on the left the day and what is going on, on the right one thing to take: a surprise, a partner at the door, today's gift, or your own campaign
+  const W = useWorld(), { game: s, day, off, crew } = W, c = clock(s.t), list = goingOn(s), [first] = list, [name, text] = BUSINESSES[s.biz].move, e = s.ev && EVENTS[s.ev[0]], [knock] = W.seat < 0 ? knocks(W) : []
   const grab = () => { const r = play('catch'); if (r) { sound('claim'); cheer(); toast('gift', r.boost ? 'Everything counts double for 30 s.' : `+§${num(r.cash)}`) } }
   const present = () => { const r = play('gift', S.day), [now, next] = [GIFTS[r?.streak - 1], GIFTS[r?.streak]]; if (r) { sound('claim'); cheer(); toast('gift', `+§${num(r.cash)}, day ${r.streak} in a row.${next ? ` Tomorrow it is ${Math.round((next / now - 1) * 100)}% more.` : ''}`) } }
   const move = () => { if (play('move')) { sound('stage'); cheer(); toast('horn', `${name}. ${text}`) } }
@@ -207,6 +209,7 @@ function Over({ toast, open }) { // on the left the day and what is going on, on
       </div>
       <div className="absolute right-2 top-2">
         {e ? sign(`Something has happened: ${e.title}`, e.icon, '#f26d6d', () => open('event'), true, <span className="absolute inset-x-0 bottom-0 h-1 origin-left bg-alert" style={{ transform: `scaleX(${Math.max(0, (s.ev[1] - s.t) / 60)})` }} />)
+          : knock ? sign(knock.terms ? `An offer from ${knock.who.name}` : `${signed(knock).name} has signed. Shake hands`, 'shake', '#f0bf45', () => open(knockOn(knock)), true)
           : s.stage >= GIFT_FROM && day > s.me.gift[0] && can('gift') ? sign("Today's gift", 'gift', '#f0bf45', present, true)
             : s.stage >= MOVE.from && s.t >= s.moveAt && can('move') && sign(`Start your own campaign: ${name}`, 'horn', '#00de62', move)}
       </div>
@@ -219,7 +222,7 @@ function Now({ onClose, open }) { // everything that helps or hurts at the momen
   useEffect(() => { if (!list.length) onClose() }, [list.length, onClose])
   return (
     <Sheet title="Going on now" onClose={onClose}>
-      <ul className="w-box w-list">{list.map((x) => <Item key={x.key} icon={x.icon} hue={x.good ? 1 : 2} name={x.name} sub={<Hits list={x.hits} />} onOpen={x.storm && (() => open({ storm: x.storm }))} right={<span className="tnum text-sm text-muted">{x.time}</span>} />)}</ul>
+      <ul className="w-box w-list">{list.map((x) => <Item key={x.key} icon={x.icon} hue={x.good ? 1 : 2} name={x.name} sub={<Hits list={x.hits} fee={x.fee} />} onOpen={x.storm && (() => open({ storm: x.storm }))} right={<span className="tnum text-sm text-muted">{x.time}</span>} />)}</ul>
     </Sheet>
   )
 }
@@ -370,7 +373,7 @@ export default function Layout() {
     if (kind === 'joined') { sound('stage'); toast('people', `${called(what)} is your ${TEAM[what.h][0]} now.`) }
     if (kind === 'gone') toast('person', `${called(what)} has left. Somebody from the town has taken over.`)
     if (kind === 'stage') { sound('stage'); party(what) } // somebody else has moved the startup up
-    if (kind === 'letter') { sound('letter'); toast('letter', 'Something has come for you.') }
+    if (kind === 'letter' || kind === 'asked') { const p = signed(what), deal = what.kind === 'deal' && what.who?.biz; sound('letter'); toast(p || deal ? 'shake' : 'letter', p ? `${p.name} has signed. Shake hands, and it starts.` : kind === 'asked' && deal ? `${what.who.name} has an offer for you.` : 'Something has come for you.') }
     if (kind === 'rush') sound('rush')
     if (kind === 'fixed') { sound('claim'); cheer(); toast('tick', 'Solved. Everything runs again.') }
     if (kind === 'toast') toast(...what)
@@ -412,6 +415,7 @@ export default function Layout() {
               : stage ? <Party stage={stage} onClose={close} tell={() => setSheet({ tell: 'stage' })} />
                 : is('event') ? <Event onClose={close} /> : is('fix') ? <Fix onClose={close} /> : storm ? <Storm id={storm} onClose={close} />
                   : is('hint') ? <Hint onClose={close} show={show} open={open} /> : is('road') ? <Road onClose={close} show={show} /> : is('hour') ? <Hour onClose={close} />
+                    : sheet?.deal ? <Deal key={sheet.deal.a?.id || sheet.deal.who.id} {...sheet.deal} toast={toast} open={open} onClose={close} /> : sheet?.shake ? <Shake key={sheet.shake.id} l={sheet.shake} toast={toast} open={open} serve={() => { close(); show({ spot: 'serve' }) }} onClose={close} />
                     : is('now') ? <Now onClose={close} open={open} /> : is('menu') ? <Menu onClose={close} open={open} /> : is('badges') ? <Badges onClose={close} /> : null}
       </div>
     )}</Explains>
