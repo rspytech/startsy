@@ -197,7 +197,7 @@ export function Present({ id, name, onClose, onDone }) { // id, name: for one st
         </>
       ) : (
         <>
-          <ul className="-my-2">{Object.entries(GIFTS).map(([k, [icon, title, more]]) => <Item key={k} icon={icon} dark name={title} sub={more} onOpen={() => setKind(k)} right={<Icon name="right" size={18} className="text-muted" />} />)}</ul>
+          <ul className="-mt-2">{Object.entries(GIFTS).map(([k, [icon, title, more]]) => <Item key={k} icon={icon} dark name={title} sub={more} onOpen={() => setKind(k)} right={<Icon name="right" size={18} className="text-muted" />} />)}</ul>
           {!id && before.length > 0 && <Fold name="Sent before" right={before.length}><ul className="space-y-2 text-sm">{[...before].reverse().map((p) => <li key={p.id} className="flex items-start gap-2.5"><Icon name={GIFTS[p.kind][0]} size={18} className="mt-0.5 text-muted" /><span className="min-w-0 flex-1 text-soft">“{p.text}”</span><span className="shrink-0 text-xs text-muted">{ago(p.at)}</span></li>)}</ul></Fold>}
         </>
       )}

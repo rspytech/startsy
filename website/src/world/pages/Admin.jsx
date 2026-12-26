@@ -41,7 +41,7 @@ function Hire({ s, h, onClose }) { // three people have applied; when somebody h
   return (
     <Sheet title={TEAM[h][0]} sub={level ? `Level ${level} now. Somebody new starts at ${less}` : TEAM[h][1]} onClose={onClose}>
       {loves(s, h) && <p><Tag>{`Counts ${Math.round((FAVOURITE - 1) * 100)}% more in your business`}</Tag></p>}
-      <ul className="-my-2">
+      <ul className="-mt-2">
         {list.map((k) => {
           const T = TRAITS[k], n = k === TRAINED ? level : level ? less : 1, name = nameOf(s, h, k)
           return (
