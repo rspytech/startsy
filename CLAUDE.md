@@ -800,8 +800,9 @@ Still open:
    (script.google.com, "Untitled project"); its address and key are on Render `startsy-web-secrets` (`GMAIL_RELAY_URL`,
    `GMAIL_RELAY_SECRET`). The founder sent the test from Admin → Emails and it looked right in Gmail on the phone.
    Nothing had been sent to members at that point.
-   **Not connected any more on 2026-12-26:** Admin → Emails on the live site says so and would send from `no-reply@startsy.in`: the running
-   server lacks `GMAIL_RELAY_URL` or `GMAIL_RELAY_SECRET`. Look at Render → `startsy-web-secrets` with the founder before the next send.
+   **2026-12-26:** `GMAIL_RELAY_URL` was gone from `startsy-web-secrets` (nobody knows why), so emails would have come from `no-reply@startsy.in`.
+   Put back with the founder's OK on the service itself (Render → `startsy-web` → Environment), not in the group; `GMAIL_RELAY_SECRET` is
+   still in the group. Admin → Emails shows the team Gmail again; a test email since then: not yet. Look at "Sent from" there before a send.
 5. Cloudinary: if a PDF link fails in HQ, turn on "Allow delivery of PDF and ZIP files" in its security settings.
 6. Cloudflare in front of startsy.in for security headers; optional Turnstile CAPTCHA and "Continue with Google"
    (need accounts and keys only the founder can create).
