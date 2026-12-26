@@ -88,7 +88,7 @@ function From({ r }) { // where the people of an average hour come from
     <section className="w-box space-y-3 px-3.5 py-3.5">
       <header className="flex items-baseline justify-between gap-3"><h1 className="font-display text-lg leading-tight">Customers<Why term="funnel" /></h1><span className="tnum text-sm text-soft">{num(r.want)} an hour</span></header>
       <div className="flex h-4 gap-0.5 overflow-hidden rounded-full" aria-hidden="true">{parts.filter((p) => p[1] > 0).map(([n, v, c]) => <span key={n} style={{ flex: `${v / r.want} 0 4px`, background: c }} />)}</div>
-      <ul className="grid grid-cols-3 gap-2 text-[0.8125rem]">{parts.map(([n, v, c, term]) => <li key={n}><span className="flex items-center gap-1.5 whitespace-nowrap text-muted"><i className="size-2 shrink-0 rounded-full" style={{ background: c }} />{n}<Why term={term} /></span><span className="tnum text-base">{pct(v / r.want)}</span></li>)}</ul>
+      <ul className="flex justify-between gap-2 text-[0.8125rem] max-[359px]:text-xs">{parts.map(([n, v, c, term]) => <li key={n}><span className="flex items-center gap-1.5 whitespace-nowrap text-muted max-[359px]:gap-1"><i className="size-2 shrink-0 rounded-full" style={{ background: c }} />{n}<Why term={term} /></span><span className="tnum text-base">{pct(v / r.want)}</span></li>)}</ul>
     </section>
   )
 }

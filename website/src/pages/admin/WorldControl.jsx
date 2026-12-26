@@ -218,7 +218,7 @@ export default function Control() {
   return (
     <>
       {place !== 'all' && <button type="button" className="chip" onClick={() => setQ({}, { replace: true })}><Icon name="pin" size={16} />In {placeName(place)}<Icon name="close" size={14} alt="Everywhere again" /></button>}
-      <ul className="grid grid-cols-2 gap-2.5 lg:grid-cols-3">{TILES.map(([k, icon, name, , [text, tone = 'text-muted']]) => <li key={k}><button type="button" onClick={() => { setSaid(''); setOpen(k) }} className="w-box flex w-full items-center gap-3 px-3.5 py-3.5 text-left transition-colors hover:border-white/30"><Icon name={icon} size={22} className="text-soft" /><span className="min-w-0"><span className="block font-display text-base leading-tight">{name}</span><span className={`mt-0.5 block truncate text-[0.8125rem] ${tone}`}>{text}</span></span></button></li>)}</ul>
+      <ul className="grid grid-cols-2 gap-2.5 lg:grid-cols-3">{TILES.map(([k, icon, name, , [text, tone = 'text-muted']]) => <li key={k}><button type="button" onClick={() => { setSaid(''); setOpen(k) }} className="w-box flex w-full items-center gap-3 px-3.5 py-3.5 max-[359px]:gap-2 max-[359px]:px-2.5 text-left transition-colors hover:border-white/30"><Icon name={icon} size={22} className="text-soft" /><span className="min-w-0"><span className="block font-display text-base leading-tight">{name}</span><span className={`mt-0.5 block truncate text-[0.8125rem] ${tone}`}>{text}</span></span></button></li>)}</ul>
       <p role="status" className="flex items-center gap-2 text-sm text-go empty:hidden">{said && <><Icon name="tick" size={18} />{said}</>}</p>
       <OnNow quiet="Everything is as usual." />
       <Log />

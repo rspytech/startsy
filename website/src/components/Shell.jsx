@@ -104,14 +104,14 @@ export function AppLayout({ admin = false }) {
           <Corner />
         </header>
         <div className="flex min-w-0 flex-1">
-          <main id="main" key={location.pathname} className={`page-in w-full min-w-0 flex-1 lg:border-r lg:border-line ${admin ? '' : 'max-w-2xl'}`}><Outlet /></main>
+          <main id="main" key={location.pathname} className={`page-in w-full min-w-0 flex-1 lg:border-r lg:border-line ${admin ? '' : 'max-w-2xl md:max-lg:mx-auto md:max-lg:border-x md:max-lg:border-line'}`}><Outlet /></main>
           <div className="sticky top-0 hidden h-min shrink-0 px-3 py-3 lg:ml-auto lg:block"><Corner /></div>
         </div>
       </div>
       <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 flex justify-around border-t border-line bg-night pb-[env(safe-area-inset-bottom)] lg:hidden">
         {tabs.map(({ to, label, Icon, badge }) => (
           <NavLink key={to} to={to} end={to === '/home'} aria-label={label}
-            className={({ isActive }) => `relative flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[0.6875rem] transition-colors duration-200 ${isActive ? 'tab-active text-go' : 'text-muted'}`}>
+            className={({ isActive }) => `relative flex min-h-14 flex-1 max-[359px]:flex-auto flex-col items-center justify-center gap-0.5 text-[0.6875rem] transition-colors duration-200 ${isActive ? 'tab-active text-go' : 'text-muted'}`}>
             <span aria-hidden="true" className="tab-bar-line absolute inset-x-[30%] top-0 h-0.5 rounded-full bg-go" />
             <Icon size={21} strokeWidth={1.75} aria-hidden="true" className="tab-icon" />
             {label}
