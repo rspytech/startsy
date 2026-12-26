@@ -192,12 +192,12 @@ test('a page whose files are gone after a release loads itself once more, then s
 
 test('phone: the map of India still answers after a zoom that began on a name, although the name went out of sight', () => withPage('phone', async (page) => {
   await page.goto('/world/new/kitchen')
-  const map = page.locator('.w-scene'), cdp = await page.context().newCDPSession(page), { x, y, width, height } = await map.getByRole('button', { name: 'Kochi', exact: true }).boundingBox()
+  const map = page.locator('.w-scene'), cdp = await page.context().newCDPSession(page), { x, y, width, height } = await map.getByRole('button', { name: 'Bengaluru', exact: true }).boundingBox()
   const touch = (type, ...points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map((p, id) => ({ x: x + width / 2, y: p, id })) })
-  await touch('touchStart', y + height / 2, y - 60)
-  for (let far = 10; far <= 100; far += 10) await touch('touchMove', y + height / 2 + far, y - 60 - far)
+  await touch('touchStart', y + height / 2, y - 110)
+  for (let far = 13; far <= 130; far += 13) await touch('touchMove', y + height / 2 + far, y - 110 - far)
   await touch('touchEnd')
-  await map.getByRole('button', { name: 'Kochi', exact: true }).waitFor({ state: 'detached' })
+  await map.getByRole('button', { name: 'Bengaluru', exact: true }).waitFor({ state: 'detached' })
   await map.getByRole('button', { name: 'Hyderabad', exact: true }).tap()
   await page.getByRole('button', { name: 'Open in Hyderabad' }).waitFor()
 }))
@@ -600,7 +600,7 @@ for (const screen of Object.keys(screens)) {
     await page.getByRole('button', { name: 'Start it' }).click()
     const flood = other.page.getByRole('button', { name: /^Flood/ })
     await flood.click()
-    await other.page.getByRole('dialog', { name: 'Flood' }).getByRole('button', { name: 'Close', exact: true }).last().click()
+    await other.page.getByRole('dialog', { name: /^(Flood|Going on now)$/ }).filter({ hasText: 'Flood' }).getByRole('button', { name: 'Close', exact: true }).last().click() // a list when something else is on too
     await fits(page)
     await page.getByRole('listitem').filter({ hasText: 'Flood' }).getByRole('button', { name: 'End it' }).click()
     await flood.waitFor({ state: 'detached' })
