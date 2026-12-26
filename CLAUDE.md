@@ -778,7 +778,8 @@ Still open:
   - Not checked on a real phone (only in browsers of phone size, with real touch events). Left out for now: shares in other players'
     startups, speed and pause, the Android app (`docs/WORLD.md`, last section).
   - Rupees stay outside the game: the levels game (`config/play.js`) and the HQ card on `/`.
-- **One role in the app:** `development-app` has it, the next APK brings it. Until then the live app's second tick gets "Pick one".
+- **One role in the app:** `development-app` has it, the next APK brings it. Until then the live app's second tick gets "Pick one". Sign-up and
+  Settings with it were only bundled and read, not looked at on the emulator yet: do that before the APK.
 
 1. **Share the new APK**: every user of the old app must uninstall it first (new signing key) and sign up again on
    the new app (old accounts are gone). Decide where users get it (link or Play Store). Version 1.1.0 (build 20ff9bbc)
