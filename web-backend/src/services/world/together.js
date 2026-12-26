@@ -14,6 +14,7 @@ import { box, collect } from "./letters.js";
 import { arrived, split } from "./market.js";
 
 const GAP = 45, HERE = 45_000, TAPS = 12; // seconds without anybody until that is being away (as in the browser, store.js); how long somebody counts as here; taps a second
+const LIGHT = ["tap", "mend"]; // serving and repairing by hand: many times a second, and nothing the others have to see at once
 const tables = new WeakMap(); // record -> { n: things that have happened, out: not told yet, at: { member's id: { sid, k, seen, taps, t } } }, while the server runs
 const tableOf = (d) => tables.get(d) || tables.set(d, { n: 0, out: [], at: {} }).get(d);
 const crew = (d) => Object.entries(d.game?.crew || {});
@@ -72,7 +73,7 @@ async function news(d, me, since) { // what a browser asks for now and then: let
 function allowed(d, seat, mine, move) { // what this person may do, with what only the server knows put into it; or null
   const [kind, x] = move;
   if (kind === "env" || kind === "away" || (seat >= 0 && !may(seat, move))) return null;
-  if (kind === "tap") { const n = Math.floor(Math.min(x, mine.taps)); if (!(n >= 1)) return null; mine.taps -= n; return ["tap", n, 1]; }
+  if (LIGHT.includes(kind)) { const n = Math.floor(Math.min(kind === "tap" ? x : move[2], mine.taps)); if (!(n >= 1)) return null; mine.taps -= n; return kind === "tap" ? [kind, n, 1] : [kind, x, n, 1]; }
   if (kind === "gift") return giftToday(x) ? move : null;
   if (kind !== "mail") return move;
   const letter = d.letters.find((l) => l.id === x);
@@ -97,7 +98,7 @@ export async function playing(id, said, closed) { // one message of a browser: w
   }
   spread(d, all);
   if (s.over) { await closed(d); return { k: mine.k }; }
-  if (moves.some(([, kind]) => kind !== "tap")) show(d);
+  if (moves.some(([, kind]) => !LIGHT.includes(kind))) show(d);
   touch(d);
   const more = since === undefined ? {} : { ...(await news(d, me, since)), name: s.name, here: here(d) };
   return { ...more, n: c.n, t: s.t, k: mine.k, mark: mark(s), age: age(d) };

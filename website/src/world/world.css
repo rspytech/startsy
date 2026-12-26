@@ -123,6 +123,7 @@ li:last-child > .w-option { border-bottom: 0; }
 .w-back { display: inline-flex; align-items: center; gap: 6px; min-height: 46px; padding: 0 16px 0 12px; flex-shrink: 0; border: 1px solid var(--color-line-strong); border-radius: 999px; font-family: var(--font-display); font-size: 0.9375rem; color: var(--color-soft); background: rgb(255 255 255 / 0.05); transition: color 160ms, background-color 160ms, transform 160ms var(--ease-out-quint); }
 @media (hover: hover) { .w-back:hover { color: var(--color-ink); background: rgb(255 255 255 / 0.12); } }
 .w-back:active { transform: scale(0.965); }
+.w-mend { width: 100%; min-height: 62px; gap: 12px; touch-action: manipulation; }
 .w-serve { flex: 1; min-height: 62px; padding: 0 16px; font-size: 1.125rem; gap: 12px; touch-action: manipulation; }
 @media (max-width: 1023px) { .w-back { padding: 0 12px 0 10px; } .w-back > span { position: absolute; clip-path: inset(50%); } }
 @media (min-width: 1024px) {

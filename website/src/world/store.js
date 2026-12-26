@@ -23,7 +23,7 @@ const blank = () => ({
 })
 export const S = Object.defineProperty(blank(), 'id', { get: () => S.crew?.[0].id ?? S.user }) // id: whose startup it is, for the map and the lists
 // parts: moves in batches [[moves, second, mark]]; the first of them is number base + 1. acked: what the server has seen, kept (base): what it has saved
-let L = null, tick = 0, timer = null, busy = false, nextSync = 0, nextNow = 0, fails = 0, savedAt = 0, taps = 0, here = 0, hiddenAt = 0
+let L = null, tick = 0, timer = null, busy = false, nextSync = 0, nextNow = 0, fails = 0, savedAt = 0, taps = 0, mends = null, here = 0, hiddenAt = 0 // taps: served and not counted yet; mends: [an issue, taps to repair it that are not counted yet]
 const subs = new Set(), ears = new Set(), read = new Set()
 
 export const changed = () => { tick++; subs.forEach((f) => f()) }
@@ -34,7 +34,7 @@ export const tell = (kind, what) => ears.forEach((f) => f(kind, what))
 export const guest = () => S.phase === 'ready' && !S.user
 
 // ---- this browser's copy ----------------------------------------------------------------------------------------------------------------
-function stored() { try { const x = JSON.parse(localStorage.getItem(KEY)); return x?.v === VERSION ? x : null } catch { return null } }
+function stored() { try { const x = JSON.parse(localStorage.getItem(KEY)); return x && (x.v === VERSION || !x.user) ? x : null } catch { return null } } // played with older rules: the server's copy counts, but a guest has only this one
 function save() {
   savedAt = Date.now()
   if (!L) return
@@ -84,11 +84,8 @@ function catchUp() {
     L.log.push([wait, 'away', gap]); L.last = s.t // the only move that lets time pass itself: it begins before it and the next one after it
     if (r && gap > 300 && r.cash > 0) S.report = r
   } else watch(() => {
-    for (let i = 0; i < gap; i++) {
-      if (taps && s.tapAt !== s.t) flush()
-      E.step(s)
-    }
-    if (taps && s.tapAt !== s.t) flush()
+    for (let i = 0; i < gap; i++) { flush(); E.step(s) }
+    flush()
   })
   if (!S.user && s.tot.play > GUEST_PLAYS) S.wall = true
   if (!T && s.t - (L.from ?? 0) > SEAL) seal()
@@ -98,7 +95,7 @@ function loop() {
   if (document.hidden && Date.now() - hiddenAt > 40_000) return // nobody looks: that is being away, counted when they are back
   catchUp()
   if (!S.elsewhere && Date.now() - savedAt > 5000) save()
-  if (T) { if (!S.elsewhere && (Date.now() > nextSync || T.open.some((x) => x[0] > T.sent && (x[2] !== 'tap' || Date.now() - T.at > 3000)))) post() }
+  if (T) { if (!S.elsewhere && (Date.now() > nextSync || T.open.some((x) => x[0] > T.sent && (!LIGHT.includes(x[2]) || Date.now() - T.at > 3000)))) post() }
   else if (!document.hidden && S.user && Date.now() > nextSync) sync()
   if (!document.hidden && !S.user && S.game && Date.now() > nextNow) askNow()
 }
@@ -131,18 +128,16 @@ export function play(...m) {
   changed()
   return r
 }
-// Tapping: many times a second, but the game counts once a second, with all the taps of that second.
+// Tapping, to serve or to repair: many times a second, but the game counts once a second, with all the taps of that second.
+const LIGHT = ['tap', 'mend']
 export function tapWorth(s) { // what one tap brings: [money, whether anybody is there]
   const r = E.live(s), each = r.basket * r.tap
   return E.working(s) ? [Math.max(each, (r.gross * 0.1 * r.tap) / 60), true] : [each * s.line[0], s.q - taps >= 1]
 }
 function flush() {
-  const n = Math.min(12, taps)
-  taps = 0
-  const m = T ? ['tap', n, 1] : ['tap', n], r = E.act(S.game, m)
-  if (!r) return
-  move(m)
-  if (r.rush) tell('rush')
+  const s = S.game, count = (...m) => { if (T) m.push(1); const r = E.act(s, m); if (r) move(m); return r }
+  if (taps && s.tapAt !== s.t) { const n = Math.min(12, taps); taps = 0; if (count('tap', n)?.rush) tell('rush') }
+  if (mends && s.mendAt !== s.t) { const [k, n] = mends; mends = null; if (count('mend', k, n)?.left === 0) tell('fixed') }
 }
 export function tap() {
   const s = S.game
@@ -150,8 +145,15 @@ export function tap() {
   const [worth, somebody] = tapWorth(s)
   if (!somebody) return { empty: true }
   taps++
-  if (s.tapAt !== s.t) { catchUp(); if (taps) flush(); changed() }
+  if (s.tapAt !== s.t) { catchUp(); flush(); changed() }
   return { cash: worth }
+}
+export const tapsLeft = (b) => Math.max(0, b.left - (mends?.[0] === b.k ? mends[1] : 0)) // until an issue is repaired by hand
+export function mend(b) { // one tap of that
+  const s = S.game
+  if (!s || s.over || S.elsewhere || S.wall || !tapsLeft(b)) return
+  mends = [b.k, Math.min(12, (mends?.[0] === b.k ? mends[1] : 0) + 1)]
+  if (s.mendAt !== s.t) { catchUp(); flush(); changed() }
 }
 
 // ---- the server -------------------------------------------------------------------------------------------------------------------------------
@@ -269,8 +271,8 @@ function shown() { // the server's game, and on top of it what the player has do
   })
 }
 function tellCrew(m) {
-  const last = T.open.at(-1)
-  if (m[0] === 'tap' && last?.[2] === 'tap' && last[0] > T.sent) last[3] += m[1]
+  const last = T.open.at(-1), n = m.length - 2 // the taps stand before the last sign
+  if (LIGHT.includes(m[0]) && last?.[0] > T.sent && last.slice(2, 2 + n).join() === m.slice(0, n).join()) last[2 + n] += m[n]
   else T.open.push([++T.k, S.game.t, ...m])
 }
 export function heard({ log, here: now }) { // what has happened in the startup, in its order; or who is here now
@@ -283,7 +285,7 @@ export function heard({ log, here: now }) { // what has happened in the startup,
     if (n !== T.n + 1 || (m[0] === 'mail' && m[1].does.some(([d]) => d === 'hire' || d === 'quit'))) return void open() // something got lost on the way; or somebody has come or gone
     until(T.sure, t); E.act(T.sure, m); T.n = n
     if (seat === S.seat) T.open = T.open.filter((x) => x[0] !== k)
-    else if (seat !== null && m[0] !== 'tap') { S.last = { seat, m, at: Date.now() }; up ||= m[0] === 'stage' }
+    else if (seat !== null && !LIGHT.includes(m[0])) { S.last = { seat, m, at: Date.now() }; up ||= m[0] === 'stage' }
   }
   shown(); changed()
   if (up) tell('stage', S.game.stage)

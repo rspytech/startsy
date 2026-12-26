@@ -169,7 +169,9 @@ test("issues: they stay until they are repaired, by hand or by somebody, and ins
     assert.ok(E.live(s).net < net * 0.99, `${i.id} hurts`);
     assert.equal(s.cash < cash, i.takes > 0);
     const hand = copy(s), over = copy(s);
-    for (let n = 0; n < i.work; n += 5) assert.ok(E.act(hand, ["mend", i.id, 5]));
+    assert.ok(i.work >= 100 && i.work <= 500, `${i.id}: ${i.work} taps`);
+    assert.ok(E.act(hand, ["mend", i.id, 12]) && !E.act(hand, ["mend", i.id, 12]) && !E.act(copy(s), ["mend", i.id, 13]), "once a second, as many as fingers can");
+    assert.equal(E.act(hand, ["mend", i.id, i.work - 12, 1]).left, 0);
     assert.ok(!hand.bad.length && hand.tot.fixed === 1 && Math.abs(E.live(hand).net - net) < 1);
     const safe = Object.assign(copy(s), { safe: 1 });
     assert.ok(E.repairCost(safe, i.id) <= E.repairCost(s, i.id) * 0.21);

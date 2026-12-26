@@ -21,7 +21,7 @@ const money = (n) => n >= 1e7 ? `${(n / 1e7).toFixed(n >= 1e8 ? 0 : 1)}cr` : n >
 const bestPrice = (s) => PRICES.map((p, k) => [E.rates({ ...s, price: k }, 1, false).net, k]).sort((a, b) => b[0] - a[0])[0][1];
 export function play({ biz, city = "pune", who = "casual", days = 10, seed = 1, log = false, moves = null }) { // moves: a list to write every move into, as a browser does
   const P = PEOPLE[who], s = E.create({ biz, name: "Bot", city, seed });
-  let last = 0;
+  let last = 0, mending = null;
   const act = (a) => { const at = s.t, r = E.act(s, a); if (r && moves) { moves.push([at - last, ...a]); last = s.t; } return r; };
   let lot = seed * 7919 + 13;
   const luck = () => { lot = (Math.imul(lot, 1103515245) + 12345) & 0x7fffffff; return lot / 0x7fffffff; };
@@ -48,7 +48,7 @@ export function play({ biz, city = "pune", who = "casual", days = 10, seed = 1, 
     STAGES[s.stage].goals.forEach((g, i) => doIt(["goal", i]));
     if (s.stage < STAGES.length - 1 && s.done.length === STAGES[s.stage].goals.length && doIt(["stage"])) { start.push({ stage: s.stage, min: played / 60, day: s.t / D, net: E.calm(s).net, value: E.valueOf(s), books: E.calm(s), best: bestPrice(s) }); say(`==== ${STAGES[s.stage].name}`); }
     if (s.stage === STAGES.length - 1 && s.done.length === 4 && !exitAt) { exitAt = { stage: STAGES.length, min: played / 60, day: s.t / D, net: E.calm(s).net, value: E.valueOf(s) }; start.push(exitAt); }
-    for (const b of s.bad) if (luck() < 0.15) { if (luck() < 0.4) doIt(["call", b.k]); else for (let n = 0; n < 5; n++) act(["mend", b.k, 6]); } // some seconds after it broke
+    for (const b of s.bad) if (luck() < 0.15) { if (luck() < 0.4) doIt(["call", b.k]); else mending ||= b.k; } // some seconds after it broke
     if (s.stage >= 2 && !s.safe) doIt(["safe", 1]);
     if (s.ev && luck() < 0.3) { const k = luck() < 0.5 ? 0 : 1; if (!doIt(["ev", k])) doIt(["ev", 1 - k]); }
     if (s.drop && luck() < 0.25) doIt(["catch"]);
@@ -77,6 +77,7 @@ export function play({ biz, city = "pune", who = "casual", days = 10, seed = 1, 
       E.step(s); played++; dry++; secs[s.stage]++;
       if (!E.working(s)) act(["tap", 1 + (luck() < 0.4 ? 1 : 0)]);
       else if (i % 60 < 25) act(["tap", P.taps + luck() >= 2 ? 2 : 1]);
+      if (mending && !act(["mend", mending, 6])) mending = null; // by hand, until it runs again
       if (dry > 20) waits[s.stage]++;
       if (i % (played < 600 ? 4 : 2) === 0) turn();
       if (played === marks[0] * 60) { const m = marks.shift(); notes.push(`${m}m ${money(E.calm(s).net)} (${money(s.tot.spent)})`); }

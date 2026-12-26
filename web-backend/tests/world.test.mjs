@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { io } from "socket.io-client";
 import { startServer } from "./helpers.mjs";
 import { act, around, create, mark, shares, step } from "../src/world/engine.js";
+import { VERSION } from "../src/world/numbers.js";
 
 const port = 5394;
 let s, a, b, c, owner;
@@ -25,7 +26,7 @@ function browser(who, sid) {
     pack() { me.parts.push([me.log, me.s.t, mark(me.s)]); me.log = []; me.last = me.s.t; },
     async sync(change = {}) {
       me.pack();
-      const r = (await call("/world/sync", { sid, v: 1, rev: me.rev, parts: me.parts, ...change })).data;
+      const r = (await call("/world/sync", { sid, v: VERSION, rev: me.rev, parts: me.parts, ...change })).data;
       if (r.reset) start(r.game, r.rev); else if (r.rev !== undefined) Object.assign(me, { rev: r.rev, parts: [] });
       if (me.s) me.hear(r);
       return r;
@@ -91,14 +92,14 @@ test("a server that stops loses nothing: the browser sends again what was not sa
   const rev = A.rev, cash = A.s.cash;
   A.pack();
   const sent = [...A.parts];
-  assert.equal((await as(a)("/world/sync", { sid: "phone1", v: 1, rev, parts: sent })).data.rev, rev + 1);
-  assert.equal((await as(a)("/world/sync", { sid: "phone1", v: 1, rev, parts: sent })).data.rev, rev + 1, "sent twice, played once");
+  assert.equal((await as(a)("/world/sync", { sid: "phone1", v: VERSION, rev, parts: sent })).data.rev, rev + 1);
+  assert.equal((await as(a)("/world/sync", { sid: "phone1", v: VERSION, rev, parts: sent })).data.rev, rev + 1, "sent twice, played once");
   await door("/world-restart?crash=1"); // the last part is gone
   A.wait(5); A.do("tap", 2);
   A.pack();
-  let r = (await as(a)("/world/sync", { sid: "phone1", v: 1, rev: rev + 1, parts: [A.parts[1]] })).data;
+  let r = (await as(a)("/world/sync", { sid: "phone1", v: VERSION, rev: rev + 1, parts: [A.parts[1]] })).data;
   assert.equal(r.again, rev);
-  r = (await as(a)("/world/sync", { sid: "phone1", v: 1, rev, parts: A.parts })).data;
+  r = (await as(a)("/world/sync", { sid: "phone1", v: VERSION, rev, parts: A.parts })).data;
   assert.equal(r.rev, rev + 2);
   const now = (await A.open()).game;
   assert.ok(now.cash > cash);

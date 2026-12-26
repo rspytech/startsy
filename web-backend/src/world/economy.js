@@ -84,25 +84,25 @@ export const FORCE = [0, 0.5, 1, 1.4], FORCES = ["", "Light", "Strong", "Severe"
 export const EASE = 75; // seconds of your own gross profit for doing something about it; it takes half of the damage away
 
 // ---- issues inside a startup: they stay until they are repaired, or until some minutes are over -----------------------------------------------
-// fix: what paying for it is called; pay: what that costs, in seconds of your own gross profit; work: taps to repair it yourself;
-// lasts: seconds until it is over by itself; from: the first stage it can happen in; takes: money that is gone at once. of: the
+// fix: what paying for it is called; work: taps to repair it yourself, 100 to 500, the worse the more (founder, 2026-12-26);
+// pay: what paying costs, in seconds of your own gross profit; lasts: seconds until it is over by itself; from: the first stage it can happen in; takes: money that is gone at once. of: the
 // department (HEADS) that can keep it from happening; strict: rules and machines, where a veteran has seen it all before.
-const issue = (id, icon, name, title, text, hits, fix, more) => ({ id, icon, name, title, text, hits, fix, pay: 60, work: 25, lasts: 240, from: 2, takes: 0, of: 0, ...more });
+const issue = (id, icon, name, title, text, hits, fix, work, more) => ({ id, icon, name, title, text, hits, fix, work, pay: 60, lasts: 240, from: 2, takes: 0, of: 0, ...more });
 export const ISSUES = [
-  issue("breakdown", "wrench", "Breakdown", "", "", [["cap", 0.5]], "Call a technician", { of: 3, strict: true }), // every business has its own: BREAKS
-  issue("power", "plug", "Power cut", "No power in your street", "The transformer said goodbye with a bang. Half of your place is dark.", [["cap", 0.6]], "Rent a generator"),
-  issue("strike", "flag", "Team on strike", "Your team has stopped working", "They want fair shifts. It is written on a very big board.", [["cap", 0.45]], "Agree and pay a bonus", { pay: 75, of: 4 }),
-  issue("supplier", "truck", "Supplier gone", "Your main supplier closed down", "No warning, no goodbye. What you need comes from somebody dearer now.", [["cogs", 1.35]], "Sign a new supplier", { of: 2 }),
-  issue("payments", "phone", "Payments fail", "Nobody can pay", "S Pay shows a spinning wheel. People put things back and go.", [["want", 0.6]], "Add a second way to pay", { of: 3 }),
-  issue("rumour", "social", "False rumour", "A false video about you goes around", "It has music and three million views. It isn't even your place.", [["want", 0.6], ["star", -0.3]], "Hold an open day", { of: 1 }),
-  issue("recall", "box", "Bad batch", "A whole batch came out wrong", "The first complaint came before noon. The photos came right after.", [["star", -0.7], ["want", 0.8]], "Take everything back", { of: 3 }),
-  issue("poached", "people", "Team poached", "A rival hired half of your team", "They left on a Monday, all together, with a cake.", [["cap", 0.55]], "Hire and train new people", { of: 4 }),
-  issue("theft", "lock", "Theft", "Somebody broke in last night", "The cash box is gone, and so is the lock.", [["cap", 0.8]], "Fit new locks", { takes: 60 }),
-  issue("fire", "flame", "Fire", "A short circuit in the store room", "Everybody got out in time. The shelves did not.", [["cap", 0.35], ["cogs", 1.2]], "Rebuild the store room", { pay: 110, work: 40, lasts: 360, from: 3 }),
-  issue("tax", "stamp", "S Tax notice", "The S Tax desk found a mistake", "One number is in the wrong box. They want to talk about all the others.", [["cap", 0.85], ["cogs", 1.25]], "Let an accountant sort it out", { from: 3, of: 2, strict: true }),
-  issue("leak", "shield", "Data leak", "Somebody copied your customer list", "Names and phone numbers. People ask what you will do now.", [["want", 0.65], ["star", -0.4]], "Hire a security expert", { pay: 80, from: 3, of: 3, strict: true }),
-  issue("app", "phone", "App down", "Your app is down", "The error page is very polite. That is all it can do.", [["want", 0.55]], "Bring in two engineers", { from: 4, of: 3 }),
-  issue("court", "scale", "Letter from the court", "Somebody says your name is theirs", "Until the court decides, half of your posters have to come down.", [["want", 0.65]], "Let a lawyer answer", { pay: 90, from: 4, of: 2, strict: true }),
+  issue("breakdown", "wrench", "Breakdown", "", "", [["cap", 0.5]], "Call a technician", 200, { of: 3, strict: true }), // every business has its own: BREAKS
+  issue("power", "plug", "Power cut", "No power in your street", "The transformer said goodbye with a bang. Half of your place is dark.", [["cap", 0.6]], "Rent a generator", 150),
+  issue("strike", "flag", "Team on strike", "Your team has stopped working", "They want fair shifts. It is written on a very big board.", [["cap", 0.45]], "Agree and pay a bonus", 300, { pay: 75, of: 4 }),
+  issue("supplier", "truck", "Supplier gone", "Your main supplier closed down", "No warning, no goodbye. What you need comes from somebody dearer now.", [["cogs", 1.35]], "Sign a new supplier", 200, { of: 2 }),
+  issue("payments", "phone", "Payments fail", "Nobody can pay", "S Pay shows a spinning wheel. People put things back and go.", [["want", 0.6]], "Add a second way to pay", 150, { of: 3 }),
+  issue("rumour", "social", "False rumour", "A false video about you goes around", "It has music and three million views. It isn't even your place.", [["want", 0.6], ["star", -0.3]], "Hold an open day", 250, { of: 1 }),
+  issue("recall", "box", "Bad batch", "A whole batch came out wrong", "The first complaint came before noon. The photos came right after.", [["star", -0.7], ["want", 0.8]], "Take everything back", 300, { of: 3 }),
+  issue("poached", "people", "Team poached", "A rival hired half of your team", "They left on a Monday, all together, with a cake.", [["cap", 0.55]], "Hire and train new people", 250, { of: 4 }),
+  issue("theft", "lock", "Theft", "Somebody broke in last night", "The cash box is gone, and so is the lock.", [["cap", 0.8]], "Fit new locks", 100, { takes: 60 }),
+  issue("fire", "flame", "Fire", "A short circuit in the store room", "Everybody got out in time. The shelves did not.", [["cap", 0.35], ["cogs", 1.2]], "Rebuild the store room", 500, { pay: 110, lasts: 360, from: 3 }),
+  issue("tax", "stamp", "S Tax notice", "The S Tax desk found a mistake", "One number is in the wrong box. They want to talk about all the others.", [["cap", 0.85], ["cogs", 1.25]], "Let an accountant sort it out", 300, { from: 3, of: 2, strict: true }),
+  issue("leak", "shield", "Data leak", "Somebody copied your customer list", "Names and phone numbers. People ask what you will do now.", [["want", 0.65], ["star", -0.4]], "Hire a security expert", 400, { pay: 80, from: 3, of: 3, strict: true }),
+  issue("app", "phone", "App down", "Your app is down", "The error page is very polite. That is all it can do.", [["want", 0.55]], "Bring in two engineers", 350, { from: 4, of: 3 }),
+  issue("court", "scale", "Letter from the court", "Somebody says your name is theirs", "Until the court decides, half of your posters have to come down.", [["want", 0.65]], "Let a lawyer answer", 450, { pay: 90, from: 4, of: 2, strict: true }),
 ];
 export const ISSUE = Object.fromEntries(ISSUES.map((x) => [x.id, x]));
 export const BREAKS = {

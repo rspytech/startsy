@@ -21,7 +21,7 @@ import { coach } from './coach'
 import { change, helps } from './effects'
 import { clockOf, lower, many, num, pct, real, words } from './format'
 import { choices, choose, sound } from './sound'
-import { S, can, changed, guest, home as goHome, on, open as openHere, play, useWorld, whose } from './store'
+import { S, can, changed, guest, home as goHome, mend, on, open as openHere, play, tapsLeft, tell as say, useWorld, whose } from './store'
 import { TEAM, brief, goals, nextGoal, opens } from './steps'
 import { spends } from './terms'
 import { iconUrl } from './art/icons'
@@ -256,18 +256,23 @@ function Event({ onClose }) { // two ways out, each with what it brings
     </Sheet>
   )
 }
-function Fix({ onClose, toast }) { // pay somebody, or repair it yourself
-  const s = useWorld().game, list = s.bad, solve = (...m) => { const r = play(...m); if (!r) return sound('no'); if (r.left) return sound('tap'); sound('claim'); cheer(); toast('tick', 'Solved. Everything runs again.') }
+function Fix({ onClose }) { // pay somebody, or repair it yourself with a hundred taps and more
+  const s = useWorld().game, list = s.bad, [, again] = useState(0)
   useEffect(() => { if (!list.length) onClose() }, [list.length, onClose])
   if (!list.length) return null
-  const b = list[0], I = ISSUE[b.k], { title, text } = issueText(b, s.biz), cost = repairCost(s, b.k) // one after the other
+  const b = list[0], I = ISSUE[b.k], { title, text } = issueText(b, s.biz), cost = repairCost(s, b.k), left = tapsLeft(b), k = 1 - left / I.work // one after the other
+  const press = (e) => { if (e.type === 'pointerdown' ? e.button === 0 : e.detail === 0) { sound('tap'); mend(b); again((n) => n + 1) } } // at once, not when the finger is lifted
   return (
     <Sheet title={title} icon={<Tile icon={I.icon} hue={2} size={48} />} sub={`Over by itself in ${real(b.to - s.t)}${list.length > 1 ? `. ${list.length - 1} more after this` : ''}`} onClose={onClose}>
       <p className="text-soft">{text}<Why term="issue" /></p>
       <Hits list={I.hits} />
       {b.took > 0 && <p className="text-sm text-soft">They took <Money n={b.took} className="text-ink" />. With insurance it would have come back.<Why term="insurance" /></p>}
-      <Btn className="w-full" snd="" disabled={cost > s.cash} onClick={() => solve('call', b.k)}>{I.fix} <Money n={cost} /></Btn>
-      <Btn tone="quiet" className="w-full" snd="" onClick={() => solve('mend', b.k, 1)}><span className="absolute inset-y-0 left-0 w-full origin-left bg-go/20 transition-transform duration-200" style={{ transform: `scaleX(${1 - b.left / I.work})` }} aria-hidden="true" /><span className="relative">Do it yourself, <span className="tnum">{b.left}</span> taps</span></Btn>
+      <Btn className="w-full" snd="" disabled={cost > s.cash} onClick={() => (play('call', b.k) ? say('fixed') : sound('no'))}>{I.fix} <Money n={cost} /></Btn>
+      <button type="button" className="w-btn quiet w-mend" onPointerDown={press} onClick={press} aria-label={`Do it yourself, ${left} taps left`}>
+        <span className="absolute inset-y-0 left-0 w-full origin-left bg-go/20 transition-transform duration-200" style={{ transform: `scaleX(${k})` }} aria-hidden="true" />
+        <span className="relative transition-transform duration-100" style={{ transform: `rotate(${left % 2 ? 14 : -14}deg)` }}><Icon name="wrench" size={26} /></span>
+        <span className="relative text-left leading-tight">Do it yourself<small className="tnum block font-sans text-[0.8125rem] text-muted">{left === I.work ? `${left} taps, as fast as you like` : `${left} of ${I.work} left`}</small></span>
+      </button>
     </Sheet>
   )
 }
@@ -367,6 +372,7 @@ export default function Layout() {
     if (kind === 'stage') { sound('stage'); party(what) } // somebody else has moved the startup up
     if (kind === 'letter') { sound('letter'); toast('letter', 'Something has come for you.') }
     if (kind === 'rush') sound('rush')
+    if (kind === 'fixed') { sound('claim'); cheer(); toast('tick', 'Solved. Everything runs again.') }
     if (kind === 'toast') toast(...what)
   }), [toast, party])
   const show = useCallback((g) => { // lights up what a goal is about, on whichever page that is
@@ -404,7 +410,7 @@ export default function Layout() {
           : s.over ? <Sold toast={toast} /> : W.wall ? <Wall /> : W.report ? <Away r={W.report} /> : W.freed ? <Freed onClose={() => { S.freed = false; changed() }} /> : isNew ? <Welcome onClose={() => play('seen', isNew)} />
             : tell ? <Tell s={s} what={tell} last={state?.opened ? 'Serve the first customer' : 'Not now'} toast={toast} onClose={() => { close(); if (state?.opened) navigate('/world', { replace: true, state: null }) }} />
               : stage ? <Party stage={stage} onClose={close} tell={() => setSheet({ tell: 'stage' })} />
-                : is('event') ? <Event onClose={close} /> : is('fix') ? <Fix onClose={close} toast={toast} /> : storm ? <Storm id={storm} onClose={close} />
+                : is('event') ? <Event onClose={close} /> : is('fix') ? <Fix onClose={close} /> : storm ? <Storm id={storm} onClose={close} />
                   : is('hint') ? <Hint onClose={close} show={show} open={open} /> : is('road') ? <Road onClose={close} show={show} /> : is('hour') ? <Hour onClose={close} />
                     : is('now') ? <Now onClose={close} open={open} /> : is('menu') ? <Menu onClose={close} open={open} /> : is('badges') ? <Badges onClose={close} /> : null}
       </div>

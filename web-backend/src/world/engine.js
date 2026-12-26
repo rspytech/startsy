@@ -30,7 +30,7 @@ export function create({ biz, name, city, hue = 0, seed = 1, me = {} }) {
     v: VERSION, biz, name, city, hue, seed, t: 0, cash: 0, q: 5,
     line: [1, 0, 0, 0, 0, 0], chan: CHANNELS.map(() => 0), off: [], team: HEADS.map(() => 0), who: HEADS.map(() => 0), crew: {}, auto: [0, 0], // crew: departments run by a real person: { h: [their id, their part of a usual salary, since, earned so far] }
     ups: [], papers: [], at: [city], price: 2, office: 0, stage: 0, done: [], rounds: [], own: 1, loan: null,
-    boosts: [], heat: 0, coolUntil: 0, moveAt: 0, ev: null, evAt: 150, evs: [], drop: 0, dropAt: 95, tapAt: -1, seen: [],
+    boosts: [], heat: 0, coolUntil: 0, moveAt: 0, ev: null, evAt: 150, evs: [], drop: 0, dropAt: 95, tapAt: -1, mendAt: -1, seen: [],
     env: null, bad: [], badAt: 500, bads: [], had: [], safe: 0, // how things are around it (economy.js), its open issues, insurance
     today: zero(), days: [], month: zero(), months: [],
     tot: { rev: 0, served: 0, taps: 0, events: 0, drops: 0, rushes: 0, visits: 0, cheers: 0, deals: 0, fits: 0, away: 0, spent: 0, play: 0, fixed: 0 }, // play: seconds the player was there
@@ -543,9 +543,10 @@ const ACTS = {
     for (const c of E.now) if (c.kind === "issue" && !s.had.includes(c.id) && s.stage >= 1 && (c.at === s.biz || c.at.length === 24 || s.at.some((x) => isIn(c.at, x)))) { s.had = [...s.had.slice(-29), c.id]; const b = strike(s, c.what, c); if (b) began.push(b.k); }
     return { env: E.n, began };
   },
-  mend(s, k, n) { // repaired by hand: so many taps
+  mend(s, k, n, all) { // repaired by hand: counted like serving, once a second with all the taps of that second
     const b = s.bad.find((x) => x.k === k);
-    if (!b || !whole(n, 1, 12)) return null;
+    if (!b || !whole(n, 1, all ? 999 : 12) || (!all && s.mendAt === s.t)) return null;
+    s.mendAt = s.t;
     b.left -= n;
     if (b.left <= 0) solved(s, k);
     return { left: Math.max(0, b.left) };
