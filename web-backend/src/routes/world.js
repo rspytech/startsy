@@ -71,12 +71,13 @@ r.get("/world/invite", member, run(async (req) => {
 }));
 r.get("/world/s/:username", guest, run(async (req) => {
   const all = await board(), me = req.user, u = await WebUser.findOne({ username: req.params.username.toLowerCase(), status: "active" }).lean(), id = String(u?._id), c = all.get(id);
-  if (!u || (me && (await blockedEitherWay(me._id, u._id)))) throw say("We can't find that startup.", 404);
+  if (!u) throw say("We can't find that startup.", 404);
+  const [blocked, [row] = [], mine, house, crew, social] = await Promise.all(me ? [blockedEitherWay(me._id, u._id), c && named([[id, c]], me), gameOf(me._id), home(me), c && crewOf(c), socialFor(me, u)] : [false, c && named([[id, c]])]);
+  if (blocked) throw say("We can't find that startup.", 404);
   if (!c) return { gone: true, ...(me && { who: authorCard(u), works: await worldOf(id) }) };
-  const [row] = await named([[id, c]], me), mine = me && (await gameOf(me._id));
   return {
-    ...c, ...row, at: c.at, first: isFirst(id), isMine: id === (await home(me))?._id, crew: me ? await crewOf(c) : [],
-    ...(me && { who: authorCard(u), social: await socialFor(me, u), cheered: mine?.cheered[id] === today(), partner: !!mine?.partners.some((p) => p.id === id && Date.now() - p.at < 864e5) }),
+    ...c, ...row, at: c.at, first: isFirst(id), isMine: id === house?._id, crew: crew || [],
+    ...(me && { who: authorCard(u), social, cheered: mine?.cheered[id] === today(), partner: !!mine?.partners.some((p) => p.id === id && Date.now() - p.at < 864e5) }),
   };
 }));
 
