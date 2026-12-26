@@ -53,7 +53,7 @@ export default function Startups() {
   )
 }
 
-const Levels = ({ rows }) => <ul className="space-y-2.5 text-sm">{rows.map(([icon, name, more]) => <li key={name} className="flex items-center gap-2.5"><Icon name={icon} size={17} className="text-muted" /><span className="shrink-0 text-soft">{name}</span><span className="tnum min-w-0 flex-1 truncate text-right text-muted">{more}</span></li>)}</ul>
+const Levels = ({ rows }) => <ul className="space-y-2.5 text-sm">{rows.map(([icon, name, more]) => <li key={name} className="flex items-center gap-2.5"><Icon name={icon} size={17} className="text-muted" /><span className="shrink-0 text-soft">{name}</span><span className="tnum line-clamp-2 min-w-0 flex-1 text-right text-muted">{more}</span></li>)}</ul>
 export function Startup() {
   const { id } = useParams(), { data, error, loading, retry } = useLoad(`/admin/world/startup/${id}`), navigate = useNavigate(), [q, setQ] = useSearchParams(), [open, setOpen] = useState(''), [said, setSaid] = useState('')
   if (loading) return <PostSkeleton count={3} />
@@ -90,7 +90,7 @@ export function Startup() {
           <Fold name="Products" right={`${s.line.filter(Boolean).length} of 6`} open><Levels rows={B.lines.map((l, i) => [l.icon, l.name, s.line[i] ? `Level ${s.line[i]}` : 'Not yet'])} /></Fold>
           <Fold name="Marketing" right={`${s.chan.filter(Boolean).length} of 8`}><Levels rows={s.chan.map((n, j) => [chan(j)[2], chan(j)[0], n ? `Level ${n}${s.off.includes(j) ? ', paused' : ''}` : 'Not yet'])} /></Fold>
           <Fold name="Team" right={`${s.team.filter(Boolean).length} of 5`}><Levels rows={TEAM.map(([name], h) => ['person', name, s.team[h] ? `${TRAITS[s.who[h]].name}, level ${s.team[h]}` : 'Nobody yet'])} /></Fold>
-          <Fold name="Everything else"><Levels rows={[['pin', 'Cities', s.at.map((x) => CITY[x].name).slice(0, 3).join(', ') + (s.at.length > 3 ? ` and ${s.at.length - 3} more` : '')], ['people', 'Of the customers', shares(s).slice(0, 2).map((x) => `${pct(x.share)} in ${CITY[x.city].name}`).join(', ') || 'No rivals'], ['city', 'Office', OFFICES[s.office]], ['stamp', 'Licences', s.papers.length ? s.papers.map(([k]) => paperName(s.biz, k)).slice(-1)[0] + (s.papers.length > 1 ? ` and ${s.papers.length - 1} more` : '') : 'None'], ['bolt', 'Improvements', `${s.ups.length} of 16`], ['shake', 'Funding rounds', s.rounds.length], ['umbrella', 'Insurance', s.safe ? 'Yes' : 'No'], ['heart', 'Friends in the game', data.friends], ['letter', 'Unopened letters', data.letters], ['bell', 'Earlier startups', s.me.exits.length], ['trophy', 'Badges', s.me.badges.length]]} /></Fold>
+          <Fold name="Everything else"><Levels rows={[['pin', 'Cities', s.at.map((x) => CITY[x].name).slice(0, 3).join(', ') + (s.at.length > 3 ? ` and ${s.at.length - 3} more` : '')], ['people', 'Market share', shares(s).slice(0, 2).map((x) => `${pct(x.share)} in ${CITY[x.city].name}`).join(', ') || 'No rivals'], ['city', 'Office', OFFICES[s.office]], ['stamp', 'Licences', s.papers.length ? s.papers.map(([k]) => paperName(s.biz, k)).slice(-1)[0] + (s.papers.length > 1 ? ` and ${s.papers.length - 1} more` : '') : 'None'], ['bolt', 'Improvements', `${s.ups.length} of 16`], ['shake', 'Funding rounds', s.rounds.length], ['umbrella', 'Insurance', s.safe ? 'Yes' : 'No'], ['heart', 'Friends in the game', data.friends], ['letter', 'Unopened letters', data.letters], ['bell', 'Earlier startups', s.me.exits.length], ['trophy', 'Badges', s.me.badges.length]]} /></Fold>
         </div>
       )}
       {open === 'act' && (
