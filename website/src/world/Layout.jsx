@@ -354,7 +354,7 @@ export default function Layout() {
   if (W.phase === 'none') return <Navigate to="/world/new" replace state={state} />
   if (!s) return <Frame><Card icon="city" title="Opening your town" text="The shutters go up in a moment."><Stuck /></Card></Frame>
   const first = !page && !s.stage && !s.done.length // the very first minute: the town and one button
-  const scene = first ? 'new' : { india: 'map', '': 'town', ranks: 'town', friends: 'town', settings: 'town', s: 'town' }[page], over = page !== 's' && page !== 'settings'
+  const scene = first ? 'new' : { india: 'map', '': 'town', ranks: 'town', friends: 'town', settings: 'list', s: 'town' }[page], over = page !== 's' && page !== 'settings'
   const { tell, party: stage, storm } = sheet || {}, is = (name) => sheet?.[name]
   return (
     <Explains>{() => (

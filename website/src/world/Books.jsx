@@ -7,7 +7,7 @@ export const hourOf = (r) => [r.rev, r.cogs, r.pay, r.rent, r.ads, r.fee, 0, 0]
 const COSTS = [[1, 'COGS', '#dcdfde', 'cogs'], [2, 'Salaries', '#a9adac', 'payroll'], [3, 'Rent and bills', '#7f8685', 'bills'], [4, 'Marketing', '#5d6463', 'cac'], [5, 'Loan', '#444a4a', 'emi']] // one ramp of greys: green is for what stays
 const net = (b) => b[0] - b[1] - b[2] - b[3] - b[4] - b[5]
 
-export function Split({ b, list = true }) { // one bar: the costs, then what stays
+export function Split({ b, list = true }) { // one bar: the costs, then what stays. list: 'costs' leaves out the first and the last line
   const left = net(b), all = Math.max(b[0], b[0] - left) || 1, parts = COSTS.filter(([k]) => b[k] >= 0.5)
   return (
     <div>
@@ -16,8 +16,8 @@ export function Split({ b, list = true }) { // one bar: the costs, then what sta
         {left > 0 && <span style={{ flex: `${left / all} 0 3px`, background: 'var(--color-go)' }} />}
       </div>
       {list && <ul className="mt-2">
-        {[['Revenue', 'revenue', '', num(b[0]), 'text-ink'], ...parts.map(([k, name, colour, term]) => [name, term, colour, `−${num(b[k])}`, 'text-soft']), ['Net profit', 'net', left < 0 ? 'var(--color-alert)' : 'var(--color-go)', `${left < 0 ? '−' : '+'}${num(Math.abs(left))}`, left < 0 ? 'text-alert' : 'text-go']].map(([name, term, colour, v, tone], i, all) => (
-          <li key={name} className={`flex min-h-10 items-center justify-between gap-3 text-sm ${i === all.length - 1 ? 'border-t border-line font-medium' : ''}`}><span className="flex items-center gap-2"><i className="size-2 shrink-0 rounded-full" style={{ background: colour }} />{name}<Why term={term} /></span><span className={`tnum ${tone}`}>{v}</span></li>
+        {[['Revenue', 'revenue', '', num(b[0]), 'text-ink'], ...parts.map(([k, name, colour, term]) => [name, term, colour, `−${num(b[k])}`, 'text-soft']), ['Net profit', 'net', left < 0 ? 'var(--color-alert)' : 'var(--color-go)', `${left < 0 ? '−' : '+'}${num(Math.abs(left))}`, left < 0 ? 'text-alert' : 'text-go']].filter(([name]) => list !== 'costs' || (name !== 'Revenue' && name !== 'Net profit')).map(([name, term, colour, v, tone], i, all) => (
+          <li key={name} className={`flex min-h-10 items-center justify-between gap-3 text-sm ${i === all.length - 1 && list !== 'costs' ? 'border-t border-line font-medium' : ''}`}><span className="flex items-center gap-2"><i className="size-2 shrink-0 rounded-full" style={{ background: colour }} />{name}<Why term={term} /></span><span className={`tnum ${tone}`}>{v}</span></li>
         ))}
       </ul>}
     </div>

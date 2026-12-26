@@ -5,6 +5,7 @@
 .w-app { --sh: clamp(168px, 31svh, 330px); --head: 114px; position: relative; height: 100dvh; display: grid; grid-template: "hud" auto "tabs" auto "mid" minmax(0, 1fr) "next" auto "dock" auto / 100%; background: var(--color-night); overflow: hidden; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 [role="status"]:not(.fixed) ~ * .w-app, [role="status"]:not(.fixed) ~ .w-app { height: calc(100dvh - 36px); } /* the line that says that there is no internet */
 .w-app[data-scene="town"] { --sh: clamp(230px, 40svh, 400px); }
+.w-app[data-scene="list"] .w-scene { display: none; } /* a laptop has room for the town beside the settings, see below */
 .w-app[data-scene="map"] { --sh: clamp(260px, 55svh, 600px); }
 .w-app[data-scene="new"] { --sh: max(230px, 100dvh - 282px); } /* the very first minute: the town, one button, nothing else */
 .w-app:not(:has(> .w-tabs)) { --head: 63px; }
@@ -117,7 +118,7 @@
 @media (min-width: 1024px) {
   .w-app { grid-template: "hud hud" auto "scene tabs" auto "scene page" minmax(0, 1fr) "scene next" auto "dock dock" auto / minmax(0, 1fr) 456px; }
   .w-mid { display: contents; }
-  .w-app .w-scene { height: auto; }
+  .w-app .w-scene, .w-app[data-scene="list"] .w-scene { height: auto; display: block; }
   .w-over { position: relative; inset: auto; height: auto; }
   .w-tabs, .w-page, .w-next { border-left: 1px solid var(--color-line); }
   .w-hud:has(+ .w-tabs) { border-bottom: 1px solid var(--color-line); }

@@ -55,7 +55,7 @@ export function Item({ icon, pic, hue, dark, name, sub, right, spot, onOpen, to,
     <li className="w-item" data-spot={spot}>
       <In {...more} className="flex min-w-0 flex-1 items-center gap-3 self-stretch text-left">
         {pic || <Tile icon={icon} hue={hue} dark={dark} />}
-        <span className="min-w-0 flex-1"><span className={`line-clamp-2 font-display text-base leading-tight ${dark ? 'text-soft' : ''}`}>{typeof name === 'string' ? <Say>{name}</Say> : name}</span>{sub && <span className="tnum mt-0.5 block text-[0.8125rem] leading-snug text-muted">{sub}</span>}</span>
+        <span className="min-w-0 flex-1"><span className={`-mb-[3px] line-clamp-2 pb-[3px] font-display text-base leading-tight ${dark ? 'text-soft' : ''}`}>{typeof name === 'string' ? <Say>{name}</Say> : name}</span>{sub && <span className="tnum mt-0.5 block text-[0.8125rem] leading-snug text-muted">{sub}</span>}</span>
       </In>
       {right}
     </li>
