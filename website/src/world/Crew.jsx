@@ -175,7 +175,7 @@ export function Freed({ onClose }) { // the job is over, and their own startup g
   const { game: s, me } = useWorld(), x = me.jobs?.at(-1)
   return (
     <Sheet title={`Back at ${s.name}`} picture={<Model s={s} />} onClose={onClose}>
-      <p className="text-soft">It goes on exactly where it stopped.{x && ` What you have earned at ${x.name} makes your name bigger.`}</p>
+      <p className="text-soft">It goes on exactly where it stopped.{x?.rep > 0 && ` What you have earned at ${x.name} makes your name bigger.`}</p>
       {x && <Paid x={x} />}
       <Btn className="w-full" onClick={onClose}>Go on</Btn>
     </Sheet>
