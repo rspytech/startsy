@@ -88,8 +88,11 @@ export const PRICES = [
 export const MARGIN = 0.65;
 
 // More cities: the second one costs BRANCH, each next one BRANCH_GROW times more, times the city's size. Your home city counts as
-// one, whichever it is, so nobody starts behind; every other city adds BRANCH_ADDS of its size.
-export const BRANCH = 6e5, BRANCH_GROW = 1.9, BRANCH_ADDS = 0.15;
+// one, whichever it is, so nobody starts behind; every other city adds BRANCH_ADDS of its size: customers, and a team that serves them.
+export const BRANCH = 6e5, BRANCH_GROW = 2, BRANCH_ADDS = 0.1;
+// Three ways into a city (founder, 2026-12-27: "how do we enter the market"), and taking a franchise over later. cost: the part of the
+// full price, brings: the part of the customers. The third one needs a deal that runs with a startup which is at home there.
+export const ENTRY = [{ cost: 1, brings: 1 }, { cost: 0.5, brings: 0.5 }, { cost: 0.5, brings: 1 }, { cost: 0.6, brings: 1 }], FRANCHISE = 1, PARTNER = 2, BACK = 3;
 
 // The office: for how many real hours the team keeps going while you are away, and at which part of the full speed.
 export const OFFICE = [

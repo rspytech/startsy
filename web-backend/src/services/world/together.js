@@ -5,10 +5,11 @@
 // shortcut: this needs the live connection. In a network that blocks it nobody can play with others, only alone.
 import { z } from "zod";
 import { act, around, mark, may, step } from "../../world/engine.js";
+import { BACK, PARTNER } from "../../world/numbers.js";
 import { emitTo } from "../live.js";
 import { authorCard, cardsById } from "../shape.js";
 import { board, show, tell, today } from "./board.js";
-import { dealing } from "./deals.js";
+import { dealing, guided } from "./deals.js";
 import { economy, envFor } from "./economy.js";
 import { age, came, gameOf, touch } from "./games.js";
 import { box, collect } from "./letters.js";
@@ -24,9 +25,9 @@ export const people = (d) => [String(d._id), ...crew(d).map(([, [id]]) => id)];
 export const seatOf = (d, id) => (String(d._id) === String(id) ? -1 : Number(crew(d).find(([, [who]]) => who === String(id))?.[0] ?? NaN));
 export const giftToday = (day) => [today(), today(Date.now() - 600_000)].includes(day); // yesterday's still counts for ten minutes
 
-export function heard(d, [kind, what]) { // what the rest of the world hears of it
+export function heard(d, [kind, what, way]) { // what the rest of the world hears of it
   const s = d.game;
-  if (kind === "city") { tell(d, "city", what); arrived(d, [what]); }
+  if (kind === "city" && way !== BACK) { tell(d, "city", what); arrived(d, [what]); if (way === PARTNER) guided(d, what).catch(() => {}); }
   if (kind === "stage" && s.stage === 2) arrived(d, s.at); // from now on the others count
   if (kind === "stage" && s.stage > 2) tell(d, "stage", s.stage);
   if (kind === "raise") tell(d, "raise", s.rounds.at(-1)[0]);

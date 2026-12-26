@@ -7,7 +7,7 @@ import { PAPERS, STAGES } from "../src/world/path.js";
 import { EVENTS } from "../src/world/events.js";
 import * as E from "../src/world/engine.js";
 
-const HOURS = 3600, D = 24 * HOURS;
+const HOURS = 3600, D = 24 * HOURS, FRANCHISED = Number(process.env.FRANCHISE || 0.5); // so many of the cities a goal asks for are entered with a franchise
 const daily = (list) => (days) => { const out = []; for (let d = 0; d < days; d++) for (const [h, min] of list) out.push([d * D + h * HOURS, min * 60]); return out; };
 // When they play: [hour, minutes]. sharp: 0 picks almost anything they can pay, 1 always the best; taps a second.
 const PEOPLE = {
@@ -40,7 +40,7 @@ export function play({ biz, city = "pune", who = "casual", days = 10, seed = 1, 
       if (o.kind === "head") out.push([["head", o.v[0], 1, 0], E.levelCost(s, "team", o.v[0])]);
       if (o.kind === "star") { const k = UPGRADES.findIndex((u, x) => u.does[0] === "star" && !s.ups.includes(x)); const open = k < 0 ? -1 : E.upgradeOpen(s, k) ? k : UPGRADES.findIndex((u, x) => E.upgradeOpen(s, x)); if (open >= 0) out.push([["up", open], UPGRADES[open].cost]); }
       if (o.kind === "paper" && !s.papers.some((p) => p[0] === o.v)) out.push([["paper", o.v], PAPERS[o.v].cost]);
-      if (o.kind === "cities" && E.paperDone(s, 1)) { const c = Object.values(E.CITY).filter((x) => !s.at.includes(x.id)).sort((a, b) => a.size - b.size)[Math.floor(luck() * 8)]; out.push([["city", c.id], E.cityCost(s, c.id)]); }
+      if (o.kind === "cities" && E.paperDone(s, 1)) { const c = Object.values(E.CITY).filter((x) => !s.at.includes(x.id)).sort((a, b) => a.size - b.size)[Math.floor(luck() * 8)]; const way = FRANCHISED && luck() < FRANCHISED ? 1 : 0; out.push([["city", c.id, way], E.cityCost(s, c.id, way)]); }
     });
     return out;
   };

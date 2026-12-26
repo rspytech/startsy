@@ -14,7 +14,7 @@ export const STAGES = [
   { id: "series-b", name: "Series B", say: "Win the country", gives: 5e6, goals: [{ line: [4, 1] }, { cities: 9 }, { star: 4.1 }, { round: 3 }] },
   { id: "unicorn", name: "Unicorn", say: "Be worth §8,500 crore", gives: 4e7, goals: [{ chan: [7, 1] }, { cities: 13 }, { round: 4 }, { value: 8500e7 }] },
   { id: "decacorn", name: "Decacorn", say: "Ten times a unicorn", gives: 3e8, goals: [{ line: [5, 1] }, { paper: 5 }, { cities: 17 }, { value: 85000e7 }] },
-  { id: "ipo", name: "IPO", say: "Ring the bell at the S Exchange", gives: 2e9, goals: [{ line: [5, 50] }, { star: 4.7 }, { paper: 6 }, { value: 200000e7 }] },
+  { id: "ipo", name: "IPO", say: "Ring the bell at the S Exchange", gives: 2e9, goals: [{ line: [5, 65] }, { star: 4.7 }, { paper: 6 }, { value: 500000e7 }] },
 ];
 
 // Papers: an office somewhere has to say yes, which takes some hours of the game. own: the business has its own (businesses.js

@@ -106,8 +106,8 @@ export async function answer(me, id, how, terms) { // how: yes, no, or change: w
 const signed = (t, s, who) => [["deal", perfect(t, s.biz, who.biz) ? 1 : 0], ["contract", { ...who, ...contract(t, s.biz, who.biz, who.n) }]]; // s: whose letter it is, who: the partner
 function sign(mine, theirs, t) {
   const at = Date.now(), n = before(mine, String(theirs._id)), taps = [mine, theirs].map((d) => d.game.tot.taps);
-  const [letter] = [[mine, theirs, t, taps], [theirs, mine, flip(t), [taps[1], taps[0]]]].map(([d, { _id, game: { name, biz, hue } }, terms, base]) => {
-    const id = String(_id), letter = letterFor("deal", _id, "", signed(terms, d.game, { id, name, biz, hue, n }));
+  const [letter] = [[mine, theirs, t, taps], [theirs, mine, flip(t), [taps[1], taps[0]]]].map(([d, { _id, game: { name, biz, hue, city } }, terms, base]) => {
+    const id = String(_id), letter = letterFor("deal", _id, "", signed(terms, d.game, { id, name, biz, hue, city, n }));
     d.partners = [...d.partners.filter((p) => p.id !== id).slice(-19), { id, n: n + 1, at, terms, order: { base, until: at + DAY } }];
     d.sent = d.sent.filter((x) => x.to !== id);
     post(d, letter);
@@ -118,6 +118,12 @@ function sign(mine, theirs, t) {
   note(theirs._id, "world_deal", mine._id, `${mine.game.name} signed your deal. Shake hands in startsy world, and it starts.`);
   return letter;
 }
+export async function guided(d, city) { // somebody has opened a branch in the home city of a partner, who gets a present for it
+  const p = d.game.deals.find((x) => x.city === city && !x.game), theirs = p && (await gameOf(p.id));
+  if (!theirs?.game) return;
+  post(theirs, letterFor("guide", d._id, "", [["secs", 900]]));
+  note(p.id, "world_deal", d._id, `${d.game.name} opened a branch in your city with your help. Something is waiting for you in startsy world.`);
+}
 function haggling(mine, id, terms) {
   if (partnersOf(mine).some(byGame)) throw say("One deal with a startup run by the game at a time. Ask a real founder.");
   const [r, m, talk, key] = rival(mine, id), s = mine.game;
@@ -127,7 +133,7 @@ function haggling(mine, id, terms) {
   talk.left = what === "near" || what === "far" ? talk.left - 1 : 0;
   talks.set(key, talk);
   if (what !== "yes") { talk.last = theirs && priced(theirs, A.g, B.g); return { say: what, terms: talk.last, left: talk.left }; }
-  const letter = letterFor("deal", null, "", signed(theirs, s, { id, name: r.name, biz: r.biz, hue: r.hue, n: 0, game: true }));
+  const letter = letterFor("deal", null, "", signed(theirs, s, { id, name: r.name, biz: r.biz, hue: r.hue, city: r.city, n: 0, game: true }));
   post(mine, letter);
   show(mine);
   return { say: what, letter };

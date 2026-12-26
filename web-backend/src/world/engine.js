@@ -3,7 +3,7 @@
 // The website plays with this file at once and the server plays the same moves again before it believes them, so both must always
 // get the same result: only + - * / and Math.floor/min/max/round/ceil/sqrt/imul here (Math.pow and the like may differ between
 // machines), and never the real time or Math.random. No imports from outside this folder.
-import { AIMED, BRANCH, BRANCH_ADDS, BRANCH_GROW, CHANNELS, DAY, DOUBLE, EMPTY, FEELS, HEADS, HEAD_STEP, HOUR, LINES, MARGIN, MONTH, OFFICE, OPENS, PAY_GROW, PRICES, STAFF, UPGRADES, UPKEEP, VERSION, WALKIN, YEAR, YEARS, hash } from "./numbers.js";
+import { AIMED, BACK, BRANCH, BRANCH_ADDS, BRANCH_GROW, CHANNELS, DAY, DOUBLE, EMPTY, ENTRY, FEELS, FRANCHISE, HEADS, HEAD_STEP, HOUR, LINES, MARGIN, MONTH, OFFICE, OPENS, PARTNER, PAY_GROW, PRICES, STAFF, UPGRADES, UPKEEP, VERSION, WALKIN, YEAR, YEARS, hash } from "./numbers.js";
 import { BADGE, BADGES, EXIT_FROM, FREE, GENEROUS, GIFTS, GIFT_FROM, LIFT, PAPERS, PITCH, ROUNDS, STAGES, USES } from "./path.js";
 import { BUSINESSES, FAVOURITE, LAYERS } from "./businesses.js";
 import { CITIES, MINDS } from "./cities.js";
@@ -29,7 +29,7 @@ export function create({ biz, name, city, hue = 0, seed = 1, me = {} }) {
   return {
     v: VERSION, biz, name, city, hue, seed, t: 0, cash: 0, q: 5,
     line: [1, 0, 0, 0, 0, 0], chan: CHANNELS.map(() => 0), off: [], team: HEADS.map(() => 0), who: HEADS.map(() => 0), crew: {}, auto: [0, 0], // crew: departments run by a real person: { h: [their id, their part of a usual salary, since, earned so far] }
-    ups: [], papers: [], at: [city], price: 2, office: 0, stage: 0, done: [], rounds: [], own: 1, loan: null,
+    ups: [], papers: [], at: [city], franchise: [], price: 2, office: 0, stage: 0, done: [], rounds: [], own: 1, loan: null,
     boosts: [], deals: [], heat: 0, coolUntil: 0, moveAt: 0, ev: null, evAt: 150, evs: [], drop: 0, dropAt: 95, tapAt: -1, mendAt: -1, seen: [],
     env: null, bad: [], badAt: 500, bads: [], had: [], safe: 0, // how things are around it (economy.js), its open issues, insurance
     today: zero(), days: [], month: zero(), months: [],
@@ -50,19 +50,20 @@ export const paperDone = (s, k) => s.papers.some((p) => p[0] === k && p[1] <= s.
 export const around = (s) => s.env || NORMAL; // how things are: prices, moods, banks, calamities
 // Everybody the startup can reach: how many of each kind of mind live in its cities, counted in home cities, and how willing they
 // are to buy at the moment. goods: how much dearer everything it needs is; rivals: the cities it shares with others (below).
-const crowds = new WeakMap(), weight = (c, i) => (i ? CITY[c].size * BRANCH_ADDS : 1);
+const crowds = new WeakMap(), weight = (s, c, i) => (i ? CITY[c].size * BRANCH_ADDS * (s.franchise?.includes(c) ? ENTRY[FRANCHISE].brings : 1) : 1);
 export function crowd(s) {
   const kept = crowds.get(s.at), env = around(s);
   if (kept && kept.n === s.at.length && kept.env === env) return kept;
   const mix = [0, 0, 0, 0], mind = MINDS.map((m) => env.want[m.id] ?? 1);
-  const rivals = [];
+  const rivals = [], parts = [];
   let W = 0;
   s.at.forEach((c, i) => {
-    const w = weight(c, i), will = w * willOf(env, s.biz, c), part = mind.map((m, k) => (will * m * CITY[c].mix[k]) / 100);
+    const w = weight(s, c, i), will = w * willOf(env, s.biz, c), part = mind.map((m, k) => (will * m * CITY[c].mix[k]) / 100);
     W += w; for (let k = 0; k < 4; k++) mix[k] += part[k];
+    parts.push([c, part]);
     if (env.market?.[c]) rivals.push([c, part, ...env.market[c]]);
   });
-  const made = { n: s.at.length, env, W, mix, goods: goodsFor(env, s.biz, s.at[0]), rivals };
+  const made = { n: s.at.length, env, W, mix, goods: goodsFor(env, s.biz, s.at[0]), rivals, parts };
   crowds.set(s.at, made);
   return made;
 }
@@ -86,7 +87,27 @@ export const reasons = (a, b, city) => { // why more people go to a than to b: o
   return { price: by(a.price, a.star) / by(b.price, a.star), star: by(a.price, a.star) / by(a.price, b.star), ads: loud(a) / loud(b), serve: prompt(a) / prompt(b) };
 };
 // The part of the startup that is in the middle of a calamity: 0 to 1.
-export const partIn = (s, place) => { let all = 0, hit = 0; s.at.forEach((c, i) => { const w = weight(c, i); all += w; if (isIn(place, c)) hit += w; }); return hit / all; };
+export const partIn = (s, place) => { let all = 0, hit = 0; s.at.forEach((c, i) => { const w = weight(s, c, i); all += w; if (isIn(place, c)) hit += w; }); return hit / all; };
+// What every city brings: [{ city, want: customers an hour }], all of them together are the demand.
+export function origins(s) {
+  const r = calm(s), kept = Object.fromEntries(shares(s).map((x) => [x.city, x.keeps])), all = [0, 0, 0, 0];
+  const list = crowd(s).parts.map(([city, part]) => [city, part.map((v, k) => { const n = v * (kept[city] ?? 1); all[k] += n; return n; })]);
+  return list.map(([city, part]) => ({ city, want: r.want * r.who.reduce((n, w, k) => n + (w * part[k]) / all[k], 0) }));
+}
+// What a city would change, before anybody has paid for it: more customers and more net profit an hour. n: so many do the same there
+// already, each of them taken to be as good as this startup.
+export function expand(s, id, way = 0, n = 0) {
+  const was = calm(s), c = copy(s), env = around(s);
+  enter(c, id, way);
+  if (n) c.env = { ...env, market: { ...env.market, [id]: [n * cube(taste(liking(s.biz, s.price, was.star), was.star, id)), n, n] } };
+  const r = rates(c, 1, false);
+  return { want: r.want - was.want, net: r.net - was.net };
+}
+const enter = (s, id, way) => { // a new list each time, so that the customers are counted again
+  s.franchise = (s.franchise || []).filter((c) => c !== id);
+  if (way === FRANCHISE) s.franchise.push(id);
+  s.at = way === BACK ? [...s.at] : [...s.at, id];
+};
 const hurts = (kind, v) => (kind === "cogs" ? v > 1 : kind === "star" ? v < 0 : v < 1);
 export function calamities(s) { // the ones that touch it: { ...as in env.now, part, eased, hits }
   if (s.stage < 1) return []; // nobody's first minutes
@@ -144,7 +165,7 @@ export function rates(s, busy = 1, boosted = true) {
   if (every) for (const b of s.boosts) if (b[0] === "star" && b[2] > s.t) star += b[1];
   star = clamp(star, 1, 5);
   all *= (1 + 0.02 * s.me.rep) * (1 + 0.05 * Math.min(10, s.me.friends)) * (1 + BADGE * s.me.badges.length);
-  const lent = up("cap"); let hands = (1 + HEAD_STEP * headDoes(s, 0)) * lent * bad.cap; // lent: help from others, or people of yours who help somebody else
+  const lent = up("cap"); let hands = (1 + HEAD_STEP * headDoes(s, 0)) * lent * bad.cap * C.W; // lent: help from others, or people of yours who help somebody else; C.W: every branch has a team of its own
   for (const [, , , , use, lift] of s.rounds) { hands *= 1 + USES[use].cap * lift; wantMult *= 1 + USES[use].want * lift; } // what the investors' money was spent on
 
   // Who comes: people who pass by and people the marketing brings, each kind as much as it likes the price and the rating.
@@ -335,8 +356,9 @@ export function most(s, kind, i) { // how many levels the cash is good for
 }
 export const swapCost = (s, h) => Math.ceil(price(HEADS[h], 0, s.team[h]) / 4); // a course, or somebody new in that job
 export const lineOpen = (s, i) => LINES[i].from <= s.stage && (!i || s.line[i - 1] > 0);
-export const cityCost = (s, id) => Math.ceil(BRANCH * pow(BRANCH_GROW, s.at.length - 1) * CITY[id].size);
-const copy = (s) => ({ ...s, line: [...s.line], chan: [...s.chan], off: [...s.off], team: [...s.team], ups: [...s.ups], at: [...s.at] });
+export const cityCost = (s, id, way = 0) => Math.ceil(BRANCH * pow(BRANCH_GROW, (way === BACK ? s.at.indexOf(id) : s.at.length) - 1) * CITY[id].size * ENTRY[way].cost);
+export const opener = (s, id) => dealsOf(s).find((d) => d.city === id); // a partner who is at home there
+const copy = (s) => ({ ...s, line: [...s.line], chan: [...s.chan], off: [...s.off], team: [...s.team], ups: [...s.ups] });
 export function gainOf(s, change) { // how much more net profit an hour this would bring
   const c = copy(s);
   change(c);
@@ -362,7 +384,8 @@ export function advice(s, reachable = Infinity) {
     if (UPGRADES[k].does[0] !== "tap") add(["up", k], UPGRADES[k].cost, (c) => { c.ups.push(k); });
     else if (UPGRADES[k].cost <= reachable) { const gain = calm(s).gross * 0.2; out.push({ do: ["up", k], cost: UPGRADES[k].cost, gain, back: UPGRADES[k].cost / gain }); } // what a few taps now and then are worth
   }
-  if (paperDone(s, 1)) for (const c of CITIES) if (!s.at.includes(c.id)) add(["city", c.id], cityCost(s, c.id), (x) => { x.at.push(c.id); });
+  const into = (id, way) => add(["city", id, way], cityCost(s, id, way), (x) => enter(x, id, way));
+  if (paperDone(s, 1)) for (const { id } of CITIES) if (!s.at.includes(id)) into(id, opener(s, id) ? PARTNER : 0); else if (s.franchise?.includes(id)) into(id, BACK);
   return out.sort((a, b) => a.back - b.back || a.cost - b.cost);
 }
 function buyFor(s, h) { // a head with a free hand buys what pays back soonest, never more than a seventh of the cash
@@ -478,9 +501,10 @@ const ACTS = {
     s.papers.push([k, s.t + PAPERS[k].secs]); touched(s);
     return { paper: k };
   },
-  city(s, id) {
-    if (!Object.hasOwn(CITY, id) || s.at.includes(id) || !paperDone(s, 1) || !spend(s, cityCost(s, id))) return null;
-    s.at.push(id); touched(s);
+  city(s, id, way = 0) { // way: one of ENTRY
+    if (!Object.hasOwn(CITY, id) || !whole(way, 0, BACK) || s.at.includes(id) !== (way === BACK) || (way === BACK && !s.franchise?.includes(id)) || (way === PARTNER && !opener(s, id))) return null;
+    if (!paperDone(s, 1) || !spend(s, cityCost(s, id, way))) return null;
+    enter(s, id, way); touched(s);
     return { city: id };
   },
   office(s) {

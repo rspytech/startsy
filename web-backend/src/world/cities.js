@@ -8,6 +8,7 @@ export const MINDS = [
   { id: "trust", name: "Trust first", say: "Go where they know the face. Slow to win, and then they stay for years.", likes: "Seminars and the press" },
 ];
 
+export const SEA = new Set(["mumbai", "chennai", "kolkata", "surat", "visakhapatnam", "kochi", "thiruvananthapuram", "mangaluru", "panaji", "puducherry"]); // these have a harbour: boats and islands
 const C = (id, name, state, lat, lon, size, mix, who) => ({ id, name, state, lat, lon, size, mix, who });
 export const CITIES = [
   C("mumbai", "Mumbai", "Maharashtra", 19.08, 72.88, 2.2, [24, 24, 33, 19], "Always in a hurry. Pays well for saved minutes."),

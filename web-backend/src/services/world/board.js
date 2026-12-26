@@ -22,7 +22,7 @@ export const board = () => (loading ||= WorldGame.find({ card: { $ne: null } }).
   for (const { card } of rows) if (!kings.has(card.city)) kings.set(card.city, firstIn(card.city));
   return cards;
 }).catch((e) => { loading = null; throw e; }));
-export const forgetBoard = () => { cards.clear(); lists.clear(); kings.clear(); loading = null; };
+export const forgetBoard = () => { cards.clear(); lists.clear(); towns.clear(); kings.clear(); loading = null; };
 
 // Whom a startup has a contract with, the signed ones it hasn't opened yet included, and for how many more it has room.
 export const partnersOf = (d) => [...dealsOf({ deals: d.game.deals, t: age(d) }), ...d.letters.flatMap((l) => l.does.filter(([what]) => what === "contract").map((x) => x[1]))].map((c) => c.id);
@@ -42,10 +42,10 @@ const cardOf = (d) => {
 const booksOf = (s) => { const r = calm(s); return { rev: Math.round(r.rev), spend: Math.round(r.rev - r.net), cash: Math.round(s.cash), loan: Math.round(s.loan?.owe || 0), bad: s.bad.map((b) => b.k), play: s.tot.play }; };
 export function show(d) { // after every change of a game; the board is loaded by then
   const id = String(d._id);
-  if (d.game && !d.game.over && !d.job) { if (!cards.has(id)) lists.clear(); d.card = cardOf(d); d.books = booksOf(d.game); cards.set(id, d.card); crown(id, d.card); } else { d.card = d.books = null; cards.delete(id); lists.clear(); }
+  if (d.game && !d.game.over && !d.job) { if (!cards.has(id)) lists.clear(); d.card = cardOf(d); d.books = booksOf(d.game); cards.set(id, d.card); crown(id, d.card); } else { d.card = d.books = null; cards.delete(id); lists.clear(); towns.clear(); }
 }
 export const takesPart = (c) => counts(c.stage) > 0 && Date.now() - c.seen < 3 * DAY; // it shares the customers of its cities (market.js); one nobody has played for three days takes nobody's
-export const hide = (id) => { cards.delete(String(id)); lists.clear(); };
+export const hide = (id) => { cards.delete(String(id)); lists.clear(); towns.clear(); };
 
 // ---- number one of a city: worth more than every other startup there, the one run by the game included ----------------------------------
 const kings = new Map(), told = new Map(); // told: who heard today that somebody has overtaken them
@@ -104,6 +104,9 @@ export const theMap = (me) => lists.get(me ? "map" : "map|guest", async () => {
   for (const c of Object.values(cities)) c.top = await named(c.top, me);
   return { cities, players: cards.size };
 });
+// Everybody who is at home in one city, for its living town. Worked out from memory at most once in half a minute for everybody together.
+const towns = memo(30_000);
+export const town = (city, me) => towns.get(me ? city : `${city}|guest`, async () => ({ list: await named((await sorted()).filter(([, c]) => c.city === city).slice(0, 50), me) }));
 export const NOW = 2 * 60_000; // whoever has played within the last two minutes is here
 const FULL = 40; // with fewer real startups than this the ones run by the game are in the rankings too, so there is somebody to overtake
 export async function ranking(kind, me, { city, ids } = {}) {

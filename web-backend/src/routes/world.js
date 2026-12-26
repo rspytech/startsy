@@ -16,7 +16,7 @@ import { LENGTHS, WAYS, fair } from "../world/deals.js";
 import { PART } from "../world/engine.js";
 import { HEADS } from "../world/numbers.js";
 import { onPlay } from "../services/live.js";
-import { board, inWords, isFirst, named, newsSince, online, ranking, theMap, today, workers } from "../services/world/board.js";
+import { board, inWords, isFirst, named, newsSince, online, ranking, theMap, today, town, workers } from "../services/world/board.js";
 import { answer, builders, closed, leave, offer } from "../services/world/crew.js";
 import * as deals from "../services/world/deals.js";
 import { economy, envFor } from "../services/world/economy.js";
@@ -55,6 +55,7 @@ r.post("/world/over", member, body(z.object({ how: z.enum(["restart", "erase"]) 
 // ---- looking around: visitors see the startups, members also who runs them --------------------------------------------------------------------
 r.get("/world/now", guest, run(() => ({ env: envFor(null), online: online(), news: newsSince(0) }))); // for whoever plays without an account
 r.get("/world/map", guest, run(async (req) => ({ ...(await theMap(req.user)), online: online(), news: newsSince(0, 12) })));
+r.get("/world/town", guest, query(z.object({ city })), run((req) => town(req.q.city, req.user)));
 const KINDS = ["india", "week", "city", "friends", "now"];
 r.get("/world/ranks", guest, query(z.object({ of: z.enum(KINDS).default("india"), city: city.optional() })), run(async (req) => {
   const { of, city: place } = req.q, me = await home(req.user);

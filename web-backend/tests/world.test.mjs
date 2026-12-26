@@ -4,7 +4,7 @@ import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
 import { io } from "socket.io-client";
 import { startServer } from "./helpers.mjs";
-import { act, around, calm, create, mark, shares, step } from "../src/world/engine.js";
+import { act, around, calm, cityCost, create, mark, shares, step } from "../src/world/engine.js";
 import { VERSION } from "../src/world/numbers.js";
 
 const port = 5394;
@@ -22,7 +22,7 @@ function browser(who, sid) {
     hear(r) { if (r.env && !me.deaf) me.do("env", r.env); }, // what has changed around the startup
     async start(more) { const r = await call("/world/start", { sid, biz: "kitchen", name: "Kadak Corner", city: "pune", hue: 2, ...more }); if (r.status === 200) { start(r.data.game, r.data.rev); me.hear(r.data); } return r; },
     wait(n) { for (let i = 0; i < n; i++) step(me.s); },
-    do(...move) { const r = act(me.s, move[0] === "mail" ? ["mail", move[1]] : move); if (r) { me.log.push([me.s.t - me.last, move[0], ...(move[0] === "mail" ? [move[1].id] : move[0] === "env" ? [move[1].n] : move.slice(1))]); me.last = me.s.t; } return r; },
+    do(...move) { const wait = me.s.t - me.last, r = act(me.s, move[0] === "mail" ? ["mail", move[1]] : move); if (r) { me.log.push([wait, move[0], ...(move[0] === "mail" ? [move[1].id] : move[0] === "env" ? [move[1].n] : move.slice(1))]); me.last = me.s.t; } return r; },
     pack() { me.parts.push([me.log, me.s.t, mark(me.s)]); me.log = []; me.last = me.s.t; },
     async sync(change = {}) {
       me.pack();
@@ -121,6 +121,11 @@ test("everybody sees the startup, visitors without the founder's name", async ()
   const guest = await as(null)("/world/map"), text = JSON.stringify(guest.data);
   assert.equal(guest.status, 200);
   assert.ok(text.includes("Kadak Corner") && !text.includes("founder1") && !text.includes("Test Founder"));
+  const town = (await as(b)("/world/town?city=pune")).data.list, street = JSON.stringify((await as(null)("/world/town?city=pune")).data); // the same city as a living town
+  assert.equal(town.find((x) => x.name === "Kadak Corner").username, "founder1");
+  assert.ok(town.length <= 50 && town.every((x) => x.city === "pune"));
+  assert.ok(street.includes("Kadak Corner") && !street.includes("founder1") && !street.includes("Test Founder"));
+  assert.equal((await as(b)("/world/town?city=atlantis")).status, 400);
   const page = (await as(b)("/world/s/founder1")).data;
   assert.equal(page.name, "Kadak Corner");
   assert.equal(page.isMine, false);
@@ -196,7 +201,7 @@ test("a deal: offered, changed, signed, and both keep their side of it", async (
   assert.deepEqual([back.round, back.terms, back.was, open.sent], [2, { i: ["pay", 2], u: ["goods", 1], days: 15, fee }, t, []]);
   assert.ok(fee > 0 && (await as(b)("/world/open", { sid: "phone2" })).data.sent[0].who.name === "Kadak Corner");
   const { letter } = (await as(a)("/world/deal/answer", { id: back.id, how: "yes" })).data;
-  assert.deepEqual(letter.does, [["deal", 1], ["contract", { id: bId, name: "Dabba Works", biz: "packaging", hue: letter.does[1][1].hue, n: 0, terms: back.terms, days: 15, does: [["cogs", 0.86]], fee: -fee }]]);
+  assert.deepEqual(letter.does, [["deal", 1], ["contract", { id: bId, name: "Dabba Works", biz: "packaging", hue: letter.does[1][1].hue, city: "pune", n: 0, terms: back.terms, days: 15, does: [["cogs", 0.86]], fee: -fee }]]);
   const net = calm(A.s).net; A.do("mail", letter);
   assert.ok(A.s.deals[0].name === "Dabba Works" && calm(A.s).net === net && !(await A.sync()).reset, "the server agrees about it");
   await B.open(); const theirs = (await as(b)("/world/open", { sid: "phone2" })).data.letters.find((l) => l.kind === "deal");
@@ -243,6 +248,24 @@ test("a deal somebody doesn't want, and one with a startup run by the game", asy
   assert.deepEqual(says.map((x) => x.left ?? x.error), [2, 1, 0, "They have gone home for today. Come back tomorrow."]);
   assert.ok(says[2].say === "no" && !(await as(e)("/world/partners")).data.list.some((y) => y.id === x.id));
   for (const who of [d, e]) assert.equal((await as(who)("/world/over", { how: "erase" })).status, 200);
+});
+
+test("a partner opens the city they are at home in at half the price, and hears of it; buying a franchise back is nobody's news", async () => {
+  const [me, them] = await Promise.all(["founder8@example.com", "founder9@example.com"].map((e) => s.login(e))), myId = await idOf(me), P = browser(me, "phone8"), Q = browser(them, "phone9");
+  await door("/world-play?email=founder8@example.com&days=1&name=Masala Lab"); await door("/world-play?email=founder9@example.com&days=1&biz=packaging&city=nagpur&name=Box Baba");
+  await door("/world-older?email=founder8@example.com&seconds=14400");
+  assert.equal((await as(me)("/world/deal", { id: await idOf(them), terms: { i: ["team", 1], u: ["goods", 1], days: 15 } })).status, 200);
+  assert.equal((await as(them)("/world/deal/answer", { id: (await Q.open()).asked[0].id, how: "yes" })).status, 200);
+  const signed = (await P.open()).letters.find((l) => l.kind === "deal"), paid = (id, way) => { const cash = P.s.cash; return P.do("city", id, way) && cash - P.s.cash; }, full = cityCost(P.s, "nagpur");
+  assert.equal(P.do("city", "nagpur", 2), null, "not before the hands are shaken");
+  P.do("away", 14000); P.do("mail", signed); assert.equal(paid("nagpur", 2), Math.ceil(full / 2)); assert.equal(P.do("city", "leh", 2), null, "they are at home in one city");
+  const half = cityCost(P.s, "leh"); assert.equal(paid("leh", 1), Math.ceil(half / 2)); assert.equal(paid("leh", 3), Math.ceil(half * 0.6));
+  assert.ok(!(await P.sync()).reset && P.s.franchise.length === 0, "the server agrees about all of it");
+  const { letters, news } = await Q.open(), guide = letters.filter((l) => l.kind === "guide");
+  assert.deepEqual([guide.length, guide[0].from, guide[0].does], [1, myId, [["secs", 900]]]); assert.ok(Q.do("mail", guide[0]).cash > 0 && !(await Q.sync()).reset);
+  assert.deepEqual(news.filter((x) => x.id === myId && x.kind === "city").map((x) => x.what), ["leh"], "two in a row are one piece of news");
+  assert.ok((await as(them)("/notifications")).data.notifications.some((n) => n.text === "Masala Lab opened a branch in your city with your help. Something is waiting for you in startsy world."));
+  for (const who of [me, them]) assert.equal((await as(who)("/world/over", { how: "erase" })).status, 200);
 });
 
 test("blocked people can't reach each other here either", async () => {
@@ -370,9 +393,9 @@ test("the owner's numbers, a reported name, and starting over", async () => {
   assert.equal((await as(owner)("/admin/world/startup/nonsense")).status, 404);
   assert.equal((await as(a)(`/admin/world/startup/${row.who.id}`)).status, 403);
   assert.ok(!("rev" in (await as(b)("/world/s/founder1")).data));
-  assert.equal(w.players, 6); // everybody who has ever opened one, the three from the deals included
+  assert.equal(w.players, 8); // everybody who has ever opened one, the five from the deals included
   assert.ok(Array.isArray(w.news));
-  assert.equal(w.stages[0].n, 6);
+  assert.equal(w.stages[0].n, 8);
   const aId = (await as(a)("/me")).data.user.id;
   assert.equal((await as(c)("/reports", { targetType: "world", targetId: aId, reason: "rude" })).status, 201);
   assert.equal((await as(owner)("/admin/queue")).data.worlds[0].title, "Kadak Corner");
@@ -550,7 +573,9 @@ test("no moonlighting: a startup of one's own sleeps while one works elsewhere, 
 });
 
 test("a deleted member leaves the world at once", async () => {
-  const cId = (await as(c)("/me")).data.user.id;
+  const cId = (await as(c)("/me")).data.user.id, inTown = async () => JSON.stringify((await as(b)("/world/town?city=surat")).data).includes("Solemate");
+  assert.ok(await inTown());
   assert.equal((await s.api(`/admin/users/${cId}`, { method: "DELETE", token: owner.accessToken, body: { confirm: "builder1@example.com" } })).status, 200);
   assert.ok(!JSON.stringify((await as(b)("/world/map")).data.cities.surat || {}).includes("Solemate"));
+  assert.ok(!(await inTown()), "also out of the town that was already in the server's memory");
 });
