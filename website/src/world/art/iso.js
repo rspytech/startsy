@@ -75,8 +75,10 @@ export function asRows(key, W, H, draw) {
 const SKIN = ['#f0c493', '#dba36c', '#b97b4e', '#8a5636'], HAIR = ['#1b1e1e', '#33241b', '#4d3320', '#26282c'], SHIRT = ['#4583ad', '#e4605e', '#f4c64f', '#f4f1e8', '#6cbb62', '#f2a7b0', '#e08a3c', '#8fd0ea'], LEGS = ['#2b3950', '#4b5252', '#5f381d', '#3a3f3f']
 // mind: 0 looks at the price (a shopping bag), 1 compares (glasses), 2 follows the trend (headphones), 3 wants to trust (grey hair, a shawl); apron: works for somebody with these colours
 export function person({ id = 1, step = 0, mind = -1, apron = null, mood = '', carry = false, back = false }) {
+  step %= 4 // four pictures are a walk. Without this every step of everybody was kept for good, and a phone ran out of memory after some hours
   const key = [id, step, mind, apron, mood, carry, back].join()
   if (kept.has(key)) return kept.get(key)
+  if (kept.size > 2500) kept.clear() // a game that is open all day meets thousands of people
   const n = (k) => noise(id, k, 5), skin = SKIN[Math.floor(n(1) * 4)], hair = mind === 3 ? '#b9bdbd' : HAIR[Math.floor(n(2) * 4)], shirt = apron ? apron[0] : SHIRT[Math.floor(n(3) * 8)], shade = apron ? apron[1] : null, legs = LEGS[Math.floor(n(4) * 4)], long = n(5) < 0.45, k = '#0d0e0e'
   const g = Array.from({ length: 12 }, () => Array(9).fill(null)), r = (x, y, w, h, c) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (g[y + j]) g[y + j][x + i] = c }
   const up = step % 2 // the whole body bobs a little while walking
