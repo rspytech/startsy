@@ -51,7 +51,7 @@ async function withPage(screen, fn) {
   page.on('pageerror', (e) => errors.push(e.message))
   page.on('console', (m) => m.type() === 'error' && !/Failed to load resource|status of 4\d\d/.test(m.text()) && errors.push(m.text()))
   try {
-    await fn(page)
+    await fn(page, errors)
     assert.deepEqual(errors, [], 'no errors in the browser console')
   } finally {
     await ctx.close()
@@ -131,11 +131,12 @@ const saved = (page) => { // the browser tells the server what was played, and t
   answer.catch(() => {}) // when the test stops before it comes, the reason it stopped for is the one to show
   return answer
 }
+const choose = async (where, label, name) => { await where.getByRole('button', { name: label }).click(); await where.getByRole('dialog', { name: label }).getByRole('button', { name: new RegExp(`^${name}`, 'i') }).click() }
 async function openStartup(page, { style, biz, city, name }) { // from the page with the 25 businesses
   if (style) await page.getByRole('button', { name: style }).click()
   await page.getByRole('button', { name: new RegExp(`^${biz}`) }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Build this' }).click()
-  if (city) await page.getByLabel('Go to a city').selectOption(city)
+  if (city) await choose(page, 'Go to a city', city)
   else await page.getByRole('main').getByRole('listitem').first().getByRole('button').click()
   await page.getByRole('button', { name: /^Open in / }).click()
   await page.getByLabel('The name of your startup').fill(name)
@@ -177,13 +178,13 @@ test('Dot knows where a visitor came from', () => {
   assert.equal(from('', '', 'Mozilla/5.0 (Linux; Android 14) Instagram 300.0'), 'instagram')
 })
 
-test('a page whose files are gone after a release loads itself once more, then says so instead of staying black', async () => {
+test('a page whose files are gone after a release loads itself again, then says so instead of staying black', async () => {
   const { page, close } = await secondPerson('phone', 'builder9@example.com')
   let gone = true, asked = 0
   await page.route('**/pages/app/Feedback.jsx*', (r) => { asked++; return gone ? r.abort() : r.continue() })
   await page.goto('/feedback')
-  await page.getByText('Something on this page broke. Loading it again usually helps.').waitFor()
-  assert.equal(asked, 2)
+  await page.getByText('The page did not arrive. Check your connection and try again.').waitFor()
+  assert.equal(asked, 4, 'the site was loaded again three times')
   gone = false
   await page.getByRole('button', { name: 'Try again' }).click()
   await page.getByRole('heading', { level: 1 }).waitFor()
@@ -545,7 +546,7 @@ for (const screen of Object.keys(screens)) {
     await page.getByRole('button', { name: new RegExp(`^${name}`) }).click()
     const sheet = page.getByRole('dialog')
     await sheet.getByRole('button', { name: 'Offer a job' }).click()
-    await sheet.getByLabel('Job').selectOption('Marketing head')
+    await choose(sheet, 'Job', 'Marketing head')
     await sheet.getByRole('button', { name: 'Send the offer' }).click()
     await page.getByRole('listitem').filter({ hasText: name }).getByText('Asked').waitFor()
     await fits(page)
@@ -682,6 +683,28 @@ for (const screen of Object.keys(screens)) {
     await place.getByRole('heading', { name: 'startsy is waking up' }).waitFor()
     wake()
     await place.waitFor({ state: 'hidden' })
+  }))
+
+  test(`${screen}: a page file that is lost on the way is asked for again, and a page of the game that breaks leaves the rest alone`, () => withPage(screen, async (page, errors) => {
+    const who = screen === 'phone' ? 'builder4' : 'builder5'
+    const { stage } = await giveStartup(who, { biz: 'snacks', name: `Bhel ${tag}`, days: 1 })
+    await uiLogin(page, `${who}@example.com`)
+    let lost = 0
+    await page.route(/\/src\/world\/Game\.jsx/, (r) => (lost < 3 ? (lost++, r.abort()) : r.continue()))
+    await page.goto('/world/india')
+    const now = page.getByRole('button', { name: new RegExp(`^Your stage: .*, ${stage + 1} of 10`) }) // the stage is on every page
+    await now.waitFor()
+    assert.equal(lost, 3, 'the file was lost three times before it came')
+
+    await page.route(/\/w$/, (r) => (/ranks/.test(r.request().postData() || '') ? r.fulfill({ json: { list: [{ id: 'x', stage: 99 }], of: 1 }, headers: { 'access-control-allow-origin': '*' } }) : r.continue()))
+    await page.getByRole('link', { name: 'Ranks' }).click()
+    await page.getByText('Something on this page broke').waitFor()
+    await now.click()
+    await page.getByRole('dialog', { name: 'From day one to the IPO' }).getByRole('button', { name: 'Close', exact: true }).click()
+    await page.getByRole('link', { name: 'India' }).click()
+    await page.getByText('All cities').waitFor()
+    assert.equal(await page.getByText('Something on this page broke').count(), 0)
+    errors.length = 0 // both were on purpose
   }))
 
   test(`${screen}: a server that is starting again signs nobody out`, () => withPage(screen, async (page) => {

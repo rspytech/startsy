@@ -213,7 +213,7 @@ Startups with the same business in the same city share its customers, and the be
 
 - Everything in "What the founder asked for". `tests/world-engine.test.mjs` looks for real names in every text.
 - **Every screen stays simple** (founder, 2026-12-26): clear within 3 seconds; three or four numbers or actions, the rest behind a tap
-  (`Fold`, `Sheet`); at most two rows of navigation; one green button; labels of one to three words; a warning leads to where it is solved;
+  (`Fold`, `Sheet`); at most two rows of navigation; the stage in the line above the pages; choices with `Pick`, never the phone's own list; one green button; labels of one to three words; a warning leads to where it is solved;
   steps instead of long forms; nothing twice on one screen. Look at every change at 320 x 568, 360 x 640, 390 x 780, 844 x 390 (a phone on its side), 768 x 1024 and 1280 x 800.
 - **And it keeps its essence:** the pictures keep their height and movement; serving, buying and hiring are one tap on the page; what comes
   in and goes out stays on top; every business word that shows has its small i; Dot explains.

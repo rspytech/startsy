@@ -69,7 +69,7 @@ function Where({ biz, home, picked, pick, map, env }) {
   return (
     <>
       <ul className="w-box w-list">{[...(home ? [CITY[home]] : []), ...best].map((c) => { const [word, tone] = suits(biz, c.id); return <Item key={c.id} icon={c.id === home ? 'person' : 'pin'} name={c.name} sub={c.id === home ? 'Where you live' : c.state} onOpen={() => pick(c.id)} right={<span className={`shrink-0 text-[0.8125rem] ${tone}`}>{word}</span>} /> })}</ul>
-      <Cities value="" onChange={pick} more={(id) => `, ${lower(suits(biz, id)[0])}`} />
+      <Cities value="" onChange={pick} more={(id) => suits(biz, id)[0]} />
     </>
   )
 }
