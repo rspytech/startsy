@@ -46,6 +46,7 @@ const webUserSchema = new mongoose.Schema(
     lastDailyDigestAt: { type: Date, default: null },
     lastWeeklyDigestAt: { type: Date, default: null },
     lastAwayEmailAt: { type: Date, default: null }, // the activity summary (services/email/away.js)
+    worldMail: { type: mongoose.Schema.Types.Mixed, default: null }, // startsy world as their last summary told it: { at, name, value, step } (services/email/world.js)
     profileNudges: { type: Number, default: 0 }, // profile reminders sent so far (services/email/profile.js)
     lastProfileNudgeAt: { type: Date, default: null },
     lastActiveAt: { type: Date, default: Date.now },

@@ -39,7 +39,8 @@ r.get("/emails", h(async (req, res) => {
     send: state.send || null, lastSend: state.lastSend || null, lastError: state.lastError || "", lastErrorAt: state.lastErrorAt || null,
     via, from: via === "brevo" ? env.notifySender : env.teamEmail, teamEmail: env.teamEmail,
     people: { all: everyone, away }, sentToday, optedOut, rules: AWAY,
-    preview: preview && { subject: preview.subject, html: preview.html },
+    previews: Object.fromEntries(Object.entries(preview).map(([k, m]) => [k, m && { subject: m.subject, html: m.html, example: m.example || "" }])),
+    preview: preview.new && { subject: preview.new.subject, html: preview.new.html }, // for a page that was opened before 2026-12-26
     profile: {
       on: !!pState.on, lastError: pState.lastError || "", lastErrorAt: pState.lastErrorAt || null, rules: NUDGES,
       incomplete, due, sentToday: nudgedToday, reminded: nudgedAll, finished: finishedAfter, optedOut: nudgeOptOut,
@@ -76,7 +77,7 @@ r.post("/emails/profile/test", chatLimit, body(z.object({ nudge: z.number().int(
 
 r.post("/emails/test", chatLimit, h(async (req, res) => {
   try {
-    if (!(await sendTest(req.user))) return res.status(400).json({ error: "There is nothing to show yet: no posts in the last 30 days." });
+    if (!(await sendTest(req.user, req.body?.world === "mine" ? "mine" : "new"))) return res.status(400).json({ error: "Nobody has a startup in startsy world yet, so there is nothing to show." });
   } catch (e) {
     return res.status(502).json({ error: e.message });
   }

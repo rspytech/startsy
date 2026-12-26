@@ -145,9 +145,42 @@
 
 /* the podium of a ranking: three startups as models, wider than their place, so their pavements touch */
 .podium { --mh: calc(var(--sh) - 100px); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 6px; padding: 0 12px; }
+.w-app .w-scene.podium { display: grid; } /* also beside the page, where a scene is a block */
 .podium > a { display: flex; flex-direction: column; align-items: center; min-width: 0; text-align: center; }
 .podium .w-scene { width: 220%; background: none; pointer-events: none; }
 @media (min-width: 1024px) { .podium { --mh: 400px; } }
+
+/* the narrowest phones (320 px): the same rows, a little tighter, so no number runs into its neighbour */
+@media (max-width: 359px) {
+  .w-hud { gap: 6px; padding-inline: 8px; }
+  .w-cash { font-size: 1.125rem; }
+  .w-back { padding: 0 9px 0 7px; gap: 4px; }
+  .w-list { padding: 0 10px; }
+  .w-item { gap: 10px; }
+  .w-buy:not(.wide) { width: 88px; }
+  .w-figures > div { padding-inline: 8px 0; }
+  .w-figures dt { font-size: 0.75rem; }
+  .w-figures dd { font-size: 0.9375rem; }
+}
+
+/* a phone held sideways: the picture on the left, the page beside it, the pages of the game as a rail */
+@media (min-width: 540px) and (max-width: 1023px) and (max-height: 500px) {
+  .w-app { grid-template: "hud hud hud" auto "dock scene tabs" auto "dock scene page" minmax(0, 1fr) "dock scene next" auto / auto minmax(0, 1fr) minmax(300px, 52%); padding-inline: env(safe-area-inset-left) env(safe-area-inset-right); }
+  .w-mid { display: contents; }
+  .w-app .w-scene, .w-app[data-scene="list"] .w-scene { height: auto; display: block; }
+  .w-over { position: relative; inset: auto; height: auto; }
+  .w-tabs, .w-page, .w-next { border-left: 1px solid var(--color-line); }
+  .w-hud { padding-block: 4px; border-bottom: 1px solid var(--color-line); }
+  .w-tabs { padding: 6px 10px; }
+  .w-page { overflow-y: auto; overscroll-behavior: contain; }
+  .w-next { min-height: 52px; padding: 4px 10px; }
+  .w-serve { min-height: 52px; }
+  .w-toasts { inset: auto 52% 12px 64px; }
+  .w-dock { flex-direction: column; width: 64px; border-top: 0; border-right: 1px solid var(--color-line); padding-bottom: 0; }
+  .w-dock > a, .w-dock > button { min-height: 0; gap: 0; font-size: 0.625rem; }
+  .w-dock > * > i { width: 44px; height: 28px; }
+  .podium { --mh: calc(100dvh - 160px); }
+}
 
 /* what moves */
 @keyframes w-float { 0% { opacity: 0; transform: translate(-50%, 0) scale(0.8); } 15% { opacity: 1; transform: translate(-50%, -8px) scale(1.08); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -54px); } }

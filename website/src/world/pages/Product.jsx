@@ -67,7 +67,7 @@ function Products({ s }) {
           const n = s.line[i], count = howMany(s, 'line', i, step), full = r.lines[i]?.full > 0.94
           if (i === next) return <Item key={i} spot={`line-${i}`} icon="lock" dark name={L.name} sub={LINES[i].from > s.stage ? `Opens with ${STAGES[LINES[i].from].name}` : `Sell ${lower(B.lines[i - 1].name)} first`} />
           return lineOpen(s, i) && <Item key={i} spot={`line-${i}`} icon={L.icon} hue={s.hue} name={L.name} onOpen={() => setOne(i)}
-            sub={n ? <><span className="mb-1.5 flex justify-between gap-2"><span>Level {n}{full && <span className="text-alert">, full</span>}</span><Money n={r.lines[i].gross} plus className="text-go" /></span><Doubling n={n} /></> : 'New'}
+            sub={n ? <><span className="mb-1.5 flex justify-between gap-2 max-[359px]:gap-1"><span><span className="whitespace-nowrap">Level {n}</span>{full && <span className="text-alert">, full</span>}</span><Money n={r.lines[i].gross} plus className="text-go" /></span><Doubling n={n} /></> : 'New'}
             right={<Buy name={L.name} label={n ? `+${count}` : 'Start'} cost={levelCost(s, 'line', i, count)} best={i === best} onBuy={() => play('line', i, count)} />} />
         })}
       </ul>
