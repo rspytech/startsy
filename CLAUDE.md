@@ -101,8 +101,8 @@ As of **2026-12-26** (one server for the app and the website):
 |---|---|---|
 | App `frontend/` | `production-app` @ 15c16a6 (PR #35, 2026-12-21): login first with Dot, calmer type, update popup, saved feed, Search tab with the levels game; version 1.1.0, APK build 20ff9bbc | `development-app`: one small change, **not released**: founder or builder, never both (sign-up and Settings) |
 | Old app server `backend/` | removed from `production-app` (PR #22); Render `startsy` **suspended** 2026-12-16 (Render → startsy → Resume brings it back) | removed |
-| Website `website/` | `production-web` @ 9ee2f56 (PR #40, 2026-12-26: startsy world made anew with simpler screens, competition in a city and real builders, one role per member; #39 the waiting place with Dot's chai stall, a starting server signs nobody out; #38 startsy world, the game, on top of the Community and on `/`; #37 profile reminder emails in Admin → Emails; #34 speed work, Search page with the levels game, level tags, Settings top right; #29 admin controls, feedback, links, Emails page) | `development-web`: the same |
-| Server `web-backend/` (website and app) | Render `startsy-web` runs 9ee2f56 (PR #40: the server of the new game, one role per member, a reload no longer signs people out, section 11; #39: startsy world light enough for 100 players at once on the free plan, section 9; #38: startsy world; `GET /app/download`; #37: profile reminders, switched on; #36: `GET /public/pulse`, the totals for the phone widget) | `development-web`: the same |
+| Website `website/` | `production-web` @ 9ee2f56 (PR #40, 2026-12-26: startsy world made anew with simpler screens, competition in a city and real builders, one role per member; #39 the waiting place with Dot's chai stall, a starting server signs nobody out; #38 startsy world, the game, on top of the Community and on `/`; #37 profile reminder emails in Admin → Emails; #34 speed work, Search page with the levels game, level tags, Settings top right; #29 admin controls, feedback, links, Emails page) | `development-web`: **not released**: every screen fits from 320 px to a wide laptop and on a phone held sideways; both versions of the summary email in Admin → Emails |
+| Server `web-backend/` (website and app) | Render `startsy-web` runs 9ee2f56 (PR #40: the server of the new game, one role per member, a reload no longer signs people out, section 11; #39: startsy world light enough for 100 players at once on the free plan, section 9; #38: startsy world; `GET /app/download`; #37: profile reminders, switched on; #36: `GET /public/pulse`, the totals for the phone widget) | `development-web`: **not released**: startsy world in the summary email (section 9) |
 | Notification emails | **off** (`EMAIL_NOTIFICATIONS` not set) | built and tested |
 
 Release history (all merged at the founder's request: up to #35 and #37 to #40 in the browser, #36 by Claude through GitHub):
@@ -198,7 +198,7 @@ cd website && npm install && VITE_API_URL=http://localhost:5300 npm run dev    #
   `rajaschaudhari9@gmail.com` (admin, test copy only).
 - `DEMO=1` (set for `r1-web-api` in the main checkout's `.claude/launch.json`) adds 40 made-up demo members and 60 days
   of made-up visits, so Admin → Insights has something to show on a PC. The automated tests leave it off.
-- Checks: `npm test` in `web-backend/` (147 tests; each file starts its own server and database, so files may run side by
+- Checks: `npm test` in `web-backend/` (150 tests; each file starts its own server and database, so files may run side by
   side), `npm run lint` and `npm run test:e2e` in `website/` (48 browser tests, phone 360 px and desktop 1280 px, start their own
   test server; `node --test --test-name-pattern="^phone:" tests/e2e.mjs` runs a part). Lint also fails when a page uses a part it
   never imports (`startsy/jsx-known` in `eslint.config.js`): the build does not notice that, the visitor would.
@@ -370,6 +370,12 @@ Removed on 2026-12-16 at the founder's request (one server for the app and the w
   Sent from teamstartsy@gmail.com through a Google Apps Script in that account (`web-backend/scripts/gmail-relay.gs`,
   settings `GMAIL_RELAY_URL`, `GMAIL_RELAY_SECRET`, optional `TEAM_EMAIL`), because Render free blocks Gmail and Brevo
   swaps gmail.com senders for its own address. Without the script it goes from `NOTIFY_SENDER` with replies to the team.
+  **startsy world in it** (founder, 2026-12-26: "Those who havent created it use it like an announcement. And those who have used it give the
+  updates."; `services/email/world.js`): whoever has no startup gets the game as an announcement on top, once (Play startsy world, a picture of
+  the town, how it works), later only a line; whoever runs or works in one reads worth, stage, rank, what happened to it (their notices of the
+  game), letters waiting, and "New in the game" (the list `NEWS` there: add a line with its release day for each big change; everybody gets each
+  once). Never the cash or debts. The member field `worldMail` remembers what the last email said. Links carry `utm_campaign=world`. Admin →
+  Emails shows and tests both versions. The pictures must be live on startsy.in before a send: release first, then send.
   Look (founder, 2026-12-20): "Open startsy" at the top, the numbers in one row on a laptop and two rows on a phone, and
   everything green is a picture from `website/public/email/` (drawn by `website/scripts/email-art.mjs`), because Gmail's
   dark mode on Android turns green text dull. The emails in `templates.js` still use green text.
@@ -672,7 +678,8 @@ labels, purple, uppercase tracked labels or exclamation marks.
 - Type: Roboto for reading and tapping; Alata for page titles, the wordmark and primary buttons; weights 400/500.
 - Shapes: buttons and chips are pills; fields 8 px, cards 12 px, sheets 16 px.
 - Layout: one column at 360 px with a bottom tab bar; from 1024 px a 240 px left rail and a 640 px column; wide
-  screens add a 320 px right column. Check at 360, 768, 1280, 1440.
+  screens add a 320 px right column. Between 768 and 1023 px the column is in the middle. Check at 320, 360, 390, 768, 1280, 1440 and on its
+  side (844 x 390): there the game has the picture left, the page right and its pages as a rail (end of `world.css`).
 - Motion 150–250 ms, transform and opacity only, off with reduced motion. Focus: 2 px green outline.
 - Entry page (kept from the 2025 site): Lenis glide scrolling, the big green "startsy." word that opens and zooms,
   three code-drawn cards (green marble, white, grey plastic) floating at different speeds, each showing one feature
@@ -744,7 +751,6 @@ Still open:
 - `app.json` `android.adaptiveIcon.resizeMode` is an old field (harmless warning).
 - On Linux `npm run test:e2e` prints every result but never ends (the site's dev server stays running): run it there with
   `--test-force-exit`.
-- Between 768 and 1023 px every member page's column sits left of an empty strip (the game has its own frame and does not).
 
 ## 13. Open items and founder to-dos
 
