@@ -2,6 +2,7 @@
 // 100 calls a second.
 //   node scripts/world-load.mjs     PEOPLE=100 SECONDS=60, THINK=7000 = the usual pause between two pages in ms
 //   NEW=30                          so many of them have no account yet: they sign up first (a code, a password, a profile)
+//   CREW=20                         so many of them work in the startup of somebody else who plays: both run it together
 //   ARRIVE=10                       they come within so many seconds
 //   DB_DELAY=30 (one way, ms)       DB_OPS=100 (0 = no limit)
 //   SERVER=docker CORES=0.1         the server in a container as small as Render's free one: 512 MB and a tenth of a processor.
@@ -25,7 +26,7 @@ import * as E from "../src/world/engine.js";
 import { VERSION } from "../src/world/numbers.js";
 
 const num = (name, or) => (process.env[name] === undefined ? or : Number(process.env[name]));
-const PEOPLE = num("PEOPLE", 100), SECONDS = num("SECONDS", 60), THINK = num("THINK", 7000), NEW = num("NEW", 0), ARRIVE = num("ARRIVE", 10);
+const PEOPLE = num("PEOPLE", 100), SECONDS = num("SECONDS", 60), THINK = num("THINK", 7000), NEW = num("NEW", 0), CREW = num("CREW", 0), ARRIVE = num("ARRIVE", 10);
 const DELAY = num("DB_DELAY", 30), OPS = num("DB_OPS", 100), DOCKER = process.env.SERVER === "docker", CORES = DOCKER ? num("CORES", 0.1) : 0;
 const PORT = num("PORT", 5470), root = path.join(import.meta.dirname, "..");
 const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms)), below = (n) => Math.floor(Math.random() * n), any = (list) => list[below(list.length)];
@@ -82,10 +83,12 @@ await M.Post.insertMany(posts);
 await M.Follow.insertMany(users.slice(0, 300).flatMap((u, i) => [1, 2, 3, 4, 5].flatMap((k) => [{ followerId: u._id, followingId: users[(i + k) % 300]._id }, { followerId: users[(i + k) % 300]._id, followingId: u._id }])));
 await M.Notification.insertMany(users.slice(0, OLD).flatMap((u, i) => Array.from({ length: 20 }, (_, k) => ({ userId: u._id, type: "comment", actorId: users[(i + k + 1) % 300]._id, postId: posts[(i + k) % 600]._id, read: k > 3, createdAt: ago(k) }))));
 await M.RefreshToken.insertMany(tokens.map((t, i) => ({ userId: users[i]._id, tokenHash: crypto.createHash("sha256").update(t).digest("hex"), family: crypto.randomUUID(), expiresAt: new Date(Date.now() + 30 * 864e5) })));
-const { giveStartup } = await import("./world-demo.mjs"), { saveGames } = await import("../src/services/world/games.js"), { createCode } = await import("../src/services/otp.js");
+const { giveStartup } = await import("./world-demo.mjs"), { saveGames, touch } = await import("../src/services/world/games.js"), { createCode } = await import("../src/services/otp.js");
+const games = [];
 for (let i = 0; i < OLD; i++) {
-  const d = await giveStartup(`p${i}@example.com`, { biz: BUSINESS_IDS[(i * 7) % 25], name: `Startup ${i}`, city: CITIES[(i * 7) % (i % 3 ? 52 : 12)].id, days: [0.05, 0.3, 1, 2, 3, 5, 8][i % 7], hue: i % 8, seed: i + 1 });
+  const d = games[i] = await giveStartup(`p${i}@example.com`, { biz: BUSINESS_IDS[(i * 7) % 25], name: `Startup ${i}`, city: CITIES[(i * 7) % (i % 3 ? 52 : 12)].id, days: [0.05, 0.3, 1, 2, 3, 5, 8][i % 7], hue: i % 8, seed: i + 1 });
   d.openedAt = new Date(d.openedAt - (1 + (i % 12)) * 36e5);
+  if (i % 2 && i < CREW * 2) { const boss = games[i - 1]; boss.joins.push([0, String(d._id), 1]); d.job = { at: String(boss._id), h: 0, since: Date.now() }; touch(boss, true); touch(d, true); } // hired: begins with the first of the two who comes
 }
 await saveGames();
 for (const m of Object.values(mongoose.models)) await m.syncIndexes();
@@ -107,7 +110,7 @@ if (DOCKER) {
 
 // ---------- browsers ----------
 const agent = new http.Agent({ keepAlive: true, maxSockets: 2000 }), wires = new Set();
-const all = { requests: 0, failed: {}, refused: {}, saves: [], disagree: 0, plays: 0, moves: 0 }, count = (to, key) => { to[key] = (to[key] || 0) + 1; };
+const all = { requests: 0, failed: {}, refused: {}, saves: [], shared: [], disagree: 0, plays: 0, moves: 0 }, count = (to, key) => { to[key] = (to[key] || 0) + 1; };
 const sent = () => [...wires].reduce((n, s) => n + s.bytesRead, 0); // every byte the server sent, headers and live news too
 const request = (method, p, { token, body, from, name = `${method} ${p.split("?")[0].replace(/person\d+/, ":name")}` } = {}) => new Promise((ok) => {
   all.requests++;
@@ -138,6 +141,7 @@ console.log(`awake ${((performance.now() - bootAt) / 1000).toFixed(1)} s after t
 all.failed = {};
 
 // ---------- people playing ----------
+const BUYS = () => [["line", below(8), 1], ["line", below(3), 1], ["chan", below(8), 1], ["up", below(60)], ["head", below(8), 1, 0], ["goal", below(4)], ["stage"], ["ev", below(2)], ["catch"], ["seen"]];
 const waits = {}, until = Date.now() + SECONDS * 1000, over = () => Date.now() > until;
 async function player(u, n) {
   const sid = `window${String(n).padStart(4, "0")}`, asked = new Set(), think = (k = 1) => sleep(Math.min(THINK * k * (0.4 + 1.2 * Math.random()), Math.max(0, until - Date.now()) + 50));
@@ -167,7 +171,7 @@ async function player(u, n) {
     for (let i = 0; i < gap; i++) {
       E.step(g.s); all.plays++;
       if (Math.random() < 0.6) move(["tap", 1 + below(5)]);
-      if (Math.random() < 0.3) move(any([["line", below(8), 1], ["line", below(3), 1], ["chan", below(8), 1], ["up", below(60)], ["head", below(8), 1, 0], ["goal", below(4)], ["stage"], ["ev", below(2)], ["catch"], ["seen"]]));
+      if (Math.random() < 0.3) move(any(BUYS()));
     }
   };
   const save = async () => {
@@ -178,6 +182,34 @@ async function player(u, n) {
     if (g !== mine || !x?.version) return; // no answer: the same moves go again next time
     if (x.reset || x.again !== undefined || x.other || x.elsewhere || x.none) { all.disagree++; if (x.game) adopt(x); return; }
     g.rev += parts.length; g.parts = g.parts.slice(parts.length); take(x);
+  };
+
+  // With somebody else in the startup only the server's game counts: it hears every move over the live connection and tells both what has happened.
+  let T = null, socket = null;
+  const until2 = (s, t) => { while (s.t < t) E.step(s); };
+  const join = (x) => { T = { s: x.game, n: x.n, k: x.k, open: [], at: 0, beat: Date.now() + 20_000 }; g = { s: x.game }; };
+  const hear = ({ log }) => {
+    for (const [no, t, , , ...m] of T ? log : []) {
+      if (no <= T.n) continue;
+      if (no !== T.n + 1) { all.disagree++; return void (T = null); }
+      until2(T.s, t); E.act(T.s, m); T.n = no;
+    }
+  };
+  const together = () => { // one second of it; what can't be paid is never sent
+    if (!T) return;
+    all.plays++;
+    for (const m of [Math.random() < 0.6 && ["tap", 1 + below(5)], Math.random() < 0.3 && any(BUYS())]) if (m && E.act(structuredClone(T.s), m)) { T.open.push([++T.k, ...m]); all.moves++; }
+    const beat = Date.now() > T.beat;
+    if (!beat && !T.open.some((m) => m[1] !== "tap") && !(T.open.length && Date.now() - T.at > 3000)) return;
+    T.at = Date.now(); if (beat) T.beat = T.at + 20_000;
+    const mine = T, t = performance.now();
+    socket.emit("play", { sid, moves: T.open.splice(0, 80), ...(beat && { since: Date.now() - 6e4 }) }, (x) => {
+      all.shared.push(performance.now() - t);
+      if (x.moved || x.elsewhere || x.busy) return count(all.failed, `play ${JSON.stringify(x).slice(0, 40)}`);
+      if (mine !== T || x.n !== T.n) return;
+      until2(T.s, x.t);
+      if (T.s.t === x.t && E.mark(T.s) !== x.mark) all.disagree++;
+    });
   };
 
   const signUp = async () => { // from "Play startsy world" on the entry page
@@ -202,9 +234,10 @@ async function player(u, n) {
   if (fresh) await signUp();
   else token = (await Promise.all([post("/auth/refresh", { refreshToken: tokens[n] }), request("GET", "/health")]))[0].data?.accessToken;
   if (!token || over()) return;
-  const socket = io(`http://localhost:${PORT}`, { path: "/web/v1/live", transports: ["websocket"], auth: { token }, forceNew: true });
+  socket = io(`http://localhost:${PORT}`, { path: "/web/v1/live", transports: ["websocket"], auth: { token }, forceNew: true });
   socket.on("connect", () => { wires.add(socket.io.engine.transport.ws._socket); setTimeout(() => over() || get("/me/unread"), 300); });
-  socket.on("world", (e) => { soon ??= setTimeout(() => { soon = null; if (g && !over()) save(); }, Math.random() * (e?.within || 0) * 1000); });
+  socket.on("crew", hear);
+  socket.on("world", (e) => { soon ??= setTimeout(() => { soon = null; if (T) T.beat = 0; else if (g && !over()) save(); }, Math.random() * (e?.within || 0) * 1000); });
   if (fresh) adopt((await tap("open a startup", () => post("/world/start", { sid, biz: any(BUSINESS_IDS), name: `New ${n}`, city: any(CITIES).id, hue: n % 8 }))).data);
   else {
     await get("/home"); (waits["open startsy"] ||= []).push(performance.now() - t);
@@ -212,10 +245,10 @@ async function player(u, n) {
     if (over()) return;
     page();
     const x = (await tap("open the game", () => post("/world/open", { sid }))).data;
-    adopt(x); take(x);
+    if (x.crew) join(x); else { adopt(x); take(x); }
   }
-  const clock = setInterval(catchUp, 1000), saving = setInterval(save, 28_000);
-  setTimeout(() => over() || save(), 4000);
+  const clock = setInterval(T ? together : catchUp, 1000), saving = T ? null : setInterval(save, 28_000);
+  if (!T) setTimeout(() => over() || save(), 4000);
   const other = () => `person${below(OLD || 1)}`;
   while (!over()) {
     await think();
@@ -237,8 +270,8 @@ async function player(u, n) {
 const before = await usage(), calls = db.calls, bytes = sent(), dbTo = db.to, t0 = Date.now();
 await Promise.all(Array.from({ length: PEOPLE }, (_, n) => player(users[n], n)));
 const after = await usage(), secs = (Date.now() - t0) / 1000, list = Object.values(waits).flat(), at = (l, q) => Math.round([...l].sort((a, b) => a - b)[Math.min(l.length - 1, Math.floor(l.length * q))] || 0), hours = (PEOPLE * secs) / 3600;
-console.table(Object.fromEntries([...Object.entries(waits).sort((a, b) => b[1].length - a[1].length), ["ALL", list], ["(saving, nobody waits)", all.saves]].map(([k, l]) => [k, { times: l.length, "usual ms": at(l, 0.5), "slowest 5% ms": at(l, 0.95), "longest ms": at(l, 1) }])));
-console.log(`${PEOPLE} people${NEW ? ` (${NEW} of them signed up first)` : ""}, ${list.length} taps on something from the server in ${secs.toFixed(0)} s, ${(all.requests / secs).toFixed(1)} requests a second; waits over 3 s: ${list.filter((x) => x > 3000).length}, over a minute: ${list.filter((x) => x > 60_000).length}`);
+console.table(Object.fromEntries([...Object.entries(waits).sort((a, b) => b[1].length - a[1].length), ["ALL", list], ["(saving, nobody waits)", all.saves], ["(a move in a shared startup)", all.shared]].map(([k, l]) => [k, { times: l.length, "usual ms": at(l, 0.5), "slowest 5% ms": at(l, 0.95), "longest ms": at(l, 1) }])));
+console.log(`${PEOPLE} people${NEW ? ` (${NEW} of them signed up first)` : ""}${CREW ? ` (${CREW} of them work for another player)` : ""}, ${list.length} taps on something from the server in ${secs.toFixed(0)} s, ${(all.requests / secs).toFixed(1)} requests a second; waits over 3 s: ${list.filter((x) => x > 3000).length}, over a minute: ${list.filter((x) => x > 60_000).length}`);
 console.log(`played ${all.plays} seconds with ${all.moves} moves in ${all.saves.length} parcels; the server saw it differently ${all.disagree} times`);
 console.log(`processor ${((after.cpu - before.cpu) / 10 / secs).toFixed(1)}% of one core (${CORES ? `limit ${CORES * 100}%` : "no limit"}), memory ${Math.round(after.rss / 1048576)} MB; one player's hour: ${((sent() - bytes) / hours / 1048576).toFixed(1)} MB of answers and ${((db.to - dbTo) / hours / 1048576).toFixed(1)} MB to the database`);
 console.log(`database ${((db.calls - calls) / secs).toFixed(1)} calls a second, most in one second ${db.most}, ${db.held} had to wait:`, Object.entries(db.names).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([k, v]) => `${k} ${v}`).join(", "));
