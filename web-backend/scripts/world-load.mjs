@@ -110,7 +110,7 @@ if (DOCKER) {
 
 // ---------- browsers ----------
 const agent = new http.Agent({ keepAlive: true, maxSockets: 2000 }), wires = new Set();
-const all = { requests: 0, failed: {}, refused: {}, saves: [], shared: [], disagree: 0, plays: 0, moves: 0 }, count = (to, key) => { to[key] = (to[key] || 0) + 1; };
+const all = { requests: 0, failed: {}, refused: {}, saves: [], shared: [], again: 0, disagree: 0, plays: 0, moves: 0 }, count = (to, key) => { to[key] = (to[key] || 0) + 1; };
 const sent = () => [...wires].reduce((n, s) => n + s.bytesRead, 0); // every byte the server sent, headers and live news too
 const request = (method, p, { token, body, from, name = `${method} ${p.split("?")[0].replace(/person\d+/, ":name")}` } = {}) => new Promise((ok) => {
   all.requests++;
@@ -184,15 +184,18 @@ async function player(u, n) {
     g.rev += parts.length; g.parts = g.parts.slice(parts.length); take(x);
   };
 
-  // With somebody else in the startup only the server's game counts: it hears every move over the live connection and tells both what has happened.
-  let T = null, socket = null;
+  // With somebody else in the startup only the server's game counts: it hears every move over the live connection and tells both what has
+  // happened. As in website/src/world/store.js: what comes while the game is still on its way waits, and when something got lost it opens again.
+  let T = null, socket = null, late = [];
   const staff = n % 2 && n < CREW * 2; // an Operations manager may do less than the founder
   const until2 = (s, t) => { while (s.t < t) E.step(s); };
-  const join = (x) => { T = { s: x.game, n: x.n, k: x.k, open: [], at: 0, beat: Date.now() + 20_000 }; g = { s: x.game }; };
-  const hear = ({ log }) => {
-    for (const [no, t, , , ...m] of T ? log : []) {
+  const join = (x) => { T = { s: x.game, n: x.n, k: x.k, sent: x.k, open: [], at: 0, wait: 0, busy: false, beat: Date.now() + 20_000 }; g = { s: x.game }; hear({ log: late.splice(0) }); };
+  const again = async () => { T = null; all.again++; const x = (await post("/world/open", { sid })).data; if (x?.crew) join(x); };
+  const hear = ({ log = [] }) => {
+    if (!T) return void late.push(...log);
+    for (const [no, t, , , ...m] of log) {
       if (no <= T.n) continue;
-      if (no !== T.n + 1) { all.disagree++; return void (T = null); }
+      if (no !== T.n + 1) return void again();
       until2(T.s, t); E.act(T.s, m); T.n = no;
     }
   };
@@ -200,16 +203,18 @@ async function player(u, n) {
     if (!T) return;
     all.plays++;
     for (const m of [Math.random() < 0.6 && ["tap", 1 + below(5)], Math.random() < 0.3 && any(BUYS())]) if (m && (!staff || E.may(0, m)) && E.act(structuredClone(T.s), m)) { T.open.push([++T.k, ...m]); all.moves++; }
-    const beat = Date.now() > T.beat;
-    if (!beat && !T.open.some((m) => m[1] !== "tap") && !(T.open.length && Date.now() - T.at > 3000)) return;
-    T.at = Date.now(); if (beat) T.beat = T.at + 20_000;
-    const mine = T, t = performance.now();
-    socket.emit("play", { sid, moves: T.open.splice(0, 80), ...(beat && { since: Date.now() - 6e4 }) }, (x) => {
+    const now = Date.now(), beat = now > T.beat, moves = T.open.filter((m) => m[0] > T.sent).slice(0, 80);
+    if (T.busy || now < T.wait || (!beat && !moves.some((m) => m[1] !== "tap") && !(moves.length && now - T.at > 3000))) return;
+    const mine = Object.assign(T, { busy: true, at: now, sent: moves.at(-1)?.[0] ?? T.sent, ...(beat && { beat: now + 20_000 }) }), t = performance.now();
+    socket.timeout(8000).emit("play", { sid, moves, ...(beat && { since: now - 6e4 }) }, (e, x) => {
       all.shared.push(performance.now() - t);
-      if (x.moved || x.elsewhere || x.busy) return count(all.failed, `play ${JSON.stringify(x).slice(0, 40)}`);
-      if (mine !== T || x.n !== T.n) return;
-      until2(T.s, x.t);
-      if (T.s.t === x.t && E.mark(T.s) !== x.mark) all.disagree++;
+      if (mine !== T) return;
+      T.busy = false;
+      if (e || x.busy) { count(all.refused, e ? "play: no answer" : "play: busy"); Object.assign(T, { sent: (T.open[0]?.[0] ?? T.k + 1) - 1, wait: Date.now() + 1500 }); return; } // the same again in a moment
+      if (x.elsewhere) return count(all.failed, "play: elsewhere");
+      T.open = T.open.filter((m) => m[0] > x.k);
+      if (x.moved || x.n > T.n) return void again();
+      if (x.n === T.n) { until2(T.s, x.t); if (T.s.t === x.t && E.mark(T.s) !== x.mark) { all.disagree++; again(); } }
     });
   };
 
@@ -238,7 +243,7 @@ async function player(u, n) {
   socket = io(`http://localhost:${PORT}`, { path: "/web/v1/live", transports: ["websocket"], auth: { token }, forceNew: true });
   socket.on("connect", () => { wires.add(socket.io.engine.transport.ws._socket); setTimeout(() => over() || get("/me/unread"), 300); });
   socket.on("crew", hear);
-  socket.on("world", (e) => { soon ??= setTimeout(() => { soon = null; if (T) T.beat = 0; else if (g && !over()) save(); }, Math.random() * (e?.within || 0) * 1000); });
+  socket.on("world", (e) => { soon ??= setTimeout(() => { soon = null; if (T) T.beat = 0; else if (g?.parts && !over()) save(); }, Math.random() * (e?.within || 0) * 1000); });
   if (fresh) adopt((await tap("open a startup", () => post("/world/start", { sid, biz: any(BUSINESS_IDS), name: `New ${n}`, city: any(CITIES).id, hue: n % 8 }))).data);
   else {
     await get("/home"); (waits["open startsy"] ||= []).push(performance.now() - t);
@@ -248,8 +253,8 @@ async function player(u, n) {
     const x = (await tap("open the game", () => post("/world/open", { sid }))).data;
     if (x.crew) join(x); else { adopt(x); take(x); }
   }
-  const clock = setInterval(T ? together : catchUp, 1000), saving = T ? null : setInterval(save, 28_000);
-  if (!T) setTimeout(() => over() || save(), 4000);
+  const shared = !!T, clock = setInterval(shared ? together : catchUp, 1000), saving = shared ? null : setInterval(save, 28_000);
+  if (!shared) setTimeout(() => over() || save(), 4000);
   const other = () => `person${below(OLD || 1)}`;
   while (!over()) {
     await think();
@@ -275,7 +280,7 @@ await Promise.all(Array.from({ length: PEOPLE }, (_, n) => player(users[n], n)))
 const after = await usage(), secs = (Date.now() - t0) / 1000, list = Object.values(waits).flat(), at = (l, q) => Math.round([...l].sort((a, b) => a - b)[Math.min(l.length - 1, Math.floor(l.length * q))] || 0), hours = (PEOPLE * secs) / 3600;
 console.table(Object.fromEntries([...Object.entries(waits).sort((a, b) => b[1].length - a[1].length), ["ALL", list], ["(saving, nobody waits)", all.saves], ["(a move in a shared startup)", all.shared]].map(([k, l]) => [k, { times: l.length, "usual ms": at(l, 0.5), "slowest 5% ms": at(l, 0.95), "longest ms": at(l, 1) }])));
 console.log(`${PEOPLE} people${NEW ? ` (${NEW} of them signed up first)` : ""}${CREW ? ` (${CREW} of them work for another player)` : ""}, ${list.length} taps on something from the server in ${secs.toFixed(0)} s, ${(all.requests / secs).toFixed(1)} requests a second; waits over 3 s: ${list.filter((x) => x > 3000).length}, over a minute: ${list.filter((x) => x > 60_000).length}`);
-console.log(`played ${all.plays} seconds with ${all.moves} moves in ${all.saves.length} parcels; the server saw it differently ${all.disagree} times`);
+console.log(`played ${all.plays} seconds with ${all.moves} moves in ${all.saves.length} parcels; the server saw it differently ${all.disagree} times${CREW ? `, a shared startup was opened again ${all.again} times because something came late` : ""}`);
 console.log(`processor ${((after.cpu - before.cpu) / 10 / secs).toFixed(1)}% of one core (${CORES ? `limit ${CORES * 100}%` : "no limit"}), memory ${Math.round(after.rss / 1048576)} MB; one player's hour: ${((sent() - bytes) / hours / 1048576).toFixed(1)} MB of answers and ${((db.to - dbTo) / hours / 1048576).toFixed(1)} MB to the database`);
 console.log(`database ${((db.calls - calls) / secs).toFixed(1)} calls a second, most in one second ${db.most}, ${db.held} had to wait:`, Object.entries(db.names).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([k, v]) => `${k} ${v}`).join(", "));
 console.log("failed:", Object.keys(all.failed).length ? all.failed : "none", "\nrefused by the rules:", Object.keys(all.refused).length ? all.refused : "none");
