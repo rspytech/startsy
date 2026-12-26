@@ -6,7 +6,7 @@ import { Link } from 'react-router-dom'
 import { lower, many, pct } from './format'
 import { Row } from './Startups'
 import { brief } from './steps'
-import { Fold, Icon, Tile, Why } from './ui'
+import { Fold, Icon, Pick, Tile, Why } from './ui'
 
 export const MIND = ['#f4c64f', '#8fd0ea', '#e4605e', '#dcdfde'] // one colour for each kind of customer, always with their name
 const MAKES = { paper: 'packaging', power: 'power', fuel: 'freight', net: 'payments' }
@@ -17,12 +17,8 @@ export const Mix = ({ mix }) => ( // which kinds of customers live there
     <ul className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-[0.8125rem]">{mix.map((v, k) => <li key={k} className="flex items-center gap-1.5 text-muted"><i className="size-2 shrink-0 rounded-full" style={{ background: MIND[k] }} />{MINDS[k].name}<span className="tnum ml-auto text-soft">{pct(v / 100)}</span></li>)}</ul>
   </div>
 )
-export const Cities = ({ value, onChange, more = () => '', className = '' }) => ( // every city in a list, for whoever can't use the map. more: what stands behind the name
-  <label className={`w-pick ${className}`}><span className="sr-only">Go to a city</span>
-    <select value={value} onChange={(e) => onChange(e.target.value)}><option value="" disabled>Go to a city</option>
-      {REGIONS.map((r) => <optgroup key={r.id} label={r.name[0].toUpperCase() + r.name.slice(1)}>{CITIES.filter((c) => regionOf[c.id] === r.id).map((c) => <option key={c.id} value={c.id}>{c.name}{more(c.id)}</option>)}</optgroup>)}
-    </select><Icon name="open" size={16} />
-  </label>
+export const Cities = ({ more = () => '', ...pick }) => ( // every city in a list, for whoever can't use the map. more: what stands on the right
+  <Pick label="Go to a city" options={REGIONS.map((r) => [r.name[0].toUpperCase() + r.name.slice(1), CITIES.filter((c) => regionOf[c.id] === r.id).map((c) => [c.id, c.name, more(c.id)])])} {...pick} />
 )
 // there: { n, top, same } from map.js, here: we are one of them; env: how the world is at the moment, or null while nobody knows; action: the one button; ranks: with a way to the ranking
 export default function City({ id, biz, there = { n: 0, top: [] }, here, env, me, onClose, action, ranks, children }) {

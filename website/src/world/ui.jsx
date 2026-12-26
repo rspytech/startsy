@@ -70,10 +70,21 @@ export function Item({ icon, pic, hue, dark, name, sub, right, spot, onOpen, to,
 export const Fold = ({ name, right, bare, children, ...more }) => ( // what not everybody needs: one line until somebody opens it. bare: inside a card
   <details className={`w-fold ${bare ? 'border-t border-line' : 'w-box'}`} {...more}><summary><span className="min-w-0 flex-1">{name}</span>{right !== undefined && <span className="tnum text-sm text-muted">{right}</span>}<Icon name="open" size={18} className="text-muted" /></summary><div className="px-3.5 pb-3.5">{children}</div></details>
 )
-const choice = ([v, name]) => (Array.isArray(name) ? <optgroup key={v} label={v}>{name.map(choice)}</optgroup> : <option key={v} value={v}>{name}</option>)
-export const Pick = ({ label, value, onChange, options, className = '' }) => ( // one of many, in the phone's own list. options: [value, name], or [heading, options]
-  <label className={`w-pick ${className}`}><span className="sr-only">{label}</span><select value={value} onChange={(e) => onChange(e.target.value)}>{options.map(choice)}</select><Icon name="open" size={16} /></label>
-)
+const flat = (options) => options.flatMap(([v, name, note]) => (Array.isArray(name) ? flat(name) : [[v, name, note]]))
+export function Pick({ label, value, onChange, options, className = '' }) { // one of many, as a sheet. options: [value, name, what stands on the right], or [heading, options]
+  const [open, setOpen] = useState(false), list = useRef(null), now = flat(options).find(([v]) => String(v) === String(value))
+  useEffect(() => { const el = open && list.current.querySelector('[aria-current]'); if (el) { el.scrollIntoView({ block: 'center' }); el.focus({ preventScroll: true }) } }, [open])
+  const take = (v) => { setOpen(false); if (String(v) !== String(value)) onChange(String(v)) }
+  const row = ([v, name, note]) => (Array.isArray(name) ? <li key={v}><h3 className="pb-1 pt-4 text-[0.8125rem] text-muted">{v}</h3><ul>{name.map(row)}</ul></li> : (
+    <li key={v}><button type="button" className="w-option" aria-current={String(v) === String(value) || undefined} onClick={() => take(v)}><span className="min-w-0 flex-1">{name}</span>{note && <span className="tnum shrink-0 text-[0.8125rem] text-muted">{note}</span>}{String(v) === String(value) && <Icon name="tick" size={18} className="text-go" />}</button></li>
+  ))
+  return (
+    <span className={`inline-flex min-w-0 ${className}`}>
+      <button type="button" className="w-pick" aria-haspopup="dialog" aria-label={now ? `${label}: ${now[1]}` : label} onClick={() => { sound('open'); setOpen(true) }}><span className="min-w-0 flex-1 truncate">{now ? now[1] : label}</span><Icon name="open" size={16} className="text-muted" /></button>
+      {open && <Sheet title={label} onClose={() => setOpen(false)}><ul ref={list} className="-mt-1">{options.map(row)}</ul></Sheet>}
+    </span>
+  )
+}
 
 // ---- what a word means ----------------------------------------------------------------------------------------------------------------------
 const Explain = createContext(() => {})

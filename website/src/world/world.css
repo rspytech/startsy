@@ -4,7 +4,7 @@
 :root { --edge: var(--color-line-strong); --panel: var(--color-surface); --hue: var(--color-go); --hue2: #00a84a; }
 .w-app { --sh: clamp(168px, 31svh, 330px); --head: 114px; position: relative; height: 100dvh; display: grid; grid-template: "hud" auto "tabs" auto "mid" minmax(0, 1fr) "next" auto "dock" auto / 100%; background: var(--color-night); overflow: hidden; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 [role="status"]:not(.fixed) ~ * .w-app, [role="status"]:not(.fixed) ~ .w-app { height: calc(100dvh - 36px); } /* the line that says that there is no internet */
-.w-app[data-scene="town"] { --sh: clamp(230px, 40svh, 400px); }
+.w-app[data-scene="town"] { --sh: clamp(190px, 40svh - 34px, 400px); }
 .w-app[data-scene="list"] .w-scene { display: none; } /* a laptop has room for the town beside the settings, see below */
 .w-app[data-scene="map"] { --sh: clamp(260px, 55svh, 600px); }
 .w-app[data-scene="new"] { --sh: max(230px, 100dvh - 282px); } /* the very first minute: the town, one button, nothing else */
@@ -75,10 +75,11 @@
 @media (hover: hover) { .w-fold > summary:hover { color: var(--color-ink); } }
 .w-fold > summary > svg:last-child { transition: transform 200ms var(--ease-out-quint); }
 .w-fold[open] > summary > svg:last-child { transform: rotate(180deg); }
-.w-pick { position: relative; display: inline-flex; align-items: center; min-height: 40px; border: 1px solid var(--color-line-strong); border-radius: 999px; background: rgb(255 255 255 / 0.05); color: var(--color-ink); font-size: 0.875rem; }
-.w-pick > select { min-height: 40px; width: 100%; padding: 0 34px 0 16px; background: transparent; border-radius: 999px; appearance: none; cursor: pointer; }
-.w-pick > select > *, .w-pick option { background: #151717; }
-.w-pick > svg { position: absolute; right: 12px; pointer-events: none; color: var(--color-muted); }
+.w-pick { display: flex; flex: 1; align-items: center; gap: 8px; min-width: 0; min-height: 40px; padding: 0 12px 0 16px; border: 1px solid var(--color-line-strong); border-radius: 999px; background: rgb(255 255 255 / 0.05); color: var(--color-ink); font-size: 0.875rem; text-align: left; cursor: pointer; transition: background-color 160ms; }
+.w-option { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 6px 0; border-bottom: 1px solid var(--color-line); color: var(--color-soft); font-size: 0.9375rem; text-align: left; transition: color 160ms; }
+.w-option[aria-current] { color: var(--color-ink); font-weight: 500; }
+li:last-child > .w-option { border-bottom: 0; }
+@media (hover: hover) { .w-pick:hover { background: rgb(255 255 255 / 0.1); } .w-option:hover { color: var(--color-go); } }
 .w-tag { display: inline-flex; align-items: center; min-height: 26px; padding: 0 10px; border-radius: 999px; background: rgb(0 222 98 / 0.13); color: var(--color-go); font-size: 0.8125rem; line-height: 1.25; }
 .w-tag.bad { background: rgb(242 109 109 / 0.14); color: var(--color-alert); }
 
@@ -107,6 +108,12 @@
 [data-spot] { scroll-margin-block: 84px; }
 /* the one line above the pages: what to do next, said by Dot */
 .w-next { grid-area: next; display: flex; align-items: center; gap: 12px; min-height: 62px; padding: 8px 12px; border-top: 1px solid var(--color-line); background: #111413; position: relative; z-index: 5; }
+.w-next:has(> .w-stage) { flex-wrap: wrap; row-gap: 2px; padding-top: 0; }
+.w-stage { display: flex; flex: 0 0 100%; align-items: center; gap: 8px; min-height: 34px; font-size: 0.8125rem; line-height: 1.2; text-align: left; white-space: nowrap; }
+.w-stage > span[aria-hidden] { display: flex; flex: 1; justify-content: flex-end; gap: 3px; }
+.w-stage i { flex: 1; max-width: 18px; height: 4px; border-radius: 2px; background: #2c3131; }
+.w-stage i.past { background: var(--color-go); }
+.w-stage i.now { background: var(--color-gold); }
 .w-next.red { background: color-mix(in srgb, var(--color-alert) 13%, #111212); }
 .w-toasts { position: absolute; inset: auto 8px calc(100% - var(--head) - var(--sh) + 10px); z-index: 30; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
 .w-toast { display: flex; align-items: center; gap: 10px; max-width: 420px; padding: 11px 20px 11px 16px; border: 1px solid var(--color-line-strong); border-radius: 24px; background: #1c1f1f; font-size: 0.875rem; line-height: 1.35; box-shadow: 0 8px 24px rgb(0 0 0 / 0.45); }

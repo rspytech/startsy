@@ -58,7 +58,7 @@ export default function India() {
             <ul className="w-box w-list" data-spot="cities">{!ready ? <Paper s={s} /> : list.length ? <Place s={s} {...list[0]} pick={pick} best /> : <Item icon="crown" hue={1} name="You are everywhere" sub="No city left in India without you" />}</ul>
             <Fold name="All cities" right={`${s.at.length} of ${CITIES.length}`}>
               {ready && list.length > 1 && <ul className="-mt-3">{list.slice(1).map((x) => <Place key={x.c.id} s={s} {...x} pick={pick} />)}</ul>}
-              <Cities value="" onChange={pick} className="mt-2 w-full" more={(id) => (s.at.includes(id) ? ', you are here' : `, ${many(map.cities[id]?.n || 0, 'startup')}`)} />
+              <Cities value="" onChange={pick} className="mt-2 w-full" more={(id) => (s.at.includes(id) ? 'You are here' : `${many(map.cities[id]?.n || 0, 'startup')}`)} />
             </Fold>
             <News env={env} news={news} players={map.players} pick={pick} />
           </>

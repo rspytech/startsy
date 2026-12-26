@@ -10,6 +10,7 @@ import { CITY, MOVE, calamities, calm, clock, live, repairCost, working, worthOf
 import { EVENTS } from '../../../web-backend/src/world/events.js'
 import { BADGES, GIFTS, GIFT_FROM, STAGES } from '../../../web-backend/src/world/path.js'
 import { useAuth } from '../lib/auth'
+import Broken from '../components/Broken'
 import { Stuck } from '../components/ui'
 import Badges from './Badges'
 import { Split, hourOf } from './Books'
@@ -51,7 +52,7 @@ function Hud({ open }) {
       <Back />
       <Link to={guest() ? '/world/settings' : outside()} className="hidden items-center gap-2.5 lg:flex" aria-label={`${s.name}: how others see it`}>
         <Tile biz={s.biz} hue={s.hue} />
-        <span className="min-w-0"><span className="block max-w-56 truncate font-display leading-tight">{s.name}</span><span className="block text-[0.8125rem] text-muted">{STAGES[s.stage].name}</span></span>
+        <span className="min-w-0"><span className="block max-w-56 truncate font-display leading-tight">{s.name}</span><span className="block text-[0.8125rem] text-muted">{CITY[s.city].name}</span></span>
       </Link>
       <button type="button" onClick={() => open('hour')} className="w-money" aria-label={`${words(s.cash)} in the bank. See what comes in and what goes out`}>
         <span className="w-cash block"><Bill /><Cash /></span>
@@ -87,13 +88,14 @@ function Dock({ page, toast }) {
 }
 
 // ---- the one line above the pages: what to do next ----------------------------------------------------------------------------------------------
-function Next({ at, tip, show, open, party }) { // something to claim first, then something to repair, then what Dot has to say, then the goal. at: the address of this page
+function Next({ at, tip, show, open, party, first }) { // something to claim first, then something to repair, then what Dot has to say, then the goal. at: the address of this page
   const W = useWorld(), s = W.game, g = nextGoal(s), done = !g || g.done, bad = !done && s.bad[0], say = !done && !bad && tip?.say, to = say && tip.to !== undefined ? { page: tip.to, spot: tip.aim } : g, there = to && pathTo(to.page, partOf(to.spot)) === at
   const claim = () => { const r = play('goal', g.i); if (r) { sound('claim'); cheer(); show(null) } }
   const up = () => { const r = play('stage'); if (r) { sound('stage'); cheer(); party(r.stage) } }
   const last = s.stage === STAGES.length - 1, boss = !g && !can(last ? 'exit' : 'stage') && firstOf(W.crew[0]) // moving up is for the founder to do
   return (
     <section className={`w-next ${bad ? 'red' : ''}`} aria-label="Your next goal">
+      {!first && <button type="button" onClick={() => open('road')} className="w-stage" aria-label={`Your stage: ${STAGES[s.stage].name}, ${s.stage + 1} of ${STAGES.length}. See the whole way`}><Icon name="flag" size={16} className="text-gold" /><span className="font-medium">{STAGES[s.stage].name}</span><span aria-hidden="true">{STAGES.map((x, k) => <i key={x.id} className={k < s.stage ? 'past' : k === s.stage ? 'now' : ''} />)}</span><span className="tnum text-muted">{s.stage + 1} of {STAGES.length}</span></button>}
       <button type="button" onClick={() => open(bad ? 'fix' : g ? 'hint' : 'road')} className="flex min-w-0 flex-1 items-center gap-3 self-stretch text-left">
         <DotFace pose={bad ? { eyes: 'worried', arms: 'up' } : done ? { eyes: 'star', arms: 'up' } : say ? { eyes: 'happy', arms: 'point' } : { eyes: 'happy' }} />
         <span className="min-w-0 flex-1">
@@ -192,7 +194,7 @@ function Over({ toast, open }) { // on the left the day and what is going on, on
   return (
     <div className="w-over">
       <div className="absolute left-2 top-2 flex flex-col items-start gap-1.5">
-        <button type="button" className="w-chip" onClick={() => open('road')} aria-label={`Day ${c.day}, ${STAGES[s.stage].name}. See the whole way`}><Icon name={c.hour < 6 || c.hour >= 19 ? 'moon' : 'sun'} size={16} /><span className="tnum">Day {c.day}{s.stage > 0 && `, ${STAGES[s.stage].name}`}</span></button>
+        <button type="button" className="w-chip" onClick={() => open('road')} aria-label={`Day ${c.day}. See the whole way`}><Icon name={c.hour < 6 || c.hour >= 19 ? 'moon' : 'sun'} size={16} /><span className="tnum">Day {c.day}</span></button>
         {first && <button type="button" onClick={() => open(list.length === 1 && first.storm ? { storm: first.storm } : 'now')} className={`w-chip ${first.good ? 'text-gold' : 'text-alert'}`}><Icon name={first.icon} size={16} /><span className="tnum">{first.name}{first.time && `, ${first.time}`}</span>{list.length > 1 && <span className="tnum text-muted">+{list.length - 1}</span>}</button>}
         {off && !guest() && <span className="w-chip text-muted"><Icon name={crew ? 'offline' : 'lock'} size={16} />{crew ? 'No connection, trying again' : 'Kept on this device, saving soon'}</span>}
         {crew && !off && <Together />}
@@ -386,10 +388,10 @@ export default function Layout() {
         <Hud open={open} />
         {!first && <Tabs page={page} part={part} />}
         <div className="w-mid" ref={mid}>
-          <Outlet context={{ show, toast, party, open }} />
+          <Broken key={pathname} inside><Outlet context={{ show, toast, party, open }} /></Broken>
           {over && <Over toast={toast} open={open} />}
         </div>
-        {page !== 's' && <Next at={pathname.replace(/\/$/, '')} tip={tip} show={show} open={open} party={party} />}
+        {page !== 's' && <Next at={pathname.replace(/\/$/, '')} tip={tip} show={show} open={open} party={party} first={first} />}
         <Dock page={page} toast={toast} />
         {toasts}
         {W.elsewhere ? <Sheet firm title="You are playing somewhere else"><p className="text-soft">Another window or device has your startup open. It can only run in one place at a time.</p><Btn className="w-full" onClick={() => openHere()}>Play here</Btn></Sheet>
