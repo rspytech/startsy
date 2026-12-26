@@ -11,8 +11,8 @@ import { cheering } from '../Pictures'
 import { lower, num, pct, real, small } from '../format'
 import { sound } from '../sound'
 import { upDoes, upIcon } from '../steps'
-import { S, play, useWorld } from '../store'
-import { Bar, Btn, Buy, Figures, Fold, Icon, Item, Money, Scene, Seg, Sheet, Stars, Tag, Tile, Why } from '../ui'
+import { S, can, play, useWorld } from '../store'
+import { Bar, Btn, Buy, Figures, Fold, Icon, Item, Money, Part, Scene, Seg, Sheet, Stars, Tag, Tile, Why } from '../ui'
 
 // How many levels one tap buys. Marketing has the same.
 export const STEPS = [[1, '×1'], [10, '×10'], ['double', 'To ×2'], ['max', 'Max']]
@@ -60,8 +60,8 @@ function One({ s, i, onClose, ...much }) {
 function Products({ s }) {
   const [step, setStep] = useState(1), [one, setOne] = useState(null), r = calm(s), B = BUSINESSES[s.biz], best = advice(s, s.cash).find((a) => a.do[0] === 'line')?.do[1], next = LINES.findIndex((_, i) => !lineOpen(s, i))
   return (
-    <>
-      <header className="flex min-h-8 items-center justify-between gap-3 px-1"><h1 className="text-sm text-muted">Profit an hour<Why term="gross" /></h1>{s.line[0] > 4 && <Much step={step} setStep={setStep} />}</header>
+    <Part does="line">
+      <header className="flex min-h-8 items-center justify-between gap-3 px-1"><h1 className="text-sm text-muted">Profit an hour<Why term="gross" /></h1>{s.line[0] > 4 && can('line') && <Much step={step} setStep={setStep} />}</header>
       <ul className="w-box w-list">
         {B.lines.map((L, i) => {
           const n = s.line[i], count = howMany(s, 'line', i, step), full = r.lines[i]?.full > 0.94
@@ -72,7 +72,7 @@ function Products({ s }) {
         })}
       </ul>
       {one !== null && <One s={s} i={one} step={step} setStep={setStep} onClose={() => setOne(null)} />}
-    </>
+    </Part>
   )
 }
 
@@ -83,7 +83,7 @@ function Pricing({ s }) {
   const [k, setK] = useState(s.price), L = BUSINESSES[s.biz].lines[0], now = calm(s), then = k === s.price ? now : rates({ ...s, price: k }, 1, false), mine = k === s.price
   const net = then.net - now.net, want = Math.round((then.want / now.want - 1) * 100), star = Math.round((then.star - now.star) * 100) / 100
   return (
-    <>
+    <Part does="price">
       <section className="w-box space-y-3.5 px-3.5 py-3.5" data-spot="price">
         <header className="flex items-baseline justify-between gap-3"><h1 className="font-display text-lg leading-tight">{PRICES[k].name}<Why term="pricing" /></h1><span className="text-sm text-muted"><Money n={then.lines[0].rev / then.lines[0].units} className="text-lg font-medium text-ink" /> a {L.one}</span></header>
         <div className="grid grid-cols-6 gap-1.5" role="group" aria-label="Pricing strategy">
@@ -92,8 +92,8 @@ function Pricing({ s }) {
         {mine ? <p className="flex min-h-12 items-center justify-center gap-2 text-sm text-go"><Icon name="tick" size={18} />Your price now</p> : <Figures list={[['Profit', `${net < 0 ? '−' : '+'}§${num(Math.abs(net))}`, 'net', tone(net)], ['People', more(want), 'demand', tone(want)], ['Rating', more(star, ''), 'rating', tone(star)]]} />}
       </section>
       <Fold name="Per customer"><Figures list={[['Average order', `§${small(now.basket)}`, 'basket'], ['Gross margin', pct(now.gross / Math.max(1, now.rev)), 'margin']]} /></Fold>
-      {!mine && <div className="w-foot"><Btn className="flex-1" snd="buy" onClick={() => play('price', k)}>Set this price</Btn></div>}
-    </>
+      {!mine && can('price') && <div className="w-foot"><Btn className="flex-1" snd="buy" onClick={() => play('price', k)}>Set this price</Btn></div>}
+    </Part>
   )
 }
 
@@ -112,13 +112,13 @@ function Quality({ s }) {
   const [basket, setBasket] = useState(false), r = calm(s), B = BUSINESSES[s.biz], open = UPGRADES.map((_, k) => k).filter((k) => upgradeOpen(s, k)).slice(0, 4), goods = Math.round((r.goods - 1) * 100)
   const up = (k, best) => <Item key={k} icon={upIcon(s.biz, k)} hue={s.hue} name={B.ups[k][0]} sub={<><span className="mb-1.5 block">{B.ups[k][1]}</span><Tag>{upDoes(s.biz, k)}</Tag></>} right={<Buy name={B.ups[k][0]} label="Improve" cost={UPGRADES[k].cost} best={best} onBuy={() => play('up', k)} done="double" />} />
   return (
-    <>
+    <Part does="up">
       <section className="w-box flex items-center gap-4 px-4 py-3.5" data-spot="rating"><span className="tnum font-display text-4xl leading-none">{r.star.toFixed(1)}</span><div><h1 className="leading-none"><Stars n={r.star} size={20} /><Why term="rating" /></h1><p className="mt-1.5 text-sm text-soft">{pct(r.back)} come back<Why term="repeat" /></p></div></section>
       {open.length ? <ul className="w-box w-list">{up(open[0], true)}</ul> : <p className="px-1 text-soft">Every improvement is made. Nobody does it better.</p>}
       {open.length > 1 && <Fold name="More improvements" right={`${s.ups.length} of ${UPGRADES.length} made`}><ul className="-my-3">{open.slice(1).map((k) => up(k))}</ul></Fold>}
       {s.stage > 0 && <ul className="w-box w-list"><Item icon={GOODS.find((g) => g.id === Object.keys(BASKET[s.biz])[0]).icon} hue={s.hue} name="What goes into it" onOpen={() => setBasket(true)} right={<><span className={`tnum text-sm ${tone(-goods)}`}>{goods ? more(goods) : 'As usual'}</span><Icon name="right" size={18} className="text-muted" /></>} /></ul>}
       {basket && <Basket s={s} onClose={() => setBasket(false)} />}
-    </>
+    </Part>
   )
 }
 export default function Product() {

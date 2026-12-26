@@ -8,6 +8,7 @@ import { useAuth } from '../../lib/auth'
 import { BUSINESS_IDS, dealOf, feeds } from '../../../../web-backend/src/world/businesses.js'
 import { CITY, STAR } from '../../../../web-backend/src/world/engine.js'
 import { STAGES } from '../../../../web-backend/src/world/path.js'
+import { Account, Jobs, jobsIn } from '../Crew'
 import { TownScene, cheer } from '../Pictures'
 import { DEALS, Deal, Row, matching } from '../Startups'
 import { meOf } from '../art/picture'
@@ -16,8 +17,8 @@ import { lower, many } from '../format'
 import { nearby, pathOf, useMap } from '../map'
 import { invite, saying, share } from '../share'
 import { sound } from '../sound'
-import { brief, listed } from '../steps'
-import { answerDeal, openLetter, useWorld } from '../store'
+import { TEAM, brief, listed } from '../steps'
+import { S, answerDeal, openLetter, useWorld } from '../store'
 import { Btn, Does, Fold, Icon, Item, Note, Tag, Tile, Why } from '../ui'
 
 const MOST = 10 // so many friends count
@@ -25,7 +26,6 @@ function useSend() { // through the phone's own list of apps; where there is non
   const { toast } = useOutletContext()
   return async (what) => { const r = await share(what); if (r === 'copied') toast('copy', 'Copied. Paste it into any chat.'); if (r === 'sent') toast('tick', 'Sent.') }
 }
-const Account = ({ children }) => <section className="w-box space-y-3 px-4 py-4"><p className="text-soft">{children}</p><Link to="/signup?play=1" data-cta="world_save" className="w-btn !flex">Make an account</Link></section>
 
 // ---- what has come for you ----------------------------------------------------------------------------------------------------------------------------
 function said(l) { // [icon, title, text]
@@ -42,36 +42,36 @@ function Letter({ l, s, best }) {
   const take = () => { if (!openLetter(l)) return toast('close', 'That did not work. Load the page again.'); sound('claim'); cheer(); if (gains.length) toast('gift', gains.join(', ')) }
   return <Item icon={icon} hue={l.kind === 'present' ? 1 : s.hue} name={title} sub={<>{text && <span className="mb-1.5 block">{text}</span>}<Does list={l.does} s={s} />{l.note && <Note text={l.note} />}</>} right={<Btn small tone={best ? '' : 'quiet'} className="shrink-0" snd="" onClick={take}>{gains.length ? 'Take it' : 'Got it'}</Btn>} />
 }
-const ASK = { buy: 'wants to buy from you', sell: 'wants to sell to you', promo: 'wants to advertise with you' }
+const DEAL = { buy: 'wants to buy from you', sell: 'wants to sell to you', promo: 'wants to advertise with you' }
 function Question({ a, s, best }) { // a deal somebody has offered: both must want it
   const { toast } = useOutletContext(), [busy, setBusy] = useState(false), them = a.who, deal = them?.biz && dealOf(a.kind, them.biz, s.biz) // seen from the one who asks: theirs is what comes to me
   const answer = async (yes) => { setBusy(true); try { await answerDeal(a, yes); if (yes) { sound('claim'); cheer(); toast('shake', `Signed. ${change(...deal.theirs)} for you.`) } } catch (e) { toast('close', e.message); setBusy(false) } }
   if (!deal) return null
   return (
     <li className="space-y-3 border-line py-3 [&+&]:border-t">
-      <Link to={pathOf(them)} className="flex items-center gap-3"><Tile biz={them.biz} hue={them.hue} /><span className="min-w-0 flex-1"><span className="block font-display leading-tight">{them.name} {ASK[a.kind]}</span><span className="mt-0.5 block text-[0.8125rem] text-muted">by {them.by}, {lower(brief(them.biz))} in {CITY[them.city].name}</span></span></Link>
+      <Link to={pathOf(them)} className="flex items-center gap-3"><Tile biz={them.biz} hue={them.hue} /><span className="min-w-0 flex-1"><span className="block font-display leading-tight">{them.name} {DEAL[a.kind]}</span><span className="mt-0.5 block text-[0.8125rem] text-muted">by {them.by}, {lower(brief(them.biz))} in {CITY[them.city].name}</span></span></Link>
       <p className="flex flex-wrap items-center gap-2 text-[0.8125rem] text-muted">You get <Tag>{change(...deal.theirs)}</Tag> they get <Tag>{change(...deal.mine)}</Tag> for {deal.days} days{deal.fits && <Why term="synergy" />}</p>
       <div className="flex gap-2"><Btn small tone={best ? '' : 'quiet'} className="flex-1" snd="" disabled={busy} onClick={() => answer(true)}>Sign it</Btn><Btn small tone="quiet" className="flex-1" disabled={busy} onClick={() => answer(false)}>Not now</Btn></div>
     </li>
   )
 }
 function Inbox({ s }) {
-  const { letters, asked } = useWorld()
-  if (letters.length || asked.length) return <ul className="w-box w-list">{asked.map((a, i) => <Question key={a.id} a={a} s={s} best={!i} />)}{letters.map((l, i) => <Letter key={l.id} l={l} s={s} best={!i && !asked.length} />)}</ul>
+  const { letters, asked } = useWorld(), { toast } = useOutletContext(), jobs = jobsIn(asked).length, deals = asked.filter((a) => DEAL[a.kind])
+  if (letters.length || asked.length) return <><Jobs toast={toast} />{(letters.length || deals.length) > 0 && <ul className="w-box w-list">{deals.map((a, i) => <Question key={a.id} a={a} s={s} best={!i && !jobs} />)}{letters.map((l, i) => <Letter key={l.id} l={l} s={s} best={!i && !asked.length} />)}</ul>}</>
   return <section className="px-4 py-6 text-center"><Icon name="letter" size={28} className="mx-auto text-muted" /><h1 className="mt-3 font-display text-lg">Nothing new</h1><p className="mt-1 text-soft">Presents, cheers and offers from other founders land here.</p><Link to="/world/friends/friends" className="w-btn mt-4 !inline-flex">Bring a friend</Link></section>
 }
 
 // ---- friends ------------------------------------------------------------------------------------------------------------------------------------
 function Bring({ s, username }) {
-  const send = useSend(), { toast } = useOutletContext(), url = invite(username), n = Math.min(MOST, s.me.friends)
+  const send = useSend(), { toast } = useOutletContext(), { seat, me } = useWorld(), url = invite(username), own = seat < 0, n = Math.min(MOST, (own ? s.me : me).friends || 0)
   const copy = () => navigator.clipboard.writeText(url).then(() => toast('copy', 'Copied. Paste it anywhere.'), () => toast('close', 'Your browser does not allow copying.'))
   if (!username) return <Account>Every friend you bring makes you both 5% better, for good. Your link comes with a free account.</Account>
   return (
     <section className="w-box space-y-3 px-3.5 py-3.5">
       <header className="flex items-baseline justify-between gap-3"><h1 className="font-display text-lg leading-tight">Bring your friends</h1><span className="tnum text-sm text-soft">{n} of {MOST}</span></header>
       <div className="flex gap-1.5" aria-hidden="true">{Array.from({ length: MOST }, (_, i) => <span key={i} className={`grid h-8 flex-1 place-items-center rounded-lg ${i < n ? 'bg-go/15 text-go' : 'bg-white/5 text-muted/60'}`}><Icon name="person" size={16} /></span>)}</div>
-      <p className="text-sm text-soft">Each one makes you both 5% better, for good.</p>
-      <div className="flex gap-2"><Btn className="flex-1" data-cta="world_invite" onClick={() => send({ text: `${saying(s)} Open yours through this link, and we both get a head start.`, url, s, what: 'opened' })}><Icon name="send" size={18} />Send to friends</Btn><button type="button" className="w-icon" aria-label="Copy link" data-cta="world_invite" onClick={copy}><Icon name="link" size={18} /></button></div>
+      <p className="text-sm text-soft">Each one makes you both 5% better, for good{own ? '' : ', in the startups that are your own'}.</p>
+      <div className="flex gap-2"><Btn className="flex-1" data-cta="world_invite" onClick={() => send({ text: `${own ? saying(s) : `I am the ${TEAM[seat][0]} of ${s.name} in startsy world.`} Open yours through this link, and we both get a head start.`, url, s, what: 'opened' })}><Icon name="send" size={18} />Send to friends</Btn><button type="button" className="w-icon" aria-label="Copy link" data-cta="world_invite" onClick={copy}><Icon name="link" size={18} /></button></div>
     </section>
   )
 }
@@ -81,11 +81,11 @@ function Person({ p }) { // somebody you follow who is not here yet
   return <Item pic={<Avatar user={p} size={40} />} name={p.name || p.username} sub={`@${p.username}`} right={<Btn small tone="quiet" disabled={asked} data-cta="world_invite" onClick={ask}>{asked ? 'Invited' : 'Invite'}</Btn>} />
 }
 function Circle({ s, me }) {
-  const { user, online } = useWorld(), { data } = useLoad(me ? '/world/ranks?of=friends' : []), { data: more } = useLoad(me ? '/world/invite' : [])
+  const { id, online } = useWorld(), { data } = useLoad(me ? '/world/ranks?of=friends' : []), { data: more } = useLoad(me ? '/world/invite' : [])
   return (
     <>
       <Bring s={s} username={me} />
-      {data?.list?.length > 1 && <ol className="w-box w-list">{data.list.map((c, i) => <Row key={c.id} c={c} place={i + 1} me={user} />)}</ol>}
+      {data?.list?.length > 1 && <ol className="w-box w-list">{data.list.map((c, i) => <Row key={c.id} c={c} place={i + 1} me={id} />)}</ol>}
       {more?.people?.length > 0 && <Fold name="People you follow" right={more.people.length}><ul className="-my-3.5">{more.people.map((p) => <Person key={p.id} p={p} />)}</ul></Fold>}
       {online > 1 && <p className="flex items-center gap-2 px-1 text-[0.8125rem] text-muted"><i className="size-2 rounded-full bg-go" />{many(online, 'founder')} here now</p>}
     </>
@@ -115,11 +115,11 @@ function Deals({ s, map, me }) {
 }
 
 export default function Friends() {
-  const { game: s, user: id } = useWorld(), me = useAuth().user?.username, map = useMap(), navigate = useNavigate(), { part } = useParams(), others = nearby(map, s.city, id)
+  const { game: s, id } = useWorld(), me = useAuth().user?.username, map = useMap(), navigate = useNavigate(), { part } = useParams(), others = nearby(map, s.city, id)
   return (
     <>
       <TownScene others={others.map((c) => ({ ...meOf(c), id: c.id }))} onOther={(id) => navigate(pathOf(others.find((c) => c.id === id)))} />
-      <main className="w-page">{part === 'deals' ? <Deals s={s} map={map} me={me} /> : part === 'friends' ? <Circle s={s} me={me} /> : <Inbox s={s} />}</main>
+      <main className="w-page">{S.seat >= 0 || part === 'friends' ? <Circle s={s} me={me} /> : part === 'deals' ? <Deals s={s} map={map} me={me} /> : <Inbox s={s} />}</main>
     </>
   )
 }

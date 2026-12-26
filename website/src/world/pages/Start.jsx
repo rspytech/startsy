@@ -8,8 +8,9 @@ import { BUSINESSES, BUSINESS_IDS, FAVOURITE, LAYERS, feeds } from '../../../../
 import { CITIES } from '../../../../web-backend/src/world/cities.js'
 import { CITY, matchOf } from '../../../../web-backend/src/world/engine.js'
 import City, { Cities, suits } from '../City'
+import { Jobs } from '../Crew'
 import Dots from '../Dots'
-import { Back } from '../Layout'
+import { Back, useToasts } from '../Layout'
 import { DotFace, Model, Street } from '../Pictures'
 import { HUES } from '../art/iso'
 import { lower, num } from '../format'
@@ -75,7 +76,7 @@ function Where({ biz, home, picked, pick, map, env }) {
 
 export default function Start() {
   const W = useWorld(), { user, status } = useAuth(), { business } = useParams(), [params] = useSearchParams(), navigate = useNavigate(), map = useMap(), { data } = useLoad('/world/now')
-  const biz = BUSINESSES[business] ? business : null, city = CITY[params.get('city')] ? params.get('city') : null, step = !biz ? 0 : !city ? 1 : 2, mid = useRef(null)
+  const biz = BUSINESSES[business] ? business : null, city = CITY[params.get('city')] ? params.get('city') : null, step = !biz ? 0 : !city ? 1 : 2, mid = useRef(null), [toast, toasts] = useToasts()
   const home = user && CITIES.find((c) => new RegExp(`\\b${c.name}\\b`, 'i').test(`${user.city} ${user.college}`))?.id // people write "VJTI Mumbai"
   const [picked, setPicked] = useState(null), [name, setName] = useState(''), [hue, setHue] = useState(0), [turn, setTurn] = useState(0), [busy, setBusy] = useState(false), [error, setError] = useState(''), [mine] = useState(kept), friend = by(), rep = W.me.rep || 0
   useEffect(() => { mid.current?.scrollTo(0, 0); mid.current?.querySelector('.w-page')?.scrollTo(0, 0) }, [step])
@@ -89,7 +90,7 @@ export default function Start() {
     try { await start({ biz, name: name.trim(), city, hue }); sound('stage') } catch (x) { if (x.status === 409) await open(); setError(x.message); setBusy(false) }
   }
   const says = step === 1 ? 'Every city buys in its own way. Tap one.' : step === 2 ? 'What do people read over your door?'
-    : status === 'out' && mine ? `${mine} is safe in your account. Log in to go on.` : friend ? `@${friend} sent you. You both get double speed for a while.` : rep ? `People remember you: ${num(rep * 2)}% better from the first hour.` : 'Pick what you would tell your friends about.'
+    : status === 'out' && mine ? `${mine} is safe in your account. Log in to go on.` : W.freed ? 'You are free again. What you have earned there makes your name bigger.' : friend ? `@${friend} sent you. You both get double speed for a while.` : rep ? `People remember you: ${num(rep * 2)}% better from the first hour.` : 'Pick what you would tell your friends about.'
   const show = biz || BUSINESS_IDS[(turn * 7 + 13) % BUSINESS_IDS.length] // on the first page one business after the other
   return (
     <Explains>{() => (
@@ -108,6 +109,7 @@ export default function Start() {
               {biz && <Link to={step === 2 ? `/world/new/${biz}` : `/world/new${query}`} className="w-btn quiet small">Change</Link>}
               {!biz && status === 'out' && <Link to="/login" state={{ from: '/world' }} className="w-btn quiet small">Log in</Link>}
             </header>
+            {step === 0 && <Jobs toast={toast} />}
             {step === 0 && <What pick={(b) => { setHue(0); navigate(`/world/new/${b}${query}`) }} />}
             {step === 1 && <Where biz={biz} home={home} picked={picked} pick={setPicked} map={map} env={data?.env} />}
             {step === 2 && (
@@ -122,6 +124,7 @@ export default function Start() {
           </main>
         </div>
         <aside className="w-next" aria-label="Dot says"><DotFace pose={{ eyes: 'happy', arms: step ? 'point' : 'up' }} /><p key={says} className="rise min-w-0 flex-1 text-sm leading-snug">{says}</p></aside>
+        {toasts}
       </div>
     )}</Explains>
   )

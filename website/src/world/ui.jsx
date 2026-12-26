@@ -2,6 +2,7 @@
 // (icons.jsx), and every difficult word has a small i that explains it (founder, 2026-12-25; the words are in terms.js).
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { Avatar } from '../components/ui'
 import { BUSINESSES } from '../../../web-backend/src/world/businesses.js'
 import { HUES } from './art/iso'
 import ICON from './icons'
@@ -9,7 +10,7 @@ import { Bill, Money, NOTE, Say, Scene, still } from './light'
 import { change, effect, good, helps } from './effects'
 import { num } from './format'
 import { sound } from './sound'
-import { S, cashNow } from './store'
+import { S, can, cashNow, whose } from './store'
 import { TERMS, nowOf } from './terms'
 
 export { Bill, Money, Say, Scene, still }
@@ -19,7 +20,8 @@ export const Tile = ({ biz, icon, hue = 0, size = 44, dark = false }) => <span c
 export const Bar = ({ k, colour, thin = false, className = '' }) => <span className={`w-bar block ${thin ? 'thin' : ''} ${className}`} aria-hidden="true"><i style={{ transform: `scaleX(${Math.min(1, Math.max(0, k || 0))})`, '--bar': colour }} /></span>
 const Five = ({ size, className = '' }) => <span className={`inline-flex gap-0.5 ${className}`}>{[0, 1, 2, 3, 4].map((i) => <Icon key={i} name="star" size={size} className="fill-current" />)}</span>
 export const Stars = ({ n, size = 16 }) => <span className="relative inline-flex" role="img" aria-label={`${n.toFixed(1)} of 5 stars`}><Five size={size} className="text-white/15" /><span className="absolute left-0 top-0 text-gold" style={{ clipPath: `inset(0 ${100 - Math.min(5, Math.max(0, n)) * 20}% 0 0)` }}><Five size={size} /></span></span>
-export const Btn = ({ tone = '', small, className = '', snd = 'open', onClick, children, ...more }) => <button type="button" className={`w-btn ${tone} ${small ? 'small' : ''} ${className}`} onClick={(e) => { if (snd) sound(snd); onClick?.(e) }} {...more}>{children}</button>
+// does: the move behind the button. In a startup that several people run it rests for whoever doesn't decide about that.
+export const Btn = ({ tone = '', small, className = '', snd = 'open', onClick, does, disabled, children, ...more }) => <button type="button" className={`w-btn ${tone} ${small ? 'small' : ''} ${className}`} disabled={disabled || (!!does && !can(does))} onClick={(e) => { if (snd) sound(snd); onClick?.(e) }} {...more}>{children}</button>
 export const Switch = ({ on, onChange, label }) => <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={() => { sound('open'); onChange(!on) }} className="w-switch"><i /></button>
 export const Seg = ({ value, onChange, options, label, className = '' }) => <div className={`w-seg ${className}`} role="group" aria-label={label}>{options.map(([v, text]) => <button key={v} type="button" aria-pressed={v === value} onClick={() => { sound('open'); onChange(v) }}>{text}</button>)}</div>
 export const Card = ({ title, term, right, tone = '', spot, className = '', children }) => (
@@ -38,12 +40,16 @@ export const Note = ({ text }) => <span className="mt-2.5 block whitespace-pre-l
 export const Tag = ({ good = true, children }) => <span className={`w-tag ${good ? '' : 'bad'}`}><span><Say>{children}</Say></span></span> // what something brings, or takes
 export const Does = ({ list, s }) => <span className="flex flex-wrap gap-1.5">{(list || []).map((d) => [effect(d, s), good(d)]).filter(([t]) => t).map(([t, ok]) => <Tag key={t} good={ok}>{t}</Tag>)}</span> // of a surprise, a letter, a deal
 export const Hits = ({ list }) => <span className="flex flex-wrap gap-1.5">{list.map((h) => <Tag key={h[0]} good={helps(h)}>{change(...h)}</Tag>)}</span> // of an issue or a calamity
+// A part of a page that one department decides about (does: one of its moves). Everybody else who runs this startup can look at the prices there, not pay them.
+const Mine = createContext(true)
+export const Decides = ({ does }) => { const p = whose(does); return <p className="flex min-h-8 items-center gap-2.5 px-1 text-sm text-soft"><Avatar user={p} size={24} /><span className="min-w-0 truncate">{p.name || p.username} decides here</span></p> }
+export const Part = ({ does, children }) => { const mine = can(does); return <Mine.Provider value={mine}>{!mine && <Decides does={does} />}{children}</Mine.Provider> }
 // Buying something: the button fills up while the money comes in. best: the one step that helps the most is green, all others are quiet. name: what is bought, for whoever only hears the page.
 export function Buy({ name, cost, onBuy, label, className = '', done = 'buy', spot, disabled = false, best = false }) {
-  const k = cashNow() / cost, can = k >= 1 && !disabled
+  const mine = useContext(Mine), k = cashNow() / cost, ok = k >= 1 && !disabled && mine
   return (
-    <button type="button" data-spot={spot} className={`w-btn w-buy ${best && can ? '' : 'quiet'} ${className}`} aria-label={`${name}: ${num(cost)} S bills`} disabled={!can} onClick={() => { const r = onBuy(); sound(r ? (r.doubled || r.opened ? 'double' : done) : 'no') }}>
-      {!can && <span className="fill" style={{ transform: `scaleX(${Math.min(1, Math.max(0, k))})` }} />}
+    <button type="button" data-spot={spot} className={`w-btn w-buy ${best && ok ? '' : 'quiet'} ${className}`} aria-label={`${name}: ${num(cost)} S bills`} disabled={!ok} onClick={() => { const r = onBuy(); sound(r ? (r.doubled || r.opened ? 'double' : done) : 'no') }}>
+      {!ok && mine && <span className="fill" style={{ transform: `scaleX(${Math.min(1, Math.max(0, k))})` }} />}
       {label && <small>{label}</small>}<Money n={cost} />
     </button>
   )
@@ -55,7 +61,7 @@ export function Item({ icon, pic, hue, dark, name, sub, right, spot, onOpen, to,
     <li className="w-item" data-spot={spot}>
       <In {...more} className="flex min-w-0 flex-1 items-center gap-3 self-stretch text-left">
         {pic || <Tile icon={icon} hue={hue} dark={dark} />}
-        <span className="min-w-0 flex-1"><span className={`-mb-[3px] line-clamp-2 pb-[3px] font-display text-base leading-tight ${dark ? 'text-soft' : ''}`}>{typeof name === 'string' ? <Say>{name}</Say> : name}</span>{sub && <span className="tnum mt-0.5 block text-[0.8125rem] leading-snug text-muted">{sub}</span>}</span>
+        <span className="min-w-0 flex-1"><span className={`-mb-[3px] line-clamp-2 pb-[3px] font-display text-base leading-tight ${dark ? 'text-soft' : ''}`}>{typeof name === 'string' ? <Say>{name}</Say> : name}</span>{sub && <span className="tnum mt-0.5 block text-[0.8125rem] leading-snug text-muted">{typeof sub === 'string' ? <Say>{sub}</Say> : sub}</span>}</span>
       </In>
       {right}
     </li>

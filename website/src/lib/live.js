@@ -1,5 +1,5 @@
-// Live chat updates from the website's server (Socket.IO at /web/v1/live). The connection only receives news
-// ("new message in chat X"); sending goes through api(). It opens while someone is signed in and the tab is in
+// Live chat updates from the website's server (Socket.IO at /web/v1/live). The connection receives news
+// ("new message in chat X"); sending goes through api(), only a startup that several people play uses send(). It opens while someone is signed in and the tab is in
 // view, and closes after the tab has been hidden for 5 minutes, so the free server can sleep when nobody looks.
 // Every time it (re)connects, listeners get a "resync" event so pages can fetch what they missed.
 import { useEffect, useRef, useState } from 'react'
@@ -13,7 +13,7 @@ let hiddenTimer = null
 let wanted = false
 
 function fire(name, data) {
-  if (name !== 'resync') age(name === 'world' ? '/world' : '') // pages shown before may be out of date now
+  if (name !== 'resync' && name !== 'crew') age(name === 'world' ? '/world' : '') // pages shown before may be out of date now
   handlers.get(name)?.forEach((fn) => fn(data))
 }
 
@@ -56,6 +56,9 @@ function onVisibility() {
   if (document.hidden) hiddenTimer = setTimeout(close, HIDDEN_CLOSE_MS)
   else if (wanted && !socket) open().then(() => fire('resync'))
 }
+
+// Says something to the server and waits for its answer: what a player does in a startup with others (world/store.js).
+export async function send(name, data) { if (!socket?.connected) throw new Error('No connection'); return socket.timeout(8000).emitWithAck(name, data) }
 
 // Called by the sign-in state: true while someone is signed in.
 export function setLiveWanted(on) {

@@ -4,6 +4,7 @@ import { BUSINESSES } from '../../../web-backend/src/world/businesses.js'
 import { CITY, calm, levelCost, shares } from '../../../web-backend/src/world/engine.js'
 import { nextGoal } from './steps'
 import { num } from './format'
+import { can } from './store'
 
 const PAGE = { // the first time on a page
   product: ['p-product', 'What you sell. Every level serves more people.'],
@@ -30,7 +31,7 @@ export function coach(s, page, at) {
     return null
   }
   if (s.team[0] && !seen('c-auto')) return { key: 'c-auto', say: 'Money comes in by itself now, also when you close this page.' }
-  if (s.stage === 1 && !s.chan[0]) return go('marketing', 'chan-0', 'Nobody knows you yet. Start with posters.')
+  if (s.stage === 1 && !s.chan[0] && can('chan')) return go('marketing', 'chan-0', 'Nobody knows you yet. Start with posters.')
   if (first) return first
   if (at) return null // he has shown something a moment ago
   if (s.stage === 1 && s.done.length >= 2 && !seen('p-india')) return go('india', null, 'You are not the only one building. Look at India.')

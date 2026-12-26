@@ -34,7 +34,7 @@ export default function Startups() {
         <Btn small tone="quiet" onClick={() => setFilter(true)}><Icon name="filter" size={16} />Filter{on.length > 0 && <span className="tnum text-go">{on.length}</span>}</Btn>
       </div>
       {on.length > 0 && <div className="flex flex-wrap gap-1.5">{on.map(([k, name]) => <button key={k} type="button" className="chip" onClick={() => put(k, '')}>{name}<Icon name="close" size={14} alt="Take this filter away" /></button>)}</div>}
-      {list.length > 0 && <ul className="w-box w-list">{list.slice(0, most).map((x) => <Item key={x.who.id} pic={<Tile biz={x.biz} hue={x.hue} />} name={<span className="flex items-center gap-1.5"><span className="truncate">{x.name}</span>{x.bad.map((k) => <Icon key={k} name={ISSUE[k].icon} size={15} className="text-alert" alt={ISSUE[k].name} />)}</span>} sub={<span className="block truncate">{x.who.name || x.who.username}, {CITY[x.city].name}</span>} to={`/admin/world/startups/${x.who.id}`} right={<span className="shrink-0 text-right"><Money n={x.value} className="block" /><span className="block text-[0.8125rem] text-muted">{STAGES[x.stage].name}</span></span>} />)}</ul>}
+      {list.length > 0 && <ul className="w-box w-list">{list.slice(0, most).map((x) => <Item key={x.who.id} pic={<Tile biz={x.biz} hue={x.hue} />} name={<span className="flex items-center gap-1.5"><span className="truncate">{x.name}</span>{x.bad.map((k) => <Icon key={k} name={ISSUE[k].icon} size={15} className="text-alert" alt={ISSUE[k].name} />)}</span>} sub={<span className="block truncate">{x.who.name || x.who.username}{x.works ? ` works at ${x.works}, this one sleeps` : `, ${CITY[x.city].name}`}</span>} to={`/admin/world/startups/${x.who.id}`} right={<span className="shrink-0 text-right"><Money n={x.value} className="block" /><span className="block text-[0.8125rem] text-muted">{STAGES[x.stage].name}</span></span>} />)}</ul>}
       {list.length > most && <Btn tone="quiet" className="w-full" onClick={() => setMost(most + PAGE)}>Show more</Btn>}
       {filter && (
         <Sheet title="Filter" onClose={() => setFilter(false)}>
@@ -58,14 +58,14 @@ export function Startup() {
   const { id } = useParams(), { data, error, loading, retry } = useLoad(`/admin/world/startup/${id}`), navigate = useNavigate(), [q, setQ] = useSearchParams(), [open, setOpen] = useState(''), [said, setSaid] = useState('')
   if (loading) return <PostSkeleton count={3} />
   if (error) return <ErrorState error={error} onRetry={retry} />
-  const { who, game: s, fund } = data, B = BUSINESSES[s.biz], r = calm(s), now = live(s), hit = calamities(s), c = clock(s.t), part = q.get('part') || '', close = () => setOpen(''), done = (text) => { setSaid(text); close() }, more = <Icon name="right" size={18} className="text-muted" />
+  const { who, crew, game: s, fund } = data, B = BUSINESSES[s.biz], r = calm(s), now = live(s), hit = calamities(s), c = clock(s.t), part = q.get('part') || '', close = () => setOpen(''), done = (text) => { setSaid(text); close() }, more = <Icon name="right" size={18} className="text-muted" />
   const nameless = async () => { try { await api(`/admin/worlds/${id}/status`, { method: 'POST', body: { status: 'removed' } }); done('The name is gone. Its founder has a notice.'); retry() } catch (e) { done(e.message) } }
   return (
     <div className="space-y-4 px-4 pb-8 pt-2">
       <button type="button" className="chip" onClick={() => (window.history.state?.idx ? navigate(-1) : navigate('/admin/world/startups'))}><Icon name="left" size={16} />Back</button>
       <header className="flex items-center gap-3">
         <Tile biz={s.biz} hue={s.hue} size={52} />
-        <div className="min-w-0 flex-1"><h2 className="truncate font-display text-2xl leading-tight">{s.name}</h2><p className="truncate text-sm text-muted">{brief(s.biz)}, {CITY[s.city].name}, {s.over ? (s.over.how === 'ipo' ? 'on the S Exchange' : 'sold') : STAGES[s.stage].name}</p></div>
+        <div className="min-w-0 flex-1"><h2 className="truncate font-display text-2xl leading-tight">{s.name}</h2><p className="text-sm text-muted">{brief(s.biz)}, {CITY[s.city].name}, {s.over ? (s.over.how === 'ipo' ? 'on the S Exchange' : 'sold') : STAGES[s.stage].name}</p></div>
         <Btn small onClick={() => setOpen('act')}>Actions</Btn>
       </header>
       <p role="status" className="flex items-center gap-2 text-sm text-go empty:hidden">{said && <><Icon name="tick" size={18} />{said}</>}</p>
@@ -79,7 +79,7 @@ export function Startup() {
               {hit.map((x) => <Item key={x.id} pic={<Icon name={CALAMITY[x.what].icon} className={CALAMITY[x.what].good ? 'text-gold' : 'text-alert'} />} name={`${x.title || CALAMITY[x.what].name} in ${placeName(x.at)}`} sub={`${pct(x.part)} of the startup is in it${x.eased ? ', they have eased it' : ''}`} />)}
             </ul>
           )}
-          {who && <ul className="w-box w-list"><Item pic={<Avatar user={who} size={44} />} name={who.name || who.username} sub={`Played ${real(s.tot.play)} on ${many(data.came.length, 'day')}, last ${ago(Date.parse(data.seenAt))}`} to={`/admin/users/${who.id}`} right={more} /></ul>}
+          {who && <ul className="w-box w-list"><Item pic={<Avatar user={who} size={44} />} name={who.name || who.username} sub={`Played ${real(s.tot.play)} on ${many(data.came.length, 'day')}, last ${ago(Date.parse(data.seenAt))}`} to={`/admin/users/${who.id}`} right={more} />{crew.map((p) => <Item key={p.id} pic={<Avatar user={p} size={44} />} name={p.name || p.username} sub={`${TEAM[p.h][0]}, earned §${num(s.crew[p.h][3])}`} to={`/admin/users/${p.id}`} right={more} />)}</ul>}
           {fund && <ul className="w-box w-list"><Item icon="bank" dark name="Pitch to the fund" sub={fund.status === 'open' ? 'It waits for your answer' : fund.cash ? `You gave §${num(fund.cash)}` : fund.status === 'late' ? 'Nobody answered in time' : 'You said no'} onOpen={() => setOpen('fund')} right={more} /></ul>}
           <Fold name="More numbers"><Levels rows={[['clock', 'It is there', `Day ${c.day}, ${clockOf(c)}`], ['up', 'Profit this very hour', signed(now.net).replace('§', '')], ['star', 'Rating', r.star.toFixed(1)], ['people', 'Customers an hour', num(r.served)], ['chart', "Still the founder's", pct(s.own)], ['bank', 'Owed to the S Bank', num(s.loan?.owe || 0)]]} /></Fold>
         </>

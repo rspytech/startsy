@@ -28,15 +28,15 @@ function Podium({ list }) { // number one in the middle, as pixel models of what
 }
 const LISTS = [['india', 'All of India'], ['week', 'New this week'], ['city', 'One city'], ['friends', 'Your friends']]
 export default function Ranks() {
-  const { game: s, user } = useWorld(), me = useAuth().user?.username, [params, setParams] = useSearchParams(), set = (x) => setParams(x, { replace: true })
+  const { game: s, id, crew } = useWorld(), me = useAuth().user?.username, [params, setParams] = useSearchParams(), set = (x) => setParams(x, { replace: true })
   const of = LISTS.some(([v]) => v === params.get('of')) ? params.get('of') : 'india', city = CITY[params.get('city')] ? params.get('city') : s.city
-  const { data, error, retry } = useLoad(`/world/ranks?of=${of}${of === 'city' ? `&city=${city}` : ''}`), mine = data?.place && !data.list.some((c) => c.id === user)
+  const { data, error, retry } = useLoad(`/world/ranks?of=${of}${of === 'city' ? `&city=${city}` : ''}`), mine = data?.place && !data.list.some((c) => c.id === id)
   return (
     <>
       <Podium list={data?.list || []} />
       <main className="w-page">
         <div className="flex items-center gap-2"><Pick label="Which ranking" value={of} onChange={(v) => set({ of: v })} options={LISTS.filter(([v]) => me || v !== 'friends')} className="flex-1" />{of === 'city' && <Cities value={city} onChange={(v) => set({ of: 'city', city: v })} className="flex-1" />}<Why term="valuation" /></div>
-        {data?.list.length > 0 && <ol className="w-box w-list">{data.list.map((c, i) => <Row key={c.id} c={c} place={i + 1} me={user} more={of === 'city' ? byWhom(c) : `${CITY[c.city].name}, ${lower(byWhom(c))}`} />)}{mine && <Row c={{ ...s, id: user, username: me, value: valueOf(s), cities: s.at.length }} place={data.place} me={user} more={`You, of ${data.of}`} />}</ol>}
+        {data?.list.length > 0 && <ol className="w-box w-list">{data.list.map((c, i) => <Row key={c.id} c={c} place={i + 1} me={id} more={of === 'city' ? byWhom(c) : `${CITY[c.city].name}, ${lower(byWhom(c))}`} />)}{mine && <Row c={{ ...s, id, username: crew?.[0].username || me, value: valueOf(s), cities: s.at.length }} place={data.place} me={id} more={`You, of ${data.of}`} />}</ol>}
         {data && !data.list.length && <p className="px-1 text-soft">Nobody yet. The first one gets the whole podium.</p>}
         {!data && (error ? <div className="px-1 text-soft">{error.message}<Btn tone="quiet" small className="mt-3 !flex" onClick={retry}>Try again</Btn></div> : <div className="grid place-items-center py-8"><Spinner aside /></div>)}
       </main>

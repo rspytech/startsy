@@ -13,8 +13,8 @@ import { Rival } from '../Rivals'
 import { latest, newsIcon, newsText } from '../Startups'
 import { ago, many, real } from '../format'
 import { reach, useMap } from '../map'
-import { play, useWorld } from '../store'
-import { Btn, Buy, Fold, Icon, Item, Money, Say } from '../ui'
+import { S, play, useWorld } from '../store'
+import { Btn, Buy, Fold, Icon, Item, Money, Part, Say } from '../ui'
 
 const TAX = 1 // the licence without which nobody sells in a second city
 const by = (id) => (x) => { x.at.push(id) }
@@ -41,16 +41,16 @@ function News({ env, news, players, pick }) { // floods, festivals, and what the
 }
 
 export default function India() {
-  const { game: s, news: fresh, user } = useWorld(), map = useMap(), [picked, setPicked] = useState(null), env = around(s), news = latest(map.news, fresh), ready = paperDone(s, TAX), here = s.at.includes(picked), rival = here && shares(s).find((x) => x.city === picked)
+  const { game: s, news: fresh } = useWorld(), map = useMap(), [picked, setPicked] = useState(null), env = around(s), news = latest(map.news, fresh), ready = paperDone(s, TAX), here = s.at.includes(picked), rival = here && shares(s).find((x) => x.city === picked)
   const key = JSON.stringify(Object.entries(reach(s)).map(([id, v]) => [id, Math.round(v * 40) / 40])), mine = useMemo(() => Object.fromEntries(JSON.parse(key)), [key]) // drawn again only when it shows
   const pick = (id) => { setPicked(id); if (id) document.querySelector('.w-mid')?.scrollTo({ top: 0, behavior: 'smooth' }) } // the map is above the lists on a phone
   const list = CITIES.filter((c) => !s.at.includes(c.id)).map((c) => { const gain = gainOf(s, by(c.id)); return { c, gain, back: gain > 0 ? cityCost(s, c.id) / gain : Infinity } }).sort((a, b) => (a.back === b.back ? b.c.size - a.c.size : a.back - b.back)).slice(0, 3) // the three that would pay back soonest
   return (
     <>
       <Dots mine={mine} cities={map.cities} home={[...s.at]} news={news[0] && Date.now() - news[0].n < 6e5 ? news[0].city : null} tips={list.map((x) => x.c.id)} picked={picked} onPick={pick} />
-      <main className="w-page">
+      <main className="w-page"><Part does="city">
         {picked ? (
-          <City id={picked} biz={s.biz} there={map.cities[picked]} here={here} env={env} me={user} ranks onClose={() => pick(null)} action={here ? <span className="flex shrink-0 items-center gap-1.5 text-[0.8125rem] text-go"><Icon name="tick" size={16} />{picked === s.city ? 'Home' : 'You are here'}</span> : <Branch s={s} id={picked} best />}>
+          <City id={picked} biz={s.biz} there={map.cities[picked]} here={here} env={env} me={S.id} ranks onClose={() => pick(null)} action={here ? <span className="flex shrink-0 items-center gap-1.5 text-[0.8125rem] text-go"><Icon name="tick" size={16} />{picked === s.city ? 'Home' : 'You are here'}</span> : <Branch s={s} id={picked} best />}>
             {rival ? <ul className="w-list border-t border-line"><Rival s={s} x={rival} name="Your customers" icon="people" /></ul> : !here && !ready && <ul className="border-t border-line px-3"><Paper s={s} /></ul>}
           </City>
         ) : (
@@ -63,7 +63,7 @@ export default function India() {
             <News env={env} news={news} players={map.players} pick={pick} />
           </>
         )}
-      </main>
+      </Part></main>
     </>
   )
 }

@@ -3,10 +3,11 @@
 import { useState } from 'react'
 import { Link, useOutletContext } from 'react-router-dom'
 import { EXIT_FROM } from '../../../../web-backend/src/world/path.js'
+import { Job } from '../Crew'
 import { TownScene } from '../Pictures'
 import { many } from '../format'
 import { setSound, sounds } from '../sound'
-import { guest, over, play, rename, useWorld } from '../store'
+import { S, guest, over, play, rename, useWorld } from '../store'
 import { Btn, Card, Fold, Icon, Item, Sheet, Switch, Why } from '../ui'
 
 function Name({ s, onClose }) {
@@ -32,6 +33,7 @@ function Over({ s, erase, onClose }) {
         {list('close', 'text-alert', `Gone for good: the building, the team, the money and ${many(s.at.length, 'city', 'cities')}.`)}
         {erase ? list('close', 'text-alert', 'Your reputation, your badges and your daily present go too.') : list('tick', 'text-go', 'Yours to keep: reputation, badges and the bonus from your friends.')}
         {erase && list('tick', 'text-go', 'Only the bonus from your friends stays.')}
+        {S.crew && list('people', 'text-muted', 'Whoever works here is free again and keeps what they have earned.')}
       </ul>
       {!erase && s.stage >= EXIT_FROM && <div className="w-box gold flex items-center gap-3 px-3 py-2.5"><p className="min-w-0 flex-1 text-sm text-soft">Somebody would buy it. Then you also get reputation<Why term="reputation" /> for the next one.</p><Btn small tone="gold" className="shrink-0" onClick={() => { onClose(); show({ page: 'finance', spot: 'exit' }) }}>Sell it</Btn></div>}
       <Btn tone="red" className="w-full" disabled={busy} onClick={go}>{erase ? 'Erase everything' : 'Close it and start over'}</Btn>
@@ -48,14 +50,15 @@ export default function Settings() {
       <main className="w-page">
         <h1 className="px-1 font-display text-xl">Settings</h1>
         {guest() && <Card title={`Keep ${s.name}`} tone="on"><p className="mb-3 text-sm text-soft">So far only this browser knows about it. A free account keeps it safe.</p><div className="flex gap-2"><Link to="/signup?play=1" data-cta="world_save" className="w-btn !flex flex-1">Make an account</Link><Link to="/login" state={{ from: '/world' }} className="w-btn quiet !flex">I have one</Link></div></Card>}
+        {S.seat >= 0 && <Job />}
         <ul className="w-box w-list">
-          <Item icon="pen" hue={s.hue} name={s.name} sub="Name of your startup" onOpen={() => setOpen('name')} right={more} />
+          {S.seat < 0 && <Item icon="pen" hue={s.hue} name={s.name} sub="Name of your startup" onOpen={() => setOpen('name')} right={more} />}
           {flip('sound', 'Sound', 'Short tones', set.sound, turn('sound'))}
           {navigator.vibrate && window.matchMedia('(pointer: coarse)').matches && flip('buzz', 'Vibration', 'Under your finger', set.buzz, turn('buzz'))}
           {flip('robot', "Dot's tips", 'Switch on to see them again', !s.seen.includes('quiet'), (v) => play('seen', v ? 'again' : 'quiet'))}
         </ul>
-        <ul className="w-box w-list"><Item icon="undo" dark name="Start over" sub="Open something else, anywhere" onOpen={() => setOpen('restart')} right={more} /></ul>
-        <Fold name="Advanced"><Btn tone="quiet" className="w-full" onClick={() => setOpen('erase')}>Erase everything</Btn></Fold>
+        {S.seat < 0 && <ul className="w-box w-list"><Item icon="undo" dark name="Start over" sub="Open something else, anywhere" onOpen={() => setOpen('restart')} right={more} /></ul>}
+        {S.seat < 0 && <Fold name="Advanced"><Btn tone="quiet" className="w-full" onClick={() => setOpen('erase')}>Erase everything</Btn></Fold>}
       </main>
       {open === 'name' && <Name s={s} onClose={shut} />}
       {(open === 'restart' || open === 'erase') && <Over s={s} erase={open === 'erase'} onClose={shut} />}

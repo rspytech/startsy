@@ -14,9 +14,9 @@ import { Competition } from '../Rivals'
 import { lower, num, pct, real, small } from '../format'
 import { sound } from '../sound'
 import { brief, chan } from '../steps'
-import { S, play, useWorld } from '../store'
+import { S, can, play, useWorld } from '../store'
 import { cacOf, ltvOf } from '../terms'
-import { Btn, Buy, Figures, Fold, Icon, Item, Pick, Scene, Sheet, Tile, Why } from '../ui'
+import { Btn, Buy, Figures, Fold, Icon, Item, Part, Pick, Scene, Sheet, Tile, Why } from '../ui'
 import { Doubling, Levels, Much, howMany } from './Product'
 
 function Room() {
@@ -40,7 +40,7 @@ function One({ s, j, onClose, ...much }) {
       <Figures list={[['People', `+${num(now.brings)}`, 'demand'], ['Cost', `§${num(now.cost)}`, 'opex'], ['CAC', `§${small(now.cac)}`, 'cac', times < 1 ? 'text-alert' : '']]} />
       {C.mind !== null && <p className="flex items-center justify-between gap-3 text-sm"><span className="text-muted">Speaks to</span><Mind k={C.mind} /></p>}
       <Levels s={s} kind="chan" i={j} name={name} start="Start" {...much} />
-      {n > 0 && <Btn tone="quiet" className="w-full" onClick={() => play('pause', j)}>{off ? 'Go on' : 'Pause'}</Btn>}
+      {n > 0 && <Btn tone="quiet" className="w-full" does="pause" onClick={() => play('pause', j)}>{off ? 'Go on' : 'Pause'}</Btn>}
     </Sheet>
   )
 }
@@ -49,7 +49,7 @@ function Move({ s }) { // the business's own big day
   if (s.stage < MOVE.from) return null
   return (
     <ul className={`w-box w-list ${on ? 'on' : ''}`}>
-      <Item icon="horn" hue={s.hue} name={name} sub={`Customers ×${MOVE.mult} for ${MOVE.lasts} s`} right={<Btn small tone={wait > 0 ? 'quiet' : ''} disabled={wait > 0} snd="" onClick={() => { if (play('move')) { sound('stage'); cheer() } }}>{on ? real(on[2] - s.t) : wait > 0 ? real(wait) : 'Start'}</Btn>} />
+      <Item icon="horn" hue={s.hue} name={name} sub={`Customers ×${MOVE.mult} for ${MOVE.lasts} s`} right={<Btn small does="move" tone={wait > 0 ? 'quiet' : ''} disabled={wait > 0} snd="" onClick={() => { if (play('move')) { sound('stage'); cheer() } }}>{on ? real(on[2] - s.t) : wait > 0 ? real(wait) : 'Start'}</Btn>} />
     </ul>
   )
 }
@@ -67,13 +67,13 @@ function Channels({ s }) {
   }
   const locked = next >= 0 && <Item spot={`chan-${next}`} icon="lock" dark name={chan(next)[0]} sub={`Opens with ${STAGES[CHANNELS[next].from].name}`} />, rest = open.filter((j) => !top.includes(j))
   return (
-    <>
+    <Part does="chan">
       <Move s={s} />
-      <header className="flex min-h-8 items-center justify-between gap-3 px-1"><h1 className="text-sm text-muted">People an hour<Why term="demand" /></h1>{s.chan.some((n) => n > 4) && <Much step={step} setStep={setStep} />}</header>
+      <header className="flex min-h-8 items-center justify-between gap-3 px-1"><h1 className="text-sm text-muted">People an hour<Why term="demand" /></h1>{s.chan.some((n) => n > 4) && can('chan') && <Much step={step} setStep={setStep} />}</header>
       <ul className="w-box w-list">{top.map(row)}{!rest.length && locked}</ul>
       {rest.length > 0 && <Fold name="More channels" right={rest.length}><ul className="-my-3">{rest.map(row)}{locked}</ul></Fold>}
       {one !== null && <One s={s} j={one} step={step} setStep={setStep} onClose={() => setOne(null)} />}
-    </>
+    </Part>
   )
 }
 

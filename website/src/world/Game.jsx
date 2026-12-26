@@ -5,7 +5,7 @@ import { Navigate, Route, Routes, useLocation, useSearchParams } from 'react-rou
 import { useAuth } from '../lib/auth'
 import { useLive } from '../lib/live'
 import Layout from './Layout'
-import { by, enter, run, soon, useWorld } from './store'
+import { again, by, enter, heard, run, soon, useWorld } from './store'
 import Admin from './pages/Admin'
 import Finance from './pages/Finance'
 import Friends from './pages/Friends'
@@ -25,7 +25,8 @@ export default function Game() {
   useEffect(() => { if (!user || user.username) enter(id) }, [id, user])
   useEffect(run, [])
   useLive('world', soon)
-  useLive('resync', () => soon({ within: 4 })) // a letter may have come while the connection was being made
+  useLive('crew', heard) // somebody has done something in the startup they run together
+  useLive('resync', again) // a letter may have come while the connection was being made
   const { game } = useWorld(), plays = game && !game.over
   if (user && !user.username) return <Navigate to="/signup?play=1" replace /> // the profile first: other founders should know who they meet
   for (const [q, to] of [['s', 's'], ['open', 'new']]) if (params.get(q)) return <Navigate to={`/world/${to}/${encodeURIComponent(params.get(q))}`} replace /> // the addresses in posts and chats: share.js

@@ -8,7 +8,7 @@ import { meOf } from '../art/picture'
 import { lower, num, pct } from '../format'
 import { nearby, pathOf, useMap } from '../map'
 import { doing } from '../steps'
-import { S, play, tapWorth, useWorld } from '../store'
+import { S, can, play, tapWorth, useWorld } from '../store'
 import { bottleneck, slowest } from '../terms'
 import { Bar, Btn, Buy, Fold, Icon, Item, Money, Say, Sheet, Why } from '../ui'
 
@@ -45,7 +45,7 @@ function Step({ s, a }) { // one thing that pays off
 
 export default function World() {
   const s = useWorld().game, map = useMap(), navigate = useNavigate(), [more, setMore] = useState(false), B = BUSINESSES[s.biz], [worth, somebody] = tapWorth(s), hot = working(s), rest = s.coolUntil - s.t, r = live(s)
-  const others = nearby(map, s.city, S.user), first = !s.stage && !s.done.length, steps = first ? [] : advice(s, Math.max(s.cash, 40) + Math.max(0, calm(s).net) * 6).slice(0, 5), [k, part, colour] = verdict(r)
+  const others = nearby(map, s.city, S.id), first = !s.stage && !s.done.length, steps = first ? [] : advice(s, Math.max(s.cash, 40) + Math.max(0, calm(s).net) * 6).filter((a) => can(...a.do)).slice(0, 5), [k, part, colour] = verdict(r)
   const press = (e) => { if (e.type === 'pointerdown' ? e.button === 0 : e.detail === 0) serve() } // at once, not when the finger is lifted
   return (
     <>

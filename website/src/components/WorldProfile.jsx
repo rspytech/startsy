@@ -1,4 +1,4 @@
-// startsy world on a profile: the startup this member runs there, as a small model that stands out of its card, with the way to it.
+// startsy world on a profile: the startup this member runs or works in, as a small model that stands out of its card, with the way to it.
 // Whoever has none yet is invited, or opens one if it is their own profile.
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -21,10 +21,11 @@ export default function WorldProfile({ world: w, user, isMe }) {
         {w ? (
           <>
             <p className="mt-0.5 break-words font-display text-lg leading-tight">{w.name}</p>
+            {w.job && <p className="text-sm text-soft">{w.job}</p>}
             <p className="text-sm text-muted">{w.what} in {w.where}</p>
             <p className="tnum mt-2 text-sm text-soft">{w.step}, worth <Money n={w.value} /></p>
             {w.first && <p className="mt-1 flex items-center gap-1.5 text-sm text-gold"><Crown size={15} className="shrink-0" aria-hidden="true" />Number one in {w.where}</p>}
-            <Link to={isMe ? '/world' : `/world/s/${user.username}`} data-cta="world_visit" className="btn btn-quiet mt-3 bg-surface">{isMe ? 'Open' : 'Visit'}</Link>
+            <Link to={isMe ? '/world' : `/world/s/${w.at || user.username}`} data-cta="world_visit" className="btn btn-quiet mt-3 bg-surface">{isMe ? 'Open' : 'Visit'}</Link>
           </>
         ) : (
           <>

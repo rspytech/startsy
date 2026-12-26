@@ -10,9 +10,9 @@ import { Vault } from '../art/rooms'
 import { ago, many, num, pct, small } from '../format'
 import Tell from '../Tell'
 import { sound } from '../sound'
-import { S, askFund, guest, play, useWorld } from '../store'
+import { S, askFund, can, guest, play, useWorld } from '../store'
 import { runwayOf } from '../terms'
-import { Bar, Btn, Figures, Fold, Icon, Item, Money, Note, Pick, Say, Scene, Sheet, Switch, Tag, Tile, Why } from '../ui'
+import { Bar, Btn, Decides, Figures, Fold, Icon, Item, Money, Note, Pick, Say, Scene, Sheet, Switch, Tag, Tile, Why } from '../ui'
 
 const wants = (s) => { const R = pitch(s); return R && R.from <= s.stage ? R : null } // the round that is open now
 function Room() {
@@ -47,10 +47,10 @@ function Overview({ s }) {
   const r = calm(s)
   return (
     <>
-      <section className="px-1" data-spot="value"><h1 className="text-sm text-muted">Your company is worth<Why term="valuation" /></h1><p className="tnum mt-0.5 font-display text-3xl leading-tight"><Money n={valueOf(s)} /></p></section>
-      <Figures list={[['Profit an hour', `${r.net < 0 ? '−' : '+'}§${num(Math.abs(r.net))}`, 'net', r.net < 0 ? 'text-alert' : 'text-go'], r.net < 0 ? ['Runway', `${small(runwayOf(s, r))} h`, 'runway', 'text-alert'] : ['Margin', pct(r.gross / Math.max(1, r.rev)), 'margin'], ['You own', pct(s.own, s.own > 0.1 ? 0 : 1), 'dilution']]} />
+      <section className="px-1" data-spot="value"><h1 className="text-sm text-muted">{S.seat < 0 ? 'Your' : 'The'} company is worth<Why term="valuation" /></h1><p className="tnum mt-0.5 font-display text-3xl leading-tight"><Money n={valueOf(s)} /></p></section>
+      <Figures list={[['Profit an hour', `${r.net < 0 ? '−' : '+'}§${num(Math.abs(r.net))}`, 'net', r.net < 0 ? 'text-alert' : 'text-go'], r.net < 0 ? ['Runway', `${small(runwayOf(s, r))} h`, 'runway', 'text-alert'] : ['Margin', pct(r.gross / Math.max(1, r.rev)), 'margin'], [S.seat < 0 ? 'You own' : 'Founder owns', pct(s.own, s.own > 0.1 ? 0 : 1), 'dilution']]} />
       <Days s={s} />
-      {s.me.exits.length > 0 && <Fold name="Companies you have built" right={s.me.exits.length}><ul className="space-y-2 text-sm">{s.me.exits.map((x, i) => <li key={i} className="flex items-center justify-between gap-3"><span className="truncate text-soft">{x.name}, {x.how === 'ipo' ? 'went public' : 'sold'} after {many(x.day, 'day')}</span><Money n={x.value} /></li>)}</ul></Fold>}
+      {s.me.exits.length > 0 && S.seat < 0 && <Fold name="Companies you have built" right={s.me.exits.length}><ul className="space-y-2 text-sm">{s.me.exits.map((x, i) => <li key={i} className="flex items-center justify-between gap-3"><span className="truncate text-soft">{x.name}, {x.how === 'ipo' ? 'went public' : 'sold'} after {many(x.day, 'day')}</span><Money n={x.value} /></li>)}</ul></Fold>}
     </>
   )
 }
@@ -133,7 +133,7 @@ function Round({ s, open }) { // the next round, what is still missing for it, a
       <header className="flex items-baseline justify-between gap-3"><h1 className="font-display text-lg leading-tight">{R.name}<Why term="round" /></h1><span className="tnum text-[0.8125rem] text-muted">Round {k + 1} of {ROUNDS.length}</span></header>
       <div><Check done={company} text="Registered company" go={() => show({ page: 'admin', spot: 'paper-0' })} /><Check done={run >= R.run} text={`Run-rate §${num(R.run)}`} term="runrate" now={`§${num(run)}`} />{run < R.run && <Bar k={run / R.run} className="mt-1" />}</div>
       {mood !== 0 && <p className="text-sm"><Tag good={mood > 0}>{`Investors pay ${Math.abs(mood)}% ${mood > 0 ? 'more' : 'less'} now`}</Tag><Why term="mood" /></p>}
-      <Btn className="w-full" disabled={run < R.run || !company} onClick={open}>Meet the investors</Btn>
+      <Btn className="w-full" does="raise" disabled={run < R.run || !company} onClick={open}>Meet the investors</Btn>
     </section>
   )
 }
@@ -143,10 +143,10 @@ function Loan({ s, onClose }) {
   const n = loanSum(s), L = s.loan, { open, hours, days, fee } = around(s).bank
   return (
     <Sheet title="Business loan" icon={<Tile icon="bank" hue={s.hue} />} sub={L ? 'From the S Bank' : `The S Bank lends ${hours} hours of net profit`} onClose={onClose}>
-      {L ? <><Bar k={1 - L.owe / Math.max(L.owe, L.sum * (1 + fee))} /><Figures list={[['To pay', `§${num(L.owe)}`, 'loan'], ['A day', `§${num(L.edi)}`, 'emi']]} /><Btn className="w-full" disabled={s.cash < L.owe} onClick={() => { if (play('repay')) { sound('claim'); onClose() } }}>Repay all</Btn></>
+      {L ? <><Bar k={1 - L.owe / Math.max(L.owe, L.sum * (1 + fee))} /><Figures list={[['To pay', `§${num(L.owe)}`, 'loan'], ['A day', `§${num(L.edi)}`, 'emi']]} /><Btn className="w-full" does="repay" disabled={s.cash < L.owe} onClick={() => { if (play('repay')) { sound('claim'); onClose() } }}>Repay all</Btn></>
         : !open ? <p className="text-soft">The S Bank lends nothing at the moment. It will not stay like that.</p>
           : n < 1000 ? <p className="text-soft">Make a profit first.</p>
-            : <><Figures list={[['You get', `§${num(n)}`, 'loan'], ['A day', `§${num((n * (1 + fee)) / days)}`, 'emi'], ['For', `${days} days`]]} /><p className="text-sm text-muted">You pay back {Math.round(fee * 100)}% more. The company stays yours.</p><Btn className="w-full" snd="" onClick={() => { if (play('loan')) { sound('claim'); cheer(); onClose() } }}>Borrow <Money n={n} /></Btn></>}
+            : <><Figures list={[['You get', `§${num(n)}`, 'loan'], ['A day', `§${num((n * (1 + fee)) / days)}`, 'emi'], ['For', `${days} days`]]} /><p className="text-sm text-muted">You pay back {Math.round(fee * 100)}% more. The company stays yours.</p><Btn className="w-full" does="loan" snd="" onClick={() => { if (play('loan')) { sound('claim'); cheer(); onClose() } }}>Borrow <Money n={n} /></Btn></>}
     </Sheet>
   )
 }
@@ -154,7 +154,7 @@ function Insurance({ s, onClose }) {
   return (
     <Sheet title="Insurance" icon={<Tile icon="umbrella" hue={s.hue} dark={!s.safe} />} sub={s.safe ? 'On' : 'Off'} onClose={onClose}>
       <Figures list={[['When something breaks', `Pays ${COVER.pays * 100}%`, 'insurance'], ['An hour', `§${num(calm(s).gross * COVER.share)}`, 'bills']]} />
-      <Btn tone={s.safe ? 'quiet' : ''} className="w-full" onClick={() => play('safe', s.safe ? 0 : 1)}>{s.safe ? 'Stop it' : 'Insure the startup'}</Btn>
+      <Btn tone={s.safe ? 'quiet' : ''} className="w-full" does="safe" onClick={() => play('safe', s.safe ? 0 : 1)}>{s.safe ? 'Stop it' : 'Insure the startup'}</Btn>
     </Sheet>
   )
 }
@@ -181,7 +181,7 @@ function Exit({ s, onClose }) {
   return (
     <Sheet title={ipo ? `Take ${s.name} public?` : `Sell ${s.name}?`} icon={<Tile icon="bell" hue={1} />} onClose={onClose}>
       <Figures list={[['Your shares', `§${num(stake)}`, ipo ? 'ipo' : 'exit'], ['Reputation', `+${num(rep)}`, 'reputation', 'text-gold']]} />
-      <p className="text-soft">This startup ends here and you open a new one. Reputation, badges and friends stay: everything you build next is {num((s.me.rep + rep) * 2)}% better.</p>
+      <p className="text-soft">This startup ends here and you open a new one. Reputation, badges and friends stay: everything you build next is {num((s.me.rep + rep) * 2)}% better.{S.crew && ' Whoever works here is free again.'}</p>
       <p className="text-sm text-muted">{ipo ? 'The S Exchange pays 40% more than any buyer.' : 'The more it is worth, the more reputation. Waiting can pay.'}</p>
       <Btn tone="gold" className="w-full" snd="" onClick={() => { if (play('exit', ipo ? 'ipo' : 'sold')) { sound('stage'); navigate('/world') } }}>{ipo ? 'Ring the bell' : 'Sell it'}</Btn>
       <Btn tone="quiet" className="w-full" onClick={onClose}>Keep building</Btn>
@@ -192,12 +192,13 @@ function Funding({ s }) {
   const { toast } = useOutletContext(), { fund } = useWorld(), [open, setOpen] = useState(''), shut = () => setOpen(''), { ipo, stake } = going(s), week = fund && Date.now() - fund.at < 7 * 864e5
   return (
     <>
+      {!can('raise') && <Decides does="raise" />}
       <Round s={s} open={() => setOpen('pitch')} />
       <ul className="w-box w-list">
-        {s.stage >= EXIT_FROM && <Item spot="exit" icon="bell" hue={1} name={ipo ? 'Go public' : 'Sell the company'} sub={<>Your shares <Money n={stake} className="text-soft" /></>} onOpen={() => setOpen('exit')} right={<Icon name="right" size={18} className="text-muted" />} />}
+        {s.stage >= EXIT_FROM && can('exit') && <Item spot="exit" icon="bell" hue={1} name={ipo ? 'Go public' : 'Sell the company'} sub={<>Your shares <Money n={stake} className="text-soft" /></>} onOpen={() => setOpen('exit')} right={<Icon name="right" size={18} className="text-muted" />} />}
         {s.stage >= 2 && <Item icon="bank" hue={s.hue} name="Business loan" sub={s.loan ? <><Money n={s.loan.owe} className="text-soft" /> to pay</> : !around(s).bank.open ? 'Closed at the moment' : loanSum(s) < 1000 ? 'Make a profit first' : <>Up to <Money n={loanSum(s)} className="text-soft" /></>} onOpen={() => setOpen('loan')} right={<Icon name="right" size={18} className="text-muted" />} />}
-        <Item icon="umbrella" hue={s.hue} dark={!s.safe} name="Insurance" sub={<><Money n={calm(s).gross * COVER.share} className="text-soft" /> an hour</>} onOpen={() => setOpen('safe')} right={<Switch on={!!s.safe} label="Insurance" onChange={(v) => play('safe', v ? 1 : 0)} />} />
-        {s.stage >= 3 && !guest() && <Item icon="gift" hue={s.hue} name="The startsy fund" sub={!week ? 'Pitch to a real person' : fund.status === 'open' ? 'Reading your pitch' : fund.cash ? 'Said yes' : 'Answered'} onOpen={() => setOpen('fund')} right={<Icon name="right" size={18} className="text-muted" />} />}
+        <Item icon="umbrella" hue={s.hue} dark={!s.safe} name="Insurance" sub={<><Money n={calm(s).gross * COVER.share} className="text-soft" /> an hour</>} onOpen={() => setOpen('safe')} right={can('safe') ? <Switch on={!!s.safe} label="Insurance" onChange={(v) => play('safe', v ? 1 : 0)} /> : <span className="text-sm text-muted">{s.safe ? 'On' : 'Off'}</span>} />
+        {s.stage >= 3 && !guest() && S.seat < 0 && <Item icon="gift" hue={s.hue} name="The startsy fund" sub={!week ? 'Pitch to a real person' : fund.status === 'open' ? 'Reading your pitch' : fund.cash ? 'Said yes' : 'Answered'} onOpen={() => setOpen('fund')} right={<Icon name="right" size={18} className="text-muted" />} />}
       </ul>
       {s.rounds.length > 0 && <Fold name="Closed rounds" right={s.rounds.length}><ul className="space-y-2">{s.rounds.map(([sum, part, , day], i) => <li key={i} className="flex items-center justify-between gap-3 text-sm"><span className="flex items-center gap-2 text-soft"><Icon name="tick" size={18} className="text-go" />{ROUNDS[i].name}, day {day}</span><span className="tnum"><Money n={sum} /> for {pct(part)}</span></li>)}</ul></Fold>}
       {open === 'pitch' && <Pitch onClose={shut} toast={toast} />}

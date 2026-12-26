@@ -13,14 +13,15 @@ import { useAuth } from '../lib/auth'
 import { Stuck } from '../components/ui'
 import Badges from './Badges'
 import { Split, hourOf } from './Books'
+import { Freed, Together, Welcome, called, first as firstOf, outside } from './Crew'
 import { DotFace, Model, cheer } from './Pictures'
 import Tell from './Tell'
 import { coach } from './coach'
 import { change, helps } from './effects'
 import { clockOf, lower, many, num, pct, real, words } from './format'
 import { sound } from './sound'
-import { S, changed, guest, on, open as openHere, play, useWorld } from './store'
-import { brief, goals, nextGoal, opens } from './steps'
+import { S, can, changed, guest, home as goHome, on, open as openHere, play, useWorld, whose } from './store'
+import { TEAM, brief, goals, nextGoal, opens } from './steps'
 import { spends } from './terms'
 import { iconUrl } from './art/icons'
 import { Bar, Bill, Btn, Cash, Does, Explains, Hits, Icon, Item, Money, Say, Sheet, Tile, Why, hueOf, pointAt } from './ui'
@@ -48,14 +49,14 @@ function Hud({ open }) {
   return (
     <header className="w-hud">
       <Back />
-      <Link to={`/world/${guest() ? 'settings' : 'me'}`} className="hidden items-center gap-2.5 lg:flex" aria-label={`${s.name}: how others see it`}>
+      <Link to={guest() ? '/world/settings' : outside()} className="hidden items-center gap-2.5 lg:flex" aria-label={`${s.name}: how others see it`}>
         <Tile biz={s.biz} hue={s.hue} />
         <span className="min-w-0"><span className="block max-w-56 truncate font-display leading-tight">{s.name}</span><span className="block text-[0.8125rem] text-muted">{STAGES[s.stage].name}</span></span>
       </Link>
       <button type="button" onClick={() => open('hour')} className="w-money" aria-label={`${words(s.cash)} in the bank. See what comes in and what goes out`}>
         <span className="w-cash block"><Bill /><Cash /></span>
         {/* what comes in and what goes out (founder, 2026-12-25: "also show the expense") */}
-        {working(s) && <span className="tnum flex items-center gap-2 whitespace-nowrap text-[0.8125rem] leading-tight lg:justify-center"><span className="text-go">+{num(r.rev)}</span><span className="text-alert">−{num(spends(r))}</span><span className="text-muted">an hour</span><Icon name="open" size={14} className="-ml-1 text-muted" /></span>}
+        {working(s) && <span className="tnum flex h-[1.25em] flex-wrap content-start items-center gap-x-1.5 overflow-hidden whitespace-nowrap text-[0.8125rem] leading-tight lg:justify-center"><span className="text-go">+{num(r.rev)}</span><span className="text-alert">−{num(spends(r))}</span><span className="text-muted">an hour</span><Icon name="open" size={14} className="-ml-0.5 text-muted" /></span>}{/* always one line: on a small phone what doesn't fit goes out of sight, the arrow first */}
       </button>
       <Link to="/world/friends" data-spot="to-friends" className="w-icon" aria-label={n ? `Friends and letters, ${n} waiting` : 'Friends and letters'}><Icon name="people" />{n > 0 && <span className="w-count">{n > 9 ? '9+' : n}</span>}</Link>
       <button type="button" onClick={() => open('menu')} className="w-icon" aria-label="Menu"><Icon name="menu" /></button>
@@ -64,10 +65,10 @@ function Hud({ open }) {
 }
 function Tabs({ page, part }) {
   const home = HOME.includes(page), list = PARTS[home ? '' : page]?.filter(([to]) => to !== 'price' || S.game.stage) // nobody sets a price on the first day
-  if (!list) return null
+  if (!list || (page === 'friends' && S.seat >= 0)) return null // letters and deals are for the founder
   return (
     <nav className="w-tabs" aria-label="Parts of this page">
-      <div className="w-seg">{list.map(([to, name]) => <Link key={to} to={home ? pathTo(to) : pathTo(page, to)} data-spot={to === 'india' ? 'to-india' : undefined} aria-current={(home ? page : part) === to ? 'page' : undefined} onClick={() => sound('open')}>{name}</Link>)}</div>
+      <div className="w-seg">{list.map(([to, name]) => <Link key={to} to={home ? pathTo(to) : pathTo(page, to)} data-spot={to === 'india' ? 'to-india' : undefined} aria-current={(home ? page : part === 'hire' ? '' : part) === to ? 'page' : undefined} onClick={() => sound('open')}>{name}</Link>)}</div>
     </nav>
   )
 }
@@ -87,20 +88,21 @@ function Dock({ page, toast }) {
 
 // ---- the one line above the pages: what to do next ----------------------------------------------------------------------------------------------
 function Next({ at, tip, show, open, party }) { // something to claim first, then something to repair, then what Dot has to say, then the goal. at: the address of this page
-  const s = useWorld().game, g = nextGoal(s), done = !g || g.done, bad = !done && s.bad[0], say = !done && !bad && tip?.say, to = say && tip.to !== undefined ? { page: tip.to, spot: tip.aim } : g, there = to && pathTo(to.page, partOf(to.spot)) === at
+  const W = useWorld(), s = W.game, g = nextGoal(s), done = !g || g.done, bad = !done && s.bad[0], say = !done && !bad && tip?.say, to = say && tip.to !== undefined ? { page: tip.to, spot: tip.aim } : g, there = to && pathTo(to.page, partOf(to.spot)) === at
   const claim = () => { const r = play('goal', g.i); if (r) { sound('claim'); cheer(); show(null) } }
   const up = () => { const r = play('stage'); if (r) { sound('stage'); cheer(); party(r.stage) } }
+  const last = s.stage === STAGES.length - 1, boss = !g && !can(last ? 'exit' : 'stage') && firstOf(W.crew[0]) // moving up is for the founder to do
   return (
     <section className={`w-next ${bad ? 'red' : ''}`} aria-label="Your next goal">
       <button type="button" onClick={() => open(bad ? 'fix' : g ? 'hint' : 'road')} className="flex min-w-0 flex-1 items-center gap-3 self-stretch text-left">
         <DotFace pose={bad ? { eyes: 'worried', arms: 'up' } : done ? { eyes: 'star', arms: 'up' } : say ? { eyes: 'happy', arms: 'point' } : { eyes: 'happy' }} />
         <span className="min-w-0 flex-1">
-          {say ? <span className="block text-sm leading-snug"><Say>{say}</Say></span> : <span className="line-clamp-2 font-display text-[0.9375rem] leading-snug"><Say>{bad ? issueText(bad, s.biz).title : g ? g.text : s.stage === STAGES.length - 1 ? 'Ring the bell' : 'Every goal is reached'}</Say></span>}
+          {say ? <span className="block text-sm leading-snug"><Say>{say}</Say></span> : <span className="line-clamp-2 font-display text-[0.9375rem] leading-snug"><Say>{bad ? issueText(bad, s.biz).title : g ? g.text : boss ? `Every goal is reached. ${boss} can ${last ? 'ring the bell' : 'move up'} now` : last ? 'Ring the bell' : 'Every goal is reached'}</Say></span>}
           {bad ? <span className="block text-[0.8125rem] text-alert">{change(...ISSUE[bad.k].hits[0])}{s.bad.length > 1 && `, and ${s.bad.length - 1} more`}</span>
             : !say && g && !g.done && <span className="mt-1.5 flex items-center gap-2.5"><Bar k={g.k} thin className="flex-1" /><span className="tnum shrink-0 text-[0.75rem] leading-none text-muted"><Say>{g.now}</Say></span></span>}
         </span>
       </button>
-      {!g ? (s.stage === STAGES.length - 1 ? <Link to="/world/finance/funding" data-spot="goal" className="w-btn gold small w-pop shrink-0">Go public</Link> : <Btn tone="gold" small snd="" onClick={up} data-spot="goal" className="w-pop shrink-0">Move up</Btn>)
+      {boss ? null : !g ? (last ? <Link to="/world/finance/funding" data-spot="goal" className="w-btn gold small w-pop shrink-0">Go public</Link> : <Btn tone="gold" small snd="" onClick={up} data-spot="goal" className="w-pop shrink-0">Move up</Btn>)
         : g.done ? <Btn tone="gold" small snd="" onClick={claim} data-spot="goal" className="w-pop shrink-0">Claim <Money n={STAGES[s.stage].gives} plus /></Btn>
           : bad ? <Btn tone="red" small data-spot="trouble" onClick={() => open('fix')} className="shrink-0">Fix</Btn>
             : say && tip.key && (tip.to === undefined || there) ? <Btn tone="quiet" small onClick={() => play('seen', tip.key)} className="shrink-0">Got it</Btn>
@@ -157,14 +159,14 @@ function Hour({ onClose }) { // behind the money on top: where every S bill of a
   )
 }
 function Menu({ onClose, open }) {
-  const s = useWorld().game
+  const W = useWorld(), s = W.game
   return (
-    <Sheet title={s.name} icon={<Tile biz={s.biz} hue={s.hue} size={48} />} sub={`${brief(s.biz)}, ${STAGES[s.stage].name}`} onClose={onClose}>
+    <Sheet title={s.name} icon={<Tile biz={s.biz} hue={s.hue} size={48} />} sub={W.seat < 0 ? `${brief(s.biz)}, ${STAGES[s.stage].name}` : `You are its ${TEAM[W.seat][0]}`} onClose={onClose}>
       <ul className="w-box w-list">
-        <Item icon="gear" name="Settings" to="/world/settings" onOpen={onClose} />
-        <Item icon="trophy" name="Badges" sub={`${s.me.badges.length} of ${BADGES.length}`} onOpen={() => open('badges')} />
-        {guest() ? <Item icon="person" name="Make an account" sub="Keeps your startup safe" to="/signup?play=1" cta="world_save" onOpen={onClose} /> : <Item icon="eye" name="How others see you" to="/world/me" onOpen={onClose} />}
-        <Item icon="share" name="Tell others" onOpen={() => open({ tell: s.stage > 1 ? 'stage' : 'opened' })} />
+        <Item icon="gear" name="Settings" sub={W.seat < 0 ? null : 'Your job, sounds, tips'} to="/world/settings" onOpen={onClose} />
+        {W.seat < 0 && <Item icon="trophy" name="Badges" sub={`${s.me.badges.length} of ${BADGES.length}`} onOpen={() => open('badges')} />}
+        {guest() ? <Item icon="person" name="Make an account" sub="Keeps your startup safe" to="/signup?play=1" cta="world_save" onOpen={onClose} /> : <Item icon="eye" name={W.seat < 0 ? 'How others see you' : 'How others see it'} to={outside()} onOpen={onClose} />}
+        {W.seat < 0 && <Item icon="share" name="Tell others" onOpen={() => open({ tell: s.stage > 1 ? 'stage' : 'opened' })} />}
       </ul>
     </Sheet>
   )
@@ -182,7 +184,7 @@ function goingOn(s) { // calamities first, then what helps or hurts for a while:
   ]
 }
 function Over({ toast, open }) { // on the left the day and what is going on, on the right one thing to take: a surprise, today's gift, or your own campaign
-  const { game: s, day, off } = useWorld(), c = clock(s.t), list = goingOn(s), [first] = list, [name, text] = BUSINESSES[s.biz].move, e = s.ev && EVENTS[s.ev[0]]
+  const { game: s, day, off, crew } = useWorld(), c = clock(s.t), list = goingOn(s), [first] = list, [name, text] = BUSINESSES[s.biz].move, e = s.ev && EVENTS[s.ev[0]]
   const grab = () => { const r = play('catch'); if (r) { sound('claim'); cheer(); toast('gift', r.boost ? 'Everything counts double for 30 s.' : `+§${num(r.cash)}`) } }
   const present = () => { const r = play('gift', S.day), [now, next] = [GIFTS[r?.streak - 1], GIFTS[r?.streak]]; if (r) { sound('claim'); cheer(); toast('gift', `+§${num(r.cash)}, day ${r.streak} in a row.${next ? ` Tomorrow it is ${Math.round((next / now - 1) * 100)}% more.` : ''}`) } }
   const move = () => { if (play('move')) { sound('stage'); cheer(); toast('horn', `${name}. ${text}`) } }
@@ -192,12 +194,13 @@ function Over({ toast, open }) { // on the left the day and what is going on, on
       <div className="absolute left-2 top-2 flex flex-col items-start gap-1.5">
         <button type="button" className="w-chip" onClick={() => open('road')} aria-label={`Day ${c.day}, ${STAGES[s.stage].name}. See the whole way`}><Icon name={c.hour < 6 || c.hour >= 19 ? 'moon' : 'sun'} size={16} /><span className="tnum">Day {c.day}{s.stage > 0 && `, ${STAGES[s.stage].name}`}</span></button>
         {first && <button type="button" onClick={() => open(list.length === 1 && first.storm ? { storm: first.storm } : 'now')} className={`w-chip ${first.good ? 'text-gold' : 'text-alert'}`}><Icon name={first.icon} size={16} /><span className="tnum">{first.name}{first.time && `, ${first.time}`}</span>{list.length > 1 && <span className="tnum text-muted">+{list.length - 1}</span>}</button>}
-        {off && !guest() && <span className="w-chip text-muted"><Icon name="lock" size={16} />Kept on this device, saving soon</span>}
+        {off && !guest() && <span className="w-chip text-muted"><Icon name={crew ? 'offline' : 'lock'} size={16} />{crew ? 'No connection, trying again' : 'Kept on this device, saving soon'}</span>}
+        {crew && !off && <Together />}
       </div>
       <div className="absolute right-2 top-2">
         {e ? sign(`Something has happened: ${e.title}`, e.icon, '#f26d6d', () => open('event'), true, <span className="absolute inset-x-0 bottom-0 h-1 origin-left bg-alert" style={{ transform: `scaleX(${Math.max(0, (s.ev[1] - s.t) / 60)})` }} />)
-          : s.stage >= GIFT_FROM && day > s.me.gift[0] ? sign("Today's gift", 'gift', '#f0bf45', present, true)
-            : s.stage >= MOVE.from && s.t >= s.moveAt && sign(`Start your own campaign: ${name}`, 'horn', '#00de62', move)}
+          : s.stage >= GIFT_FROM && day > s.me.gift[0] && can('gift') ? sign("Today's gift", 'gift', '#f0bf45', present, true)
+            : s.stage >= MOVE.from && s.t >= s.moveAt && can('move') && sign(`Start your own campaign: ${name}`, 'horn', '#00de62', move)}
       </div>
       {s.drop > 0 && <button type="button" key={s.drop} onClick={grab} className="w-drop" style={{ left: `${18 + ((s.drop * 7) % 56)}%` }} aria-label="A gift is falling. Catch it"><img src={iconUrl('gift')} alt="" width={54} height={54} draggable="false" className="px-art" /></button>}
     </div>
@@ -279,13 +282,13 @@ function Storm({ id, onClose }) { // a calamity: what it does here, and what can
 
 // ---- big moments ----------------------------------------------------------------------------------------------------------------------------------
 function Party({ stage, onClose, tell }) { // a new stage
-  const s = useWorld().game, list = opens(s.biz, stage)
+  const { game: s, seat } = useWorld(), list = opens(s.biz, stage)
   return (
     <Sheet title={STAGES[stage].name} onClose={onClose} picture={<Model s={s} pay />}>
       <p className="text-soft"><Say>{STAGES[stage].say}</Say>. Everything counts double for one hour of the game.</p>
       {list.length > 0 && <div><h3 className="mb-2 font-display">New for you</h3><ul className="grid grid-cols-2 gap-x-3 gap-y-2">{list.map(([icon, name]) => <li key={name} className="flex items-center gap-2.5 text-sm"><Icon name={icon} className="text-muted" /><span className="min-w-0 leading-tight">{name}</span></li>)}</ul></div>}
       <Btn className="w-full" onClick={onClose}>Go on</Btn>
-      {stage > 1 && <Btn tone="quiet" className="w-full" onClick={tell}><Icon name="share" size={18} />Tell others</Btn>}
+      {stage > 1 && seat < 0 && <Btn tone="quiet" className="w-full" onClick={tell}><Icon name="share" size={18} />Tell others</Btn>}
     </Sheet>
   )
 }
@@ -301,7 +304,17 @@ function Away({ r }) { // what happened meanwhile
   )
 }
 function Sold({ toast }) { // the company is sold, or on the S Exchange
-  const { game: s } = useWorld(), o = s.over, navigate = useNavigate(), [tell, setTell] = useState(false)
+  const { game: s, seat, own } = useWorld(), o = s.over, navigate = useNavigate(), [tell, setTell] = useState(false)
+  if (seat >= 0) return ( // it was somebody else's: whoever worked there is free
+    <Sheet firm title={o.how === 'ipo' ? `${s.name} is on the S Exchange` : `${s.name} is sold`} picture={<Model s={s} pay />}>
+      <dl className="grid grid-cols-2 gap-3 text-sm">
+        <div><dt className="text-muted">The company</dt><dd className="font-display text-xl"><Money n={o.value} /></dd></div>
+        <div><dt className="text-muted">You earned</dt><dd className="font-display text-xl text-go"><Money n={s.crew[seat]?.[3] || 0} /></dd></div>
+      </dl>
+      <p className="text-soft">Built in {many(o.day, 'day')}, the last ones with you. Your job ends here, and what you have earned makes your name bigger.</p>
+      <Btn tone="gold" className="w-full" onClick={goHome}>{own ? `Back to ${own}` : 'Open your own'}</Btn>
+    </Sheet>
+  )
   if (tell) return <Tell s={s} what="exit" toast={toast} onClose={() => setTell(false)} />
   return (
     <Sheet firm title={o.how === 'ipo' ? `${s.name} is on the S Exchange` : `${s.name} is sold`} picture={<Model s={s} pay />}>
@@ -330,6 +343,7 @@ function Wall() { // a guest has built something worth keeping
 export default function Layout() {
   const W = useWorld(), s = W.game, { pathname, state } = useLocation(), navigate = useNavigate(), [, , page = '', part = ''] = pathname.split('/')
   const [toast, toasts] = useToasts(), [sheet, setSheet] = useState(state?.opened ? { tell: 'opened' } : null), [hint, setHint] = useState(null) // sheet: the name of a window, or { name: what it is about }; hint: { spot, until }, what the goal wants to show
+  const close = useCallback(() => setSheet(null), []), open = useCallback((what) => { sound('open'); setSheet(typeof what === 'string' ? { [what]: true } : what) }, []), party = useCallback((k) => setSheet({ party: k }), [])
   useEffect(() => on((kind, what) => {
     if (kind === 'badge') { const b = BADGES.find((x) => x.id === what); sound('claim'); toast(b.icon, `Badge: ${b.name}. Everything is 1% better for good.`) }
     if (kind === 'event') sound('event')
@@ -339,17 +353,21 @@ export default function Layout() {
     if (kind === 'goods') toast(what > 0 ? 'alert' : 'tick', `Everything you need costs ${pct(Math.abs(what))} ${what > 0 ? 'more' : 'less'} now.`)
     if (kind === 'bank') toast(what ? 'tick' : 'lock', what ? 'The S Bank lends money again.' : 'The S Bank lends nothing at the moment.')
     if (kind === 'rival') { const at = CITY[what.city].name; toast(what.first ? 'crown' : 'people', what.first === undefined ? `${what.n > 1 ? `${what.n} startups do` : `${what.name} does`} the same as you in ${at}. You share the customers.` : what.first ? `You get the most customers in ${at} now.` : `${what.name} gets more customers in ${at} than you now.`) }
+    if (kind === 'theirs') { sound('no'); toast('lock', `${called(whose(...what))} decides that.`) }
+    if (kind === 'joined') { sound('stage'); toast('people', `${called(what)} is your ${TEAM[what.h][0]} now.`) }
+    if (kind === 'gone') toast('person', `${called(what)} has left. Somebody from the town has taken over.`)
+    if (kind === 'stage') { sound('stage'); party(what) } // somebody else has moved the startup up
     if (kind === 'letter') { sound('letter'); toast('letter', 'Something has come for you.') }
     if (kind === 'rush') sound('rush')
     if (kind === 'toast') toast(...what)
-  }), [toast])
+  }), [toast, party])
   const show = useCallback((g) => { // lights up what a goal is about, on whichever page that is
     if (!g) return setHint(null)
     navigate(pathTo(g.page, partOf(g.spot)))
     setHint({ spot: g.spot, until: Date.now() + 7000 })
   }, [navigate])
   const active = hint && Date.now() < hint.until ? hint : null, tip = s && !s.over && !W.report ? coach(s, page, active) : null, spot = sheet ? null : active?.spot || tip?.spot || null
-  const last = useRef(null), mid = useRef(null), close = useCallback(() => setSheet(null), []), open = useCallback((what) => { sound('open'); setSheet(typeof what === 'string' ? { [what]: true } : what) }, []), party = useCallback((k) => setSheet({ party: k }), [])
+  const last = useRef(null), mid = useRef(null)
   useLayoutEffect(() => { mid.current?.scrollTo(0, 0); mid.current?.querySelector('.w-page')?.scrollTo(0, 0) }, [page, part])
   useEffect(() => { pointAt(spot, last.current !== `${spot}${pathname}`); last.current = `${spot}${pathname}` })
   useEffect(() => { document.title = s ? `${s.name} · startsy world` : 'startsy world' }, [s, s?.name])
@@ -361,6 +379,7 @@ export default function Layout() {
   const first = !page && !s.stage && !s.done.length // the very first minute: the town and one button
   const scene = first ? 'new' : { india: 'map', '': 'town', ranks: 'town', friends: 'town', settings: 'list', s: 'town' }[page], over = page !== 's' && page !== 'settings'
   const { tell, party: stage, storm } = sheet || {}, is = (name) => sheet?.[name]
+  const place = W.seat >= 0 && `job-${W.crew[0].id.slice(-8)}`, isNew = place && !s.seen.includes(place) && place // the first minute in somebody else's startup
   return (
     <Explains>{() => (
       <div className="w-app" data-scene={scene} style={hueOf(s.hue)}>
@@ -374,7 +393,7 @@ export default function Layout() {
         <Dock page={page} toast={toast} />
         {toasts}
         {W.elsewhere ? <Sheet firm title="You are playing somewhere else"><p className="text-soft">Another window or device has your startup open. It can only run in one place at a time.</p><Btn className="w-full" onClick={() => openHere()}>Play here</Btn></Sheet>
-          : s.over ? <Sold toast={toast} /> : W.wall ? <Wall /> : W.report ? <Away r={W.report} />
+          : s.over ? <Sold toast={toast} /> : W.wall ? <Wall /> : W.report ? <Away r={W.report} /> : W.freed ? <Freed onClose={() => { S.freed = false; changed() }} /> : isNew ? <Welcome onClose={() => play('seen', isNew)} />
             : tell ? <Tell s={s} what={tell} last={state?.opened ? 'Serve the first customer' : 'Not now'} toast={toast} onClose={() => { close(); if (state?.opened) navigate('/world', { replace: true, state: null }) }} />
               : stage ? <Party stage={stage} onClose={close} tell={() => setSheet({ tell: 'stage' })} />
                 : is('event') ? <Event onClose={close} /> : is('fix') ? <Fix onClose={close} toast={toast} /> : storm ? <Storm id={storm} onClose={close} />

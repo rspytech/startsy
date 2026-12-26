@@ -31,7 +31,7 @@ export default function WorldCard() {
   const mine = d?.mine?.icon ? d.mine : null
   const small = mine ? `Number ${d.place} of ${d.of} in India` : d?.players > 1 ? `${d.players} members already play` : ''
   const line = mine
-    ? d.letters ? `${d.letters === 1 ? 'A letter is' : `${d.letters} letters are`} waiting for you in ${mine.where}.` : mine.team ? `Your people are at work in ${mine.where}. See what they have earned.` : `People are standing in line in ${mine.where}.`
+    ? d.letters ? `${d.letters === 1 ? 'A letter is' : `${d.letters} letters are`} waiting for you in ${mine.where}.` : mine.job ? `You are its ${mine.job}. See what the others have done.` : mine.team ? `Your people are at work in ${mine.where}. See what they have earned.` : `People are standing in line in ${mine.where}.`
     : d?.played ? 'Your next startup can open today. Your reputation comes along.' : 'Start with a cart and grow it into a company.'
   // On a phone the town rises from behind the card; from 560 px on it stands on the card's right side, over its top edge.
   return (
