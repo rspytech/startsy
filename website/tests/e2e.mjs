@@ -787,7 +787,7 @@ for (const screen of Object.keys(screens)) {
     await page.waitForURL(/\/messages\/[a-f0-9]{24}$/)
     await page.getByLabel('Message', { exact: true }).fill(`Hello from ${a} ${tag}`)
     await page.getByLabel('Message', { exact: true }).press('Enter')
-    await page.getByText(`Hello from ${a} ${tag}`).waitFor()
+    await page.locator('span', { hasText: `Hello from ${a} ${tag}` }).waitFor() // not the box it was written in
 
     const other = await secondPerson(screen, `${b}@example.com`)
     try {
