@@ -337,7 +337,7 @@ for (const screen of Object.keys(screens)) {
     await uiLogin(page, ADMIN)
     await page.getByRole('link', { name: 'Admin' }).first().click()
     const menu = page.getByRole('button', { name: /^Admin: / })
-    await page.getByText('Members').waitFor()
+    await page.getByRole('heading', { name: 'Members', exact: true }).waitFor()
     await menu.click()
     await page.getByRole('link', { name: 'Moderation' }).click()
     const item = page.locator('li', { hasText: `Mod target ${tag}` })
@@ -532,7 +532,7 @@ for (const screen of Object.keys(screens)) {
   }))
 
   test(`${screen}: startsy world with a real builder: found by skill, a salary agreed on, one startup for both, and nobody has two`, () => withPage(screen, async (page) => {
-    const [boss, pal, name, skill] = screen === 'phone' ? ['founder0', 'builder6', 'Test Builder 6', 'node'] : ['founder5', 'builder2', 'Test Builder 2', 'seo']
+    const [boss, pal, name, skill] = screen === 'phone' ? ['founder0', 'builder6', 'Test Builder 6', 'node'] : ['founder5', 'builder8', 'Test Builder 8', 'seo'] // nobody whose password another test has changed
     assert.ok((await giveStartup(boss, { biz: 'sneakers', name: `Lace ${tag}`, days: 20 })).stage >= 3, 'far enough for a marketing head')
     await giveStartup(pal, { biz: 'pets', name: `Sheru ${tag}`, city: 'leh', days: 1 }) // a startup of their own: it sleeps while they work elsewhere
     await uiLogin(page, `${boss}@example.com`)
