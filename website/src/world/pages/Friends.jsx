@@ -4,6 +4,7 @@ import { Link, useNavigate, useOutletContext, useParams } from 'react-router-dom
 import { useLoad } from '../../components/ui'
 import { useAuth } from '../../lib/auth'
 import { Jobs, jobsIn } from '../Crew'
+import { Offered } from '../Deck'
 import { Dealing, Knock, knocks } from '../Deals'
 import { Bring, Person } from '../Invite'
 import { TownScene, cheer } from '../Pictures'
@@ -30,16 +31,17 @@ function said(l) { // [icon, title, text]
   if (l.kind === 'firm') return ['shop', `${l.does[0]?.[2] || l.what} is yours now`]
   if (l.kind === 'buy') return ['shake', `${S.game.name} was sold to ${l.what}`]
   if (l.what === 'no') return ['bank', 'Not this time, says the startsy fund']
+  if (l.does[0]?.[0] === 'sold') return ['bank', `The startsy fund has bought ${S.game.name}`, `§${num(l.does[0][1])}`]
   return l.what === 'late' ? ['bank', 'Nobody answered in time', 'A small present instead.'] : ['bank', 'The startsy fund is in', l.does[0]?.[0] === 'round' && `§${num(l.does[0][1])} for ${pct(l.does[0][2])}`]
 }
 function Letter({ l, s, best }) {
-  const { toast } = useOutletContext(), [icon, title, text] = said(l), gains = effects(l.does, s)
-  const take = () => { if (!openLetter(l)) return toast('close', 'That did not work. Load the page again.'); sound('claim'); cheer(); if (gains.length) toast('gift', gains.join(', ')) }
+  const { toast, open } = useOutletContext(), [icon, title, text] = said(l), gains = effects(l.does, s)
+  const take = () => { if (!openLetter(l)) return toast('close', 'That did not work. Load the page again.'); sound('claim'); cheer(); if (l.does[0]?.[0] === 'round') open({ tell: 'raise' }); else if (gains.length) toast('gift', gains.join(', ')) }
   return <Item icon={icon} hue={l.kind === 'present' ? 1 : s.hue} name={title} sub={<>{text && <span className="mb-1.5 block"><Say>{text}</Say></span>}<Does list={l.does} s={s} />{l.note && <Note text={l.note} />}</>} right={<Btn small tone={best ? '' : 'quiet'} className="shrink-0" snd="" onClick={take}>{gains.length ? 'Take it' : 'Got it'}</Btn>} />
 }
 function Inbox({ s }) { // questions about a job, hands to shake, offers, then everything that brings something
   const W = useWorld(), { toast } = useOutletContext(), jobs = jobsIn(W.asked).length, news = knocks(W), rest = W.letters.filter((l) => !news.includes(l))
-  if (W.letters.length || W.asked.length) return <><Jobs toast={toast} />{news.length + rest.length > 0 && <ul className="w-box w-list">{news.map((x, i) => <Knock key={x.id} x={x} best={!i && !jobs} />)}{rest.map((l, i) => <Letter key={l.id} l={l} s={s} best={!i && !jobs && !news.length} />)}</ul>}</>
+  if (W.letters.length || W.asked.length) return <>{W.asked.filter((a) => a.kind === 'fund').map((a) => <Offered key={a.id} a={a} />)}<Jobs toast={toast} />{news.length + rest.length > 0 && <ul className="w-box w-list">{news.map((x, i) => <Knock key={x.id} x={x} best={!i && !jobs} />)}{rest.map((l, i) => <Letter key={l.id} l={l} s={s} best={!i && !jobs && !news.length} />)}</ul>}</>
   return <section className="px-4 py-6 text-center"><Icon name="letter" size={28} className="mx-auto text-muted" /><h1 className="mt-3 font-display text-lg">Nothing new</h1><p className="mt-1 text-soft">Presents, cheers and offers from other founders land here.</p><Link to="/world/friends/friends" className="w-btn mt-4 !inline-flex">Bring a friend</Link></section>
 }
 

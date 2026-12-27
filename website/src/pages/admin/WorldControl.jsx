@@ -10,7 +10,7 @@ import { Field, FormError } from '../../components/ui'
 import { BUSINESSES, BUSINESS_IDS } from '../../../../web-backend/src/world/businesses.js'
 import { CITIES, MINDS } from '../../../../web-backend/src/world/cities.js'
 import { BANK, CALAMITIES, CALAMITY, FORCES, FOREVER, GOODS, ISSUE, ISSUES, LIMITS, NORMAL, conditions, isIn, placeName } from '../../../../web-backend/src/world/economy.js'
-import { CITY, create, loanSum, offerCash, pitch, rates } from '../../../../web-backend/src/world/engine.js'
+import { CITY, create, loanSum, rates } from '../../../../web-backend/src/world/engine.js'
 import { ago, lower, many, num, real } from '../../world/format'
 import { brief } from '../../world/steps'
 import { Btn, Figures, Fold, Hits, Icon, Item, Money, Pick, Seg, Sheet, Switch } from '../../world/ui'
@@ -27,7 +27,7 @@ const good = (id) => GOODS.find((g) => g.id === id)
 const inWords = ({ kind, what, at, x, force, title }) => {
   if (kind === 'goods') return `${good(what).name}: ${signed(x)}`
   if (kind === 'want') return `${whom(what)}: buy ${than(x)}`
-  if (kind === 'bank') return { open: x ? 'The S Bank lends money' : 'The S Bank lends nothing', hours: `Loans up to ${x} hours of net profit`, days: `Loans paid back in ${x} days`, fee: `A loan costs ${Math.round(x * 100)}%`, mood: `Investors pay ${than(x)}` }[what]
+  if (kind === 'bank') return { open: x ? 'The S Bank lends money' : 'The S Bank lends nothing', hours: `Loans up to ${x} hours of net profit`, days: `Loans paid back in ${x} days`, fee: `A loan costs ${Math.round(x * 100)}%` }[what] || 'What investors pay' // until 2026-12-27
   if (kind === 'dial') return what === 'nature' ? (x ? 'Calamities by themselves' : 'No calamities by themselves') : x ? `Issues by themselves: ×${x}` : 'No issues by themselves'
   if (kind === 'calamity') return `${title || CALAMITY[what].name}, ${lower(FORCES[force || 2])}, in ${placeName(at)}`
   if (kind === 'issue') return `${title || ISSUE[what].name} for ${placeName(at) || (BUSINESSES[at] ? lower(brief(at)) : 'one startup')}`
@@ -36,7 +36,7 @@ const inWords = ({ kind, what, at, x, force, title }) => {
 const iconOf = ({ kind, what }) => ({ goods: () => good(what).icon, want: () => 'people', bank: () => 'bank', dial: () => 'wrench', calamity: () => CALAMITY[what].icon, issue: () => ISSUE[what].icon })[kind]?.() || 'tick'
 
 // ---- what it would do -----------------------------------------------------------------------------------------------------------------------------------
-const middling = (biz, city, env) => ({ ...create({ biz, name: '', city }), stage: 4, line: [40, 28, 16, 6, 0, 0], chan: [20, 15, 10, 6, 0, 0, 0, 0], team: [14, 6, 5, 4, 0], who: [1, 1, 1, 1, 0], papers: [[0, 0], [1, 0]], env })
+const middling = (biz, city, env) => ({ ...create({ biz, name: '', city }), stage: 4, line: [40, 28, 16, 6, 0, 0], chan: [20, 15, 10, 6, 0, 0, 0, 0], team: [14, 6, 5, 4, 0], staff: {}, papers: [[0, 0], [1, 0]], env })
 const cityIn = (place) => (CITY[place] ? place : CITIES.filter((c) => isIn(place, c.id)).sort((a, b) => b.size - a.size)[0].id)
 const same = (a, b) => a.kind === b.kind && a.what === b.what && (KEEPS.includes(a.kind) || a.at === b.at)
 function planned({ env, log }, lines) { // the world with these changes in it
@@ -152,19 +152,18 @@ const TERMS = [['hours', 'Most they lend', 5, (v) => `${v} h of profit`], ['days
 function Bank({ onClose, onDone }) {
   const { data } = useOutletContext(), [step, setStep] = useState(0), [edit, setEdit] = useState({}), [send, state] = useSend(onDone), now = data.env.bank, is = { ...now, ...edit }, lines = Object.entries(edit).filter(([k, x]) => x !== now[k]).map(([what, x]) => ({ kind: 'bank', what, x })), put = (k) => (v) => setEdit((e) => ({ ...e, [k]: v }))
   const range = (k, name, by, say) => <Range key={k} label={name} value={is[k]} say={say} min={LIMITS.bank[k][0]} max={LIMITS.bank[k][1]} step={by} usual={BANK[k]} onChange={put(k)} />
-  const seen = (e) => { const s = { ...middling('kitchen', 'indore', e), rounds: [[0, 0, 0, 0, 0, 0]] }, loan = loanSum(s); return [loan, (loan * (1 + e.bank.fee)) / e.bank.days, offerCash(pitch(s), 1, 2)] }, [was, then] = step ? [seen(data.env), seen(planned(data, lines))] : []
+  const seen = (e) => { const loan = loanSum(middling('kitchen', 'indore', e)); return [loan, (loan * (1 + e.bank.fee)) / e.bank.days] }, [was, then] = step ? [seen(data.env), seen(planned(data, lines))] : []
   return (
-    <Steps title="S Bank" sub={step ? 'For a middling cloud kitchen' : 'Loans and investors'} step={step} of={2} onBack={() => setStep(0)} onClose={onClose}>
+    <Steps title="S Bank" sub={step ? 'For a middling cloud kitchen' : 'Loans'} step={step} of={2} onBack={() => setStep(0)} onClose={onClose}>
       {step === 0 ? (
         <>
           <Row label="Lends money"><Switch label="The S Bank lends money" on={!!is.open} onChange={(v) => put('open')(v ? 1 : 0)} /></Row>
-          {range('mood', 'Investors pay', 0.05, signed)}
-          <Fold name="Loan terms"><div className="space-y-4">{TERMS.map((t) => range(...t))}</div></Fold>
+          <div className="space-y-4">{TERMS.map((t) => range(...t))}</div>
           <Go disabled={!lines.length} onClick={() => setStep(1)}>Preview</Go>
         </>
       ) : (
         <>
-          <dl className="w-box w-list text-sm">{['May borrow', 'Pays back a day', 'Next round brings'].map((name, i) => <div key={name} className="flex min-h-11 items-center justify-between gap-3 border-t border-line first:border-0"><dt className="text-muted">{name}</dt><dd className="flex items-center gap-2">{Math.round(then[i]) !== Math.round(was[i]) && <><Money n={was[i]} className="text-muted" /><Icon name="right" size={14} className="text-muted" /></>}<Money n={then[i]} /></dd></div>)}</dl>
+          <dl className="w-box w-list text-sm">{['May borrow', 'Pays back a day'].map((name, i) => <div key={name} className="flex min-h-11 items-center justify-between gap-3 border-t border-line first:border-0"><dt className="text-muted">{name}</dt><dd className="flex items-center gap-2">{Math.round(then[i]) !== Math.round(was[i]) && <><Money n={was[i]} className="text-muted" /><Icon name="right" size={14} className="text-muted" /></>}<Money n={then[i]} /></dd></div>)}</dl>
           <Go state={state} onClick={() => send('change', lines, 'Changed for everybody. Running loans go on as agreed.')}>Change it</Go>
         </>
       )}

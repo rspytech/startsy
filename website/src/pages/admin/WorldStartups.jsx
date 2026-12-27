@@ -7,12 +7,15 @@ import { fullDate } from '../../lib/format'
 import { Avatar, ErrorState, PostSkeleton, useLoad } from '../../components/ui'
 import { BUSINESSES, LAYERS } from '../../../../web-backend/src/world/businesses.js'
 import { CALAMITY, ISSUE, isIn, issueText, placeName } from '../../../../web-backend/src/world/economy.js'
-import { CITY, TRAITS, calamities, calm, clock, live, shares, valueOf } from '../../../../web-backend/src/world/engine.js'
+import { CITY, calamities, calm, clock, fortune, live, personOf, purseOf, shares, valueOf, vested } from '../../../../web-backend/src/world/engine.js'
 import { STAGES } from '../../../../web-backend/src/world/path.js'
-import { ago, clockOf, many, num, pct, real } from '../../world/format'
+import { ago, clockOf, lower, many, num, pct, real } from '../../world/format'
+import { Slide } from '../../world/Deck'
 import { Books, Days } from '../../world/pages/Finance'
-import { OFFICES, TEAM, brief, chan, paperName } from '../../world/steps'
-import { Btn, Figures, Fold, Icon, Item, Money, Pick, Seg, Sheet, Tile } from '../../world/ui'
+import { ending } from '../../world/Startups'
+import { DUTIES, OFFICES, TEAM, brief, chan, paperName } from '../../world/steps'
+import { Btn, Figures, Fold, Icon, Item, Money, Pick, Say, Seg, Sheet, Tile } from '../../world/ui'
+import { answered } from './Fund'
 import { Issue, Present } from './WorldControl'
 import { PLACES, STATES, TRADES, up } from './worldLists'
 
@@ -65,7 +68,7 @@ export function Startup() {
       <button type="button" className="chip" onClick={() => (window.history.state?.idx ? navigate(-1) : navigate('/admin/world/startups'))}><Icon name="left" size={16} />Back</button>
       <header className="flex items-center gap-3">
         <Tile biz={s.biz} hue={s.hue} size={52} />
-        <div className="min-w-0 flex-1"><h2 className="truncate font-display text-2xl leading-tight">{s.name}</h2><p className="text-sm text-muted">{brief(s.biz)}, {CITY[s.city].name}, {s.over ? (s.over.how === 'ipo' ? 'on the S Exchange' : 'sold') : STAGES[s.stage].name}</p></div>
+        <div className="min-w-0 flex-1"><h2 className="truncate font-display text-2xl leading-tight">{s.name}</h2><p className="text-sm text-muted">{brief(s.biz)}, {CITY[s.city].name}, {s.over ? (ending[s.over.how] || ending.sold) : STAGES[s.stage].name}</p></div>
         <Btn small onClick={() => setOpen('act')}>Actions</Btn>
       </header>
       <p role="status" className="flex items-center gap-2 text-sm text-go empty:hidden">{said && <><Icon name="tick" size={18} />{said}</>}</p>
@@ -79,9 +82,9 @@ export function Startup() {
               {hit.map((x) => <Item key={x.id} pic={<Icon name={CALAMITY[x.what].icon} className={CALAMITY[x.what].good ? 'text-gold' : 'text-alert'} />} name={`${x.title || CALAMITY[x.what].name} in ${placeName(x.at)}`} sub={`${pct(x.part)} of the startup is in it${x.eased ? ', they have eased it' : ''}`} />)}
             </ul>
           )}
-          {who && <ul className="w-box w-list"><Item pic={<Avatar user={who} size={44} />} name={who.name || who.username} sub={`Played ${real(s.tot.play)} on ${many(data.came.length, 'day')}, last ${ago(Date.parse(data.seenAt))}`} to={`/admin/users/${who.id}`} right={more} />{crew.map((p) => <Item key={p.id} pic={<Avatar user={p} size={44} />} name={p.name || p.username} sub={`${TEAM[p.h][0]}, earned §${num(s.crew[p.h][3])}`} to={`/admin/users/${p.id}`} right={more} />)}</ul>}
-          {fund && <ul className="w-box w-list"><Item icon="bank" dark name="Pitch to the fund" sub={fund.status === 'open' ? 'It waits for your answer' : fund.cash ? `You gave §${num(fund.cash)}` : fund.status === 'late' ? 'Nobody answered in time' : 'You said no'} onOpen={() => setOpen('fund')} right={more} /></ul>}
-          <Fold name="More numbers"><Levels rows={[['clock', 'It is there', `Day ${c.day}, ${clockOf(c)}`], ['up', 'Profit this very hour', signed(now.net).replace('§', '')], ['star', 'Rating', r.star.toFixed(1)], ['people', 'Customers an hour', num(r.served)], ['chart', "Still the founder's", pct(s.own)], ['bank', 'Owed to the S Bank', num(s.loan?.owe || 0)]]} /></Fold>
+          {who && <ul className="w-box w-list"><Item pic={<Avatar user={who} size={44} />} name={who.name || who.username} sub={`Played ${real(s.tot.play)} on ${many(data.came.length, 'day')}, last ${ago(Date.parse(data.seenAt))}`} to={`/admin/users/${who.id}`} right={more} />{crew.map((p) => <Item key={p.id} pic={<Avatar user={p} size={44} />} name={p.name || p.username} sub={`Co-founder, runs ${lower(DUTIES[p.h][0])}, owns ${pct(s.crew[p.h][2], 1)}, ${pct(vested(s, p.h), 1)} for good`} to={`/admin/users/${p.id}`} right={more} />)}</ul>}
+          {fund && <ul className="w-box w-list"><Item icon="bank" dark name="Asked the startsy fund" sub={answered(fund)} onOpen={() => setOpen('fund')} right={more} /></ul>}
+          <Fold name="More numbers"><Levels rows={[['clock', 'It is there', `Day ${c.day}, ${clockOf(c)}`], ['up', 'Profit this very hour', signed(now.net).replace('§', '')], ['star', 'Rating', r.star.toFixed(1)], ['people', 'Customers an hour', num(r.served)], ['chart', "Still the founder's", pct(s.own)], ['bank', 'Owed to the S Bank', num(s.loan?.owe || 0)], ['safe', 'On their own account', num(purseOf(s.me))], ['crown', 'Net worth', num(fortune(s))], ['car', 'Things they own', (s.me.things || []).length]]} /></Fold>
         </>
       )}
       {part === 'books' && <div className="grid items-start gap-4 lg:grid-cols-2"><div className="min-w-0 space-y-3"><Books s={s} /></div><Days s={s} /></div>}
@@ -89,7 +92,7 @@ export function Startup() {
         <div className="grid items-start gap-3 lg:grid-cols-2">
           <Fold name="Products" right={`${s.line.filter(Boolean).length} of 6`} open><Levels rows={B.lines.map((l, i) => [l.icon, l.name, s.line[i] ? `Level ${s.line[i]}` : 'Not yet'])} /></Fold>
           <Fold name="Marketing" right={`${s.chan.filter(Boolean).length} of 8`}><Levels rows={s.chan.map((n, j) => [chan(j)[2], chan(j)[0], n ? `Level ${n}${s.off.includes(j) ? ', paused' : ''}` : 'Not yet'])} /></Fold>
-          <Fold name="Team" right={`${s.team.filter(Boolean).length} of 5`}><Levels rows={TEAM.map(([name], h) => ['person', name, s.team[h] ? `${TRAITS[s.who[h]].name}, level ${s.team[h]}` : 'Nobody yet'])} /></Fold>
+          <Fold name="Team" right={`${s.team.filter(Boolean).length} of 5`}><Levels rows={TEAM.map(([name], h) => ['person', name, s.team[h] ? s.crew[h] ? `Co-founder, level ${s.team[h]}` : `Level ${s.team[h]}, ${personOf(s, h).skills[0]} of 5` : 'Nobody yet'])} /></Fold>
           <Fold name="Everything else"><Levels rows={[['pin', 'Cities', s.at.map((x) => CITY[x].name).slice(0, 3).join(', ') + (s.at.length > 3 ? ` and ${s.at.length - 3} more` : '')], ['people', 'Market share', shares(s).slice(0, 2).map((x) => `${pct(x.share)} in ${CITY[x.city].name}`).join(', ') || 'No rivals'], ['city', 'Office', OFFICES[s.office]], ['stamp', 'Licences', s.papers.length ? s.papers.map(([k]) => paperName(s.biz, k)).slice(-1)[0] + (s.papers.length > 1 ? ` and ${s.papers.length - 1} more` : '') : 'None'], ['bolt', 'Improvements', `${s.ups.length} of 16`], ['shake', 'Funding rounds', s.rounds.length], ['umbrella', 'Insurance', s.safe ? 'Yes' : 'No'], ['heart', 'Friends in the game', data.friends], ['letter', 'Unopened letters', data.letters], ['bell', 'Earlier startups', s.me.exits.length], ['trophy', 'Badges', s.me.badges.length]]} /></Fold>
         </div>
       )}
@@ -106,7 +109,7 @@ export function Startup() {
       {open === 'issue' && <Issue only={id} biz={s.biz} onClose={close} onDone={done} />}
       {open === 'present' && <Present id={id} name={s.name} onClose={close} onDone={done} />}
       {open === 'name' && <Sheet title={`Take "${s.name}" away?`} onClose={close}><p className="text-soft">It is called "Unnamed startup" until its founder picks a new name. They get a notice.</p><Btn tone="red" className="w-full" onClick={nameless}>Take the name away</Btn><Btn tone="quiet" className="w-full" onClick={close}>Keep it</Btn></Sheet>}
-      {open === 'fund' && <Sheet title="Pitch to the fund" sub={fullDate(fund.at)} onClose={close}><p className="whitespace-pre-line text-soft">“{fund.text}”</p>{fund.note && <p className="whitespace-pre-line border-t border-line pt-3 text-soft">You wrote: “{fund.note}”</p>}{fund.status === 'open' && <Link to="/admin/world/fund" className="w-btn !flex w-full">Answer</Link>}</Sheet>}
+      {open === 'fund' && <Sheet title="Asked the startsy fund" sub={fullDate(fund.at)} onClose={close}><p className="text-soft"><Say>{answered(fund)}</Say></p>{fund.show?.map((d, k) => <Slide key={k} data={d} hue={s.hue} />)}{(fund.show ? fund.note : fund.text) && <p className="whitespace-pre-line text-soft">“{fund.show ? fund.note : fund.text}”</p>}{(fund.words || (!fund.show && fund.note)) && <p className="whitespace-pre-line border-t border-line pt-3 text-soft">You wrote: “{fund.words || fund.note}”</p>}{fund.status === 'open' && <Link to="/admin/world/fund" className="w-btn !flex w-full">Answer</Link>}</Sheet>}
     </div>
   )
 }

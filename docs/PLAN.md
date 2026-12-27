@@ -106,6 +106,8 @@ quiet "No"; one note field for all three (400 letters, "They read this"). `POST 
 `WorldControl.jsx`: without `offerCash`, `pitch`, the `mood` range and "Next round brings"; the sample startup needs `staff`. `WorldStartups.jsx`: without `TRAITS`: team = level and first number; co-founders = their part; own account, net worth, things; the new `fund` record and all `over.how`.
 Now `npm run build` must pass and `/world` must load. Look: all pages of the game with `days=0.003`, `1`, `3`, as founder, guest and co-founder. Commit: `feat(web): all money comes from the startsy fund; the game loads again`.
 
+**Left of steps 1 to 3 (2026-12-27):** everything is written, lint and `npm run build` pass, but no screen has been looked at yet: the test servers needed an approval on the PC. Look first (as above, also Admin → World → Fund), fix, then tick step 3.
+
 ## Step 4. Hard, but always with a reason (`Layout.jsx`, `Next`, new `Money.jsx`)
 - **HUD**: while `calm(s).net < 0` a red chip beside the money: "−§X an hour"; below zero "In the red: {n} h left" (`GRACE` − time since `s.red`). Tap = "Where the money goes".
 - **`Next`**: order: something to claim · in the red ("Below zero. {n} hours until {name} is bankrupt") · losing money and money for less than 24 hours ("Your money lasts {n} hours") · something broken · Dot · the goal. The two new ones are `w-next red` and open "Where the money goes".
