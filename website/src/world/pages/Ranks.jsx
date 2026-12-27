@@ -20,7 +20,7 @@ function Podium({ list }) { // number one in the middle, as pixel models of what
     <div className="w-scene podium">
       {[1, 0, 2].map((i) => { const c = list[i]; return c ? (
         <Link key={c.id} to={pathOf(c)} aria-label={`Number ${i + 1}: ${c.by && c.worth ? c.by : c.name}`}>
-          {c.worth ? c.best ? <Thing id={c.best[0]} hue={c.best[1]} className="!h-[min(6rem,var(--mh))]" /> : <Avatar user={c} size={56} /> : <Model s={c} height="var(--mh)" low={low} />}
+          {c.worth ? c.best ? <Thing id={c.best[0]} hue={c.best[1]} className="!h-[min(6rem,var(--mh))] lg:!h-56" /> : <Avatar user={{ ...c, name: c.by }} size={56} /> : <Model s={c} height="var(--mh)" low={low} />}
           <span className="block w-full truncate pb-1 font-display text-[0.8125rem] leading-tight">{!i && <Icon name="crown" size={14} className="mr-1 inline align-[-2px] text-gold" />}{c.worth ? c.by : c.name}</span>
           <span className={`tnum grid w-full place-items-center rounded-t-lg font-display ${i ? 'bg-white/10 text-soft' : 'bg-gold text-night'}`} style={{ height: [46, 30, 20][i] }}>{i + 1}</span>
         </Link>
@@ -35,7 +35,7 @@ function Richest({ data, me }) { // what the founders themselves have, not their
   return (
     <>
       {data.place && <div className="flex items-center justify-between gap-3 px-1"><p className="text-soft">You are number {data.place} of {data.of}.</p><Btn tone="quiet" small className="shrink-0" onClick={() => open({ tell: { what: 'rich', n: data.place } })}>Post</Btn></div>}
-      <ol className="w-box w-list">{data.list.map((x, i) => <Item key={x.id} pic={<><span className={`tnum w-5 shrink-0 text-center font-display ${i ? 'text-muted' : 'text-gold'}`}>{i + 1}</span><Avatar user={x} size={40} /></>} name={x.id === me ? `${x.by}, you` : x.by} sub={x.name || 'Between two startups'} to={`/world/s/${x.username}`} right={<Money n={x.worth} className="shrink-0 text-[0.9375rem] font-medium" />} />)}</ol>
+      <ol className="w-box w-list">{data.list.map((x, i) => <Item key={x.id} pic={<><span className={`tnum w-5 shrink-0 text-center font-display ${i ? 'text-muted' : 'text-gold'}`}>{i + 1}</span><Avatar user={{ ...x, name: x.by }} size={40} /></>} name={x.id === me ? `${x.by}, you` : x.by} sub={x.name || 'Between two startups'} to={`/world/s/${x.username}`} right={<Money n={x.worth} className="shrink-0 text-[0.9375rem] font-medium" />} />)}</ol>
     </>
   )
 }

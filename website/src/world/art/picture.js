@@ -11,7 +11,7 @@ import { dotRows } from './dot'
 
 export const meOf = (s) => ({ tier: tierOf(s.stage), hue: s.hue, icon: BUSINESSES[s.biz].icon, name: s.name })
 
-const HEAD = { opened: 'Now open', deal: 'We have a deal', raise: 'The startsy fund is in', cofounder: 'A new co-founder', firm: 'One company more', top: 'Number one', rich: 'One of the richest', badge: 'A new badge', city: 'A new city' } // over the picture; anything else: the stage
+const HEAD = { opened: 'Now open', deal: 'We have a deal', raise: 'Funded', cofounder: 'Co-founder', firm: 'Bought', top: 'Number one', rich: 'Richest', badge: 'New badge', city: 'New city' } // over the picture, beside the sign, so short; anything else: the stage
 const OVER = { broke: 'Bankrupt', ipo: 'On the S Exchange' }
 // 1080 x 1080, as a PNG. what: see saying() in share.js
 export async function pictureOf(s, what = 'opened') {

@@ -115,7 +115,7 @@ function Next({ at, tip, show, open, party, first, toast }) { // something to cl
         <span className="min-w-0 flex-1">
           {say ? <span className="block text-sm leading-snug"><Say>{say}</Say></span> : <span className="line-clamp-2 font-display text-[0.9375rem] leading-snug"><Say>{poor || (bad ? issueText(bad, s.biz).title : g ? g.text : boss ? `Every goal is reached. ${boss} can ${last ? 'ring the bell' : 'move up'} now` : last ? 'Ring the bell' : 'Every goal is reached')}</Say></span>}
           {bad ? <span className="block text-[0.8125rem] text-alert">{change(...ISSUE[bad.k].hits[0])}{s.bad.length > 1 && `, and ${s.bad.length - 1} more`}</span>
-            : poor ? <span className="block text-[0.8125rem] text-alert">You {r.net < 0 ? 'lose' : 'make'} §{num(Math.abs(r.net))} an hour</span> : !say && g && !g.done && <span className="mt-1.5 flex items-center gap-2.5"><Bar k={g.k} thin className="flex-1" /><span className="tnum shrink-0 text-[0.75rem] leading-none text-muted"><Say>{g.now}</Say></span></span>}
+            : poor ? <span className={`block text-[0.8125rem] ${r.net < 0 ? 'text-alert' : 'text-soft'}`}>You {r.net < 0 ? 'lose' : 'make'} <Money n={Math.abs(r.net)} /> an hour</span> : !say && g && !g.done && <span className="mt-1.5 flex items-center gap-2.5"><Bar k={g.k} thin className="flex-1" /><span className="tnum shrink-0 text-[0.75rem] leading-none text-muted"><Say>{g.now}</Say></span></span>}
         </span>
       </button>
       {boss ? null : !g ? (last ? <Link to="/world/finance/funding" data-spot="goal" className="w-btn gold small w-pop shrink-0">Go public</Link> : <Btn tone="gold" small snd="" onClick={up} data-spot="goal" className="w-pop shrink-0">Move up</Btn>)
@@ -251,7 +251,7 @@ function Toast({ icon, text, what, post, onDone }) {
 function Event({ onClose }) { // two ways out, each with what it brings
   const s = useWorld().game, [ev] = useState(s.ev || [0, 0, -1]), [done, setDone] = useState(null), e = EVENTS[ev[0]], r = calm(s), cap = r.lines.reduce((n, l) => n + (l?.cap || 0), 0), gone = !done && s.ev?.[2] !== ev[2]
   useEffect(() => { if (gone) onClose() }, [gone, onClose])
-  if (done) return <Sheet title={done.lucky ? 'That went well' : 'That went wrong'} icon={<Tile icon={done.lucky ? 'heart' : 'angry'} hue={done.lucky ? 0 : 2} size={48} />} onClose={onClose}><p className="text-soft"><Say>{done.say}</Say></p>{done.does?.length ? <Does list={done.does} s={s} /> : <p className="text-sm text-muted">It changes nothing.</p>}{done.hour !== 0 && <p className="font-display text-lg"><Money n={done.hour} plus className={done.hour < 0 ? 'text-alert' : 'text-go'} /> an hour, for as long as it lasts</p>}<Btn className="w-full" onClick={onClose}>Go on</Btn></Sheet>
+  if (done) return <Sheet title={!done.odds ? 'You decided' : done.lucky ? 'That went well' : 'That went wrong'} icon={<Tile icon={!done.odds ? e.icon : done.lucky ? 'heart' : 'angry'} hue={done.lucky ? 0 : 2} size={48} />} onClose={onClose}><p className="text-soft"><Say>{done.say}</Say></p>{done.does?.length ? <Does list={done.does} s={s} /> : <p className="text-sm text-muted">It changes nothing.</p>}{done.hour !== 0 && <p className="font-display text-lg"><Money n={done.hour} plus className={done.hour < 0 ? 'text-alert' : 'text-go'} /> an hour, for as long as it lasts</p>}<Btn className="w-full" onClick={onClose}>Go on</Btn></Sheet>
   return (
     <Sheet title={e.title} icon={<Tile icon={e.icon} hue={s.hue} size={48} />} onClose={onClose}>
       <p className="text-soft"><Say>{e.text}</Say></p>
@@ -260,7 +260,7 @@ function Event({ onClose }) { // two ways out, each with what it brings
       {e.options.map((o, k) => {
         const cost = o.costs ? worthOf(s, o.costs) : 0
         return (
-          <button key={o.label} type="button" disabled={cost > s.cash} onClick={() => { const r = play('ev', k); if (!r) return sound('no'); sound(r.lucky ? 'claim' : 'no'); setDone({ ...r, does: r.lucky ? o.does : o.else }) }} className="w-box block w-full space-y-2 px-3.5 py-3 text-left transition-colors hover:bg-raised disabled:opacity-60">
+          <button key={o.label} type="button" disabled={cost > s.cash} onClick={() => { const r = play('ev', k); if (!r) return sound('no'); sound(r.lucky ? 'claim' : 'no'); setDone({ ...r, odds: o.odds, does: r.lucky ? o.does : o.else }) }} className="w-box block w-full space-y-2 px-3.5 py-3 text-left transition-colors hover:bg-raised disabled:opacity-60">
             <span className="flex items-center justify-between gap-3"><span className="font-display leading-tight">{o.label}</span>{cost > 0 ? <Money n={cost} className="font-display" /> : <span className="text-[0.8125rem] text-muted">Free</span>}</span>
             {o.does?.length ? <Does list={o.does} s={s} /> : <span className="block text-[0.8125rem] text-muted">Changes nothing</span>}
             {o.odds && <span className="flex flex-wrap items-center gap-1.5 text-[0.8125rem] text-muted">Works {Math.round(o.odds * 100)}% of the time, else {o.else?.length ? <Does list={o.else} s={s} /> : 'nothing'}</span>}

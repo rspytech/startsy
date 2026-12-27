@@ -180,6 +180,7 @@ li:last-child > .w-option { border-bottom: 0; }
 .w-app .w-scene.podium { display: grid; } /* also beside the page, where a scene is a block */
 .podium > a { display: flex; flex-direction: column; align-items: center; min-width: 0; text-align: center; }
 .podium .w-scene { width: 220%; background: none; pointer-events: none; }
+.podium .w-thing { position: static; }
 @media (min-width: 1024px) { .podium { --mh: 400px; } }
 
 /* the narrowest phones (320 px): the same rows, a little tighter, so no number runs into its neighbour */

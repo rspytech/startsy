@@ -54,9 +54,9 @@ export class City extends Houses {
     this.left = Math.round(this.eye[0] - w / 2); this.top = Math.round(this.eye[1] - h / 2)
     if (left !== this.left || top !== this.top) this.moved = true
   }
-  drag(dx, dy) { this.aim = this.speed = null; this.look(this.eye[0] - dx, this.eye[1] - dy) } // under a finger
+  drag(dx, dy) { this.aim = this.speed = this.sought = null; this.look(this.eye[0] - dx, this.eye[1] - dy) } // under a finger
   throw(vx, vy) { if (Math.hypot(vx, vy) > 60) this.speed = [vx, vy] } // in pixels a second: it glides on for a moment
-  find(id) { const to = this.homes[id]; if (to) { this.speed = null; this.aim = to } return !!to } // go there
+  find(id) { const to = this.homes[id]; if (to) { this.speed = null; this.aim = to; this.sought = id } return !!to } // go there. sought: until somebody drags, also when the town is built again and it stands somewhere else
   glide(dt) {
     const { aim, speed, eye } = this
     if (aim) { const k = dt ? Math.min(1, dt * 7) : 1; if (Math.hypot(aim[0] - eye[0], aim[1] - eye[1]) < 1.5) this.aim = null; const { left, top } = this; this.look(eye[0] + (aim[0] - eye[0]) * k, eye[1] + (aim[1] - eye[1]) * k); if (left === this.left && top === this.top && dt > 0.01) this.aim = null }
@@ -95,6 +95,7 @@ export class City extends Houses {
   take(to) { // the old picture is painted over next time
     if (this.base && this.base !== to.base) { this.spare = { base: this.base, deep: this.deep, ids: this.ids }; if (to.homes.me && !this.homes.me) this.aim = to.homes.me } // your new branch: have a look
     const { base, deep, ids, doors, masts, homes, all, sky } = to
+    if (homes[this.sought]) this.aim = homes[this.sought]
     Object.assign(this, { base, deep, ids, doors, masts, homes, all, sky })
   }
 

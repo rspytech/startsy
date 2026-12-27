@@ -6,7 +6,7 @@ Part A builds them (steps 1 to 8), part B tests and tidies up (steps 9 to 12). *
 Who does what (founder, 2026-12-27: plan with the strongest, build and test with cheaper ones): part A Claude Opus 5.6 at medium effort, part B Claude Sonnet 5.6 at high effort, each in a session of its own.
 
 **Progress** (tick a step in its own commit; a new session goes on with the first open one):
-- [x] 1 Small places · [x] 2 Team and co-founders · [x] 3 Funding, the game loads again · [ ] 4 Losing money and bankruptcy · [ ] 5 Own money, Life, richest · [ ] 6 Buying companies · [ ] 7 Posting · [ ] 8 Newcomer and cities
+- [x] 1 Small places · [x] 2 Team and co-founders · [x] 3 Funding, the game loads again · [x] 4 Losing money and bankruptcy · [ ] 5 Own money, Life, richest · [ ] 6 Buying companies · [ ] 7 Posting · [ ] 8 Newcomer and cities
 - [ ] 9 Tests · [ ] 10 Clean code, README · [ ] 11 Documents · [ ] 12 Ask about the release
 
 If the usage limit gets close: commit what works, push, tick what is done, and write under the open step what is left of it. Nothing is lost then.
@@ -124,7 +124,7 @@ Now `npm run build` must pass and `/world` must load. Look: all pages of the gam
 - **Question** (`Event`): under the text one line of facts "{n}% full · money for {n} hours" (or "you make §X an hour"); each option: what it costs, its effects in words (`effects`), "Works {70}% of the time, else ..." when it needs luck, "Changes nothing" when it has none; the time bar over 90 seconds; afterwards the result with "§X an hour" for as long as it lasts.
 Look: `cash=-2000`, a bankruptcy (`/world-older?email=&seconds=600` while the page is open), an old game. Commit: `feat(web): the game says why it loses money, and why it went bankrupt`.
 
-**Left of step 4 (2026-12-27):** written; lint, build and the two server tests pass; every page and window was also rendered in memory without a crash (guest, founder, co-founder, four stages). Not looked at in a browser: see the line "Look" above.
+**Looked at (2026-12-27):** losing money, below zero, bankrupt (founder, co-founder and guest, played until S Bank closed the account), the post and the new start, the window of an event on 320 px. Fixed: the title after a decision without luck.
 
 ## Step 5. Your own money: Life, the richest, and things in the towns
 - **World gets a fourth tab "Life"** (`PARTS['']`, route `life`, new `pages/Life.jsx`, `coach` page `life`, title in the menu). From top to bottom:
