@@ -49,9 +49,16 @@ function Cheer({ c, tone }) { // once a day; both get something for it
   return <Btn tone={tone} snd="" className="flex-1" disabled={done} onClick={go}><Icon name="heart" size={18} />{done ? 'Cheered' : 'Cheer'}</Btn>
 }
 
-const Rich = ({ rich }) => rich?.worth > 0 && ( // what the founder has of their own
-  <div className="w-box px-3.5 py-3"><p className="flex items-center justify-between"><span>Net worth<Why term="networth" /></span><Money n={rich.worth} className="font-medium" /></p>{rich.things.length > 0 && <><h2 className="mb-2 mt-2 text-sm text-muted">Owns</h2><Owns things={rich.things.slice(0, 6)} /></>}</div>
-)
+function Rich({ rich }) { // what the founder has of their own. Visitors without an account see the things, not what it all is worth
+  const [all, setAll] = useState(false), n = rich?.things.length
+  return (rich?.worth > 0 || n > 0) && (
+    <div className="w-box space-y-2 px-3.5 py-3">
+      {rich.worth > 0 && <p className="flex items-center justify-between"><span>Net worth<Why term="networth" /></span><Money n={rich.worth} className="font-medium" /></p>}
+      {n > 0 && <><h2 className="text-sm text-muted">Owns</h2><Owns things={all ? rich.things : rich.things.slice(0, 6)} /></>}
+      {n > 6 && !all && <Btn tone="quiet" small className="w-full" onClick={() => setAll(true)}>Show all {n}</Btn>}
+    </div>
+  )
+}
 function Startup({ c, s }) { // s: my own, if I have one
   const W = useWorld(), { toast, open } = useOutletContext(), { user } = useAuth(), [tell, setTell] = useState(false), B = BUSINESSES[c.biz], sells = c.game ? Math.min(B.lines.length, c.stage + 1) : c.lines
   const where = c.at?.map((x) => CITY[x].name) || [CITY[c.city].name], more = where.length - 4, trade = user && s && W.seat < 0 && !c.isMine, ready = trade && Math.min(s.stage, c.stage) >= OPEN, deal = trade && dealsOf(s).find((d) => d.id === c.id), knock = trade && knocks(W).find((x) => (signed(x)?.id || x.who.id) === c.id), asked = trade && W.sent.some((x) => x.to === c.id && !x.no), duel = s && !c.isMine && c.biz === s.biz && shares(s).find((x) => (c.at || [c.city]).includes(x.city))

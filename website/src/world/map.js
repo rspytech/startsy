@@ -29,7 +29,7 @@ const enter = (id) => {
   const old = towns[id]
   if (old && Date.now() - old.at < FRESH) return
   towns[id] = { ...old, at: Date.now() }
-  api(`/world/town?city=${id}`, S.user ? {} : { auth: false }).then((x) => { towns[id] = { at: Date.now(), list: x.list, things: x.things }; subs.forEach((f) => f()) }, () => { towns[id].at -= FRESH - 15_000 })
+  api(`/world/town?city=${id}`, S.user ? {} : { auth: false }).then((x) => { towns[id] = { at: Date.now(), list: x.list, things: x.things, more: x.more }; subs.forEach((f) => f()) }, () => { towns[id].at -= FRESH - 15_000 })
 }
 export function useTown(id) {
   const map = useMap(), known = useSyncExternalStore(subscribe, () => towns[id]?.list), s = S.game
@@ -43,6 +43,7 @@ export function useThings(id) {
   const known = useSyncExternalStore(subscribe, () => towns[id]?.things), yours = (mine()?.things || []).filter((x) => x[1] === id).sort((a, b) => b[3] - a[3])
   return [...yours.map(([what, , hue]) => ({ what, hue, id: S.user || 'me', mine: true })), ...(known || []).filter((x) => x[2] !== S.user).map(([what, hue, who, username, name]) => ({ what, hue, id: who, username, name }))]
 }
+export const useMore = (id) => (useSyncExternalStore(subscribe, () => towns[id]?.more) || []).filter((x) => x[2] !== S.user).map(([what, hue, who, username, name]) => ({ what, hue, id: who, username, name })) // what found no place in the picture
 // The neighbours who stand in your street: the biggest ones in your city, without yourself.
 export const nearby = (map, city, me) => (map.cities[city]?.top || []).filter((c) => c.id !== me).slice(0, 4)
 export const pathOf = (c) => `/world/s/${c.username || c.id}`

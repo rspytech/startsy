@@ -111,12 +111,13 @@ export const theMap = (me) => lists.get(me ? "map" : "map|guest", async () => {
 });
 // Everybody who is at home in one city, for its living town. Worked out from memory at most once in half a minute for everybody together.
 const towns = memo(30_000);
-export const town = (city, me) => towns.get(me ? city : `${city}|guest`, async () => ({ list: await named((await sorted()).filter(([, c]) => c.city === city).slice(0, 50), me), things: await thingsIn(city, me) }));
-const ROOM = { homes: 24, wheels: 24, air: 10, sea: 10, isles: 5, gifts: 5 }; // so many of each kind have a place in the picture: the dearest
-async function thingsIn(city, me) { // [what, hue, whose: their id, username and name (names for members only)]
-  const left = { ...ROOM }, rows = [...riches].flatMap(([id, { things }]) => things.filter((x) => x[1] === city).map((x) => [x[0], x[2], id, x[3]])).sort((a, b) => b[3] - a[3]).filter(([what]) => left[thing(what)?.kind]-- > 0);
-  const people = await cardsById(rows.map((x) => x[2]));
-  return rows.filter((x) => people.get(x[2])?.status === "active").map(([what, hue, id]) => { const u = people.get(id); return [what, hue, id, ...(me ? [u.username, u.name || u.username] : [])]; });
+export const town = (city, me) => towns.get(me ? city : `${city}|guest`, async () => ({ list: await named((await sorted()).filter(([, c]) => c.city === city).slice(0, 50), me), ...(await thingsIn(city, me)) }));
+const ROOM = { homes: 24, wheels: 24, air: 10, sea: 10, isles: 5, gifts: 5 }, LISTED = 200; // so many of each kind have a place in the picture, the dearest; so many of all are told to a visitor of the city
+async function thingsIn(city, me) { // things: in the picture, more: only in the list. Each [what, hue, whose: their id, username and name (names for members only)]
+  const left = { ...ROOM }, all = [...riches].flatMap(([id, { things }]) => things.filter((x) => x[1] === city).map((x) => [x[0], x[2], id, x[3]])).sort((a, b) => b[3] - a[3]);
+  const drawn = new Set(all.filter(([what]) => left[thing(what)?.kind]-- > 0)), rest = all.filter((x) => !drawn.has(x)).slice(0, LISTED - drawn.size), people = await cardsById([...drawn, ...rest].map((x) => x[2]));
+  const tell = (rows) => rows.filter((x) => people.get(x[2])?.status === "active").map(([what, hue, id]) => { const u = people.get(id); return [what, hue, id, ...(me ? [u.username, u.name || u.username] : [])]; });
+  return { things: tell([...drawn]), ...(rest.length && { more: tell(rest) }) };
 }
 // Who is the richest: their own account, their things, and their part of the startup they run or work in. For members only, because it is about people.
 const fortunes = () => lists.get("rich", async () => {

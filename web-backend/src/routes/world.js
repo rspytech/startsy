@@ -80,11 +80,11 @@ r.get("/world/s/:username", guest, run(async (req) => {
   if (!u) throw say("We can't find that startup.", 404);
   const [blocked, [row] = [], mine, house, crew, social] = await Promise.all(me ? [blockedEitherWay(me._id, u._id), c && named([[id, c]], me), gameOf(me._id), home(me), c && crewOf(c), socialFor(me, u)] : [false, c && named([[id, c]])]);
   if (blocked) throw say("We can't find that startup.", 404);
-  const rich = me && (await richOf(id)); // what they own themselves
-  if (!c) return { gone: true, ...(me && { who: authorCard(u), works: await worldOf(id), rich }) };
+  const own = await richOf(id), rich = own && (me ? own : { things: own.things }); // what they own themselves. Everybody may see the things, only members what somebody is worth
+  if (!c) return { gone: true, rich, ...(me && { who: authorCard(u), works: await worldOf(id) }) };
   return {
-    ...c, ...row, at: c.at, first: isFirst(id), isMine: id === house?._id, crew: crew || [],
-    ...(me && { who: authorCard(u), rich, social, cheered: mine?.cheered[id] === today() }),
+    ...c, ...row, at: c.at, first: isFirst(id), isMine: id === house?._id, crew: crew || [], rich,
+    ...(me && { who: authorCard(u), social, cheered: mine?.cheered[id] === today() }),
   };
 }));
 

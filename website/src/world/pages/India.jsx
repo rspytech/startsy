@@ -17,7 +17,7 @@ import { cheer } from '../Pictures'
 import { Rival } from '../Rivals'
 import { byWhom, latest, newsIcon, newsText } from '../Startups'
 import { ago, many, num, pct, real, small } from '../format'
-import { reach, useMap, useThings } from '../map'
+import { pathOf, reach, useMap, useMore, useThings } from '../map'
 import { S, play, useWorld } from '../store'
 import { Thing } from '../Things'
 import { Bar, Btn, Buy, Figures, Fold, Icon, Item, Money, Part, Say, Seg, Tile, Why } from '../ui'
@@ -81,8 +81,8 @@ function Here({ s, id }) {
   )
 }
 function Things({ id, see }) { // what founders have bought or given there
-  const list = useThings(id), of = (x) => (x.mine ? 'yours' : x.name || 'a member')
-  return list.length > 0 && <Fold bare name="Homes, cars and more" right={list.length}><ul className="-my-2">{list.map((x, i) => <Item key={i} pic={<Thing id={x.what} hue={x.hue} className="!h-10 !w-14 shrink-0" />} name={thing(x.what).name} sub={x.mine && thing(x.what).kind !== 'gifts' ? 'Yours' : thing(x.what).kind === 'gifts' ? `Given by ${x.mine ? 'you' : x.name || 'a member'}` : `Of ${of(x)}`} onOpen={() => see(x)} />)}</ul></Fold>
+  const navigate = useNavigate(), drawn = useThings(id), list = [...drawn, ...useMore(id)], of = (x) => (x.mine ? 'yours' : x.name || 'a member')
+  return list.length > 0 && <Fold bare name="Homes, cars and more" right={list.length}><ul className="-my-2">{list.map((x, i) => <Item key={i} pic={<Thing id={x.what} hue={x.hue} className="!h-10 !w-14 shrink-0" />} name={thing(x.what).name} sub={x.mine && thing(x.what).kind !== 'gifts' ? 'Yours' : thing(x.what).kind === 'gifts' ? `Given by ${x.mine ? 'you' : x.name || 'a member'}` : `Of ${of(x)}`} onOpen={() => (i < drawn.length ? see(x) : navigate(pathOf(x)))} />)}</ul></Fold>
 }
 const Yours = ({ s, pick }) => (
   <Fold name="Your cities" right={`${s.at.length} of ${CITIES.length}`}>
