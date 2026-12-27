@@ -7,7 +7,7 @@ Who does what (founder, 2026-12-27: plan with the strongest, build and test with
 
 **Progress** (tick a step in its own commit; a new session goes on with the first open one):
 - [x] 1 Small places · [x] 2 Team and co-founders · [x] 3 Funding, the game loads again · [x] 4 Losing money and bankruptcy · [x] 5 Own money, Life, richest · [x] 6 Buying companies · [x] 7 Posting · [x] 8 Newcomer and cities
-- [ ] 9 Tests · [ ] 10 Clean code, README · [ ] 11 Documents · [ ] 12 Ask about the release
+- [ ] 8b Payouts and removing co-founders (before the release) · [ ] 9 Tests · [ ] 10 Clean code, README · [ ] 11 Documents · [ ] 12 Ask about the release
 
 If the usage limit gets close: commit what works, push, tick what is done, and write under the open step what is left of it. Nothing is lost then.
 
@@ -174,7 +174,18 @@ Commit: `fix(web): clearer first minutes in startsy world`.
 
 **Looked at (2026-12-27):** guests who only follow the screen (cloud kitchen for 20 minutes, packaging and freight for 12): first hire within a minute, always a next step. The stretch to net profit 3,000 takes 9 to 12 minutes, that is the balance of the numbers and stays. Fixed: in the first minute the pages below did nothing for a newcomer; the green button is the one the goal asks for; the S Tax number shows its price. Seen: a deal from offer to handshake, partner's way with a running deal, guest, co-founder, no S Tax number, India at 844 × 390 and 768 × 1024, reduced motion, an old game.
 
-**Part A is finished (2026-12-27).** Next: part B, step 9.
+**Part A is finished (2026-12-27).** Next: step 8b, then part B.
+
+## Step 8b. Payouts together, only earned money, and who removes a co-founder (founder, 2026-12-27, before the release)
+Their words: "there should be a switch in admin where any of the co-founder can click to transfer it into their personal account, when they click on it it sends an approval request to the other cofounders, when everyone accepts, according to the share in the company the money will be transferred" · "to remove a co-founder, only the founder who has the highest equity can take that decision" · "The amount which can be transferred be only the amount the company is earning in its kitty".
+**A. Only earned money** (`engine.js`): `s.outside` = how much of the cash did not come from sales. It grows with money from the fund, a loan, own money put in (also at the start) and levels sold back (`less`: else fund money becomes profit by buying and selling). Whatever is spent or lost uses it up first (never below 0), paying back a loan too. `payable(s)` = what is above eight hours of bills (`spare`), but at most `cash - outside`. `take` pays from `payable`, not from `spare`. Old and running games without the field: the sum of their rounds plus open loans, at most the cash. The browser and the server must agree on it (`mark`).
+**B. Together** (`services/world/crew.js`, `routes/world.js`): no co-founder: `take` works at once, as now. With co-founders `take` from a browser is refused; the founder or any co-founder asks for a sum (at most `payable`), one request at a time, kept with the startup's record so that a restart keeps it. Whoever asks has said yes. Everybody else (the founder too, if a co-founder asked) says yes or no. One no ends it. No answer for 24 real hours ends it. Somebody joining, leaving or being removed ends it. When the last one says yes the server pays: the sum, or `payable` if that is less by then, to each by their part (`shareOut`). The startsy fund and former co-founders get their part too, but have no vote. Two last answers at the same moment pay once.
+**C. Removing**: only whoever has the highest part (the agreed one, `crew[h][2]`; the founder's `own`) removes a co-founder; equal parts: the founder. A co-founder with the highest part removes other co-founders, never the founder, because the startup belongs to the founder's account. Leaving by oneself stays. What somebody has earned they keep, as now. Checked on the server, and in the screen the button only shows for whoever may.
+**Screens**: Admin -> Team, card "Pay out" for everybody who runs the startup: "You can pay out §X" (small i: "What the company has earned itself. Money from the startsy fund, loans and money put in stay in the company, and so do eight hours of bills."), window with the sum (a quarter, half, all, or a number), under it who gets how much, green "Ask everyone" (alone: "Pay out §X"). Waiting: "§X for everybody. Waiting for {names}." and a quiet "Take it back" for whoever asked. The others get a question like the other ones, and a notice: "{name} wants to pay out §X. You would get §Y." green "Yes, pay out", quiet "No". Afterwards everybody reads "§Y is on your own account", "{name} said no" or "Nobody answered in time". `Life`: "Take money out" opens the same window; the line "Your founder decides when money is paid out" goes.
+**Tests**: engine: fund money, loans, money put in and levels sold back can't be paid out, earned money can; an old game. Server: one yes missing pays nothing, all yes pays each their part once, a no, 24 hours, more than `payable`, `take` refused with co-founders, a stranger; who may remove whom, with equal parts and a co-founder on top.
+Commits: `feat(web): only what a company has earned can be paid out` · `feat(web): payouts need the yes of every co-founder; the highest part removes`. Current players keep everything.
+
+---
 
 # Part B: test and tidy up
 
