@@ -94,33 +94,33 @@ async function signup(page, { email, role, play }) { // play: "Play startsy worl
   await page.getByLabel('Email').fill(email)
   await page.getByRole('button', { name: 'Send code' }).click()
   await page.getByLabel('6-digit code').waitFor()
-  await page.getByLabel('6-digit code').fill(await code(email))
-  await page.getByRole('button', { name: 'Confirm email' }).click()
-  await page.getByLabel('Password').fill('Sign1upPass')
+  await page.reload() // a phone often does that after a look at the inbox: it goes on where it was
+  await page.getByText(`We sent a code to ${email}.`).waitFor()
+  await page.getByLabel('6-digit code').pressSequentially(await code(email)) // the last digit sends it
+  await page.getByLabel('Password', { exact: true }).fill('short')
   await page.getByRole('button', { name: 'Create account' }).click()
-  await page.getByRole('heading', { name: play ? 'Founder or builder?' : 'What brings you here?' }).waitFor()
-  for (const r of [role === 'founder' ? 'builder' : 'founder', role]) await page.getByRole('radio', { name: new RegExp(`^${r}`, 'i') }).click() // one or the other, never both
-  assert.equal(await page.getByRole('radio', { checked: true }).count(), 1)
-  await page.getByRole('button', { name: 'Continue' }).click()
+  await page.getByText('It needs 8 or more characters, with a letter and a number.').waitFor()
+  await page.getByLabel('Password', { exact: true }).fill('Sign1upPass')
+  await page.getByRole('button', { name: 'Create account' }).click()
+  if (play) { // nobody has said yet which of the two they are
+    await page.getByRole('heading', { name: 'Founder or builder?' }).waitFor()
+    for (const r of [role === 'founder' ? 'builder' : 'founder', role]) await page.getByRole('radio', { name: new RegExp(`^${r}`, 'i') }).click() // one or the other, never both
+    assert.equal(await page.getByRole('radio', { checked: true }).count(), 1)
+    await page.getByRole('button', { name: 'Continue' }).click()
+  }
   const username = email.split('@')[0].replace(/[^a-z0-9]/g, '').slice(0, 20)
   await page.getByRole('button', { name: play ? 'Next, my startup' : 'Finish and enter startsy' }).click() // too early: every empty field says what it needs, and the first one is ready to type in
   await page.getByText('Enter your college or your city.').waitFor()
-  assert.equal(await page.getByRole('alert').count(), play ? 3 : role === 'founder' ? 6 : 4)
+  assert.equal(await page.getByRole('alert').count(), play ? 3 : 4)
   await page.waitForFunction(() => document.activeElement?.labels?.[0]?.textContent === 'Full name')
   await page.getByLabel('Full name').fill('E2E Person')
+  await page.waitForFunction(() => /^e2e\.person/.test([...document.querySelectorAll('input')].find((x) => x.labels[0]?.textContent === 'Username').value)) // suggested from the name
   await page.getByLabel('Username').fill(username)
   await page.getByText('Available.').waitFor()
   await page.getByLabel('College or city').fill('VJTI Mumbai')
   if (play) { await page.getByRole('button', { name: 'Next, my startup' }).click(); return username }
-  if (role === 'founder') {
-    await page.getByLabel('Startup name').fill('Hostel Hub')
-    await page.getByLabel('One line on what it does').fill('Rooms near campus')
-    await page.getByRole('radio', { name: 'Prototype' }).click()
-  }
-  if (role === 'builder') {
-    await page.getByLabel('Skills').fill('React, Figma')
-    await page.getByLabel('Hours a week you can give').fill('8')
-  }
+  if (role === 'founder') await page.getByLabel('Startup name').fill('Hostel Hub')
+  else await page.getByLabel('What are you good at?').fill('React, Figma')
   await page.getByRole('button', { name: 'Finish and enter startsy' }).click()
   await page.waitForURL(/\/home/)
   await page.getByRole('heading', { name: /Welcome, E2E/ }).waitFor()
@@ -167,7 +167,7 @@ async function tour(page) { // after the first customers a newcomer is shown aro
   return seen
 }
 const guided = (page) => page.addInitScript(() => localStorage.setItem('startsy.world.sound', '{"guided":true}')) // no tour for whoever is given an older startup
-const fits = async (page) => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= page.viewportSize().width, `no sideways scroll on ${page.url()}`) // not innerWidth: on a phone that grows with the page
+const fits = async (page) => assert.ok(await page.evaluate(() => Math.max(document.documentElement.scrollWidth, ...[...document.querySelectorAll('.w-mid, .w-page')].map((e) => innerWidth + e.scrollWidth - e.clientWidth))) <= page.viewportSize().width, `no sideways scroll on ${page.url()}`) // not innerWidth: on a phone that grows with the page
 
 test("Dot's stall: people come, pay what it costs, tip when it was quick, and three that walk off end the round", () => {
   const always = () => 0 // the first spot, the first good, one thing each
