@@ -17,7 +17,7 @@ import { HOW, MOST, PARTS, PRICES, SHOW } from "../world/fund.js";
 import { CAPITAL, HEADS } from "../world/numbers.js";
 import { USES } from "../world/path.js";
 import { onPlay } from "../services/live.js";
-import { board, inWords, isFirst, named, newsSince, online, ranking, richest, theMap, today, town, workers } from "../services/world/board.js";
+import { board, inWords, isFirst, named, newsSince, online, ranking, richOf, richest, theMap, today, town, workers } from "../services/world/board.js";
 import { answer, closed, everybody, leave, offer, shareOut } from "../services/world/crew.js";
 import * as deals from "../services/world/deals.js";
 import { economy, envFor } from "../services/world/economy.js";
@@ -80,10 +80,11 @@ r.get("/world/s/:username", guest, run(async (req) => {
   if (!u) throw say("We can't find that startup.", 404);
   const [blocked, [row] = [], mine, house, crew, social] = await Promise.all(me ? [blockedEitherWay(me._id, u._id), c && named([[id, c]], me), gameOf(me._id), home(me), c && crewOf(c), socialFor(me, u)] : [false, c && named([[id, c]])]);
   if (blocked) throw say("We can't find that startup.", 404);
-  if (!c) return { gone: true, ...(me && { who: authorCard(u), works: await worldOf(id) }) };
+  const rich = me && (await richOf(id)); // what they own themselves
+  if (!c) return { gone: true, ...(me && { who: authorCard(u), works: await worldOf(id), rich }) };
   return {
     ...c, ...row, at: c.at, first: isFirst(id), isMine: id === house?._id, crew: crew || [],
-    ...(me && { who: authorCard(u), social, cheered: mine?.cheered[id] === today() }),
+    ...(me && { who: authorCard(u), rich, social, cheered: mine?.cheered[id] === today() }),
   };
 }));
 

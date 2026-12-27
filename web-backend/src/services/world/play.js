@@ -84,7 +84,7 @@ const lately = (day) => day <= today() && day > today() - 14; // while a startup
 export async function life(id, [kind, ...what]) { // for whoever runs no startup at the moment: the others buy and sell in their game, where their own money is
   const d = await gameFor(id);
   if (d.game && !d.job) throw say("Do that in your startup.", 409);
-  const me = d.game?.me || d.me, did = kind === "buy" ? buy(me, ...what) : sell(me, ...what);
+  const me = d.game?.me || d.me, did = kind === "buy" ? buy(me, ...what, today()) : sell(me, ...what);
   if (!did) throw say(kind === "buy" ? "Your own account doesn't have enough for that." : "That can't be sold.");
   show(d); touch(d, true);
   return { me };

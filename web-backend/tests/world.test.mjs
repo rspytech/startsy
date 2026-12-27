@@ -7,6 +7,7 @@ import { io } from "socket.io-client";
 import { startServer } from "./helpers.mjs";
 import { act, around, calm, cityCost, create, mark, purseOf, shares, step, valueOf, vested } from "../src/world/engine.js";
 import { priceOfPart } from "../src/world/fund.js";
+import { costOf, thing } from "../src/world/life.js";
 import { DAY, MONTH, VERSION, VESTING } from "../src/world/numbers.js";
 
 const port = 5394;
@@ -658,7 +659,7 @@ test("own money: a dividend reaches everybody who owns a part, what they buy sta
   const B = await live(boss, "ownwin2"); await B.open(); await B.do(["take", 2]);
   const mine = purseOf(B.s.me), theirs = purseOf((await open(pal, "ownwin1")).me); assert.ok(mine > 1e8 && Math.abs(theirs / mine - 0.2 / B.s.own) < 0.001, JSON.stringify([mine, theirs]));
   await B.do(["buy", "house", "kochi", 2], ["buy", "play", "kochi", 0], ["buy", "heli", "kochi", 0, 1]); // the last with a week long gone: refused
-  const got = (await as(pal)("/world/life", { do: ["buy", "speed", "kochi", 4] })).data.me; assert.deepEqual(got.things.map((x) => x.slice(0, 4)), [["speed", "kochi", 4, 9e6]]);
+  const got = (await as(pal)("/world/life", { do: ["buy", "speed", "kochi", 4] })).data.me; assert.deepEqual(got.things.map((x) => x.slice(0, 4)), [["speed", "kochi", 4, costOf(thing("speed"), Math.floor((Date.now() + 5.5 * 36e5) / 864e5))]]);
   for (const bad of [["buy", "speed", "atlantis", 4], ["buy", "speed", "kochi", 9], ["take", 1], ["sell", -1]]) assert.equal((await as(pal)("/world/life", { do: bad })).status, 400);
   assert.equal((await as(boss)("/world/life", { do: ["buy", "cycle", "kochi", 1] })).status, 409, "whoever runs a startup buys in it");
   const { things } = (await as(a)("/world/town?city=kochi")).data; assert.deepEqual(things, [["play", 0, bossId, "founder7", things[0][4]], ["house", 2, bossId, "founder7", things[0][4]], ["speed", 4, palId, "builder9", things[2][4]]]);
@@ -666,6 +667,7 @@ test("own money: a dividend reaches everybody who owns a part, what they buy sta
   await new Promise((ok) => setTimeout(ok, 15_100)); // rankings are worked out every fifteen seconds
   const rich = (await as(pal)("/world/rich")).data, at = (id) => rich.list.findIndex((x) => x.id === id); assert.ok(at(bossId) >= 0 && at(palId) > at(bossId) && rich.place === at(palId) + 1 && rich.list[at(palId)].best[0] === "speed" && rich.list[at(palId)].worth > theirs, JSON.stringify(rich.list.slice(0, 5)));
   assert.equal((await as(null)("/world/rich")).status, 401);
+  assert.deepEqual((await as(pal)("/world/s/founder7")).data.rich.things, [["play", "kochi", 0], ["house", "kochi", 2]]); assert.equal((await as(null)("/world/s/founder7")).data.rich, undefined);
   await door("/world-restart"); assert.deepEqual((await as(a)("/world/town?city=kochi")).data.things.length, 3, "kept");
   await as(boss)("/world/over", { how: "erase" });
 });

@@ -15,10 +15,10 @@ import { Btn, Icon } from './ui'
 const stepsOf = ({ game: s, seat, crew }) => { // [the place, its name, what it is for]
   const own = seat < 0
   return [
-    ['.w-money', own ? 'Your money' : `The money of ${s.name}`, 'Everything is paid in S bills. Tap here to see what comes in and what goes out.'],
+    ['.w-money', own ? 'Your money' : `The money of ${s.name}`, 'Green: the company earns. Red: it loses money, and after eight hours below zero it is bankrupt. Tap here to see where it goes.'],
     ['.w-next', 'The next goal', own ? 'I always show you the next step here. Lost? Look at this line.' : 'You all work on the same goal. I always show the next step here.'],
-    ['.w-dock', 'Five pages', own ? `World is your town. ${BUSINESSES[s.biz].kind}, Marketing, Finance and Admin run the company. Locks open as you grow.` : `You decide about ${lower(DUTIES[seat][0])}. Everywhere else you see what ${firstOf(crew[0])} and the others do.`],
-    ['.w-tabs', 'Parts of a page', 'Your town, all the startups in India, and who is ahead.'],
+    ['.w-dock', 'Five pages', own ? `People leave the line? Make more under ${BUSINESSES[s.biz].kind}. Places stay empty? Bring people with Marketing. Finance counts the money, Admin is your team.` : `You decide about ${lower(DUTIES[seat][0])}. Everywhere else you see what ${firstOf(crew[0])} and the others do.`],
+    ['.w-tabs', 'Parts of a page', 'Your town, all the startups in India, who is ahead, and what you buy for yourself.'],
     ['[data-spot="to-friends"]', 'Friends', own ? 'Letters, friends and deals. Every friend you bring makes you both 5% better.' : 'Who plays right now, and your link for friends.'],
     ['.w-hud [aria-label="Menu"]', 'Menu', 'Settings, tips and this tour. A small i next to a word explains the word.'],
     ['[data-spot="serve"]', own && !s.stage && !s.done.length ? 'Back to work' : 'Serve', own && !s.stage && !s.done.length ? 'One tap, one customer. Ten of them, and you reach your first goal.' : 'One tap, one customer, whenever you like.'],

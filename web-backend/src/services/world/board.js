@@ -126,6 +126,10 @@ const fortunes = () => lists.get("rich", async () => {
   for (const [id, c] of cards) { add(id, (c.value * c.own) / 100); for (const [, x, part] of c.crew) add(x, c.value * (part || 0)); }
   return [...all].filter(([, n]) => n >= 1).sort((a, b) => b[1] - a[1]);
 });
+export const richOf = async (id) => { // one person: { worth, things: [[what, city, hue], the dearest first] }
+  const worth = (await fortunes()).find(([x]) => x === String(id))?.[1];
+  return worth ? { worth: Math.round(worth), things: [...(riches.get(String(id))?.things || [])].sort((a, b) => b[3] - a[3]).map((x) => x.slice(0, 3)) } : null;
+};
 export async function richest(me) {
   const rows = await fortunes(), top = rows.slice(0, 50), people = await cardsById(top.map(([id]) => id)), at = rows.findIndex(([id]) => id === String(me._id));
   const best = (id) => (riches.get(id)?.things || []).reduce((a, x) => (!a || x[3] > a[3] ? x : a), null);

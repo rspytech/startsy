@@ -33,6 +33,12 @@ export const useWorld = () => { useSyncExternalStore(subscribe, () => tick); ret
 export const on = (f) => (ears.add(f), () => ears.delete(f))
 export const tell = (kind, what) => ears.forEach((f) => f(kind, what))
 export const mine = () => (S.seat < 0 && S.game && !S.game.over ? S.game.me : S.me) // what is the player's own, also of a co-founder: their account, their things, what they are known for
+export async function life(...what) { // ('buy', id, city, colour) or ('sell', which one): in the game, or at the server for whoever runs no startup at the moment. Resolves to { paid } or { got }, or null
+  if (S.game && S.seat < 0 && !S.game.over) return play(...what, ...(what[0] === 'buy' ? [S.day] : []))
+  const had = E.purseOf(S.me), { me } = await api('/world/life', { method: 'POST', body: { do: what } })
+  S.me = me; changed()
+  return { [what[0] === 'buy' ? 'paid' : 'got']: Math.abs(E.purseOf(me) - had) }
+}
 export const guest = () => S.phase === 'ready' && !S.user
 
 // ---- this browser's copy ----------------------------------------------------------------------------------------------------------------
