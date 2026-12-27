@@ -10,7 +10,7 @@
 .w-app[data-scene="new"] { --sh: max(230px, 100dvh - 282px); } /* the very first minute: the town, one button, nothing else */
 .w-app[data-scene="new"]:has(> .w-tabs) { --sh: max(190px, 100dvh - 372px); } /* after the tour, until the first goal */
 .w-app:not(:has(> .w-tabs)) { --head: 63px; }
-.w-mid { grid-area: mid; position: relative; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.w-mid { grid-area: mid; position: relative; display: flex; flex-direction: column; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; }
 .w-app input, .w-app textarea { -webkit-user-select: text; user-select: text; }
 /* the 1 of the title font looks like a capital I, so numbers come from the reading font */
 .w-app :is(.font-display, .w-btn) .tnum, .w-app .font-display.tnum, .w-cash, .w-float { font-family: var(--font-sans); font-weight: 500; }
@@ -146,7 +146,7 @@ li:last-child > .w-option { border-bottom: 0; }
   .w-tabs, .w-page, .w-next { border-left: 1px solid var(--color-line); }
   .w-hud:has(+ .w-tabs) { border-bottom: 1px solid var(--color-line); }
   .w-tabs { padding: 12px 14px; background: none; }
-  .w-page { max-width: none; padding: 14px 14px 28px; overflow-y: auto; overscroll-behavior: contain; }
+  .w-page { max-width: none; padding: 14px 14px 28px; overflow: hidden auto; overscroll-behavior: contain; }
   .w-next { padding: 10px 14px; }
   .w-toasts { inset: auto 456px 92px 0; }
   .w-hud { padding: 10px 14px; }
@@ -206,7 +206,7 @@ li:last-child > .w-option { border-bottom: 0; }
   .w-tabs, .w-page, .w-next { border-left: 1px solid var(--color-line); }
   .w-hud { padding-block: 4px; border-bottom: 1px solid var(--color-line); }
   .w-tabs { padding: 6px 10px; }
-  .w-page { overflow-y: auto; overscroll-behavior: contain; }
+  .w-page { overflow: hidden auto; overscroll-behavior: contain; }
   .w-next { min-height: 52px; padding: 4px 10px; }
   .w-serve { min-height: 52px; }
   .w-toasts { inset: auto 52% 12px 64px; }

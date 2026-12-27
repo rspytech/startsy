@@ -43,7 +43,7 @@ export const Tag = ({ good = true, children }) => <span className={`w-tag ${good
 export const Does = ({ list, s }) => <span className="flex flex-wrap gap-1.5">{(list || []).map((d) => [effect(d, s), good(d)]).filter(([t]) => t).map(([t, ok]) => <Tag key={t} good={ok}>{t}</Tag>)}</span> // of a surprise, a letter, a deal
 export const Hits = ({ list, fee = 0 }) => <span className="flex flex-wrap gap-1.5">{list.map((h, i) => <Tag key={i} good={helps(h)}>{change(...h)}</Tag>)}{fee !== 0 && <Tag good={fee > 0}>{`${fee > 0 ? '+' : '−'}§${num(Math.abs(fee))} an hour`}</Tag>}</span> // of an issue, a calamity, a deal
 export const Level = ({ k, colour }) => ( // a point between two ends, 0 to 1; in the green middle both sides are right
-  <span className="relative block h-2 rounded-full bg-white/10" aria-hidden="true">
+  <span className="relative block h-2 overflow-x-clip rounded-full bg-white/10" aria-hidden="true">
     <i className="absolute inset-y-0 left-[40%] w-1/5 bg-go/40" />
     <i className="absolute inset-x-2 -top-1 transition-transform duration-200" style={{ transform: `translateX(${Math.round(k * 100)}%)` }}><b className="block size-4 -translate-x-1/2 rounded-full" style={{ background: colour }} /></i>
   </span>
