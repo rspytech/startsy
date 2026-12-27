@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { io } from "socket.io-client";
 import { startServer } from "./helpers.mjs";
-import { act, around, calm, cityCost, create, mark, purseOf, shares, step, valueOf, vested } from "../src/world/engine.js";
+import { act, around, calm, cityCost, create, mark, purseOf, shares, step, valueOf, vested, payable } from "../src/world/engine.js";
 import { costOf, thing } from "../src/world/life.js";
 import { DAY, MONTH, VERSION, VESTING } from "../src/world/numbers.js";
 
@@ -700,6 +700,7 @@ test("paying out together: everybody has to agree, everybody gets their part onc
   assert.match(await last(pal), /said no\. .+ S bills are back in Till Two/); let now = await open(third, "paywin3"); assert.deepEqual([now.pay, now.asked, purseOf(now.me)], [null, [], 0]); assert.equal((await reply(third, p.id, "yes")).status, 404);
   // taken back; and after a day without an answer it is over. A restart keeps it
   await pay(third, 1e8); p = (await open(boss, "paywin1")).pay; await reply(third, p.id, "no"); assert.match(await last(boss), /took the payout back/); assert.equal((await open(boss, "paywin1")).pay, null);
+  const all = payable((await open(boss, "paywin1")).game); assert.equal((await pay(third, Math.floor(all * 1.005))).status, 200, "a moment ago it was a little more"); p = (await open(boss, "paywin1")).pay; assert.ok(p.sum <= all && p.sum > all * 0.99); await reply(third, p.id, "no"); assert.equal((await pay(third, Math.floor(all * 1.05))).status, 400);
   for (const x of [B, P, T]) x.s = null; // after a restart a page opens the game anew
   const books = async () => { const { cash, held } = (await open(boss, "paywin1")).game; return [cash, held || 0]; }, [free] = await books();
   await pay(boss, 1e8); const [less, held] = await books(); assert.ok(held === 1e8 && less < free - 0.9e8, "set aside at once"); await door("/world-restart"); assert.equal((await books())[1], 1e8, "a restart keeps it"); assert.equal((await open(pal, "paywin2")).pay.sum, 1e8); await door(`/world-older?email=${mail}&seconds=90000`); assert.equal((await open(pal, "paywin2")).pay, null); assert.match(await last(boss), /Nobody answered in time\. .+ are back in Till Two/); assert.ok((await books())[1] === 0 && (await books())[0] > less + 0.9e8, "back in the company");
