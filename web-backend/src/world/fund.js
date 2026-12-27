@@ -16,9 +16,9 @@ export const SHOW = [ // unit: how the number is written; day: the same from a d
   { id: "team", name: "People in charge", unit: "", now: people },
   { id: "deals", name: "Deals with other startups", unit: "", now: (s) => s.tot.deals },
 ];
-export const HOW = [{ id: "number", name: "As a number" }, { id: "chart", name: "As a chart" }, { id: "growth", name: "Then and now" }];
+export const HOW = [{ id: "number", name: "Number" }, { id: "chart", name: "Chart" }, { id: "growth", name: "Growth" }];
 export const PARTS = [0.05, 0.1, 0.15, 0.2, 0.25]; // of the company
-export const PRICES = [[0.8, "A fifth less"], [1, "The fair price"], [1.2, "A fifth more"], [1.5, "Half as much again"]]; // against what that part is worth
+export const PRICES = [[0.8, "20% below its worth"], [1, "What it is worth"], [1.2, "20% above its worth"], [1.5, "50% above its worth"]]; // against what that part is worth
 export const MOST = 3; // things to show
 
 const of = (id) => SHOW.find((x) => x.id === id);

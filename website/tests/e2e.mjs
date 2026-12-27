@@ -743,7 +743,7 @@ for (const screen of Object.keys(screens)) {
       await other.page.getByRole('button', { name: /: [\d,]+ S bills$/ }).first().click()
       await other.page.getByRole('navigation', { name: 'Pages of the game' }).getByRole('link', { name: 'Finance' }).click()
     }
-    await other.page.getByRole('button', { name: 'Send to the startsy fund' }).click({ timeout: 90_000 })
+    await other.page.getByRole('button', { name: /^Ask for / }).click({ timeout: 90_000 })
     await other.page.getByRole('heading', { name: /^With the startsy fund since/ }).waitFor()
 
     await uiLogin(page, ADMIN)

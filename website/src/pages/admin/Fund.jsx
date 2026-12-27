@@ -56,7 +56,7 @@ function Request({ x, onDone }) {
   return (
     <section className="w-box space-y-3 px-3.5 pb-3.5">
       <ul><Item pic={<Tile biz={x.biz} />} name={x.name} sub={`${x.who?.name || x.who?.username}, ${CITY[x.city].name}, ${STAGES[x.stage].name}`} to={`/admin/world/startups/${x.id}`} right={<span className="shrink-0 text-right text-xs text-muted">{x.at + DAYS3 > Date.now() ? <>Answer within<br />{real((x.at + DAYS3 - Date.now()) / 1000)}</> : 'Closing'}</span>} /></ul>
-      <div><p className="font-display text-xl leading-tight"><Say>{`§${num(sum)} for ${share(part)}`}</Say></p><p className="mt-1 text-sm text-muted"><Say>{`${brief(x.biz)}, worth §${num(x.value)} today. ${against ? `${against}${against === 'The fair price' ? '' : ' than it is worth'}. ` : ''}${use ? `For ${use === 'both' ? 'product and marketing' : lower(PLAN[use][0])}.` : ''}`}</Say></p></div>
+      <div><p className="font-display text-xl leading-tight"><Say>{`§${num(sum)} for ${share(part)}`}</Say></p><p className="mt-1 text-sm text-muted"><Say>{`${brief(x.biz)}, worth §${num(x.value)} today. ${against ? `Price: ${lower(against)}. ` : ''}${use ? `For ${use === 'both' ? 'product and marketing' : lower(PLAN[use][0])}.` : ''}`}</Say></p></div>
       {x.show?.map((d, i) => <Slide key={i} data={d} />)}
       {(x.show ? x.note : x.text) && <p className="whitespace-pre-line text-sm text-soft">“{x.show ? x.note : x.text}”</p>}
       {other && (
