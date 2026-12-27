@@ -16,7 +16,7 @@ import { CALAMITY, GOODS, ISSUE, LIMITS, placeName } from "../world/economy.js";
 import { STAGES } from "../world/path.js";
 import { newsSince, online, workers } from "../services/world/board.js";
 import { change, changes, economy, end, envFor } from "../services/world/economy.js";
-import { gameOf } from "../services/world/games.js";
+import { funds, gameOf } from "../services/world/games.js";
 import { PRESENTS, answerFund, givePresent, presents } from "../services/world/letters.js";
 
 const r = Router();
@@ -36,7 +36,7 @@ r.get("/world", h(async (req, res) => {
     stages: STAGES.map((s, k) => ({ name: s.name, n: rows.filter((x) => far(x) >= k).length })),
     list: latest.map((x) => ({ who: authorCard(people.get(String(x._id))), name: x.card?.name || null, works: jobs.get(String(x._id))?.c.name || null, biz: x.card?.biz, city: x.card?.city, hue: x.card?.hue, stage: x.card?.stage, value: x.card?.value || 0, at: x.card?.at.length, ...x.books, days: x.came.length, exits: exits(x), friend: !!x.by, seenAt: x.seenAt })),
     env: envFor(null), log: changes(), news: newsSince(0, 12).reverse(),
-    presents: await presents(), waiting: await WorldGame.countDocuments({ "fund.status": "open" }),
+    presents: await presents(), waiting: (await funds()).filter((x) => x.fund.status === "open").length,
   });
 }));
 const words = (max) => z.string().trim().max(max, `Keep it under ${max} characters.`).transform(clean);
@@ -72,7 +72,7 @@ r.post("/world/change", body(z.object({
 r.post("/world/change/:line/end", h(async (req, res) => ((await end(req.params.line)) ? res.json({ env: envFor(null), log: changes() }) : res.status(404).json({ error: "That is over already." }))));
 
 r.get("/world/fund", h(async (req, res) => {
-  const rows = await WorldGame.find({ fund: { $ne: null } }).select("fund").sort({ "fund.at": -1 }).limit(60).lean(), people = await cardsById(rows.map((x) => x._id));
+  const rows = await funds(), people = await cardsById(rows.map((x) => x._id));
   res.json({ asks: rows.map((x) => ({ id: String(x._id), who: authorCard(people.get(String(x._id))), ...x.fund })) });
 }));
 r.post("/world/fund/:id", body(z.object({

@@ -322,7 +322,6 @@ test("the fund: a founder shows some numbers and names a price, and only the own
   assert.ok(fund.show[1].list.length === A.s.days.length && Math.abs(value / valueOf(A.s) - 1) < 0.1 && Math.abs(fund.show[0].now / (24 * calm(A.s).net) - 1) < 0.2, "from the books of the startup, not from the browser");
   assert.match((await as(a)("/world/fund", deck)).data.error, /still reading/);
   assert.equal((await as(a)("/admin/world/fund")).status, 403);
-  await new Promise((ok) => setTimeout(ok, 4500)); // it is saved within seconds
   const ask = (await as(owner)("/admin/world/fund")).data.asks[0], reply = (body, who = owner) => as(who)(`/admin/world/fund/${ask.id}`, body);
   assert.deepEqual([ask.status, ask.sum, ask.show.length, ask.who.username], ["open", fund.sum, 3, "founder1"]);
   assert.ok((await as(owner)("/notifications")).data.notifications.some((n) => n.type === "world_fund" && n.actor && /Kadak Corner/.test(n.text)), "the owner hears about it");

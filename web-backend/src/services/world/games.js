@@ -46,6 +46,10 @@ export function came(d) { // its player is here
   d.seenAt = new Date();
   if (!d.came.includes(day)) d.came = [...d.came, day];
 }
+export async function funds() { // what the startsy fund has been asked, newest first. The database is a few seconds behind, and the owner's notice is not
+  const rows = await WorldGame.find({ fund: { $ne: null } }).select("fund").sort({ "fund.at": -1 }).limit(60).lean();
+  return [...rows.filter((x) => !kept.has(String(x._id))), ...[...kept.values()].filter((d) => d.fund)].sort((a, b) => b.fund.at - a.fund.at).slice(0, 60);
+}
 export const forgetGame = (id) => { kept.delete(String(id)); asked.forget(String(id)); };
 export const played = (within) => { let n = 0; for (const d of kept.values()) if (!d.job && Date.now() - (d.seenAt || 0) < within) n++; return n; }; // how many startups were played in the last so many milliseconds
 
