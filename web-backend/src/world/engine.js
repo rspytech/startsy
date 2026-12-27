@@ -292,15 +292,17 @@ export function leaks(s) {
   add("spent", (s.today[CAPEX] + s.days.slice(-2).reduce((n, d) => n + d[1 + CAPEX], 0)) / 48); // new things in the last days, instead of a reserve
   return out.sort((a, b) => b.hour - a.hour);
 }
+const back = (s) => { const n = s.held || 0; s.held = 0; s.cash += n; books(s, MORE, n); return n; }; // what was set aside for a payout
 function past(s, over, left) { // a company that is over. left: what is paid out for all of its shares: everybody gets their part, and the founder's goes into their purse
   const part = (x) => Math.max(0, Math.round(left * x)), stake = part(s.own), { day } = clock(s.t);
+  if (s.held) back(s);
   s.over = { ...over, stake, day, pays: [...Object.values(s.crew).map((c) => [c[0], part(c[2])]), ...(s.holders || []).map(([id, x]) => [id, part(x)])].filter((x) => x[1]) };
   s.me.purse = purseOf(s.me) + stake;
   s.me.exits.push({ name: s.name, biz: s.biz, how: over.how, value: over.value, stake, day });
   earned(s);
   return s.over;
 }
-const owes = (s) => Math.round((s.loan?.owe || 0) - s.cash); // the loan, less what is in the bank: whoever buys the company gets both
+export const owes = (s) => Math.round((s.loan?.owe || 0) - s.cash - (s.held || 0)); // the loan, less what is in the bank or set aside: whoever buys the company gets both
 function broke(s) { // S Bank closes the account and sells what is left. The debts are paid first, the rest goes to whoever owns the shares
   const worth = Math.round(valueOf(s)), value = Math.round(worth * SALE), debts = owes(s);
   past(s, { how: "broke", worth, value, debts, rep: 0, why: leaks(s).slice(0, 3) }, value - debts);
@@ -643,13 +645,20 @@ const ACTS = {
     return { eased: id };
   },
   take(s, sum) { // a dividend: everybody who owns a part of the company gets their part. The server passes on what is not the founder's (services/world/crew.js), and with co-founders only it does this (payouts.js)
-    const n = whole(sum, 1, 1e18) ? Math.min(sum, payable(s)) : 0, mine = Math.floor(n * s.own);
+    const n = s.held || (whole(sum, 1, 1e18) ? Math.min(sum, payable(s)) : 0), mine = Math.floor(n * s.own); // what was set aside is paid, all of it
     if (n < 1) return null;
-    s.cash -= n; books(s, MORE, -n); s.me.purse = purseOf(s.me) + mine;
+    if (s.held) s.held = 0; else { s.cash -= n; books(s, MORE, -n); }
+    s.me.purse = purseOf(s.me) + mine;
     for (const [id, part] of [...Object.values(s.crew).map((c) => [c[0], c[2]]), ...(s.holders || [])]) { const sum = Math.floor(n * part); if (sum) s.owed = { ...s.owed, [id]: (s.owed?.[id] || 0) + sum }; }
     touched(s);
     return { taken: n, mine };
   },
+  hold(s, sum) { // the money of a payout is set aside while the co-founders answer: nothing can spend it. Only the server does this, and what comes next: take or free
+    if (s.held || !Object.keys(s.crew).length || !whole(sum, 1, payable(s))) return null;
+    s.held = sum; s.cash -= sum; books(s, MORE, -sum); touched(s);
+    return { held: sum };
+  },
+  free(s) { if (!s.held) return null; const n = back(s); touched(s); return { back: n }; }, // nobody is paid: it is the company's again
   put(s) { // the founder's own money, only to save the company: nobody buys their way up
     const n = Math.min(Math.floor(purseOf(s.me)), Math.ceil(KEEP * billsOf(s) - s.cash));
     if (s.cash >= 0 || n < 1) return null;
@@ -718,4 +727,4 @@ export function replay(s, log, to, fix = (move) => move, loose = false) { // loo
   return whole(to, s.t, s.t + MOST_STEPS) && go(to - s.t);
 }
 // Two copies of a startup that agree on this are the same.
-export const mark = (s) => [s.t, Math.round(s.cash), Math.round(outsideOf(s)), sum(s.line), sum(s.chan), sum(s.team), s.stage, s.done.length, s.at.length, s.ups.length, s.rounds.length, s.tot.deals, s.me.badges.length, s.bad.length, s.tot.fixed].join(".");
+export const mark = (s) => [s.t, Math.round(s.cash), Math.round(outsideOf(s)), s.held || 0, sum(s.line), sum(s.chan), sum(s.team), s.stage, s.done.length, s.at.length, s.ups.length, s.rounds.length, s.tot.deals, s.me.badges.length, s.bad.length, s.tot.fixed].join(".");

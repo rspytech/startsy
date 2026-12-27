@@ -689,20 +689,23 @@ test("paying out together: everybody has to agree, everybody gets their part onc
   assert.match(await last(boss), /wants to pay out .+ from Till Two\. You would get/); assert.ok((await open(third, "paywin3")).asked.some((x) => x.kind === "pay" && x.id === p.id));
   assert.equal((await reply(other, p.id, "yes")).status, 404); assert.equal((await reply(third, "nothing", "yes")).status, 404);
   assert.equal((await reply(third, p.id, "yes")).status, 200); assert.equal((await reply(boss, p.id, "no")).status, 200);
-  assert.match(await last(pal), /said no\. Till Two pays nothing out/); let now = await open(third, "paywin3"); assert.deepEqual([now.pay, now.asked, purseOf(now.me)], [null, [], 0]); assert.equal((await reply(third, p.id, "yes")).status, 404);
+  assert.match(await last(pal), /said no\. .+ S bills are back in Till Two/); let now = await open(third, "paywin3"); assert.deepEqual([now.pay, now.asked, purseOf(now.me)], [null, [], 0]); assert.equal((await reply(third, p.id, "yes")).status, 404);
   // taken back; and after a day without an answer it is over. A restart keeps it
-  await pay(third, 1e8); p = (await open(boss, "paywin1")).pay; await reply(third, p.id, "no"); assert.match(await last(boss), /doesn't want to pay out/); assert.equal((await open(boss, "paywin1")).pay, null);
+  await pay(third, 1e8); p = (await open(boss, "paywin1")).pay; await reply(third, p.id, "no"); assert.match(await last(boss), /took the payout back/); assert.equal((await open(boss, "paywin1")).pay, null);
   for (const x of [B, P, T]) x.s = null; // after a restart a page opens the game anew
-  await pay(boss, 1e8); await door("/world-restart"); assert.equal((await open(pal, "paywin2")).pay.sum, 1e8); await door(`/world-older?email=${mail}&seconds=90000`); assert.equal((await open(pal, "paywin2")).pay, null); assert.match(await last(boss), /Nobody answered in time/);
+  const books = async () => { const { cash, held } = (await open(boss, "paywin1")).game; return [cash, held || 0]; }, [free] = await books();
+  await pay(boss, 1e8); const [less, held] = await books(); assert.ok(held === 1e8 && less < free - 0.9e8, "set aside at once"); await door("/world-restart"); assert.equal((await books())[1], 1e8, "a restart keeps it"); assert.equal((await open(pal, "paywin2")).pay.sum, 1e8); await door(`/world-older?email=${mail}&seconds=90000`); assert.equal((await open(pal, "paywin2")).pay, null); assert.match(await last(boss), /Nobody answered in time\. .+ are back in Till Two/); assert.ok((await books())[1] === 0 && (await books())[0] > less + 0.9e8, "back in the company");
   // the last yes, two at the same moment: paid once, to each by their part
   await pay(boss, 1e8); p = (await open(pal, "paywin2")).pay; assert.equal(purseOf((await open(boss, "paywin1")).game.me), 0);
   assert.equal((await reply(pal, p.id, "yes")).status, 200); assert.equal(purseOf((await open(pal, "paywin2")).me), 0, "one is missing");
   assert.deepEqual((await Promise.all([reply(third, p.id, "yes"), reply(third, p.id, "yes")])).map((r) => r.status).sort(), [200, 404]);
   const [x, y, z] = [purseOf((await open(boss, "paywin1")).game.me), purseOf((await open(pal, "paywin2")).me), purseOf((await open(third, "paywin3")).me)];
-  assert.deepEqual([x, y, z].map((n) => Math.round(n / 1e6)), [60, 20, 10], "a tenth belongs to the fund"); assert.match(await last(third), /S bills from Till Two are on your own account/);
+  assert.deepEqual([x, y, z].map((n) => Math.round(n / 1e6)), [60, 20, 10], "a tenth belongs to the fund"); assert.equal((await books())[1], 0);
   // who may remove whom
   assert.equal((await as(pal)("/world/job/end", { id: thirdId })).status, 403); assert.equal((await as(other)("/world/job/end", { id: thirdId })).status, 404);
-  await pay(boss, 1e6); assert.equal((await as(boss)("/world/job/end", { id: thirdId })).status, 200); now = await open(pal, "paywin2"); assert.deepEqual([now.pay, now.asked.length, now.crew.length], [null, 0, 2], "somebody has gone, so the request has too");
+  await pay(boss, 1e6); assert.equal((await as(boss)("/world/job/end", { id: thirdId })).status, 200); now = await open(pal, "paywin2"); assert.deepEqual([now.pay, now.asked.length, now.crew.length], [null, 0, 2], "somebody has gone, so the request has too"); assert.equal((await books())[1], 0);
+  // sold while it is set aside: everybody gets their part of it with the rest
+  await pay(boss, 1e8); const mine = purseOf((await open(pal, "paywin2")).me); await as(boss)("/world/over", { how: "restart" }); now = await open(pal, "paywin2"); assert.ok(!now.game && !now.pay && !now.asked.length && purseOf(now.me) > mine + 1e8 * 0.19); await play();
   await as(boss)("/world/over", { how: "erase" });
   await play(); await door(`/world-crew?email=${mail}&crew=builder0@example.com&h=1&part=60`); await door(`/world-crew?email=${mail}&crew=builder7@example.com&h=2&part=10`);
   assert.equal((await as(boss)("/world/job/end", { id: thirdId })).status, 403); assert.equal((await as(pal)("/world/job/end", { id: bossId })).status, 403); assert.equal((await as(third)("/world/job/end", { id: palId })).status, 403);

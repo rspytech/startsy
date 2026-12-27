@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ROUNDS, STAGES } from '../../../../web-backend/src/world/path.js'
 import { COVER } from '../../../../web-backend/src/world/economy.js'
-import { CITY, around, calm, clock, exitValue, live, loanSum, netOf, repFor, valueOf, working } from '../../../../web-backend/src/world/engine.js'
+import { CITY, around, calm, clock, exitValue, live, loanSum, netOf, owes, repFor, valueOf, working } from '../../../../web-backend/src/world/engine.js'
 import { Split, Statement, hourOf } from '../Books'
 import { brings } from '../Firms'
 import { called, part } from '../Crew'
@@ -99,7 +99,7 @@ function Insurance({ s, onClose }) {
     </Sheet>
   )
 }
-const going = (s) => { const ipo = s.stage === STAGES.length - 1 && s.done.length === STAGES[s.stage].goals.length, value = exitValue(s, ipo), left = Math.max(0, value - (s.loan?.owe || 0) + s.cash); return { ipo, value, left } } // left: for everybody who owns a part
+const going = (s) => { const ipo = s.stage === STAGES.length - 1 && s.done.length === STAGES[s.stage].goals.length, value = exitValue(s, ipo), left = Math.max(0, value - owes(s)); return { ipo, value, left } } // left: for everybody who owns a part
 function Exit({ s, onClose }) {
   const navigate = useNavigate(), { ipo, value, left } = going(s), rep = repFor(left * s.own), others = [...Object.entries(s.crew).map(([h, c]) => [called(S.crew.find((p) => p.h === Number(h)) || { name: 'A co-founder' }), c[2]]), ...((s.holders || []).length ? [['Former co-founders', s.holders.reduce((n, x) => n + x[1], 0)]] : [])]
   return (

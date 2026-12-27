@@ -94,7 +94,7 @@ function begin(d, m, h, share) {
   touch(d, true);
   emitTo([d._id, m._id], "world", {});
 }
-const OFF = "Somebody has come or gone, so the payout is off. Ask again.";
+const OFF = "Somebody has come or gone, so the payout is off and the money is back in the company.";
 export function takeIn(d) { // whoever has said yes begins
   present(d);
   for (const [h, id, share] of d.joins) put(d, null, 0, ["mail", { does: [["hire", h, id, share]] }]);

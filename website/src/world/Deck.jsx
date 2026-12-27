@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import { HOW, MOST, PARTS, PRICES, SHOW, hows, priceOfPart, slide } from '../../../web-backend/src/world/fund.js'
-import { paperDone, roundOf, valueOf } from '../../../web-backend/src/world/engine.js'
+import { owes, paperDone, roundOf, valueOf } from '../../../web-backend/src/world/engine.js'
 import { FREE, ROUNDS, STAGES, USES, liftOf } from '../../../web-backend/src/world/path.js'
 import { Account } from './Crew'
 import { cheer } from './Pictures'
@@ -77,7 +77,7 @@ export function Offered({ a }) { // the fund's own offer
       {a.words && <Note text={a.words} />}
       <Btn className="w-full" snd="" disabled={busy} onClick={() => (all ? setSure(true) : say('yes'))}>{all ? 'Sell it' : 'Take it'}</Btn>
       <Btn tone="quiet" className="w-full" disabled={busy} onClick={() => say('no')}>No</Btn>
-      {sure && <Sheet title={`Sell all of ${s.name}?`} onClose={() => setSure(false)}><p className="text-soft"><Say>{`You get §${num(Math.max(0, a.sum - (s.loan?.owe || 0) + s.cash) * s.own)} on your own account, and the company is gone.`}</Say></p><Btn tone="red" className="w-full" onClick={() => say('yes')}>Sell it</Btn><Btn tone="quiet" className="w-full" onClick={() => setSure(false)}>Keep it</Btn></Sheet>}
+      {sure && <Sheet title={`Sell all of ${s.name}?`} onClose={() => setSure(false)}><p className="text-soft"><Say>{`You get §${num(Math.max(0, a.sum - owes(s)) * s.own)} on your own account, and the company is gone.`}</Say></p><Btn tone="red" className="w-full" onClick={() => say('yes')}>Sell it</Btn><Btn tone="quiet" className="w-full" onClick={() => setSure(false)}>Keep it</Btn></Sheet>}
     </Box>
   )
 }

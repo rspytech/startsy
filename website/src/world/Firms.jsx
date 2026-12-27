@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import { Spinner, useLoad } from '../components/ui'
-import { THEIRS, valueOf } from '../../../web-backend/src/world/engine.js'
+import { THEIRS, owes, valueOf } from '../../../web-backend/src/world/engine.js'
 import { HOUR } from '../../../web-backend/src/world/numbers.js'
 import { Account } from './Crew'
 import { cheer } from './Pictures'
@@ -52,7 +52,7 @@ export function Market() { // Friends, Deals, "Buy a company"
 function FirmAsk({ a }) { // "buy": somebody wants this company. "sell": the owner of another one names a price
   const s = useWorld().game, { toast } = useOutletContext(), [sure, setSure] = useState(false), [other, setOther] = useState(false), [busy, setBusy] = useState(false), sells = a.kind === 'buy', them = a.who || {}, worth = sells ? valueOf(s) : them.value || a.price, [price, setPrice] = useState(a.price)
   const say = async (how, sum) => { setBusy(true); setSure(false); setOther(false); try { await answerFirm(a, how, sum); if (how === 'yes') { sound('stage'); cheer() } else toast('tick', how === 'no' ? 'You said no.' : 'Your price is on its way.') } catch (e) { toast('close', e.message); setBusy(false) } }
-  const yours = Math.max(0, a.price - (s.loan?.owe || 0) + s.cash) * s.own
+  const yours = Math.max(0, a.price - owes(s)) * s.own
   return (
     <section className="w-box space-y-3 px-3.5 py-3.5">
       <h1 className="font-display text-lg leading-tight"><Say>{sells ? `${them.by || 'A founder'} wants to buy ${s.name} for §${num(a.price)}` : `${them.by || 'The founder'} asks for §${num(a.price)} for ${them.name || 'the company'}`}</Say><Why term="acquisition" /></h1>

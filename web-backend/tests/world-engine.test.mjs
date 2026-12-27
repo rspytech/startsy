@@ -511,6 +511,22 @@ test("a founder's own money: a dividend leaves the bills of eight hours in the c
   assert.equal(E.act(kitchen({ cash: 1e6, outside: 0 }), ["take", 3]), null, "there is no company yet");
 });
 
+test("a payout is set aside while the others answer: nothing can spend it, it is paid in full or comes back, and no sale or bankruptcy loses it", () => {
+  const { s } = play({ biz: "kitchen", days: 2 }), bill = E.billsOf(s); assert.equal(E.act(copy(s), ["hold", 1]), null, "on your own there is nobody to wait for");
+  Object.assign(s, { own: 0.7, crew: { 2: ["mira", s.t, 0.2] }, holders: [["ravi", 0.1]], cash: bill * 100, outside: bill * 10, loan: null });
+  const sum = E.payable(s), was = copy(s), worth = [E.valueOf(s), E.fortune(s), E.owes(s)], more = s.today[E.BOOK.more];
+  for (const bad of [0, -1, 1.5, sum + 1, undefined]) assert.equal(E.act(copy(s), ["hold", bad]), null, String(bad));
+  assert.ok(E.act(s, ["hold", sum])); assert.deepEqual([s.held, s.cash, s.outside, s.today[E.BOOK.more]], [sum, was.cash - sum, was.outside, more - sum]); assert.equal(E.act(copy(s), ["hold", 1]), null, "one at a time");
+  assert.deepEqual([E.valueOf(s), E.fortune(s), E.owes(s)], worth, "worth as much as before"); assert.notEqual(E.mark(s), E.mark(Object.assign(copy(s), { held: 0 })));
+  // the heads buy by themselves, levels are bought, bills are paid: what is set aside stays
+  const busy = copy(s); busy.team = [20, 20, 1, 1, 1]; busy.auto = [1, 1]; while (E.act(busy, ["line", 0, 1])); run(busy, 300); assert.equal(busy.held, sum);
+  const paid = E.act(busy, ["take", 1]); assert.deepEqual([paid.taken, paid.mine, busy.held, busy.owed], [sum, Math.floor(sum * 0.7), 0, { mira: Math.floor(sum * 0.2), ravi: Math.floor(sum * 0.1) }], "all of it, however little is left in the bank");
+  const again = copy(s); assert.equal(E.act(again, ["free"]).back, sum); assert.ok(Math.abs(again.cash - was.cash) < 1e-6 && again.outside === was.outside && E.payable(again) === sum && again.held === 0); assert.equal(E.act(again, ["free"]), null);
+  // over while it is set aside: the same as without
+  for (const end of [["exit", "sold"], ["mail", { does: [["sold", 5e6, "fund"]] }]]) { const a = copy(s), b = copy(was); E.act(a, end); E.act(b, end); assert.ok(a.over && a.held === 0); assert.deepEqual([a.over.stake, a.over.pays], [b.over.stake, b.over.pays]); }
+  const poor = Object.assign(copy(s), { cash: -1e7 }), rich = Object.assign(copy(was), { cash: -1e7 + sum }); poor.red = rich.red = poor.t - 1e6; E.step(poor); assert.equal(poor.over.how, "broke"); assert.ok(poor.held === 0 && poor.over.debts <= 1e7 - sum + bill);
+});
+
 test("only what a company has earned can be paid out: not the fund's money, not a loan, not the founder's own, not what levels bring that are sold again", () => {
   const { s } = play({ biz: "kitchen", days: 2 }); s.outside = 0; s.loan = null; s.cash = E.billsOf(s) * 20;
   const could = E.payable(s), then = (...moves) => { const c = copy(s); for (const m of moves) assert.ok(E.act(c, m), JSON.stringify(m)); return c; }, near = (a, b) => assert.ok(Math.abs(a - b) <= 2, JSON.stringify([a, b]));

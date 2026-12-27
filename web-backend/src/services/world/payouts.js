@@ -1,6 +1,7 @@
 // Paying out what a company has earned (founder, 2026-12-27: "any of the co-founder can click to transfer it into their personal account, when they click on it it
 // sends an approval request to the other cofounders, when everyone accepts, according to the share in the company the money will be transferred"). A founder on
-// their own needs nobody (take, in the engine). With co-founders somebody asks for a sum, d.pay = { id, by, sum, yes: [who has agreed], at }, and the last yes pays it.
+// their own needs nobody (take, in the engine). With co-founders somebody asks for a sum, d.pay = { id, by, sum, yes: [who has agreed], at }, and the last yes pays it. The sum is set aside as long
+// ("yes keep it for 1 real world day"): out of the cash, where bills or a department head could spend it, and back in if it isn't paid.
 // shortcut: nothing watches the clock; a request that is too old ends as soon as somebody of the startup plays.
 import crypto from "node:crypto";
 import { payable } from "../../world/engine.js";
@@ -20,14 +21,16 @@ const tell = (id, text) => { note(id, "world_team", null, text); emitTo([id], "w
 export async function endPay(d, text, but) { // the request is over. text: what everybody reads, but whoever ended it
   const p = d.pay;
   if (!p) return;
+  const all = people(d);
   d.pay = null; touch(d, true); // before anything is waited for: two last answers at once pay once
-  for (const id of people(d)) {
+  if (d.game && put(d, null, 0, ["free"])) spread(d, all); // null when it has been paid, or the company is over
+  for (const id of all) {
     const m = await gameOf(id);
     if (m) { m.asked = m.asked.filter((a) => a.id !== p.id); touch(m, true); }
     if (text && id !== but) tell(id, text); else emitTo([id], "world", {});
   }
 }
-export const lapse = async (d) => { if (d.pay && Date.now() - d.pay.at > LASTS) await endPay(d, `Nobody answered in time, so ${d.game.name} pays nothing out.`); };
+export const lapse = async (d) => { if (d.pay && Date.now() - d.pay.at > LASTS) await endPay(d, `Nobody answered in time. ${bills(d.pay.sum)} are back in ${d.game.name}.`); };
 async function now(id) { // the startup somebody plays, as it is at this second
   const d = await workplace(await gameFor(id));
   if (!d.game || d.game.over) throw say("There is no startup here.", 404);
@@ -43,6 +46,7 @@ export async function askPay(me, sum) {
   if (!several(d)) throw say("You are on your own. Nobody has to agree.", 409);
   if (d.pay) throw say("One payout at a time. Answer that one first.", 409);
   if (sum > most) throw say(most ? `Not more than ${bills(most)} can be paid out.` : "There is nothing to pay out yet.");
+  put(d, null, 0, ["hold", sum]); spread(d);
   d.pay = { id: crypto.randomBytes(5).toString("hex"), by: own, sum, yes: [own], at: Date.now() };
   touch(d, true);
   for (const id of people(d)) if (id !== own) {
@@ -56,14 +60,13 @@ export async function askPay(me, sum) {
 export async function answerPay(me, id, how) { // yes, or no; whoever has asked takes it back with a no
   const own = String(me._id), mine = await gameFor(own), d = await now(own), p = d.pay;
   if (p?.id !== id) { mine.asked = mine.asked.filter((a) => a.id !== id); touch(mine, true); throw say("That payout isn't open any more.", 404); }
-  if (how === "no") return endPay(d, p.by === own ? `${called(me)} doesn't want to pay out ${bills(p.sum)} any more.` : `${called(me)} said no. ${d.game.name} pays nothing out.`, own);
+  if (how === "no") return endPay(d, p.by === own ? `${called(me)} took the payout back. ${bills(p.sum)} are in ${d.game.name} again.` : `${called(me)} said no. ${bills(p.sum)} are back in ${d.game.name}.`, own);
   if (!p.yes.includes(own)) p.yes.push(own);
   mine.asked = mine.asked.filter((a) => a.id !== id);
   touch(mine, true); touch(d, true);
   const all = people(d);
   if (!all.every((x) => p.yes.includes(x))) return emitTo(all, "world", {});
-  const r = put(d, null, 0, ["take", p.sum]); // or what can be paid out by now, if that is less
-  if (!r) return endPay(d, `${d.game.name} has nothing left to pay out.`);
+  const r = put(d, null, 0, ["take", p.sum]);
   const { name, owed } = d.game, got = all.map((x) => [x, x === String(d._id) ? r.mine : owed?.[x] || 0]), ends = endPay(d);
   spread(d, all); show(d);
   await shareOut(d);

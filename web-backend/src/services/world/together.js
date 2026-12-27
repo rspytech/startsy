@@ -75,7 +75,7 @@ async function news(d, me, since) { // what a browser asks for now and then: let
 
 function allowed(d, seat, mine, move) { // what this person may do, with what only the server knows put into it; or null
   const [kind, x] = move;
-  if (kind === "env" || kind === "away" || kind === "take" || // paying out needs everybody's yes: payouts.js
+  if (kind === "env" || kind === "away" || ["take", "hold", "free"].includes(kind) || // paying out needs everybody's yes: payouts.js
      (seat >= 0 && !may(seat, move))) return null;
   if (LIGHT.includes(kind)) { const n = Math.floor(Math.min(kind === "tap" ? x : move[2], mine.taps)); if (!(n >= 1)) return null; mine.taps -= n; return kind === "tap" ? [kind, n, 1] : [kind, x, n, 1]; }
   if (kind === "gift") return giftToday(x) ? move : null;
