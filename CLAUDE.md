@@ -95,17 +95,17 @@ Repo: **rspytech/startsy** (public: free GitHub Pages needs it). The founder ask
 
 ## 4. Current state (update this section after every release)
 
-As of **2026-12-26** (one server for the app and the website):
+As of **2026-12-27** (one server for the app and the website):
 
 | What | Live | Development |
 |---|---|---|
 | App `frontend/` | `production-app` @ 15c16a6 (PR #35, 2026-12-21): login first with Dot, calmer type, update popup, saved feed, Search tab with the levels game; version 1.1.0, APK build 20ff9bbc | `development-app`: one small change, **not released**: founder or builder, never both (sign-up and Settings) |
 | Old app server `backend/` | removed from `production-app` (PR #22); Render `startsy` **suspended** 2026-12-16 (Render → startsy → Resume brings it back) | removed |
-| Website `website/` | `production-web` @ e6a57d5 (PR #42, 2026-12-26: a page that breaks no longer takes the whole game down, a lost page file is asked for again three times, own dropdowns in the game and Admin → World, the stage on every page of the game; #41: every screen fits from 320 px to a wide laptop and on a phone held sideways, both versions of the summary email in Admin → Emails; #40: startsy world made anew with simpler screens, competition in a city and real builders, one role per member; #39 the waiting place with Dot's chai stall, a starting server signs nobody out; #38 startsy world, the game, on top of the Community and on `/`; #37 profile reminder emails in Admin → Emails; #34 speed work, Search page with the levels game, level tags, Settings top right; #29 admin controls, feedback, links, Emails page) | `development-web`: the same |
+| Website `website/` | `production-web` @ 42c9653 (PR #43, 2026-12-27: the last sign-up step says what is missing; #42: a page that breaks no longer takes the whole game down, a lost page file is asked for again three times, own dropdowns in the game and Admin → World, the stage on every page of the game; #41: every screen fits from 320 px to a wide laptop and on a phone held sideways, both versions of the summary email in Admin → Emails; #40: startsy world made anew with simpler screens, competition in a city and real builders, one role per member; #39 the waiting place with Dot's chai stall, a starting server signs nobody out; #38 startsy world, the game, on top of the Community and on `/`; #37 profile reminder emails in Admin → Emails; #34 speed work, Search page with the levels game, level tags, Settings top right; #29 admin controls, feedback, links, Emails page) | `development-web`: also the harder game with its new rules, **unfinished: `/world` does not load there yet** |
 | Server `web-backend/` (website and app) | Render `startsy-web` runs b79791a (PR #41: startsy world in the summary email, section 9; #40: the server of the new game, one role per member, a reload no longer signs people out, section 11; #39: startsy world light enough for 100 players at once on the free plan, section 9; #38: startsy world; `GET /app/download`; #37: profile reminders, switched on; #36: `GET /public/pulse`, the totals for the phone widget) | `development-web`: the same |
 | Notification emails | **off** (`EMAIL_NOTIFICATIONS` not set) | built and tested |
 
-Release history (all merged at the founder's request: up to #35 and #37 to #42 in the browser, #36 by Claude through GitHub):
+Release history (all merged at the founder's request: up to #35 and #37 to #43 in the browser, #36 by Claude through GitHub):
 
 | PR | Into | What | Merge |
 |---|---|---|---|
@@ -147,12 +147,13 @@ Release history (all merged at the founder's request: up to #35 and #37 to #42 i
 | #40 | production-web | startsy world made anew: an idle game in a web app of its own (25 businesses, 52 cities), simpler screens in the game and in Admin → World, competition in a city, real builders hired for a salary; founder or builder, never both; a reload while the sign-in is renewed signs nobody out | 9ee2f56 |
 | #41 | production-web | every screen fits from 320 px phones to wide laptops, also a phone held sideways; startsy world in the summary email (an announcement for members without a startup, news for those with one) | b79791a |
 | #42 | production-web | "That did not load": a broken page leaves the rest of the game alone and says why, lost files are asked for again; own dropdowns in the game and Admin → World; the stage on every page of the game; server code unchanged | e6a57d5 |
+| #43 | production-web | the last sign-up step: the button can always be pressed and marks what is missing (it was switched off without a word, for good when the username check got no answer); released alone from `release/web-2026-12-27` | 42c9653 |
 
 Rollback tags (local only, never pushed): `pre-r1-20261203-1759-web` / `-app`, `pre-chat-20261203-web`,
 `pre-qafix-20261203-web`, `pre-hq-20261206-web` (851c1b2), `pre-crop-20261206-web` (4fac1f9),
 `pre-insights-20261210-web` (5162e4c), `pre-security-20261211-web` (069b99d),
 `pre-security-20261211-app` (e183202), `pre-cards-20261215-web` (b30bb2f), `pre-dashboard-20261215-web` (717f60b), `pre-oneserver-20261216-web` (12c9c21),
-`pre-oneserver-20261216-app` (e6ba615), `pre-phonecards-20261216-web` (3b501c9), `pre-dot-20261217-web` (3cb5037), `pre-dot3-20261217-web` (627bdef), `pre-dotlines-20261217-web` (f6ad621), `pre-paragraph-20261218-web` (c7e40b0), `pre-admin-20261220-web` (0dbfb8c), `pre-emaillook-20261220-web` (b755754), `pre-emaildms-20261220-web` (b1c9a51), `pre-uniquelinks-20261220-web` (0c5892a), `pre-game-20261220-web` (c3c5e3b), `pre-levels-20261221-web` (25495ce), `pre-search-20261221-app` (ee643fa), `pre-profile-20261225-web` (0e4bc70), `pre-world-20261225-web` (769e9c7), `pre-freeplan-20261225-web` (b95fc43), `pre-idle-20261226-web` (6d88977), `pre-worldmail-20261226-web` (9ee2f56), `pre-pages-20261226-web` (b79791a). PR #36 has no tag: the live code before it was 1b8c511. To undo a release,
+`pre-oneserver-20261216-app` (e6ba615), `pre-phonecards-20261216-web` (3b501c9), `pre-dot-20261217-web` (3cb5037), `pre-dot3-20261217-web` (627bdef), `pre-dotlines-20261217-web` (f6ad621), `pre-paragraph-20261218-web` (c7e40b0), `pre-admin-20261220-web` (0dbfb8c), `pre-emaillook-20261220-web` (b755754), `pre-emaildms-20261220-web` (b1c9a51), `pre-uniquelinks-20261220-web` (0c5892a), `pre-game-20261220-web` (c3c5e3b), `pre-levels-20261221-web` (25495ce), `pre-search-20261221-app` (ee643fa), `pre-profile-20261225-web` (0e4bc70), `pre-world-20261225-web` (769e9c7), `pre-freeplan-20261225-web` (b95fc43), `pre-idle-20261226-web` (6d88977), `pre-worldmail-20261226-web` (9ee2f56), `pre-pages-20261226-web` (b79791a), `pre-signupfix-20261227-web` (e6a57d5). PR #36 has no tag: the live code before it was 1b8c511. To undo a release,
 revert its PR on GitHub (with the founder's OK); for the app server, Render → startsy → Events → Rollback.
 
 Older snapshot tags: `production-snapshot-2026-11-07` (old back end 0b9f871), `production-snapshot-2026-11-10-frontend`
