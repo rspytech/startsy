@@ -2,8 +2,10 @@
 
 startsy is a network for India's first-time founders and the people who build with them.
 
-- **Website:** [startsy.in](https://startsy.in): community feed, profiles, chat, and HQ for a startup's team.
-- **Android app:** the same community on the phone, with the same accounts as the website.
+- **Website:** [startsy.in](https://startsy.in): community feed, profiles, chat, HQ for a startup's team, and startsy world.
+- **startsy world:** a free game on the website about running a startup: open a business in an Indian city, serve customers,
+  hire, raise money, find a co-founder, and try not to go bankrupt. How it works: [docs/WORLD.md](docs/WORLD.md).
+- **Android app:** the same community on the phone, with the same accounts as the website (without the game).
 
 ## How the pieces fit
 
@@ -25,6 +27,7 @@ The repo has four branches. The app branches hold the app; the web branches hold
 | `frontend/` | The **Android app** (React Native, Expo). | `production-app`, `development-app` | Expo builds the APK when `production-app` changes |
 | `website/` | **startsy.in**: the landing page, blog, member area and the admin pages (React, Vite). | `production-web`, `development-web` | GitHub Pages, when `production-web` changes |
 | `web-backend/` | The **server** for both the website and the app: accounts, posts, chat, notifications, HQ (Node, Express, MongoDB). | `production-web`, `development-web` | Render (`startsy-web`), when `production-web` changes |
+| `docs/WORLD.md` | How startsy world works: every rule, and where its code is. | web branches | nothing |
 | `docs/marketing/` | The feature list handed to marketing. | web branches | nothing |
 | `.github/workflows/` | The job that publishes startsy.in. | web branches | GitHub Actions |
 | `.githooks/` | Local safety checks that stop commits and pushes to the production branches. | all | nothing |
@@ -47,7 +50,8 @@ The repo has four branches. The app branches hold the app; the web branches hold
 |---|---|
 | `src/pages/public/` | Pages anyone can see: landing, blog, log in, sign up, privacy, terms. |
 | `src/pages/app/` | The member area: feed, posts, profiles, messages, notifications, settings, HQ (`hq/`). |
-| `src/pages/admin/` | The admin pages: numbers, Insights, moderation, users, articles, topics, pins. |
+| `src/pages/admin/` | The admin pages: numbers, Insights (visitors), World (the game), Links (trackable addresses), Users, Feedback, Emails, moderation, articles, topics, pins. |
+| `src/world/` | startsy world, a web app of its own inside the site: its screens, pictures and sounds. |
 | `src/components/`, `src/lib/` | Shared pieces and helpers (server calls, live chat, formatting). |
 | `scripts/postbuild.mjs`, `build-with-admin.sh` | Build steps that make one page per address for GitHub Pages, plus the blog pages and sitemap. |
 | `tests/e2e.mjs` | Browser tests on a phone-size and a desktop-size screen. |
@@ -57,8 +61,9 @@ The repo has four branches. The app branches hold the app; the web branches hold
 | Path | What it holds |
 |---|---|
 | `src/routes/` | Every address the app and website call (all start with `/web/v1/`). |
+| `src/world/` | The rules of startsy world. The browser and the server play by the same ones. |
 | `src/models/` | The shape of what is stored: users, posts, comments, chats, notifications, HQ records. |
-| `src/services/` | The work behind the addresses: sign-in tokens, emails, uploads, live chat, phone notifications, Insights. |
+| `src/services/` | The work behind the addresses: sign-in tokens, emails, uploads, live chat, phone notifications, Insights. `services/world/` keeps the games. |
 | `src/config/`, `src/middleware/` | Settings read from the environment, the admin list, login checks and rate limits. |
 | `scripts/test-server.mjs` | A copy of the server with made-up data, for testing on a PC. |
 | `tests/` | Automated tests (`npm test`). |
