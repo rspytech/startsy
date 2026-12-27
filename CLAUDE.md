@@ -87,7 +87,7 @@ As of **2026-12-28**. What exactly is live: `git log -1 origin/production-web`, 
 
 | What | Live | Only on a development branch |
 |---|---|---|
-| Website and server | PR #44 (2026-12-28): the harder startsy world, payouts every co-founder agrees to, a shorter sign-up, one guide | messages in the game only at the top of a page; how hard decisions are, in Admin -> World -> Control; the revenue of every city, and growing in it; a clearer form for asking the startsy fund |
+| Website and server | PR #44 (2026-12-28): the harder startsy world, payouts every co-founder agrees to, a shorter sign-up, one guide | messages in the game only at the top of a page; how hard decisions are, in Admin -> World -> Control; the revenue of every city, and growing in it; a clearer form for asking the startsy fund, with numbers typed in and counter offers from both sides |
 | Android app | version 1.1.0 (PR #35, 2026-12-21, APK build 20ff9bbc) | founder or builder, never both, at sign-up and in Settings. Look at it on the emulator before the next APK; until then the app's second tick gets "Pick one" |
 
 Releases so far (the full list with descriptions: the closed pull requests on GitHub):
@@ -292,10 +292,11 @@ Startups with the same business in the same city share its customers, and the be
 
 #### Money
 
-- **All investment comes from the startsy fund,** and a real person (the owner of startsy) reads every request. The founder sells 5
-  to 25% at a price of their choosing, says what the money is for, and shows one to three slides of the startup's own numbers. A tenth of the money lands
+- **All investment comes from the startsy fund,** and a real person (the owner of startsy) reads every request. The founder types in
+  the money and the part (0.1 to 100%, all of it sells the company), says what it is for, and shows one to three slides of the startup's own numbers. A tenth of the money lands
   in the bank, the rest goes into product or marketing; the form says both sums. The answer:
-  yes, no (with a note) or another offer, which may be to buy all of it. No answer in three days: a small present, and they can ask again.
+  yes, no (with a note) or a counter offer, which may be to buy all of it. The founder takes it, says no, or answers with numbers of their own, and so back
+  and forth (`talk` in the record) until one says yes or no; both sides see what was named before. No answer in three days: a small present, and they can ask again.
 - **A loan** from S Bank, paid back with a fee.
 
 #### Bankruptcy
@@ -361,7 +362,7 @@ keeps their own startup; the bought one adds part of its profit to theirs, and i
   commodities, decisions (easy, usual, hard, brutal: what the answers to surprises cost and how much a wrong one hurts), presents for everybody. Each goes in steps, and the last one shows what it would do to the startups before anything is sent. It
   arrives in open games within about eight seconds. Players see what happens, not that it came from you. "What you changed" lists everything,
   with "End it" and "Take it back".
-- **Fund:** every request with its slides and the startup's true numbers; give what was asked, make another offer (any sum and part,
+- **Fund:** every request with its slides and the startup's true numbers; give what was asked, make a counter offer (any sum and part, as often as it takes,
   100% buys the company) or say no, with a note.
 
 ### For whoever builds on it
@@ -635,7 +636,7 @@ labels, purple, uppercase tracked labels or exclamation marks.
 | 2026-12-27 | startsy world gets hard: every bill higher, eight hours below zero is bankrupt, with the reasons and a new start; everything open from the first day; hiring is luck, letting go costs; money only from the startsy fund, answered by the founder in Admin -> World; real people join as co-founders for a part both agree on, founders and builders alike; founders can buy each other's companies; an account of one's own, homes, cars, planes, boats, islands and gifts that stand in the cities, the richest list; every achievement can be posted. Current players keep everything except their team, which is let go once |
 | 2026-12-27 | startsy world payouts: the founder or any co-founder asks, every co-founder has to agree, paid by each one's part, only from what the company has earned, the sum set aside for one real day; only whoever has the highest part removes a co-founder. A player's own money is theirs to use as they like, also in somebody else's startup (not built yet) |
 | 2026-12-28 | One document (this file) with everything about startsy and startsy world, and the README; sign-up for founders and builders asks only what other members need |
-| 2026-12-28 | startsy world: messages only at the top of a page; the owner sets how hard the decisions are; every city shows its revenue, and one can grow in it; asking for funding is three plain questions with the real sums |
+| 2026-12-28 | startsy world: messages only at the top of a page; the owner sets how hard the decisions are; every city shows its revenue, and one can grow in it; asking for funding is three plain questions with the real sums, the founder types the money and the part, and both sides can make counter offers |
 | 2026-12-16 | One server for the app and the website (`web-backend/`); the old app server, its admin panel and code removed; old app server suspended the same day; old app database `startsy` kept for now |
 
 ---
