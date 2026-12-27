@@ -379,6 +379,7 @@ export default function Layout() {
     if (kind === 'joined') { sound('stage'); toast('people', `${called(what)} is your co-founder now and runs ${lower(DUTIES[what.h][0])}.`, { what: 'cofounder', friend: called(what) }) }
     if (kind === 'gone') toast('person', `${called(what)} has left. The job is open again.`)
     if (kind === 'stage') { sound('stage'); party(what) } // somebody else has moved the startup up
+    if (kind === 'asked' && what.kind === 'pay') { sound('letter'); return toast('bill', `${what.who?.by || 'Somebody'} wants to pay out §${num(what.sum)}. Everybody has to agree.`) }
     if (kind === 'letter' || kind === 'asked') { const p = signed(what), deal = what.kind === 'deal' && what.who?.biz; sound('letter'); toast(p || deal ? 'shake' : 'letter', p ? `${p.name} has signed. Shake hands, and it starts.` : kind === 'asked' && deal ? `${what.who.name} has an offer for you.` : 'Something has come for you.') }
     if (kind === 'rush') sound('rush')
     if (kind === 'fixed') { sound('claim'); cheer(); toast('tick', 'Solved. Everything runs again.') }

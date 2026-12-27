@@ -69,13 +69,14 @@ async function news(d, me, since) { // what a browser asks for now and then: let
   await split(d);
   if (me === d) await collect(d);
   show(d); touch(d); if (me !== d) touch(me);
-  const deals = await dealing(d), x = await box(me, since);
-  return me === d ? { ...x, ...deals } : { ...x, letters: [], sent: [], orders: deals.orders }; // their own wait with their own startup
+  const deals = await dealing(d), x = { ...(await box(me, since)), pay: d.pay };
+  return me === d ? { ...x, ...deals } : { ...x, me: me.game?.me || me.me, letters: [], sent: [], orders: deals.orders }; // their own wait with their own startup
 }
 
 function allowed(d, seat, mine, move) { // what this person may do, with what only the server knows put into it; or null
   const [kind, x] = move;
-  if (kind === "env" || kind === "away" || (seat >= 0 && !may(seat, move))) return null;
+  if (kind === "env" || kind === "away" || kind === "take" || // paying out needs everybody's yes: payouts.js
+     (seat >= 0 && !may(seat, move))) return null;
   if (LIGHT.includes(kind)) { const n = Math.floor(Math.min(kind === "tap" ? x : move[2], mine.taps)); if (!(n >= 1)) return null; mine.taps -= n; return kind === "tap" ? [kind, n, 1] : [kind, x, n, 1]; }
   if (kind === "gift") return giftToday(x) ? move : null;
   if (kind === "buy") return dated(move) ? move : null;
@@ -85,7 +86,7 @@ function allowed(d, seat, mine, move) { // what this person may do, with what on
   return letter ? ["mail", letter] : null;
 }
 const Said = z.object({ sid: z.string().max(24), since: z.number().optional(), moves: z.array(z.tuple([z.number().int().min(1), z.string().max(12)]).rest(z.any())).max(80).default([]) }).strict();
-export async function playing(id, said, closed, shareOut) { // one message of a browser: what its player has done, or only that they are here (since). closed(d): the startup has been sold
+export async function playing(id, said, closed, lapse) { // one message of a browser: what its player has done, or only that they are here (since). closed(d): the startup has been sold; lapse(d): a payout nobody has answered
   const { sid, since, moves } = Said.parse(said);
   await Promise.all([board(), economy()]);
   const me = await gameOf(id), d = me?.job ? await gameOf(me.job.at) : me, seat = d?.game ? seatOf(d, id) : NaN, c = d && tableOf(d), mine = c?.at[id];
@@ -102,9 +103,9 @@ export async function playing(id, said, closed, shareOut) { // one message of a 
   }
   spread(d, all);
   if (s.over) { await closed(d); return { k: mine.k }; }
-  if (Object.keys(s.owed || {}).length) await shareOut(d);
   if (moves.some(([, kind]) => !LIGHT.includes(kind))) show(d);
   touch(d);
+  if (since !== undefined) await lapse(d);
   const more = since === undefined ? {} : { ...(await news(d, me, since)), name: s.name, here: here(d) };
   return { ...more, n: c.n, t: s.t, k: mine.k, mark: mark(s), age: age(d) };
 }

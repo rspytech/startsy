@@ -3,7 +3,7 @@
 // services/world/crew.js (who works where) and together.js (how several people play one startup).
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useOutletContext } from 'react-router-dom'
-import { CITY, valueOf, vested } from '../../../web-backend/src/world/engine.js'
+import { CITY, leader, valueOf, vested } from '../../../web-backend/src/world/engine.js'
 import { HEADS } from '../../../web-backend/src/world/numbers.js'
 import RoleTag from '../components/RoleTag'
 import { Avatar, Spinner } from '../components/ui'
@@ -141,7 +141,7 @@ function Apart({ s, p, onClose }) { // p: the co-founder the founder parts with;
   const go = async () => { setBusy(true); try { await endJob(p?.id) } catch (e) { toast('close', e.message) } onClose() } // the frame says who has gone, and leads on
   return (
     <Sheet title={p ? `Part ways with ${first(p)}?` : `Leave ${s.name}?`} onClose={onClose}>
-      <p className="text-soft">{p ? good ? `They keep the ${has} they have earned. The rest comes back to you.` : 'Their part comes back to you.' : `${good ? `You keep the ${has} you have earned, the rest` : 'Your part'} goes back to ${first(crew[0])}. ${own ? 'Your own startup wakes up again.' : 'Then you can open a startup of your own.'}`}</p>
+      <p className="text-soft">{p ? good ? `They keep the ${has} they have earned. The rest goes back to ${seat < 0 ? 'you' : first(crew[0])}.` : `Their part goes back to ${seat < 0 ? 'you' : first(crew[0])}.` : `${good ? `You keep the ${has} you have earned, the rest` : 'Your part'} goes back to ${first(crew[0])}. ${own ? 'Your own startup wakes up again.' : 'Then you can open a startup of your own.'}`}</p>
       <Btn tone="red" className="w-full" disabled={busy} data-cta="world_leave" onClick={go}>{p ? 'Part ways' : 'Leave'}</Btn>
       <Btn tone="quiet" className="w-full" onClick={onClose}>Stay together</Btn>
     </Sheet>
@@ -155,7 +155,7 @@ export function Colleague({ s, h, brings, train, onClose }) { // a co-founder an
       <Figures list={[['Owns', part(s.crew[h][2])], ['For good', part(vested(s, h)), 'vesting'], [brings[0], brings[1], '', 'text-go']]} />
       <p className="text-soft">Decides about {lower(DUTIES[h][0])}.</p>
       {train}
-      <div className="flex gap-2"><Link to={`/u/${p.username}`} className="w-btn quiet !flex flex-1">Profile</Link>{(me || S.seat < 0) && <Btn tone="quiet" className="flex-1" onClick={() => setSure(true)}>{me ? 'Leave' : 'Part ways'}</Btn>}</div>
+      <div className="flex gap-2"><Link to={`/u/${p.username}`} className="w-btn quiet !flex flex-1">Profile</Link>{(me || leader(s) === S.seat) && <Btn tone="quiet" className="flex-1" onClick={() => setSure(true)}>{me ? 'Leave' : 'Part ways'}</Btn>}</div>
     </Sheet>
   )
 }

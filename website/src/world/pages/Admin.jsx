@@ -5,6 +5,7 @@ import { AUTO_FROM, afterSwap, calm, clock, headDoes, levelCost, noticePay, pers
 import { OFFICE } from '../../../../web-backend/src/world/numbers.js'
 import { PAPERS } from '../../../../web-backend/src/world/path.js'
 import { Colleague, Hiring, Job, Real, called, part } from '../Crew'
+import { PayCard } from '../Payout'
 import { Person, cheering } from '../Pictures'
 import { Office } from '../art/rooms'
 import { num, pct, real } from '../format'
@@ -54,7 +55,9 @@ function Team({ s }) {
   const search = (h) => { const r = play('head', h, 1); if (r) { setFresh(true); setOne(h) } return r }
   return (
     <Part does="head">
+      {S.pay && <PayCard />}
       {S.seat >= 0 && <Job />}
+      {!S.pay && <PayCard />}
       <header className="flex min-h-8 items-baseline justify-between gap-3 px-1"><h1 className="font-display text-lg">Team</h1>{pay > 0 && <span className="text-[0.8125rem] text-muted">Salaries <Money n={-pay} className="text-soft" /> an hour<Why term="payroll" /></span>}</header>
       <ul className="w-box w-list">
         {TEAM.map(([title, what], h) => {

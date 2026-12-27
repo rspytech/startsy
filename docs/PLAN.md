@@ -7,7 +7,7 @@ Who does what (founder, 2026-12-27: plan with the strongest, build and test with
 
 **Progress** (tick a step in its own commit; a new session goes on with the first open one):
 - [x] 1 Small places · [x] 2 Team and co-founders · [x] 3 Funding, the game loads again · [x] 4 Losing money and bankruptcy · [x] 5 Own money, Life, richest · [x] 6 Buying companies · [x] 7 Posting · [x] 8 Newcomer and cities
-- [ ] 8b Payouts and removing co-founders (before the release) · [ ] 9 Tests · [ ] 10 Clean code, README · [ ] 11 Documents · [ ] 12 Ask about the release
+- [x] 8b Payouts and removing co-founders (before the release) · [ ] 9 Tests · [ ] 10 Clean code, README · [ ] 11 Documents · [ ] 12 Ask about the release
 
 If the usage limit gets close: commit what works, push, tick what is done, and write under the open step what is left of it. Nothing is lost then.
 

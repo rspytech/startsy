@@ -4,7 +4,7 @@
 // joins somebody has no startup of their own as long. One they had before sleeps until they leave. Nobody works for a salary any more: builders who did before that day are free again.
 import { WebUser } from "../../models/WebUser.js";
 import { DAY, HEADS, HOUR } from "../../world/numbers.js";
-import { calm, purseOf, repFor, repOf, vested } from "../../world/engine.js";
+import { calm, leader, purseOf, repFor, repOf, vested } from "../../world/engine.js";
 import { num } from "../../world/money.js";
 import { emitTo } from "../live.js";
 import { authorCard } from "../shape.js";
@@ -14,6 +14,7 @@ import { board, show, tell, workers } from "./board.js";
 import { gameFor, gameOf, touch } from "./games.js";
 import { economy } from "./economy.js";
 import { ask, called, isOpen, letterFor, note, post, running, say } from "./letters.js";
+import { endPay, lapse } from "./payouts.js";
 import { people, present, put, seatOf, several, spread } from "./together.js";
 
 const PAGE = 20, REAL_DAY = 864e5;
@@ -93,17 +94,20 @@ function begin(d, m, h, share) {
   touch(d, true);
   emitTo([d._id, m._id], "world", {});
 }
+const OFF = "Somebody has come or gone, so the payout is off. Ask again.";
 export function takeIn(d) { // whoever has said yes begins
   present(d);
   for (const [h, id, share] of d.joins) put(d, null, 0, ["mail", { does: [["hire", h, id, share]] }]);
   Object.assign(d, { joins: [], rev: d.rev + 1, told: null });
   show(d); spread(d); touch(d, true);
+  endPay(d, OFF).catch((e) => console.error("World payout not ended:", e.message));
 }
 export async function workplace(me) { // the startup somebody plays: the one they work in, else their own
   let d = me.job ? await gameOf(me.job.at) : me;
   if (d?.game) for (const [id, part] of [...Object.values(d.game.crew).map((c) => [c[0], c[2]]), ...d.joins.map((j) => [j[1], j[2]])]) if (!part) await leave(id, "rules"); // had a salary, not a part of the company
   if (!me.job) d = me;
   if (d?.game && d.joins.length) takeIn(d);
+  if (d?.game) await lapse(d);
   if (d === me || (d?.game && seatOf(d, me._id) >= 0)) return d;
   ended(me); // the server stopped between saving the two of them
   return me;
@@ -129,10 +133,19 @@ const LEFT = { // [what the founder hears, what the other one hears]. part: what
   broke: (who, name, part) => [null, `${name} is bankrupt${part && `. After the debts, your part brought you ${part}`}. You are free again.`],
 };
 const bills = (n) => `${num(n)} S bills`;
-export async function leave(id, how = "left") { // somebody's job ends
+export async function part(me, id) { // somebody has to go: only whoever owns the most decides that, and never about the founder
+  const d = await workplace(await gameFor(me._id)), them = await gameOf(id);
+  if (!d.game || (!them?.job && String(d._id) !== String(id)) || (them.job && them.job.at !== String(d._id))) throw say("That job is over already.", 404);
+  if (!them.job || String(me._id) === String(id)) throw say("The startup belongs to its founder.", 403);
+  if (seatOf(d, me._id) !== leader(d.game)) throw say("Only whoever owns the biggest part can decide that.", 403);
+  return leave(id, "out", me);
+}
+export async function leave(id, how = "left", by) { // somebody's job ends. by: who has decided it
   const m = await gameOf(id), d = m?.job && (await gameOf(m.job.at));
   if (!m?.job) return;
   const { h } = m.job, name = d?.game?.name || "The startup", all = d?.game ? people(d) : [];
+  if (d) await endPay(d, how === "left" || how === "out" ? OFF : "", String(id));
+  if (!m.job) return;
   let part = "";
   if (d?.game && seatOf(d, id) >= 0) {
     if (!d.game.over) present(d);
@@ -142,7 +155,8 @@ export async function leave(id, how = "left") { // somebody's job ends
     if (d.game.over) delete d.game.crew[h]; else { put(d, null, 0, ["mail", { does: [["quit", h, ...(how === "rules" ? [d.game.team[h]] : [])]] }]); show(d); spread(d, all); }
   } else { if (d) d.joins = d.joins.filter((j) => j[1] !== String(id)); ended(m); }
   if (d) touch(d, true);
-  const [toFounder, toThem] = LEFT[how](called(await WebUser.findById(id).select("name username").lean()), name, part);
+  const who = called(await WebUser.findById(id).select("name username").lean()), [toFounder = null, toThem] = LEFT[how](who, name, part);
+  if (by && String(by._id) !== String(d._id)) note(d._id, "world_team", by._id, `${called(by)} owns the most of ${name} and has parted ways with ${who}. The job is open again.`);
   if (toFounder && d) note(d._id, "world_team", id, toFounder);
   if (toThem) note(id, "world_team", d?._id || null, toThem);
   emitTo([id], "world", {});

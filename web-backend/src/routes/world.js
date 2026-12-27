@@ -18,13 +18,14 @@ import { CAPITAL, HEADS } from "../world/numbers.js";
 import { USES } from "../world/path.js";
 import { onPlay } from "../services/live.js";
 import { board, inWords, isFirst, named, newsSince, online, ranking, richOf, richest, theMap, today, town, workers } from "../services/world/board.js";
-import { answer, closed, everybody, leave, offer, shareOut } from "../services/world/crew.js";
+import { answer, closed, everybody, leave, offer, part } from "../services/world/crew.js";
 import * as deals from "../services/world/deals.js";
 import { economy, envFor } from "../services/world/economy.js";
 import { answerFirm, firms, offerFirm } from "../services/world/firms.js";
 import { gameOf } from "../services/world/games.js";
 import { askFund, cheer, invite, isOpen, say, takeFund } from "../services/world/letters.js";
 import { market } from "../services/world/market.js";
+import { answerPay, askPay, lapse } from "../services/world/payouts.js";
 import * as play from "../services/world/play.js";
 import { playing } from "../services/world/together.js";
 
@@ -51,7 +52,7 @@ r.post("/world/start", member, body(z.object({
   guest: z.object({ seed: z.number().int().min(0).max(2 ** 31), parts: parts(6) }).strict().optional(),
 }).strict()), run(async (req) => play.start(req.user._id, req.body, req.body.by && (await WebUser.findOne({ username: req.body.by.toLowerCase(), status: "active" }).select("_id").lean())?._id)));
 r.post("/world/name", member, body(z.object({ name }).strict()), run((req) => play.rename(req.user._id, req.body.name)));
-onPlay((id, said) => playing(id, said, closed, shareOut)); // a startup that several people play: over the live connection
+onPlay((id, said) => playing(id, said, closed, lapse)); // a startup that several people play: over the live connection
 r.post("/world/over", member, body(z.object({ how: z.enum(["restart", "erase"]) }).strict()), run((req) => play.over(req.user._id, req.body.how)));
 
 // ---- looking around: visitors see the startups, members also who runs them --------------------------------------------------------------------
@@ -118,10 +119,12 @@ r.get("/world/people", member, query(z.object({ q: z.string().trim().max(60).def
 r.post("/world/job", member, body(z.object({ id: person, h: z.number().int().min(0).max(HEADS.length - 1), share }).strict()), run(async (req) => offer(req.user, await friendly(req), req.body.h, req.body.share)));
 r.post("/world/job/answer", member, body(z.object({ id: z.string().max(20), how: z.enum(["yes", "no", "share"]), share: share.optional() }).strict().refine((x) => x.how !== "share" || x.share, "Name a number.")), run((req) => answer(req.user, req.body.id, req.body.how, req.body.share)));
 r.post("/world/job/end", member, body(z.object({ id: person.optional() }).strict()), run(async (req) => { // without an id: I leave; with one: somebody else has to
-  const { id } = req.body, who = await gameOf(id || req.user._id);
-  if (!who?.job || (id && who.job.at !== String(req.user._id))) throw say("That job is over already.", 404);
-  return leave(id || req.user._id, id ? "out" : "left");
+  if (req.body.id) return part(req.user, req.body.id);
+  if (!(await gameOf(req.user._id))?.job) throw say("That job is over already.", 404);
+  return leave(req.user._id);
 }));
+r.post("/world/pay", member, body(z.object({ sum: price }).strict()), run((req) => askPay(req.user, req.body.sum)));
+r.post("/world/pay/answer", member, body(z.object({ id: z.string().max(20), how: z.enum(["yes", "no"]) }).strict()), run((req) => answerPay(req.user, req.body.id, req.body.how)));
 
 // ---- the card on top of the Community, and on a profile --------------------------------------------------------------------------------------------
 export async function worldCard(me) {

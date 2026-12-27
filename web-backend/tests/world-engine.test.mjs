@@ -499,15 +499,16 @@ test("a founder's own money: a dividend leaves the bills of eight hours in the c
   const { s } = play({ biz: "kitchen", days: 2 });
   Object.assign(s, { own: 0.7, crew: { 1: ["mira", s.t, 0.2] }, holders: [["ravi", 0.05]], cash: 0, outside: 0 }); s.cash = E.billsOf(copy(s)) * 108;
   const { cash } = s, had = E.purseOf(s.me), more = s.today[E.BOOK.more];
-  for (const bad of [["take", 4], ["take", -1], ["take"], ["put"]]) assert.equal(E.act(copy(s), bad), null, JSON.stringify(bad));
-  const { taken, mine } = E.act(s, ["take", 2]);
+  for (const bad of [["take", 0], ["take", -1], ["take", 1.5], ["take"], ["put"]]) assert.equal(E.act(copy(s), bad), null, JSON.stringify(bad));
+  const { taken, mine } = E.act(s, ["take", Math.floor(E.payable(s) / 2)]);
   assert.ok(Math.abs(taken / (cash * (50 / 108)) - 1) < 0.01 && s.cash === cash - taken && s.today[E.BOOK.more] === more - taken);
   assert.deepEqual([mine, E.purseOf(s.me) - had, s.owed], [Math.floor(taken * 0.7), mine, { mira: Math.floor(taken * 0.2), ravi: Math.floor(taken * 0.05) }], "the rest belongs to the fund");
-  E.act(s, ["take", 3]); assert.ok(E.payable(s) <= 1 && s.owed.mira > taken * 0.2 && E.act(copy(s), ["take", 3]) === null);
+  E.act(s, ["take", 1e15]); assert.ok(E.payable(s) <= 1 && s.owed.mira > taken * 0.2);
+  assert.deepEqual([[0.5, 0.3, 0.2], [0.4, 0.4, 0.2], [0.3, 0.5, 0.2], [0.2, 0.4, 0.4]].map(([own, a, b]) => E.leader({ own, crew: { 1: ["a", 0, a], 3: ["b", 0, b] } })), [-1, -1, 1, -1]); assert.equal(E.leader({ own: 1, crew: {} }), -1);
   s.cash = -1000; const own = E.purseOf(s.me), back = E.act(s, ["put"]).put;
   assert.ok(Math.abs(s.cash - Math.min(own - 1000, E.billsOf(s) * 8)) < 2 && E.purseOf(s.me) === own - back);
   assert.equal(E.act({ ...copy(s), cash: 5 }, ["put"]), null, "nobody buys their way up");
-  assert.equal(E.act(kitchen({ cash: 1e6 }), ["take", 3]), null, "there is no company yet");
+  assert.equal(E.act(kitchen({ cash: 1e6, outside: 0 }), ["take", 3]), null, "there is no company yet");
 });
 
 test("only what a company has earned can be paid out: not the fund's money, not a loan, not the founder's own, not what levels bring that are sold again", () => {

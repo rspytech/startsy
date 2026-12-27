@@ -149,6 +149,10 @@ export const monthly = (h, level, part) => wage(h, Math.max(1, level), part) * 2
 // What a co-founder may do: everything that is going on, and all of their own department. The rest is for the founder to decide.
 const ANYBODY = ["tap", "catch", "ev", "mend", "call", "ease", "goal", "visit"], DUTY = [["line", "less", "city"], ["chan", "pause", "move"], ["paper", "safe", "repay"], ["up", "price"], ["office", "head", "fire"]];
 export const may = (h, [kind, a]) => ANYBODY.includes(kind) || DUTY[h].includes(kind) || (kind === "auto" && a === h);
+export const leader = (s) => { // whose part is the highest: a co-founder's department, or -1 for the founder, also when two have the same. Only they part with a co-founder
+  const list = Object.entries(s.crew).sort((a, b) => b[1][2] - a[1][2]), [[h, c] = [], next] = list, more = (x) => c[2] > x + 1e-9;
+  return c && more(s.own) && (!next || more(next[1][2])) ? Number(h) : -1;
+};
 export const LATE = 5; // the stage from which a startup is big: Series A
 const layer = (s) => LAYERS[BUSINESSES[s.biz].layer];
 export const headDoes = (s, h, k = "does") => s.team[h] * personOf(s, h)[k] * (layer(s).heads.includes(h) ? FAVOURITE : 1); // two departments count more than the others in every layer
@@ -478,7 +482,7 @@ function earned(s) { // new badges
 // ---- the startsy fund and the bank ---------------------------------------------------------------------------------------------------
 export const roundOf = (s) => Math.min(ROUNDS.length - 1, Math.max(s.rounds.length, s.stage - 3)); // which round would be next
 export const billsOf = (s) => { const r = calm(s); return r.pay + r.rent + r.ads + r.fee; }; // an hour
-export const TAKE = [0.1, 0.25, 0.5, 1], KEEP = 8; // the parts of what is left over that can be taken out, and the hours of bills that stay in the company
+export const KEEP = 8; // the hours of bills that stay in the company
 export const payable = (s) => (working(s) ? Math.max(0, Math.floor(s.cash - Math.max(KEEP * billsOf(s), outsideOf(s)))) : 0);
 export const loanSum = (s) => { const b = around(s).bank; return b.open ? Math.floor((Math.max(0, calm(s).net) * b.hours) / 1000) * 1000 : 0; };
 
@@ -638,8 +642,8 @@ const ACTS = {
     s.had = [...s.had.slice(-29), "e" + id]; touched(s);
     return { eased: id };
   },
-  take(s, k) { // a dividend: everybody who owns a part of the company gets their part. The server passes on what is not the founder's (services/world/crew.js)
-    const n = Math.floor(payable(s) * (TAKE[k] || 0)), mine = Math.floor(n * s.own);
+  take(s, sum) { // a dividend: everybody who owns a part of the company gets their part. The server passes on what is not the founder's (services/world/crew.js), and with co-founders only it does this (payouts.js)
+    const n = whole(sum, 1, 1e18) ? Math.min(sum, payable(s)) : 0, mine = Math.floor(n * s.own);
     if (n < 1) return null;
     s.cash -= n; books(s, MORE, -n); s.me.purse = purseOf(s.me) + mine;
     for (const [id, part] of [...Object.values(s.crew).map((c) => [c[0], c[2]]), ...(s.holders || [])]) { const sum = Math.floor(n * part); if (sum) s.owed = { ...s.owed, [id]: (s.owed?.[id] || 0) + sum }; }

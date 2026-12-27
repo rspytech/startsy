@@ -32,7 +32,7 @@ async function answer(d, full, since) {
 export async function open(id, sid) { // this device plays from now on
   const me = await gameOf(id);
   if (!me) return { version: VERSION, day: today(), game: null, me: {}, letters: [], asked: [], online: online() };
-  const d = await workplace(me), about = () => ({ version: VERSION, day: today(), me: me.game ? me.game.me : me.me, ...(d !== me && { own: me.game?.name || null }), fund: d.fund, online: online() });
+  const d = await workplace(me), about = () => ({ version: VERSION, day: today(), me: me.game ? me.game.me : me.me, ...(d !== me && { own: me.game?.name || null }), fund: d.fund, pay: d.pay, online: online() });
   if (several(d)) return { ...(await arrive(d, me, sid)), ...about() };
   d.sid = sid; d.told = null;
   if (d.game) await collect(d);
