@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import { HOW, LIMITS, MOST, SHOW, hows, priceOfPart, slide } from '../../../web-backend/src/world/fund.js'
-import { owes, paperDone, roundOf, valueOf } from '../../../web-backend/src/world/engine.js'
+import { owes, paperDone, purseOf, roundOf, valueOf } from '../../../web-backend/src/world/engine.js'
 import { FREE, ROUNDS, STAGES, USES, liftOf } from '../../../web-backend/src/world/path.js'
 import { Account } from './Crew'
 import { cheer } from './Pictures'
@@ -97,17 +97,18 @@ function Request({ s }) { // for how much, what for, what to show: the money fir
 const Box = ({ title, children }) => <section className="w-box space-y-3 px-3.5 py-3.5" data-spot="round"><h1 className="font-display text-lg leading-tight">{title}</h1>{children}</section>
 export function Offered({ a }) { // the fund's own offer: take it, say no, or answer with numbers of one's own
   const s = useWorld().game, { toast } = useOutletContext(), [sure, setSure] = useState(false), [busy, setBusy] = useState(false), all = a.part >= 1, { fund } = S, [mine, setMine] = useState(null), [note, setNote] = useState(''), { sum, part, ok } = mine ? read(mine) : {} // mine: the counter offer while it is typed
+  const buy = a.buy, poor = buy && a.sum > purseOf(s.me) // the founder buys back, the fund has named its price
   const say = async (how) => {
     setBusy(true); setSure(false)
-    try { const l = await answerFund(a, how, how === 'offer' ? { sum, part, ...(note.trim() && { note: note.trim() }) } : undefined); if (how === 'offer') { sound('claim'); return toast('send', 'Your offer is on its way.') } if (l && openLetter(l)) { sound('stage'); cheer(); toast('bank', `§${num(a.sum)} from the startsy fund.`, 'raise') } } catch (e) { toast('close', e.message); setBusy(false) }
+    try { const l = await answerFund(a, how, how === 'offer' ? { sum, part, ...(note.trim() && { note: note.trim() }) } : undefined); if (how === 'offer') { sound('claim'); return toast('send', 'Your offer is on its way.') } if (l && openLetter(l)) { sound('stage'); cheer(); if (buy) toast('bank', `${share(a.part)} of ${s.name} is yours again.`); else toast('bank', `§${num(a.sum)} from the startsy fund.`, 'raise') } } catch (e) { toast('close', e.message); setBusy(false) }
   }
   return (
-    <Box title={<Say>{all ? `The startsy fund wants to buy all of ${s.name} for §${num(a.sum)}` : `The startsy fund offers §${num(a.sum)} for ${share(a.part)}`}</Say>}>
-      {!all && fund?.sum && <p className="text-soft"><Say>{`You asked for §${num(fund.sum)} for ${share(fund.part)}.`}</Say></p>}
+    <Box title={<Say>{buy ? `The startsy fund asks for §${num(a.sum)} for ${share(a.part)}` : all ? `The startsy fund wants to buy all of ${s.name} for §${num(a.sum)}` : `The startsy fund offers §${num(a.sum)} for ${share(a.part)}`}</Say>}>
+      {!all && fund?.sum && <p className="text-soft"><Say>{`You ${buy ? 'offered' : 'asked for'} §${num(fund.sum)} for ${share(fund.part)}.`}</Say></p>}
       {a.words && <Note text={a.words} />}
       <Talk list={a.talk} me={0} />
-      {mine ? <><Terms terms={mine} onChange={setMine} value={valueOf(s)} /><NoteField value={note} onChange={setNote} /><Btn className="w-full" snd="" disabled={busy || !ok} onClick={() => say('offer')}><span><Say>{ok ? `Offer ${part}% for §${num(sum)}` : 'Offer'}</Say></span></Btn><Btn tone="quiet" className="w-full" onClick={() => setMine(null)}>Back</Btn></>
-        : <><Btn className="w-full" snd="" disabled={busy} onClick={() => (all ? setSure(true) : say('yes'))}>{all ? 'Sell it' : 'Take it'}</Btn><div className="flex gap-2"><Btn tone="quiet" className="flex-1" disabled={busy} onClick={() => setMine(typed(a.sum, a.part))}>Counter offer</Btn><Btn tone="quiet" disabled={busy} onClick={() => say('no')}>No</Btn></div></>}
+      {mine ? <><Terms terms={mine} onChange={setMine} value={valueOf(s)} /><NoteField value={note} onChange={setNote} /><Btn className="w-full" snd="" disabled={busy || !ok} onClick={() => say('offer')}><span><Say>{!ok ? 'Offer' : buy ? `Offer §${num(sum)} for ${part}%` : `Offer ${part}% for §${num(sum)}`}</Say></span></Btn><Btn tone="quiet" className="w-full" onClick={() => setMine(null)}>Back</Btn></>
+        : <><Btn className="w-full" snd="" disabled={busy || poor} onClick={() => (all && !buy ? setSure(true) : say('yes'))}>{poor ? 'More than you have' : buy ? 'Pay it' : all ? 'Sell it' : 'Take it'}</Btn><div className="flex gap-2"><Btn tone="quiet" className="flex-1" disabled={busy} onClick={() => setMine(typed(a.sum, a.part))}>Counter offer</Btn><Btn tone="quiet" disabled={busy} onClick={() => say('no')}>No</Btn></div></>}
       {sure && <Sheet title={`Sell all of ${s.name}?`} onClose={() => setSure(false)}><p className="text-soft"><Say>{`You get §${num(Math.max(0, a.sum - owes(s)) * s.own)} on your own account, and the company is gone.`}</Say></p><Btn tone="red" className="w-full" onClick={() => say('yes')}>Sell it</Btn><Btn tone="quiet" className="w-full" onClick={() => setSure(false)}>Keep it</Btn></Sheet>}
     </Box>
   )
@@ -119,6 +120,7 @@ export function Round({ s }) { // where the next round stands
   if (!can('ask')) return <div data-spot="round"><Decides does="ask" /></div>
   if (a) return <Offered a={a} />
   if (l) { const [what, sum, x] = l.does[0]; return <Box title={<Say>{what === 'round' ? `The startsy fund is in: §${num(sum)} for ${share(x)}` : `The startsy fund has bought ${s.name}`}</Say>}>{l.note && <Note text={l.note} />}<Btn className="w-full" snd="" onClick={() => { if (openLetter(l)) { sound('stage'); cheer(); if (what === 'round') open({ tell: 'raise' }) } else toast('close', 'That did not work. Load the page again.') }}>Take it</Btn></Box> }
+  if (fund?.status === 'open' && fund.buy) return <Box title="Your offer is with the startsy fund"><p className="text-soft"><Say>{`§${num(fund.sum)} for ${share(fund.part)} of ${s.name}. Usually answered within a day or two, then you can ask for money again.`}</Say></p><Talk list={fund.talk} me={0} /></Box>
   if (fund?.status === 'open' && (same || fund.stage === undefined)) return (
     <Box title={`With the startsy fund since ${ago(fund.at).replace(' ago', '')}`}>
       <p className="text-soft">Usually answered within a day or two. After three days without an answer you get a small present and can ask again.</p>
@@ -128,7 +130,7 @@ export function Round({ s }) { // where the next round stands
     </Box>
   )
   if (s.rounds.length >= Math.min(ROUNDS.length, Math.max(1, s.stage - 2))) return <Box title={s.rounds.length < ROUNDS.length ? ROUNDS[roundOf(s)] : 'You have had every round'}><p className="text-soft">{s.rounds.length < ROUNDS.length ? 'One round in every stage. Move up, then ask for the next one.' : 'The next money comes from the S Exchange.'}</p></Box>
-  if (fund?.status === 'no' && same && !anew) return <Box title="Not this time">{fund.words && <Note text={fund.words} />}<p className="text-soft">Better numbers help. You can ask again a day after the answer.</p><Btn className="w-full" disabled={now - fund.answered < DAY} onClick={() => setAnew(true)}>Ask again</Btn></Box>
+  if (fund?.status === 'no' && same && !fund.buy && !anew) return <Box title="Not this time">{fund.words && <Note text={fund.words} />}<p className="text-soft">Better numbers help. You can ask again a day after the answer.</p><Btn className="w-full" disabled={now - fund.answered < DAY} onClick={() => setAnew(true)}>Ask again</Btn></Box>
   if (!paperDone(s, 0)) return <ul className="w-box w-list"><Item spot="round" pic={<Tile icon="stamp" hue={1} />} name={paperName(s.biz, 0)} sub={s.papers.some((x) => x[0] === 0) ? 'On its way. Then you can ask the startsy fund for money' : 'The startsy fund only gives money to a registered company'} right={!s.papers.some((x) => x[0] === 0) && <Btn small className="shrink-0" onClick={() => show({ page: 'admin', spot: 'paper-0' })}>Get it</Btn>} /></ul>
   return <Request s={s} />
 }

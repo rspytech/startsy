@@ -5,6 +5,7 @@ import { VERSION } from "../../world/numbers.js";
 import { buy, sell } from "../../world/life.js";
 import { asBefore, isOld } from "../../world/since.js";
 import { age, came, gameFor, gameOf, touch } from "./games.js";
+import { cardsById } from "../shape.js";
 import { online, show, tell, today } from "./board.js";
 import { closed, leave, shareOut, takeIn, workplace } from "./crew.js";
 import { dealing } from "./deals.js";
@@ -33,10 +34,11 @@ export async function open(id, sid) { // this device plays from now on
   const me = await gameOf(id);
   if (!me) return { version: VERSION, day: today(), game: null, me: {}, letters: [], asked: [], online: online() };
   const d = await workplace(me), about = () => ({ version: VERSION, day: today(), me: me.game ? me.game.me : me.me, ...(d !== me && { own: me.game?.name || null }), fund: d.fund, pay: d.pay, online: online() });
-  if (several(d)) return { ...(await arrive(d, me, sid)), ...about() };
+  const ids = (d.game?.holders || []).map((x) => x[0]), who = ids.length ? await cardsById(ids) : null, owners = ids.map((x) => who.get(x)).filter(Boolean).map((u) => ({ id: String(u._id || u.id), name: u.name || u.username, username: u.username })); // former co-founders who still own a part
+  if (several(d)) return { ...(await arrive(d, me, sid)), ...about(), owners };
   d.sid = sid; d.told = null;
   if (d.game) await collect(d);
-  return { ...(await answer(d, true, Date.now() - 12 * 36e5)), ...about() };
+  return { ...(await answer(d, true, Date.now() - 12 * 36e5)), ...about(), owners };
 }
 
 // The moves of a browser: `parts` go on from its number `rev`, and each is [moves, the second it ends at, how the startup looks then].

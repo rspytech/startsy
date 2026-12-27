@@ -3,7 +3,7 @@
 // Offices, banks and apps have startsy names here, never real ones (founder, 2026-12-25): S Bank, S Tax, S Office, S Exchange, S Pay ...
 import { BUSINESSES } from '../../../web-backend/src/world/businesses.js'
 import { COVER } from '../../../web-backend/src/world/economy.js'
-import { CITY, calm, clock, crowd, fortune, live, runRate, scales, shares, payable, valueOf } from '../../../web-backend/src/world/engine.js'
+import { CITY, brinkOf, calm, clock, crowd, fortune, live, runRate, scales, shares, payable, valueOf } from '../../../web-backend/src/world/engine.js'
 import { OFFICE } from '../../../web-backend/src/world/numbers.js'
 import { PAPERS } from '../../../web-backend/src/world/path.js'
 import { num, pct, small } from './format'
@@ -24,7 +24,7 @@ export const TERMS = {
   expenses: ['Expenses', 'Everything that goes out: COGS, salaries, rent, marketing and the loan. Revenue minus expenses is your net profit.', (s, r) => `§${num(spends(r))} an hour, of every 100 S bills you take in ${Math.round((spends(r) / Math.max(1, r.rev)) * 100)}`, 'Look at the biggest one first. Finance shows each of them.'],
   net: ['Net profit', 'What is truly yours at the end, after every cost and the interest. The bottom line.', (s, r) => `§${num(r.net)} an hour`, 'It is the number that fills your bank.'],
   burn: ['Burn rate', 'How much more goes out than comes in. A startup burns cash when it grows faster than it earns.', (s, r) => (r.net < 0 ? `§${num(-r.net)} an hour` : 'None: you earn more than you spend'), 'Sell places nobody needs, pause weak campaigns, or bring more people.'],
-  runway: ['Runway', 'How long your cash lasts at the present burn. When it is gone, S Bank waits for eight hours, and then the company is bankrupt.', (s, r) => (r.net < 0 ? `${small(runwayOf(s, r))} hours of the game` : 'Endless, because you make a profit'), 'Cut what costs more than it brings while it is still long.'],
+  runway: ['Runway', 'How long your cash lasts at the present burn. When it is gone the company goes below zero, and too far below it is bankrupt.', (s, r) => (r.net < 0 ? `${small(runwayOf(s, r))} hours of the game` : 'Endless, because you make a profit'), 'Cut what costs more than it brings while it is still long.'],
   cac: ['CAC', 'Customer acquisition cost: what your marketing pays to win one new customer.', (s, r) => (r.paid ? `§${small(cacOf(r))} for each` : 'No marketing yet'), 'Use the channels that fit your customers and your city.'],
   ltv: ['LTV', 'Lifetime value: the gross profit one customer leaves over all their visits.', (s, r) => `§${small(ltvOf(r))}`, 'A better rating brings people back, and every visit counts again.'],
   ratio: ['LTV to CAC', 'What a customer brings compared with what they cost. Three or more is healthy.', (s, r) => (r.paid ? `${small(ltvOf(r) / cacOf(r))} to 1` : 'No marketing yet'), 'Win customers for less, or keep them longer.'],
@@ -46,7 +46,7 @@ export const TERMS = {
   loan: ['Business loan', 'Money you pay back with a fee on top. Unlike with a funding round, the company stays yours.', (s) => (s.loan ? `§${num(s.loan.owe)} still to pay` : 'None'), 'Good for something that pays back quickly.'],
   emi: ['EMI', 'Equated monthly instalment: the same sum every time until a loan is paid. Here it is taken every day.', (s) => (s.loan ? `§${num(s.loan.edi)} a day` : 'None'), 'Repay early and it is gone.'],
   licence: ['Licences', 'The S Office has a desk for everything, and one of them has to say yes before you may sell shares, open in a second city or go public.', (s) => `${s.papers.length} of ${PAPERS.length} applied for`, 'Apply early. It takes a while.'],
-  autopilot: ['Delegation', 'From level 15 an executive spends a small part of the cash on the best next step without asking you.', null, 'Switch it on where you train them.'],
+  autopilot: ['Delegation', 'From level 15 an executive buys the best next step without asking you. They spend half of the profit at most, never money that came all at once, and leave eight hours of bills in the bank.', null, 'Switch it on where you train them.'],
   office: ['Office', 'Where the team works. A better one keeps them going longer while you are away.', (s) => `${OFFICE[s.office].hours} real hours at ${pct(OFFICE[s.office].pace)} of the speed`, 'Upgrade it before the night.'],
   reputation: ['Reputation', 'What people remember when you sell a company or start over. It stays with you, and everything you build is 2% better for each point.', (s) => `${s.me.rep} points`, 'Sell the company or take it public.'],
   exit: ['Exit', 'The moment founders turn their shares into money: somebody buys the company, or it goes to the S Exchange.', null, 'You start again with a name that opens doors.'],
@@ -69,10 +69,10 @@ export const TERMS = {
   hiring: ['Cost per hire', 'What it costs to find somebody: adverts, interviews, time. You pay it for every search, and nobody can tell who comes.', null, 'Somebody who brings less than they cost is dearer than the next search.'],
   notice: ['Notice pay', 'Whoever has to go still gets the salary of one day. The next one starts with a part of the training lost.', null, 'Better early than late.'],
   cofounder: ['Co-founder', 'A real person from startsy who runs a department with you. They own a part of the company instead of getting a salary, and their own startup sleeps meanwhile.', (s) => `${Object.keys(s.crew).length || 'None'} with you`, 'Any number is fine that both of you agree on.'],
-  vesting: ['Vesting', 'A co-founder earns their part little by little, here over six real days. Whoever leaves early keeps what they have earned until then.', null, 'It protects both sides.'],
+  vesting: ['Vesting', 'A co-founder earns their part little by little, here over six real days. Whoever leaves early keeps what they have earned until then. Whoever is sent away gets paid for it.', null, 'It protects both sides.'],
   dividend: ['Dividend', 'What the company has earned itself, paid out to everybody who owns a part of it. Money from the startsy fund, loans and money put in stay in the company, and so do eight hours of bills.', (s) => `§${num(payable(s))} could be paid out`, 'What you take out is safe, but it can no longer make the company grow.'],
   networth: ['Net worth', 'Everything that is yours: your own account, the things you have bought, and your part of the company.', (s) => `§${num(fortune(s))}`, 'Grow the company, or sell it and start the next one.'],
-  bankrupt: ['Bankruptcy', 'A company that can\'t pay its bills. S Bank waits for eight hours below zero. Then everything is sold in a hurry, the debts go first, and the owners get what is left.', (s, r) => (s.red ? 'You are below zero' : r.net < 0 ? `Your money lasts ${small(runwayOf(s, r))} more hours` : 'Far away: you make a profit'), 'Keep the bills of eight hours in the bank.'],
+  bankrupt: ['Bankruptcy', 'A company that can\'t pay its bills. S Bank lets it go below zero by a tenth of what it is worth, or eight hours of bills if that is more. Then everything is sold in a hurry, the debts go first, and the owners get what is left.', (s, r) => (s.red ? `You are at −§${num(-s.cash)} of −§${num(brinkOf(s))}` : r.net < 0 ? `Your money lasts ${small(runwayOf(s, r))} more hours` : 'Far away: you make a profit'), 'Keep the bills of eight hours in the bank.'],
   acquisition: ['Acquisition', 'One company buys another one. Its people and its profit come along, and the founder who sells gets the money.', (s) => `${s.firms?.length || 'None'} bought so far`, 'Buy what earns its price back soon.'],
   payback: ['Payback period', 'How long it takes until a branch has earned what it has cost. This is real time, with the profit it would bring today.', null, 'The shorter, the better. A cheaper way in, or people who love what you sell.'],
 }

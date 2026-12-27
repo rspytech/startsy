@@ -2,14 +2,15 @@
 import { useState } from 'react'
 import { useOutletContext, useParams } from 'react-router-dom'
 import { AUTO_FROM, afterSwap, calm, clock, headDoes, levelCost, noticePay, personOf, searchCost, wageOf } from '../../../../web-backend/src/world/engine.js'
-import { OFFICE } from '../../../../web-backend/src/world/numbers.js'
+import { BUSINESSES } from '../../../../web-backend/src/world/businesses.js'
+import { DAY, OFFICE } from '../../../../web-backend/src/world/numbers.js'
 import { PAPERS } from '../../../../web-backend/src/world/path.js'
 import { Colleague, Hiring, Job, Real, called, part } from '../Crew'
 import { PayCard } from '../Payout'
 import { Person, cheering } from '../Pictures'
 import { Office } from '../art/rooms'
 import { num, pct, real } from '../format'
-import { OFFICES, TEAM, faceOf, nameOf, paperBy, paperName, paperWhat, upDoes } from '../steps'
+import { OFFICES, TEAM, chan, faceOf, nameOf, paperBy, paperName, paperWhat, upDoes } from '../steps'
 import { sound } from '../sound'
 import { S, can, play, useWorld } from '../store'
 import { Bar, Btn, Buy, Figures, Fold, Icon, Item, Money, Part, Scene, Sheet, Switch, Tag, Tile, Why } from '../ui'
@@ -31,7 +32,7 @@ const Skill = ({ name, n }) => <li className="flex items-center justify-between 
 function Head({ s, h, fresh, onClose }) { // somebody who was hired. fresh: they have just come, and this is the first look at them
   const [sure, setSure] = useState(false), { toast } = useOutletContext(), level = s.team[h]
   if (!level) return null // gone, in another window or by a co-founder's hand
-  const name = nameOf(s, h), title = TEAM[h][0], { skills } = personOf(s, h), [what, much] = gains(s, h)
+  const name = nameOf(s, h), title = TEAM[h][0], { skills } = personOf(s, h), [what, much] = gains(s, h), bought = (s.bought || []).filter((x) => x[0] === h && s.t - x[4] < DAY)
   if (sure) return (
     <Sheet title={`Let ${name} go?`} icon={<Face s={s} h={h} />} onClose={onClose}>
       <Figures list={[['Notice pay', `§${num(noticePay(s, h))}`, 'notice'], ['New search', `§${num(searchCost(s, h))}`, 'hiring'], ['Next level', `${afterSwap(level)}`]]} />
@@ -44,7 +45,8 @@ function Head({ s, h, fresh, onClose }) { // somebody who was hired. fresh: they
       <p className="font-display text-lg leading-snug">{VERDICT[skills[0] - 1]}</p>
       <ul className="space-y-2.5">{[TEAM[h][4], 'Cool head', 'Learns fast'].map((x, i) => <Skill key={x} name={x} n={skills[i]} />)}</ul>
       <Figures list={[[what, much, '', 'text-go'], ['Salary an hour', `§${num(wageOf(s, h))}`, 'payroll']]} />
-      {!fresh && h < 2 && level >= AUTO_FROM && <div className="flex min-h-11 items-center gap-3"><p className="min-w-0 flex-1"><span className="block font-display leading-tight">Buys by themselves<Why term="autopilot" /></span><span className="block text-[0.8125rem] text-muted">{h ? 'Marketing' : 'Product'} levels, without asking</span></p>{can('auto', h) && <Switch on={s.auto[h] === 1} label={`${title} buys without asking`} onChange={(v) => play('auto', h, v ? 1 : 0)} />}</div>}
+      {!fresh && h < 2 && level >= AUTO_FROM && <div className="flex min-h-11 items-center gap-3"><p className="min-w-0 flex-1"><span className="block font-display leading-tight">Buys by themselves<Why term="autopilot" /></span><span className="block text-[0.8125rem] text-muted">{h ? 'Marketing' : 'Product'} levels, for half of the profit at most</span></p>{can('auto', h) && <Switch on={s.auto[h] === 1} label={`${title} buys without asking`} onChange={(v) => play('auto', h, v ? 1 : 0)} />}</div>}
+      {bought.length > 0 && <Fold name="Bought lately" right={<Money n={bought.reduce((n, x) => n + x[3], 0)} />}><ul className="space-y-2 text-sm">{bought.map(([, i, n, paid]) => <li key={i} className="flex justify-between gap-3"><span className="min-w-0 truncate text-soft">{h ? chan(i)[0] : BUSINESSES[s.biz].lines[i].name}, {n} {n === 1 ? 'level' : 'levels'}</span><Money n={paid} /></li>)}</ul></Fold>}
       {fresh ? <Btn className="w-full" onClick={onClose}>Keep</Btn> : <Buy best className="wide" name={title} cost={levelCost(s, 'team', h)} label={`Train to level ${level + 1}`} onBuy={() => play('head', h, 1)} />}
       <Btn tone="quiet" className="w-full" does="fire" onClick={() => setSure(true)}>Let go</Btn>
     </Sheet>

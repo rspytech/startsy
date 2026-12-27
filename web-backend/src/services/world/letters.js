@@ -6,7 +6,7 @@ import { Notification } from "../../models/Notification.js";
 import { Setting } from "../../models/Setting.js";
 import { WebUser } from "../../models/WebUser.js";
 import { ADMIN_EMAILS } from "../../config/admins.js";
-import { paperDone, valueOf } from "../../world/engine.js";
+import { fundPart, paperDone, purseOf, valueOf } from "../../world/engine.js";
 import { hows, priceOfPart, slide } from "../../world/fund.js";
 import { num } from "../../world/money.js";
 import { ROUNDS } from "../../world/path.js";
@@ -33,7 +33,7 @@ export function ask(d, question) { // a question they have to answer: { id, kind
   touch(d, true);
   emitTo([d._id], "world", {});
 }
-const DAYS = { deal: 2, job: 3, share: 3, fund: 3, buy: 3, sell: 3, pay: 1 };
+const DAYS = { deal: 2, job: 3, share: 3, fund: 3, buy: 3, sell: 3, stake: 3, stakeback: 3, pay: 1 };
 export const isOpen = (a) => Date.now() - a.at < (DAYS[a.kind] || 0) * DAY && (a.kind !== "job" || a.share > 0); // so long somebody has to answer. A job without a share was offered for a salary, until 2026-12-27
 export async function box(d, since) { // what has come for somebody, and what has happened in the world
   const asked = d.asked.filter(isOpen), who = d.letters.length || asked.length ? await whoIs([...d.letters, ...asked].map((x) => x.from)) : {}, news = newsSince(since || 0).filter((x) => x.id !== String(d._id));
@@ -96,7 +96,7 @@ export async function collect(d) { // what has come up for somebody who plays: p
     d.got = [...d.got.slice(-19), p.id];
     post(d, letterFor("present", null, p.text, PRESENTS[p.kind]));
   }
-  if (d.fund?.status === "open" && Date.now() - d.fund.at > 3 * DAY) { d.fund = { ...d.fund, status: "late" }; post(d, letterFor("fund", null, "late", [["secs", 1800]])); }
+  if (d.fund?.status === "open" && Date.now() - d.fund.at > 3 * DAY) { d.fund = { ...d.fund, status: "late" }; post(d, letterFor("fund", null, "late", d.fund.buy ? [] : [["secs", 1800]])); }
 }
 
 // ---- the startsy fund: every round comes from it, and the owner of startsy decides (founder, 2026-12-27) --------------------------------------------
@@ -106,9 +106,9 @@ export async function askFund(me, { show, sum, part, use, note: words = "" }) { 
   const d = await running(me._id), s = d.game, f = d.fund, same = f?.stage === s.stage;
   if (!paperDone(s, 0)) throw say("The fund buys shares, and only a registered company has any. Get the first paper.");
   if (d.asked.some((a) => a.kind === "fund" && isOpen(a))) throw say("The fund has made you an offer. Answer that one first.");
-  if (f?.status === "open" && same) throw say("The fund is still reading what you have sent.");
+  if (f?.status === "open" && (same || f.buy)) throw say("The fund is still reading what you have sent.");
   if (s.rounds.length >= Math.min(ROUNDS.length, Math.max(1, s.stage - 2))) throw say(s.rounds.length < ROUNDS.length ? "One round in every stage. Move up, then ask for the next one." : "You have had every round there is.");
-  if (f?.status === "no" && same && Date.now() - f.answered < DAY) throw say("The fund has just said no. Ask again tomorrow, with better numbers.");
+  if (f?.status === "no" && same && !f.buy && Date.now() - f.answered < DAY) throw say("The fund has just said no. Ask again tomorrow, with better numbers.");
   if (!show.every(([what, how]) => hows(s, what).includes(how))) throw say("That can only be shown as a number.");
   const value = Math.round(valueOf(s));
   d.fund = { status: "open", at: Date.now(), round: s.rounds.length, sum, part, use, show: show.map(([what, how]) => slide(s, what, how)), note: words, talk: said(null, FOUNDER, { sum, part, note: words }), value, name: s.name, biz: s.biz, city: s.city, stage: s.stage, own: Math.round(s.own * 100) };
@@ -116,6 +116,20 @@ export async function askFund(me, { show, sum, part, use, note: words = "" }) { 
   await toOwner(me, `${s.name} asks the startsy fund for ${num(sum)} S bills`);
   return d.fund;
 }
+export async function askBack(me, { sum, part }) { // the founder would like to buy back a part from the fund, with their own money (founder, 2026-12-28). buy: the same talk, the other way round
+  const d = await running(me._id), s = d.game, f = d.fund, has = fundPart(s), own = Math.abs(part - has) <= 0.0005 ? has : part;
+  if (d.asked.some((a) => a.kind === "fund" && isOpen(a))) throw say("The fund has made you an offer. Answer that one first.");
+  if (f?.status === "open") throw say("The fund is still reading what you have sent.");
+  if (f?.status === "no" && f.buy && Date.now() - f.answered < DAY) throw say("The fund has just said no. Ask again tomorrow.");
+  if (own > has) throw say(`The startsy fund owns ${Math.round(has * 1000) / 10}% of your company.`);
+  canPay(s, sum);
+  d.fund = { status: "open", buy: true, at: Date.now(), sum, part: own, talk: said(null, FOUNDER, { sum, part: own }), value: Math.round(valueOf(s)), name: s.name, biz: s.biz, city: s.city, stage: s.stage, own: Math.round(s.own * 100) };
+  touch(d, true);
+  await toOwner(me, `${s.name} would like to buy back ${Math.round(own * 1000) / 10}% from the startsy fund for ${num(sum)} S bills`);
+  return d.fund;
+}
+const canPay = (s, sum) => { const has = Math.floor(purseOf(s.me)); if (sum > has) throw say(`You have ${num(has)} S bills on your own account.`); };
+const handOver = (d, { sum, part }) => { const letter = letterFor("fund", null, "back", [["stake", null, part, sum]]); post(d, letter); return letter; };
 const pay = (d, { sum, part, use = 2, value }) => { // the money is on its way. A part of 1 is the whole company
   if (part < 1) tell(d, "raise", sum);
   const letter = letterFor("fund", null, "yes", [part < 1 ? ["round", sum, part, use, value] : ["sold", sum]]);
@@ -126,19 +140,21 @@ export async function answerFund(id, how, { sum, part, note: words = "" } = {}) 
   const d = await gameOf(id), f = d?.fund;
   if (f?.status !== "open") throw say("That request has been answered.", 404);
   if (!d.game || d.game.over || d.job) { d.fund = { ...f, status: "gone" }; touch(d, true); throw say("That startup isn't there any more.", 404); }
+  if (f.buy && how === "offer" && part > fundPart(d.game) + 0.0005) throw say(`The fund owns ${Math.round(fundPart(d.game) * 1000) / 10}% of it.`);
   d.fund = { ...f, status: how, answered: Date.now(), words, ...(how === "offer" && { offer: { sum, part }, talk: said(f, FUND, { sum, part, note: words }) }) };
-  if (how === "yes") pay(d, { sum: priceOfPart(f.value, 0.1), part: 0.1, ...f }); // the first part: for a request from before there were terms in it
+  if (how === "yes" && f.buy) handOver(d, f); else if (how === "yes") pay(d, { sum: priceOfPart(f.value, 0.1), part: 0.1, ...f }); // the first part: for a request from before there were terms in it
   if (how === "no" && words) post(d, { ...letterFor("fund", null, "no", []), note: words });
-  if (how === "offer") ask(d, { kind: "fund", sum, part, words, use: f.use, value: f.value, talk: d.fund.talk });
+  if (how === "offer") ask(d, { kind: "fund", sum, part, words, use: f.use, buy: f.buy, value: f.value, talk: d.fund.talk });
   touch(d, true);
   const wrote = words ? " and wrote you a note" : "";
-  note(id, "world_fund", null, how === "yes" ? `The startsy fund said yes${wrote}. The money is waiting in startsy world.` : how === "no" ? `The startsy fund said no this time${wrote}. Ask again tomorrow, with better numbers.`
+  note(id, "world_fund", null, f.buy ? (how === "yes" ? `The startsy fund sells you ${Math.round(f.part * 1000) / 10}% of ${d.game.name}${wrote}. Pay it in startsy world.` : how === "no" ? `The startsy fund keeps its part of ${d.game.name}${wrote}.` : `The startsy fund wants ${num(sum)} S bills for ${Math.round(part * 1000) / 10}% of ${d.game.name}. Answer in startsy world.`) : how === "yes" ? `The startsy fund said yes${wrote}. The money is waiting in startsy world.` : how === "no" ? `The startsy fund said no this time${wrote}. Ask again tomorrow, with better numbers.`
     : part < 1 ? `The startsy fund has another idea: ${num(sum)} S bills for ${Math.round(part * 1000) / 10}% of ${d.game.name}. Answer in startsy world.` : `The startsy fund would like to buy ${d.game.name} for ${num(sum)} S bills. Answer in startsy world.`);
   return d.fund;
 }
 export async function takeFund(me, id, how, { sum, part, note: words = "" } = {}) { // the founder answers the fund's own offer: yes, no, or offer: their own numbers, and it is the fund's turn again (founder, 2026-12-28)
   const d = await running(me._id), a = d.asked.find((x) => x.id === id && x.kind === "fund" && isOpen(x));
   if (!a) throw say("That offer isn't open any more.", 404);
+  if (a.buy && how !== "no") { canPay(d.game, how === "yes" ? a.sum : sum); if ((how === "yes" ? a.part : part) > fundPart(d.game) + 0.0005) throw say("The fund doesn't own that much of it."); }
   d.asked = d.asked.filter((x) => x !== a);
   if (how === "offer") {
     const s = d.game, f = d.fund, show = f.show?.map((x) => (hows(s, x.what).includes(x.how) ? slide(s, x.what, x.how) : x)); // the numbers of today, not of the day it began
@@ -149,5 +165,5 @@ export async function takeFund(me, id, how, { sum, part, note: words = "" } = {}
   }
   if (d.fund) d.fund = { ...d.fund, status: how === "yes" ? "taken" : "refused" };
   touch(d, true);
-  return how === "yes" ? { letter: pay(d, a) } : {};
+  return how === "yes" ? { letter: a.buy ? handOver(d, { sum: a.sum, part: Math.min(a.part, fundPart(d.game)) }) : pay(d, a) } : {};
 }

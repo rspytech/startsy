@@ -9,7 +9,7 @@ import { CITIES, MINDS } from "../src/world/cities.js";
 import { BASKET, CALAMITIES, FOREVER, GOODS, ISSUES, LOCAL, NORMAL, REGIONS, BREAKS, SCARCE, conditions, dayOf, goodsFor, issueText, market, regionOf, wild } from "../src/world/economy.js";
 import { EVENTS } from "../src/world/events.js";
 import * as F from "../src/world/fund.js";
-import { CHANNELS, DAY, GRACE, HEADS, HOUR, LINES, MONTH, NOTICE, PRICES, SALE, UPGRADES, VERSION, VESTING } from "../src/world/numbers.js";
+import { CHANNELS, BRINK, DAY, HEADS, HOUR, LINES, MONTH, NOTICE, PRICES, SALE, UPGRADES, VERSION, VESTING } from "../src/world/numbers.js";
 import { BADGES, PAPERS, ROUNDS, STAGES } from "../src/world/path.js";
 import { RIVALS, rivalsAt } from "../src/world/rivals.js";
 import * as D from "../src/world/deals.js";
@@ -85,9 +85,9 @@ test("being away: the team goes on for as long as the office allows, stops when 
   assert.ok(two.cash > 0 && Math.abs(two.cash - day.cash) < 1 && day.full, "two hours count in the first office");
   assert.equal(b.t, s.t + 86400);
   assert.equal(b.days.length, 14, "sixty days went by, the last fourteen are in the books");
-  const loss = { team: [1, 0, 0, 0, 0], line: [2, 0, 0, 0, 0, 0], chan: [30, 0, 0, 0, 0, 0, 0, 0], stage: 2 }, poor = kitchen({ ...loss, cash: 50 }), red = kitchen({ ...loss, cash: -50, t: 1000, red: 900 });
+  const loss = { team: [1, 0, 0, 0, 0], line: [2, 0, 0, 0, 0, 0], chan: [30, 0, 0, 0, 0, 0, 0, 0], stage: 2 }, poor = kitchen({ ...loss, cash: 50 }), red = kitchen({ ...loss, cash: -50, t: 1000, red: 1 });
   assert.ok(E.calm(poor).net < 0 && Math.abs(E.act(poor, ["away", 7200]).cash + 50) < 0.01 && Math.abs(poor.cash) < 0.01, "a loss eats what is there, and no more");
-  assert.ok(E.act(red, ["away", 7200]) && red.cash === -50 && red.t - red.red === 100 && !red.over, "S Bank waits as well");
+  assert.ok(E.act(red, ["away", 7200]) && red.cash === -50 && !red.over, "S Bank waits as well");
   for (const x of [kitchen({}), kitchen({ ...loss, cash: 50, team: [0, 4, 0, 0, 0], left: { 0: 4 } })]) { const { cash } = x; assert.equal(E.act(x, ["away", 7200]).cash, 0); assert.equal(x.cash, cash); }
 });
 
@@ -95,8 +95,9 @@ test("a company can fail: a warning, the reasons, what is left for everybody who
   const poor = () => kitchen({ stage: 3, t: 10, cash: 3000, own: 0.6, team: [3, 8, 0, 0, 0], line: [3, 1, 0, 0, 0, 0], chan: [40, 30, 10, 5, 0, 0, 0, 0], crew: { 1: ["abc", 0, 0.3] }, holders: [["old", 0.1]], evAt: 1e9, badAt: 1e9, dropAt: 1e9 });
   const s = poor(); assert.ok(E.calm(s).net < 0 && E.leaks(s)[0].id === "ads");
   while (s.cash >= 0) E.step(s);
-  const { red } = s; assert.ok(red === s.t && !s.over);
-  run(s, GRACE - 1); assert.ok(!s.over && s.cash < 0); const worth = Math.round(E.valueOf(s)); run(s, 1);
+  assert.ok(s.red === Math.round(E.valueOf(s)) && !s.over && E.brinkOf(s) >= Math.floor(BRINK * s.red));
+  let worth, brink, last; while (!s.over) { worth = Math.round(E.valueOf(s)); brink = E.brinkOf(s); last = s.cash; E.step(s); assert.ok(s.t < 1e5); }
+  assert.ok(last > -brink && s.cash <= -brink * 0.99, "not before S Bank's limit, and not long after it");
   const o = s.over, left = Math.round(worth * SALE) - o.debts;
   assert.ok(o.how === "broke" && o.worth === worth && o.value === Math.round(worth * SALE) && o.debts > 0 && left > 0 && o.why.length > 0 && o.why[0].id === "ads" && o.why[0].hour > 0);
   assert.deepEqual([o.stake, o.pays], [Math.round(left * 0.6), [["abc", Math.round(left * 0.3)], ["old", Math.round(left * 0.1)]]]);
@@ -106,11 +107,12 @@ test("a company can fail: a warning, the reasons, what is left for everybody who
   assert.deepEqual([next.cash, next.me.purse, next.stage], [1000, o.stake - 1000, 0]);
   // with money again the bank forgets, and what the list of reasons says is what helps
   const back = poor(); while (back.cash >= 0) E.step(back); run(back, 100); back.cash = 1e4; E.step(back); assert.equal(back.red, 0);
+  const falls = poor(); while (falls.cash >= 0) E.step(falls); const was = E.brinkOf(falls); falls.line = [1, 0, 0, 0, 0, 0]; const less = copy(falls); assert.ok(E.valueOf(less) < falls.red / 2 && E.brinkOf(less) >= Math.floor(BRINK * less.red) && was > 0, "worth less all at once: the limit stays");
   const saved = poor(), help = { ads: (i) => ["pause", i], empty: (i) => ["less", i, Math.ceil(saved.line[i] / 3)], team: (i) => ["fire", i], price: (i) => ["price", i] };
   for (let n = 0; n < 12 && E.calm(saved).net < 0; n++) { const l = E.leaks(saved)[0], was = E.calm(saved).net; assert.ok(E.act(saved, help[l.id](l.i)) && Math.abs(E.calm(saved).net - was - l.hour) <= Math.max(1, l.id === "empty" ? 1e9 : 1), `${l.id} brings what it says`); }
   assert.ok(E.calm(saved).net > 0);
   // whoever has debts that are higher than what is left gets nothing, and owes nothing
-  const deep = kitchen({ ...poor(), loan: { sum: 1e9, owe: 1e9, edi: 1e3 }, cash: -1, red: 10, t: 9 + GRACE }); E.step(deep); assert.ok(deep.over.how === "broke" && deep.over.stake === 0 && !deep.over.pays.length && deep.me.purse === 0);
+  const deep = kitchen({ ...poor(), loan: { sum: 1e9, owe: 1e9, edi: 1e3 }, cash: -1e8 }); E.step(deep); assert.ok(deep.over.how === "broke" && deep.over.stake === 0 && !deep.over.pays.length && deep.me.purse === 0);
 });
 
 test("whoever is careful survives, whoever buys blindly doesn't", () => {
@@ -118,8 +120,8 @@ test("whoever is careful survives, whoever buys blindly doesn't", () => {
   let broke = 0;
   for (const seed of [1, 2, 3, 4]) { // everything that can be paid for, every six seconds, whatever it is
     const s = kitchen({ seed }), list = [...LINES.map((_, i) => ["line", i, 1]), ...CHANNELS.map((_, i) => ["chan", i, 1]), ...HEADS.map((_, i) => ["head", i, 1])];
-    for (let i = 0; i < 90 * 60 && !s.over; i++) {
-      E.step(s); E.act(s, ["tap", 2]);
+    for (let i = 0; i < 150 * 60 && !s.over; i++) {
+      E.step(s); if (!s.red) E.act(s, ["tap", 2]); // once it is below zero they only look on
       if (i % 6) continue;
       STAGES[s.stage].goals.forEach((_, k) => E.act(s, ["goal", k])); E.act(s, ["stage"]);
       if (s.ev) E.act(s, ["ev", 0]);
@@ -127,7 +129,7 @@ test("whoever is careful survives, whoever buys blindly doesn't", () => {
     }
     if (s.over?.how === "broke") broke++;
   }
-  assert.ok(broke >= 3, `${broke} of 4 are bankrupt within an hour and a half`);
+  assert.ok(broke >= 3, `${broke} of 4 are bankrupt within two and a half hours`);
 });
 
 test("every surprise and every answer to it works, for every business", () => {
@@ -136,7 +138,7 @@ test("every surprise and every answer to it works, for every business", () => {
       const s = kitchen({ seed, stage: Math.max(1, e.from || 0), team: [2, 0, 0, 0, 0], line: [30, 5, 0, 0, 0, 0], chan: [5, 0, 0, 0, 0, 0, 0, 0], cash: 1e6, biz: e.biz || "kitchen" });
       run(s, 2); s.ev = [i, s.t + 60, s.t];
       const r = E.act(s, ["ev", k]);
-      assert.ok(r && r.say && Number.isFinite(s.cash) && Number.isFinite(r.hour), `${e.title}: ${o.label}`);
+      assert.ok(r && r.say && Number.isFinite(s.cash) && Number.isFinite(r.total), `${e.title}: ${o.label}`);
       assert.equal(s.ev, null);
       run(s, 5);
       assert.ok(Number.isFinite(s.cash));
@@ -561,7 +563,7 @@ test("a payout is set aside while the others answer: nothing can spend it, it is
   const again = copy(s); assert.equal(E.act(again, ["free"]).back, sum); assert.ok(Math.abs(again.cash - was.cash) < 1e-6 && again.outside === was.outside && E.payable(again) === sum && again.held === 0); assert.equal(E.act(again, ["free"]), null);
   // over while it is set aside: the same as without
   for (const end of [["exit", "sold"], ["mail", { does: [["sold", 5e6, "fund"]] }]]) { const a = copy(s), b = copy(was); E.act(a, end); E.act(b, end); assert.ok(a.over && a.held === 0); assert.deepEqual([a.over.stake, a.over.pays], [b.over.stake, b.over.pays]); }
-  const poor = Object.assign(copy(s), { cash: -1e7 }), rich = Object.assign(copy(was), { cash: -1e7 + sum }); poor.red = rich.red = poor.t - 1e6; E.step(poor); assert.equal(poor.over.how, "broke"); assert.ok(poor.held === 0 && poor.over.debts <= 1e7 - sum + bill);
+  const poor = Object.assign(copy(s), { cash: -1e7 }), rich = Object.assign(copy(was), { cash: -1e7 + sum }); poor.cash = -2 * E.brinkOf(poor); rich.cash = poor.cash + sum; const debt = -poor.cash; E.step(poor); assert.equal(poor.over.how, "broke"); assert.ok(poor.held === 0 && poor.over.debts <= debt - sum + bill);
 });
 
 test("only what a company has earned can be paid out: not the fund's money, not a loan, not the founder's own, not what levels bring that are sold again", () => {
@@ -597,7 +599,7 @@ test("things to buy: every one has its pictures, boats need a harbour, one is ch
   assert.equal(E.act(s, ["sell", s.me.things.findIndex((x) => x[0] === "school")]), null, "a gift stays");
   const purse = E.purseOf(s.me); assert.equal(E.act(s, ["sell", 1]).got, 12e7 * 0.7); assert.ok(E.purseOf(s.me) === purse + 12e7 * 0.7 && !s.me.things.some((x) => x[0] === "sail"));
   run(s, 6); assert.ok(["wheels", "patron"].every((b) => s.me.badges.includes(b)) && !s.me.badges.includes("island"));
-  Object.assign(s, { cash: -1e6, left: { 0: 1 } }); run(s, GRACE + 2); assert.equal(s.over?.how, "broke");
+  Object.assign(s, { cash: -2 * E.brinkOf(s), left: { 0: 1 } }); run(s, 2); assert.equal(s.over?.how, "broke");
   const next = E.create({ biz: "kitchen", name: "Again", city: "pune", me: copy(s.me) }); assert.ok(next.me.things.length === s.me.things.length && E.purseOf(next.me) > 1e10 && E.fortune(next) >= E.purseOf(next.me) + L.wealth(next.me));
 });
 
@@ -607,4 +609,40 @@ test("a company that was bought: its profit counts, its people cost their part, 
   const r = E.calm(s);
   assert.ok(Math.abs(r.gross / was.gross - 1.5) < 1e-9 && Math.abs((r.net - was.net) / (was.gross / 2) - 0.35) < 1e-9 && E.valueOf(s) > worth * 1.5 && s.cash === 4e8 && s.today[E.BOOK.capex] >= 1e8);
   E.act(s, ["mail", { does: [["sold", 9e8, "bought", "y"]] }]); assert.deepEqual([s.over.how, s.over.by, s.over.value], ["bought", "y", 9e8]);
+});
+
+test("what an answer to a surprise brings is said in all: what came, what it cost, and the time it lasts", () => {
+  const base = play({ biz: "payments", days: 2, who: "casual", seed: 7 }).s; let seen = 0;
+  EVENTS.forEach((e, i) => e.options.forEach((o, k) => { for (const seed of [1, 2, 3]) {
+    const s = copy(base); Object.assign(s, { cash: E.worthOf(s, 1e5), ev: [i, s.t + 60, seed * 97], boosts: [], bad: [], auto: [0, 0] });
+    const was = s.cash, cost = o.costs ? E.worthOf(s, o.costs) : 0, r = E.act(s, ["ev", k]); assert.ok(r, o.label); seen++;
+    assert.ok(Math.abs(s.cash - was - r.cash + r.cost) < 1 && r.total === r.cash - r.cost + r.later && r.cost === cost, o.label);
+    const does = (r.lucky ? o.does : o.else) || [], lifts = does.filter((d) => d[0] === "boost"); assert.equal(r.secs, Math.max(0, ...lifts.map((d) => d[3])));
+    if (lifts.length === 1 && lifts[0][1] !== "star") { const [, kind, m, secs] = lifts[0], net = (b) => E.rates({ ...s, boosts: b }).net; assert.ok(Math.abs(r.later - ((net([[kind, m, 1e12, ""]]) - net([])) * secs) / 60) < 2, o.label); }
+  } }));
+  assert.ok(seen > 400);
+});
+
+test("executives who buy by themselves spend a part of the profit, never what came all at once, and say what they bought", () => {
+  const s = Object.assign(play({ biz: "payments", days: 3, who: "casual", seed: 7 }).s, { evAt: 1e12, dropAt: 1e12, badAt: 1e12, ev: null, boosts: [], bad: [], bought: [], budget: 0, team: [20, 20, 1, 1, 1], auto: [1, 1] }), bills = E.billsOf(s);
+  s.cash = bills * E.KEEP + 1; const gift = E.worthOf(s, 480); s.cash += gift;
+  let earned = 0; const start = s.cash; for (let n = 0; n < 60; n++) { earned += Math.max(0, E.live(s).net) / 60; E.step(s); }
+  const spent = s.bought.reduce((n, x) => n + x[3], 0);
+  assert.ok(E.calm(s).net > 0 && s.cash >= start - 1 && spent <= earned * 0.51, "the money that came at once is still there");
+  run(s, 1500); assert.ok(s.bought.length && s.bought.every(([h, i, n, paid, t]) => h < 2 && i >= 0 && n > 0 && paid > 0 && t <= s.t) && s.bought.length <= 8);
+  const poor = Object.assign(copy(s), { cash: E.billsOf(s) * 2, budget: 1e12 }), lines = [...poor.line]; E.step(poor); run(poor, 3); assert.ok(poor.budget === 0 && String(poor.line) === String(lines), "the bills of the next hours stay in the bank");
+  E.act(s, ["auto", 0, 0]); E.act(s, ["auto", 1, 0]); assert.equal(s.budget, 0);
+});
+
+test("a part of the company changes hands: from the fund, from somebody who has left, from a co-founder, always paid from somebody's own account", () => {
+  const year = VESTING * MONTH * DAY, s = kitchen({ t: year / 2, own: 0.5, me: { ...kitchen({}).me, purse: 1000 }, crew: { 1: ["mira", 0, 0.2] }, holders: [["ravi", 0.1]] }), sale = (...x) => E.act(s, ["mail", { does: [["stake", ...x]] }]), near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} is not ${b}`), all = () => near(s.own + E.fundPart(s) + E.partOf(s, "mira") + E.partOf(s, "ravi"), 1);
+  near(E.fundPart(s), 0.2); near(E.sellable(s, "mira"), 0.1); near(E.sellable(s, "ravi"), 0.1);
+  assert.equal(sale(null, 0.1, 1001), null, "more than is on the account"); assert.equal(sale("mira", 0.11, 1), null, "more than they have earned"); assert.equal(s.me.purse, 1000);
+  assert.ok(sale(null, 0.1, 400)); near(s.own, 0.6); near(E.fundPart(s), 0.1); assert.deepEqual([s.me.purse, s.owed], [600, undefined]); all();
+  assert.ok(sale("ravi", 0.1, 200)); assert.deepEqual([s.me.purse, s.owed, s.holders], [400, { ravi: 200 }, []]); all();
+  assert.ok(sale("mira", 0.04, 100)); near(s.crew[1][2], 0.16); near(E.vested(s, 1), 0.06); s.t = year * 2; near(E.vested(s, 1), 0.16); s.t = year / 2; all();
+  assert.ok(sale("mira", 0.06, 0)); near(E.vested(s, 1), 0); E.act(s, ["mail", { does: [["quit", 1]] }]); assert.equal(s.holders.length, 0); near(s.own, 0.9); all();
+  // a co-founder buys: it is theirs for good, and counts when somebody asks who owns the most
+  const c = kitchen({ own: 0.4, crew: { 0: ["mira", 0, 0.35], 1: ["ravi", 0, 0.1] }, t: year }); assert.equal(E.leader(c), -1); assert.ok(E.act(c, ["mail", { does: [["stake", "ravi", 0.1, 50, "mira"]] }]));
+  near(E.partOf(c, "mira"), 0.45); assert.deepEqual([E.leader(c), c.owed], [0, { ravi: 50 }]);
 });

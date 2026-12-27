@@ -712,8 +712,10 @@ for (const screen of Object.keys(screens)) {
     await theirs.getByText(/on your own account\./).first().waitFor({ timeout: 40_000 })
     const colleague = page.getByRole('dialog', { name })
     await page.locator('[data-spot="head-0"]').getByRole('button').first().click() // the founder has the highest part, and so may remove
-    await colleague.getByRole('button', { name: 'Part ways' }).waitFor()
-    await colleague.getByRole('button', { name: 'Close' }).click()
+    await colleague.getByRole('button', { name: 'Part ways' }).click()
+    await page.getByRole('dialog', { name: /^Part ways with / }).getByText('You pay').waitFor() // for what they have earned, from the founder's own account
+    await fits(page)
+    await page.getByRole('button', { name: 'Stay together' }).click()
     await settingsOfTheGame(theirs)
     await theirs.getByRole('button', { name: 'Leave' }).click()
     await theirs.getByRole('dialog', { name: `Leave Lace ${tag}?` }).getByRole('button', { name: 'Leave' }).click()
@@ -728,6 +730,27 @@ for (const screen of Object.keys(screens)) {
     assert.equal(await colleague.getByRole('button', { name: 'Part ways' }).count(), 0, 'the founder has the smaller part')
     assert.deepEqual(other.errors, [], "no errors in the co-founder's console")
     await other.close()
+  }))
+
+  test(`${screen}: startsy world: a founder offers the startsy fund their own money for a part of the company`, () => withPage(screen, async (page) => {
+    const who = screen === 'phone' ? 'builder3' : 'builder4'
+    await giveStartup(who, { biz: 'payments', name: `Billi ${tag}`, city: 'surat', days: 3, purse: 5e7 })
+    await guided(page)
+    await uiLogin(page, `${who}@example.com`)
+    await page.goto('/world/finance')
+    await page.getByText('Who owns it').click()
+    await page.getByRole('button', { name: 'Buy back' }).click()
+    const sheet = page.getByRole('dialog', { name: 'Buy back from the startsy fund' })
+    await sheet.getByRole('textbox', { name: /^Part in %/ }).fill('99')
+    await sheet.getByText(/^They can sell .+ at most/).waitFor()
+    await sheet.getByRole('textbox', { name: /^Part in %/ }).fill('1')
+    await sheet.getByRole('textbox', { name: 'Money' }).fill('1')
+    await fits(page)
+    await sheet.getByRole('button', { name: /^Offer/ }).click()
+    await page.getByText('Asked', { exact: true }).waitFor()
+    await page.goto('/world/finance/funding')
+    await page.getByRole('heading', { name: 'Your offer is with the startsy fund' }).waitFor()
+    await fits(page)
   }))
 
   test(`${screen}: the owner of startsy world: a flood reaches an open game and is taken back, the startsy fund is asked and offers something else`, () => withPage(screen, async (page) => {
@@ -815,9 +838,9 @@ for (const screen of Object.keys(screens)) {
     await other.close()
   }))
 
-  test(`${screen}: startsy world below zero: where the money goes, bankrupt after eight hours, and a new start`, () => withPage(screen, async (page) => {
+  test(`${screen}: startsy world below zero: where the money goes, bankrupt when it is too far below, and a new start`, () => withPage(screen, async (page) => {
     const who = screen === 'phone' ? 'founder1' : 'founder0' // nobody whose password another test has changed
-    await giveStartup(who, { biz: 'snacks', name: `Chaat ${tag}`, city: 'indore', days: 0.3, cash: -5e8, red: 440 }) // below zero for so many of the 480 seconds that S Bank waits
+    await giveStartup(who, { biz: 'snacks', name: `Chaat ${tag}`, city: 'indore', days: 0.3, red: 0.9 }) // so far on the way from zero to where S Bank closes it
     await guided(page)
     await uiLogin(page, `${who}@example.com`)
     await page.goto('/world')
