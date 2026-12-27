@@ -237,10 +237,10 @@ function Now({ onClose, open }) { // everything that helps or hurts at the momen
   )
 }
 const TONE = { tick: 'text-go', gift: 'text-gold', close: 'text-alert', alert: 'text-alert', lock: 'text-muted' }
-export function useToasts(post) { // [say something for some seconds, what is being said, whether anything is]: two at a time, the others wait for their turn. post: opens the window that posts it on startsy; what: what there is to post
+export function useToasts(post) { // [say something for some seconds, what is being said, whether anything is]: one at a time, so that they never pile up over the page; the others wait for their turn. post: opens the window that posts it on startsy; what: what there is to post
   const [list, setList] = useState([]), n = useRef(0)
-  return [useCallback((icon, text, what) => { const id = ++n.current; setList((l) => [...l.slice(0, 2), ...l.slice(2).slice(-3), { id, icon, text, what }]) }, []),
-    <div key="toasts" className="w-toasts" role="status">{list.slice(0, 2).map((x) => <Toast key={x.id} {...x} post={post} onDone={() => setList((l) => l.filter((y) => y.id !== x.id))} />)}</div>, list.length > 0]
+  return [useCallback((icon, text, what) => { const id = ++n.current; setList((l) => [...l.slice(0, 1), ...l.slice(1).slice(-2), { id, icon, text, what }]) }, []),
+    <div key="toasts" className="w-toasts" role="status">{list.slice(0, 1).map((x) => <Toast key={x.id} {...x} post={post} onDone={() => setList((l) => l.filter((y) => y.id !== x.id))} />)}</div>, list.length > 0]
 }
 function Toast({ icon, text, what, post, onDone }) {
   useEffect(() => { const t = setTimeout(onDone, what ? 9000 : 5200); return () => clearTimeout(t) }, []) // eslint-disable-line react-hooks/exhaustive-deps
