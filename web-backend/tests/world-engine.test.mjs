@@ -495,19 +495,40 @@ test("Dot's tips can be switched off, and then start again from the beginning", 
   assert.deepEqual(s.seen, []);
 });
 
-test("a founder's own money: a dividend leaves the bills of eight hours in the company, and only a company in the red gets any of it back", () => {
+test("a founder's own money: a dividend leaves the bills of eight hours in the company, and what it has not earned, and only a company in the red gets any of it back", () => {
   const { s } = play({ biz: "kitchen", days: 2 });
-  Object.assign(s, { own: 0.7, crew: { 1: ["mira", s.t, 0.2] }, holders: [["ravi", 0.05]], cash: 0 }); s.cash = E.billsOf(copy(s)) * 108;
+  Object.assign(s, { own: 0.7, crew: { 1: ["mira", s.t, 0.2] }, holders: [["ravi", 0.05]], cash: 0, outside: 0 }); s.cash = E.billsOf(copy(s)) * 108;
   const { cash } = s, had = E.purseOf(s.me), more = s.today[E.BOOK.more];
   for (const bad of [["take", 4], ["take", -1], ["take"], ["put"]]) assert.equal(E.act(copy(s), bad), null, JSON.stringify(bad));
   const { taken, mine } = E.act(s, ["take", 2]);
   assert.ok(Math.abs(taken / (cash * (50 / 108)) - 1) < 0.01 && s.cash === cash - taken && s.today[E.BOOK.more] === more - taken);
   assert.deepEqual([mine, E.purseOf(s.me) - had, s.owed], [Math.floor(taken * 0.7), mine, { mira: Math.floor(taken * 0.2), ravi: Math.floor(taken * 0.05) }], "the rest belongs to the fund");
-  E.act(s, ["take", 3]); assert.ok(E.spare(s) <= 1 && s.owed.mira > taken * 0.2 && E.act(copy(s), ["take", 3]) === null);
+  E.act(s, ["take", 3]); assert.ok(E.payable(s) <= 1 && s.owed.mira > taken * 0.2 && E.act(copy(s), ["take", 3]) === null);
   s.cash = -1000; const own = E.purseOf(s.me), back = E.act(s, ["put"]).put;
   assert.ok(Math.abs(s.cash - Math.min(own - 1000, E.billsOf(s) * 8)) < 2 && E.purseOf(s.me) === own - back);
   assert.equal(E.act({ ...copy(s), cash: 5 }, ["put"]), null, "nobody buys their way up");
   assert.equal(E.act(kitchen({ cash: 1e6 }), ["take", 3]), null, "there is no company yet");
+});
+
+test("only what a company has earned can be paid out: not the fund's money, not a loan, not the founder's own, not what levels bring that are sold again", () => {
+  const { s } = play({ biz: "kitchen", days: 2 }); s.outside = 0; s.loan = null; s.cash = E.billsOf(s) * 20;
+  const could = E.payable(s), then = (...moves) => { const c = copy(s); for (const m of moves) assert.ok(E.act(c, m), JSON.stringify(m)); return c; }, near = (a, b) => assert.ok(Math.abs(a - b) <= 2, JSON.stringify([a, b]));
+  assert.ok(could > 0);
+  const big = E.billsOf(s) * 1000, funded = then(["mail", { does: [["round", big * 10, 0, 1, 1e9]] }]); assert.ok(funded.cash > s.cash + big * 0.9);
+  near(E.payable(funded), s.cash); // the bills of eight hours stay out of the fund's money, so all that was earned is free
+  const lent = then(["loan"]); assert.ok(lent.cash > s.cash && E.payable(lent) <= s.cash); near(lent.outside, lent.loan.sum);
+  const back = then(["loan"]); back.cash += 1e9; assert.ok(E.act(back, ["repay"])); assert.equal(back.outside, 0, "paid back out of the same money");
+  const sold = then(["less", 0, 5]); near(sold.outside, sold.cash - s.cash);
+  const twice = copy(funded); while (E.act(twice, ["line", 0, 1])); const had = E.payable(twice); E.act(twice, ["less", 0, 50]); assert.ok(E.payable(twice) <= had + 1, "buying and selling makes nothing");
+  const rescued = Object.assign(copy(s), { cash: -1000 }); rescued.me.purse = 1e12; E.act(rescued, ["put"]); assert.ok(rescued.outside > 0 && E.payable(rescued) === 0);
+  const own = E.create({ biz: "kitchen", name: "Own", city: "pune", me: { purse: 5000 }, capital: 5000 }); assert.equal(own.outside, 5000);
+  // what is spent uses it up first, and sales are earned
+  const later = run(copy(funded), 100); assert.ok(later.outside < funded.outside && E.payable(later) > E.payable(funded));
+  // a startup from before this was counted: its rounds and its loan, at most what is there; the same for the browser and the server
+  const old = Object.assign(copy(s), { rounds: [[3000, 0.1, 30000, 1, 1, 0.1]], loan: { sum: 100, owe: 50, edi: 1 }, cash: E.billsOf(s) * 9 + 350 }); delete old.outside;
+  const poor = Object.assign(copy(old), { cash: 200 }); assert.equal(E.payable(poor), 0);
+  assert.equal(E.payable(Object.assign(copy(old), { rounds: [[1e15, 0.1, 1e16, 1, 1, 0.1]] })), 0); assert.ok(E.payable(old) > 0);
+  const a = run(copy(old), 50), b = copy(old); assert.ok(E.replay(b, [], b.t + 50)); assert.ok(a.outside < 351 && E.mark(a) === E.mark(b));
 });
 
 test("things to buy: every one has its pictures, boats need a harbour, one is cheaper every week, and they stay after a bankruptcy", () => {

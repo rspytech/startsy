@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useNavigate, useOutletContext } from 'react-router-dom'
 import { useLoad } from '../../components/ui'
-import { TAKE, fortune, purseOf, spare, valueOf } from '../../../../web-backend/src/world/engine.js'
+import { TAKE, fortune, payable, purseOf, valueOf } from '../../../../web-backend/src/world/engine.js'
 import { KINDS, LIFE, costOf, thing, wealth, weekly } from '../../../../web-backend/src/world/life.js'
 import { TownScene } from '../Pictures'
 import { Shown, Thing } from '../Things'
@@ -16,7 +16,7 @@ import { Btn, Icon, Money, Pick, Sheet, Why } from '../ui'
 
 const PARTS = ['A tenth', 'A quarter', 'Half', 'All of it']
 function Take({ s, onClose }) { // the company pays out to everybody who owns a part of it
-  const { toast } = useOutletContext(), [k, setK] = useState(1), left = spare(s), sum = (i) => Math.floor(left * TAKE[i])
+  const { toast } = useOutletContext(), [k, setK] = useState(1), left = payable(s), sum = (i) => Math.floor(left * TAKE[i])
   const take = () => { const r = play('take', k); if (r) { sound('claim'); toast('bill', `§${num(r.mine)} is on your own account.`); onClose() } else sound('no') }
   if (sum(3) < 1) return <Sheet title="Take money out" onClose={onClose}><p className="text-soft">Eight hours of bills stay in the company. Everything above that can be yours.<Why term="dividend" /></p><Btn className="w-full" onClick={onClose}>Go on</Btn></Sheet>
   return (

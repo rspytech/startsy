@@ -7,7 +7,7 @@ import { VERSION } from "./numbers.js";
 
 export function renew(s) {
   if (s.v >= VERSION) return s;
-  delete s.who;
+  delete s.who; delete s.outside;
   Object.assign(s, { v: VERSION, old: s.team.flatMap((n, h) => (n ? [h] : [])), franchise: [], staff: {}, left: {}, hired: 0, holders: [], red: 0, asked: null, ev: null, evs: [] }); // old: the jobs startsy finds somebody for; whoever has this list is told once what is new. The questions are other ones now
   s.team.forEach((n, h) => { if (n && !s.crew[h]) empty(s, h, n); });
   for (const h in s.crew) { const [id, , since, earned] = s.crew[h]; s.crew[h] = [id, since, 0, earned]; } // real builders with a salary leave when the startup is opened (services/world/crew.js, freed)

@@ -3,7 +3,7 @@
 // Offices, banks and apps have startsy names here, never real ones (founder, 2026-12-25): S Bank, S Tax, S Office, S Exchange, S Pay ...
 import { BUSINESSES } from '../../../web-backend/src/world/businesses.js'
 import { COVER } from '../../../web-backend/src/world/economy.js'
-import { CITY, calm, clock, crowd, fortune, live, netOf, runRate, scales, shares, spare, valueOf } from '../../../web-backend/src/world/engine.js'
+import { CITY, calm, clock, crowd, fortune, live, netOf, runRate, scales, shares, payable, valueOf } from '../../../web-backend/src/world/engine.js'
 import { OFFICE } from '../../../web-backend/src/world/numbers.js'
 import { PAPERS } from '../../../web-backend/src/world/path.js'
 import { num, pct, small } from './format'
@@ -70,7 +70,7 @@ export const TERMS = {
   notice: ['Notice pay', 'Whoever has to go still gets the salary of one day. The next one starts with a part of the training lost.', null, 'Better early than late.'],
   cofounder: ['Co-founder', 'A real person from startsy who runs a department with you. They own a part of the company instead of getting a salary, and their own startup sleeps meanwhile.', (s) => `${Object.keys(s.crew).length || 'None'} with you`, 'Any number is fine that both of you agree on.'],
   vesting: ['Vesting', 'A co-founder earns their part little by little, here over six real days. Whoever leaves early keeps what they have earned until then.', null, 'It protects both sides.'],
-  dividend: ['Dividend', 'Profit the company pays out to everybody who owns a part of it. Your part goes to your own account.', (s) => `§${num(spare(s))} could be paid out`, 'What you take out is safe, but it can no longer make the company grow.'],
+  dividend: ['Dividend', 'Profit the company pays out to everybody who owns a part of it. Your part goes to your own account.', (s) => `§${num(payable(s))} could be paid out`, 'What you take out is safe, but it can no longer make the company grow.'],
   networth: ['Net worth', 'Everything that is yours: your own account, the things you have bought, and your part of the company.', (s) => `§${num(fortune(s))}`, 'Grow the company, or sell it and start the next one.'],
   bankrupt: ['Bankruptcy', 'A company that can\'t pay its bills. S Bank waits for eight hours below zero. Then everything is sold in a hurry, the debts go first, and the owners get what is left.', (s, r) => (s.red ? 'You are below zero' : r.net < 0 ? `Your money lasts ${small(runwayOf(s, r))} more hours` : 'Far away: you make a profit'), 'Keep the bills of eight hours in the bank.'],
   acquisition: ['Acquisition', 'One company buys another one. Its people and its profit come along, and the founder who sells gets the money.', (s) => `${s.firms?.length || 'None'} bought so far`, 'Buy what earns its price back soon.'],
