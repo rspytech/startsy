@@ -87,7 +87,7 @@ As of **2026-12-28**. What exactly is live: `git log -1 origin/production-web`, 
 
 | What | Live | Only on a development branch |
 |---|---|---|
-| Website and server | PR #44 (2026-12-28): the harder startsy world, payouts every co-founder agrees to, a shorter sign-up, one guide | nothing |
+| Website and server | PR #44 (2026-12-28): the harder startsy world, payouts every co-founder agrees to, a shorter sign-up, one guide | messages in the game only at the top of a page; how hard decisions are, in Admin -> World -> Control |
 | Android app | version 1.1.0 (PR #35, 2026-12-21, APK build 20ff9bbc) | founder or builder, never both, at sign-up and in Settings. Look at it on the emulator before the next APK; until then the app's second tick gets "Pick one" |
 
 Releases so far (the full list with descriptions: the closed pull requests on GitHub):
@@ -353,8 +353,8 @@ keeps their own startup; the bought one adds part of its profit to theirs, and i
 - **Startups:** by city, business, stage or state; one startup with its books, its team, its market share and everything it owns. "Actions":
   send it an issue or a present in your own words, or take away a name that breaks the rules (its founder gets a notice and picks a new
   one).
-- **Control:** six tiles: calamities, demand (everybody, a kind of customer, a region, a city, a business), issues, the S Bank,
-  commodities, presents for everybody. Each goes in steps, and the last one shows what it would do to the startups before anything is sent. It
+- **Control:** seven tiles: calamities, demand (everybody, a kind of customer, a region, a city, a business), issues, the S Bank,
+  commodities, decisions (easy, usual, hard, brutal: what the answers to surprises cost and how much a wrong one hurts), presents for everybody. Each goes in steps, and the last one shows what it would do to the startups before anything is sent. It
   arrives in open games within about eight seconds. Players see what happens, not that it came from you. "What you changed" lists everything,
   with "End it" and "Take it back".
 - **Fund:** every request with its slides and the startup's true numbers; give what was asked, make another offer (any sum and part,
@@ -368,6 +368,8 @@ keeps their own startup; the bought one adds part of its profit to theirs, and i
 - **Every screen stays simple** (founder, 2026-12-26): clear within 3 seconds; three or four numbers or actions, the rest behind a tap
   (`Fold`, `Sheet`); at most two rows of navigation; the stage in the line above the pages; choices with `Pick`, never the phone's own list; one green button; labels of one to three words; a warning leads to where it is solved;
   steps instead of long forms; nothing twice on one screen. Look at every change at 320 x 568, 360 x 640, 390 x 780, 844 x 390 (a phone on its side), 768 x 1024 and 1280 x 800.
+- **Messages** show at the top of a page only and go when one scrolls down (founder, 2026-12-28). News waits until the player is back at the top; the
+  answer to one's own tap shows at once.
 - **And it keeps its essence:** the pictures keep their height and movement; serving, buying and hiring are one tap on the page; what comes
   in and goes out stays on top; every business word that shows has its small i; Dot explains.
 - Game money is never sold, there are no prizes, and nothing can be traded for something real (India's online gaming law). The Terms
@@ -394,7 +396,8 @@ keeps their own startup; the bought one adds part of its profit to theirs, and i
   browser gets the server's game (`reset`). So nobody can write money into their account.
 - Both must always get the same result: in `src/world` only `+ - * /` and `Math.floor/min/max/round/ceil/sqrt/imul`, never the real
   time or `Math.random`. Chance comes from `hash(seed, …)`.
-- Raise `VERSION` in `numbers.js` when a number or a rule changes after a release: open pages with older rules then ask to load again.
+- Raise `VERSION` in `numbers.js` when a number or a rule changes after a release: open pages with older rules then ask to load again. **First
+  take the letting go of the team out of `since.js`:** it happens to every startup with a lower version.
 - A startup is played in one place at a time; the other one says "You are playing somewhere else".
 - A record is in the server's memory while somebody plays and is saved every two minutes, when they leave, and before the server
   stops. The browser keeps its moves until they are saved, so a crash of the server loses nothing.
@@ -628,6 +631,7 @@ labels, purple, uppercase tracked labels or exclamation marks.
 | 2026-12-27 | startsy world gets hard: every bill higher, eight hours below zero is bankrupt, with the reasons and a new start; everything open from the first day; hiring is luck, letting go costs; money only from the startsy fund, answered by the founder in Admin -> World; real people join as co-founders for a part both agree on, founders and builders alike; founders can buy each other's companies; an account of one's own, homes, cars, planes, boats, islands and gifts that stand in the cities, the richest list; every achievement can be posted. Current players keep everything except their team, which is let go once |
 | 2026-12-27 | startsy world payouts: the founder or any co-founder asks, every co-founder has to agree, paid by each one's part, only from what the company has earned, the sum set aside for one real day; only whoever has the highest part removes a co-founder. A player's own money is theirs to use as they like, also in somebody else's startup (not built yet) |
 | 2026-12-28 | One document (this file) with everything about startsy and startsy world, and the README; sign-up for founders and builders asks only what other members need |
+| 2026-12-28 | startsy world: messages only at the top of a page; the owner sets how hard the decisions are |
 | 2026-12-16 | One server for the app and the website (`web-backend/`); the old app server, its admin panel and code removed; old app server suspended the same day; old app database `startsy` kept for now |
 
 ---
