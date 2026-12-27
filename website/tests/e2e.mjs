@@ -103,6 +103,10 @@ async function signup(page, { email, role, play }) { // play: "Play startsy worl
   assert.equal(await page.getByRole('radio', { checked: true }).count(), 1)
   await page.getByRole('button', { name: 'Continue' }).click()
   const username = email.split('@')[0].replace(/[^a-z0-9]/g, '').slice(0, 20)
+  await page.getByRole('button', { name: play ? 'Next, my startup' : 'Finish and enter startsy' }).click() // too early: every empty field says what it needs, and the first one is ready to type in
+  await page.getByText('Enter your college or your city.').waitFor()
+  assert.equal(await page.getByRole('alert').count(), play ? 3 : role === 'founder' ? 6 : 4)
+  await page.waitForFunction(() => document.activeElement?.labels?.[0]?.textContent === 'Full name')
   await page.getByLabel('Full name').fill('E2E Person')
   await page.getByLabel('Username').fill(username)
   await page.getByText('Available.').waitFor()

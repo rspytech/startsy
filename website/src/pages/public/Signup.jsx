@@ -143,6 +143,7 @@ function ProfileSteps({ play }) {
   const [f, setF] = useState({ name: user.name || '', username: user.username || '', place: user.college || user.city || '', startupName: '', oneLiner: '', stage: '', skills: '', hoursPerWeek: '', proofLink: '' })
   const [nameState, setNameState] = useState(null)
   const [error, setError] = useState('')
+  const [asked, setAsked] = useState(false) // the last button was pressed: now every field says what it still needs
   const [busy, setBusy] = useState(false)
   useStuck(busy)
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
@@ -158,11 +159,21 @@ function ProfileSteps({ play }) {
 
   const founder = role === 'founder'
   const builder = role === 'builder'
-  const ready = f.name.trim() && nameState === 'ok' && f.place.trim() && (play || ((!founder || (f.startupName.trim() && f.oneLiner.trim() && f.stage)) && (!builder || f.skills.trim())))
+  const missing = { // what each field still needs. A username that could not be checked goes to the server, which has the last word
+    name: !f.name.trim() && 'Enter your name.',
+    username: !f.username ? 'Choose a username.' : { bad: '3 to 24 lowercase letters, numbers, . or _', taken: 'That username is taken.' }[nameState],
+    place: !f.place.trim() && 'Enter your college or your city.',
+    ...(founder && !play && { startupName: !f.startupName.trim() && 'Enter a name. You can change it later.', oneLiner: !f.oneLiner.trim() && 'Say in one line what it does.', stage: !f.stage && 'Pick a stage.' }),
+    ...(builder && !play && { skills: !f.skills.trim() && 'Enter at least one skill.' }),
+  }
+  const need = (k) => (asked && missing[k]) || ''
 
   const finish = async (e) => {
     e.preventDefault()
+    const form = e.currentTarget
     setError('')
+    setAsked(true)
+    if (Object.values(missing).some(Boolean)) return setTimeout(() => form.querySelector('[aria-invalid="true"]')?.focus()) // once the fields are marked
     setBusy(true)
     try {
       const body = { name: f.name.trim(), username: f.username, roles: [role], college: f.place.trim() }
@@ -189,26 +200,26 @@ function ProfileSteps({ play }) {
       </AuthFrame>
     )
 
-  const nameHint = { bad: '3 to 24 lowercase letters, numbers, . or _', taken: 'That username is taken.', checking: 'Checking…', ok: 'Available.' }[nameState]
   return (
     <AuthFrame title="Your profile" intro={play ? 'Just the basics. The rest can wait in Settings.' : 'Just the basics. A photo and bio can wait.'} step={[3, 3]} top={play && <Guide at="profile" />}>
       <form onSubmit={finish} className="flex flex-col gap-4" noValidate>
-        <Field label="Full name" autoComplete="name" value={f.name} onChange={set('name')} maxLength={60} />
+        <Field label="Full name" autoComplete="name" value={f.name} onChange={set('name')} error={need('name')} maxLength={60} />
         <Field label="Username" autoCapitalize="none" autoComplete="username" value={f.username} onChange={(e) => setF({ ...f, username: e.target.value.toLowerCase().replace(/\s/g, '') })}
-          hint={nameState === 'ok' || nameState === 'checking' ? nameHint : 'startsy.in/u/your-username'} error={nameState === 'bad' || nameState === 'taken' ? nameHint : ''} maxLength={24} />
-        <Field label="College or city" value={f.place} onChange={set('place')} maxLength={100} placeholder="e.g. VJTI Mumbai" />
+          hint={{ checking: 'Checking…', ok: 'Available.' }[nameState] || 'startsy.in/u/your-username'} error={(f.username && missing.username) || need('username')} maxLength={24} />
+        <Field label="College or city" value={f.place} onChange={set('place')} error={need('place')} maxLength={100} placeholder="e.g. VJTI Mumbai" />
         {founder && !play && (
           <fieldset className="mt-2 flex flex-col gap-4 border-t border-line pt-5">
             <legend className="mb-1 font-display text-lg text-ink">Your startup</legend>
-            <Field label="Startup name" value={f.startupName} onChange={set('startupName')} maxLength={80} />
-            <Field label="One line on what it does" value={f.oneLiner} onChange={set('oneLiner')} maxLength={140} placeholder="We help students find hostel rooms near campus" />
+            <Field label="Startup name" value={f.startupName} onChange={set('startupName')} error={need('startupName')} maxLength={80} />
+            <Field label="One line on what it does" value={f.oneLiner} onChange={set('oneLiner')} error={need('oneLiner')} maxLength={140} placeholder="We help students find hostel rooms near campus" />
             <div role="radiogroup" aria-label="Stage" className="flex flex-col gap-1.5">
               <span className="text-[0.8125rem] font-medium text-soft">Stage</span>
               <div className="flex flex-wrap gap-2">
                 {[['idea', 'Idea'], ['prototype', 'Prototype'], ['launched', 'Launched']].map(([v, l]) => (
-                  <button key={v} type="button" role="radio" aria-checked={f.stage === v} aria-pressed={f.stage === v} className="chip" onClick={() => setF({ ...f, stage: v })}>{l}</button>
+                  <button key={v} type="button" role="radio" aria-invalid={need('stage') ? 'true' : undefined} aria-checked={f.stage === v} aria-pressed={f.stage === v} className="chip" onClick={() => setF({ ...f, stage: v })}>{l}</button>
                 ))}
               </div>
+              {need('stage') && <p role="alert" className="text-[0.8125rem] text-alert">{need('stage')}</p>}
             </div>
           </fieldset>
         )}
@@ -216,13 +227,13 @@ function ProfileSteps({ play }) {
         {builder && !play && (
           <fieldset className="mt-2 flex flex-col gap-4 border-t border-line pt-5">
             <legend className="mb-1 font-display text-lg text-ink">What you bring</legend>
-            <Field label="Skills" value={f.skills} onChange={set('skills')} placeholder="React, Figma, sales" hint="Separate with commas" />
+            <Field label="Skills" value={f.skills} onChange={set('skills')} placeholder="React, Figma, sales" hint="Separate with commas" error={need('skills')} />
             <Field label="Hours a week you can give" type="number" inputMode="numeric" min={0} max={80} value={f.hoursPerWeek} onChange={set('hoursPerWeek')} />
             <Field label="One link that shows your work (optional)" type="url" inputMode="url" value={f.proofLink} onChange={set('proofLink')} placeholder="https://github.com/you" />
           </fieldset>
         )}
         <FormError>{error}</FormError>
-        <button className="btn btn-go mt-2 h-12" disabled={busy || !ready}>{busy ? 'Saving…' : play ? 'Next, my startup' : 'Finish and enter startsy'}</button>
+        <button className="btn btn-go mt-2 h-12" disabled={busy}>{busy ? 'Saving…' : play ? 'Next, my startup' : 'Finish and enter startsy'}</button>
         <button type="button" className="self-start text-sm text-muted hover:text-ink" onClick={() => setStep(2)}>Back</button>
       </form>
     </AuthFrame>
