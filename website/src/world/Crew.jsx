@@ -137,11 +137,11 @@ export function Together() { // on the picture: who else is here, and for some s
   )
 }
 function Apart({ s, p, onClose }) { // p: the co-founder the founder parts with; without: the player leaves
-  const { toast } = useOutletContext(), { seat, crew, own } = useWorld(), [busy, setBusy] = useState(false), has = part(vested(s, p ? p.h : seat))
+  const { toast } = useOutletContext(), { seat, crew, own } = useWorld(), [busy, setBusy] = useState(false), good = vested(s, p ? p.h : seat), has = part(good)
   const go = async () => { setBusy(true); try { await endJob(p?.id) } catch (e) { toast('close', e.message) } onClose() } // the frame says who has gone, and leads on
   return (
     <Sheet title={p ? `Part ways with ${first(p)}?` : `Leave ${s.name}?`} onClose={onClose}>
-      <p className="text-soft">{p ? `They keep the ${has} they have earned. The rest comes back to you.` : `You keep the ${has} you have earned, the rest goes back to ${first(crew[0])}. ${own ? 'Your own startup wakes up again.' : 'Then you can open a startup of your own.'}`}</p>
+      <p className="text-soft">{p ? good ? `They keep the ${has} they have earned. The rest comes back to you.` : 'Their part comes back to you.' : `${good ? `You keep the ${has} you have earned, the rest` : 'Your part'} goes back to ${first(crew[0])}. ${own ? 'Your own startup wakes up again.' : 'Then you can open a startup of your own.'}`}</p>
       <Btn tone="red" className="w-full" disabled={busy} data-cta="world_leave" onClick={go}>{p ? 'Part ways' : 'Leave'}</Btn>
       <Btn tone="quiet" className="w-full" onClick={onClose}>Stay together</Btn>
     </Sheet>

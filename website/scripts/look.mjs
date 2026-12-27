@@ -23,7 +23,7 @@ for (const size of sizes.split(',')) {
   for (const line of pages) {
     const [path, ...presses] = line.split('>').map((x) => x.trim()).filter(Boolean)
     await page.goto(`${SITE}/${path}`); await page.waitForTimeout(2500)
-    for (const name of presses) { if (name[0] === '~') await page.waitForTimeout(name.slice(1) * 1000); else await page.getByRole('button', { name }).first().dispatchEvent('click', {}, { timeout: 4000 }).catch(() => console.log(size, path, `no button "${name}"`)); await page.waitForTimeout(500) }
+    for (const name of presses) { if (name[0] === '~') await page.waitForTimeout(name.slice(1) * 1000); else await page.getByRole('button', { name }).or(page.locator('summary, a').filter({ hasText: name })).first().dispatchEvent('click', {}, { timeout: 4000 }).catch(() => console.log(size, path, `no button "${name}"`)); await page.waitForTimeout(500) }
     const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth); if (wide > 0) console.log(size, path, `is ${wide} px too wide`)
     shots.push([`${size} ${line}`, width, (await page.screenshot()).toString('base64')])
   }

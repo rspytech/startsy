@@ -66,7 +66,7 @@ function Hud({ open }) {
         <span className="w-cash block"><Bill /><Cash /></span>
         {/* what comes in and what goes out (founder, 2026-12-25: "also show the expense") */}
         {low ? <span className="tnum flex h-[1.25em] items-center gap-1 whitespace-nowrap text-[0.8125rem] leading-tight text-alert lg:justify-center"><Icon name="alert" size={14} />{s.red ? `In the red: ${leftOf(s)} h left` : `−${num(-net)} an hour`}<Icon name="open" size={14} /></span>
-          : working(s) && <span className="tnum flex h-[1.25em] flex-wrap content-start items-center gap-x-1.5 overflow-hidden whitespace-nowrap text-[0.8125rem] leading-tight lg:justify-center"><span className="text-go">+{num(r.rev)}</span><span className="text-alert">−{num(spends(r))}</span><span className="text-muted">an hour</span><Icon name="open" size={14} className="-ml-0.5 text-muted" /></span>}{/* always one line: on a small phone what doesn't fit goes out of sight, the arrow first */}
+          : working(s) && <span className="tnum flex h-[1.25em] flex-wrap content-start items-center gap-x-1.5 overflow-hidden whitespace-nowrap text-[0.8125rem] leading-tight lg:justify-center"><span className="text-go">+{num(r.rev)}</span><span className="text-alert">−{num(spends(r))}</span><span className="text-muted">this hour</span><Icon name="open" size={14} className="-ml-0.5 text-muted" /></span>}{/* always one line: on a small phone what doesn't fit goes out of sight, the arrow first */}
       </button>
       <Link to="/world/friends" data-spot="to-friends" className="w-icon" aria-label={n ? `Friends and letters, ${n} waiting` : 'Friends and letters'}><Icon name="people" />{n > 0 && <span className="w-count">{n > 9 ? '9+' : n}</span>}</Link>
       <button type="button" onClick={() => open('menu')} className="w-icon" aria-label="Menu"><Icon name="menu" /></button>
@@ -169,6 +169,7 @@ function Hour({ onClose }) { // behind the money on top: where every S bill of a
   const s = useWorld().game
   return (
     <Sheet title="An average hour" onClose={onClose}>
+      <p className="text-soft">This hour can be better or worse: the time of day counts, and what is going on in the world.</p>
       <Split b={hourOf(calm(s))} />
       <Link to="/world/finance/books" onClick={onClose} className="w-btn quiet !flex">Open the books</Link>
     </Sheet>

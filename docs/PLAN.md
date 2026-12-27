@@ -6,7 +6,7 @@ Part A builds them (steps 1 to 8), part B tests and tidies up (steps 9 to 12). *
 Who does what (founder, 2026-12-27: plan with the strongest, build and test with cheaper ones): part A Claude Opus 5.6 at medium effort, part B Claude Sonnet 5.6 at high effort, each in a session of its own.
 
 **Progress** (tick a step in its own commit; a new session goes on with the first open one):
-- [x] 1 Small places · [x] 2 Team and co-founders · [ ] 3 Funding, the game loads again · [ ] 4 Losing money and bankruptcy · [ ] 5 Own money, Life, richest · [ ] 6 Buying companies · [ ] 7 Posting · [ ] 8 Newcomer and cities
+- [x] 1 Small places · [x] 2 Team and co-founders · [x] 3 Funding, the game loads again · [ ] 4 Losing money and bankruptcy · [ ] 5 Own money, Life, richest · [ ] 6 Buying companies · [ ] 7 Posting · [ ] 8 Newcomer and cities
 - [ ] 9 Tests · [ ] 10 Clean code, README · [ ] 11 Documents · [ ] 12 Ask about the release
 
 If the usage limit gets close: commit what works, push, tick what is done, and write under the open step what is left of it. Nothing is lost then.
@@ -106,7 +106,7 @@ quiet "No"; one note field for all three (400 letters, "They read this"). `POST 
 `WorldControl.jsx`: without `offerCash`, `pitch`, the `mood` range and "Next round brings"; the sample startup needs `staff`. `WorldStartups.jsx`: without `TRAITS`: team = level and first number; co-founders = their part; own account, net worth, things; the new `fund` record and all `over.how`.
 Now `npm run build` must pass and `/world` must load. Look: all pages of the game with `days=0.003`, `1`, `3`, as founder, guest and co-founder. Commit: `feat(web): all money comes from the startsy fund; the game loads again`.
 
-**Left of steps 1 to 3 (2026-12-27):** everything is written, lint and `npm run build` pass, but no screen has been looked at yet: the test servers needed an approval on the PC. Look first (as above, also Admin → World → Fund), fix, then tick step 3.
+**Looked at (2026-12-27):** founder, co-founder, guest, a game of a few minutes and one from before the new rules, at all five sizes; hiring, letting go, asking the fund, the owner's other offer in Admin and taking it. The line on top now says "this hour", because Finance shows an average one.
 
 ## Step 4. Hard, but always with a reason (`Layout.jsx`, `Next`, new `Money.jsx`)
 - **HUD**: while `calm(s).net < 0` a red chip beside the money: "−§X an hour"; below zero "In the red: {n} h left" (`GRACE` − time since `s.red`). Tap = "Where the money goes".

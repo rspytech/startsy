@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import { HOW, MOST, PARTS, PRICES, SHOW, hows, priceOfPart, slide } from '../../../web-backend/src/world/fund.js'
 import { paperDone, roundOf, valueOf } from '../../../web-backend/src/world/engine.js'
-import { ROUNDS, STAGES, USES, liftOf } from '../../../web-backend/src/world/path.js'
+import { FREE, ROUNDS, STAGES, USES, liftOf } from '../../../web-backend/src/world/path.js'
 import { Account } from './Crew'
 import { cheer } from './Pictures'
 import { ago, num, pct } from './format'
@@ -56,6 +56,7 @@ function Request({ s }) { // what to show, for how much, what for
         <Head>What is it for?</Head>
         <Seg className="wide" label="What is it for?" value={use} onChange={setUse} options={USES.map((u, k) => [k, PLAN[u.id][0]])} />
         <Tag>{PLAN[USES[use].id][1](liftOf(sum, value))}</Tag>
+        <p className="text-[0.8125rem] text-muted"><Say>{`The money goes into this. §${num(sum * FREE)} of it is free for you to spend.`}</Say></p>
       </div>
       <textarea value={note} onChange={(e) => setNote(e.target.value.slice(0, 300))} rows={2} aria-label="A note, if you like" placeholder="A note, if you like" className="field resize-none !rounded-2xl text-sm" />
       {error && <p role="alert" className="text-sm text-alert">{error}</p>}

@@ -34,7 +34,6 @@ function Head({ s, h, fresh, onClose }) { // somebody who was hired. fresh: they
   if (sure) return (
     <Sheet title={`Let ${name} go?`} icon={<Face s={s} h={h} />} onClose={onClose}>
       <Figures list={[['Notice pay', `§${num(noticePay(s, h))}`, 'notice'], ['New search', `§${num(searchCost(s, h))}`, 'hiring'], ['Next level', `${afterSwap(level)}`]]} />
-      <p className="text-sm text-muted">The next one starts at level {afterSwap(level)}.</p>
       <Btn tone="red" className="w-full" snd="" does="fire" onClick={() => { if (play('fire', h)) { sound('claim'); toast('person', `${name} has left.`); onClose() } else sound('no') }}>Let go</Btn>
       <Btn tone="quiet" className="w-full" onClick={onClose}>Keep</Btn>
     </Sheet>

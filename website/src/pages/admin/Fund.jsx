@@ -67,7 +67,7 @@ function Request({ x, onDone }) {
       )}
       <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={400} rows={2} aria-label="A note to them" placeholder="A note, they read this" className="field resize-none text-sm" />
       <FormError>{state.error}</FormError>
-      {other ? <><Btn className="w-full" disabled={state.busy || !ok} onClick={() => send('offer')}><Say>{ok ? `Offer §${num(mine.sum)} for ${mine.part}%` : 'Offer'}</Say></Btn><Btn tone="quiet" className="w-full" onClick={() => setOther(false)}>Back</Btn></>
+      {other ? <><Btn className="w-full" disabled={state.busy || !ok} onClick={() => send('offer')}><span><Say>{ok ? `Offer §${num(mine.sum)} for ${mine.part}%` : 'Offer'}</Say></span></Btn><Btn tone="quiet" className="w-full" onClick={() => setOther(false)}>Back</Btn></>
         : <><Btn className="w-full" disabled={state.busy} onClick={() => send('yes')}><span><Say>{`Give §${num(sum)} for ${share(part)}`}</Say></span></Btn><div className="flex gap-2"><Btn tone="quiet" className="flex-1" disabled={state.busy} onClick={() => setOther(true)}>Make another offer</Btn><Btn tone="quiet" disabled={state.busy} onClick={() => send('no')}>No</Btn></div></>}
     </section>
   )
