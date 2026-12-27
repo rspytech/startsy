@@ -87,7 +87,7 @@ As of **2026-12-28**. What exactly is live: `git log -1 origin/production-web`, 
 
 | What | Live | Only on a development branch |
 |---|---|---|
-| Website and server | PR #44 (2026-12-28): the harder startsy world, payouts every co-founder agrees to, a shorter sign-up, one guide | messages in the game only at the top of a page; how hard decisions are, in Admin -> World -> Control; the revenue of every city, and growing in it; a clearer form for asking the startsy fund, with numbers typed in and counter offers from both sides |
+| Website and server | PR #46 (2026-12-28): asking the startsy fund with typed numbers and counter offers from both sides, the revenue of every city and growing in it, how hard decisions are, messages only at the top of a page | nothing yet. Asked for by the founder, not built: section 13, "Next" |
 | Android app | version 1.1.0 (PR #35, 2026-12-21, APK build 20ff9bbc) | founder or builder, never both, at sign-up and in Settings. Look at it on the emulator before the next APK; until then the app's second tick gets "Pick one" |
 
 Releases so far (the full list with descriptions: the closed pull requests on GitHub):
@@ -101,7 +101,7 @@ Releases so far (the full list with descriptions: the closed pull requests on Gi
 | Dec 21 | Speed work, Search and the levels game (#34), app 1.1.0 (#35) |
 | Dec 24 to 25 | Phone widget totals (#36), profile reminders (#37), startsy world (#38), 100 players on the free plan (#39) |
 | Dec 26 to 27 | startsy world made anew (#40), every screen size (#41), broken pages (#42), the last sign-up step (#43) |
-| Dec 28 | The harder startsy world, the shorter sign-up (#44) |
+| Dec 28 | The harder startsy world, the shorter sign-up (#44); clearer funding with counter offers, the revenue of cities, how hard decisions are (#46) |
 
 Rollback tags are only on the founder's PC: `git tag -l 'pre-*'`.
 
@@ -671,6 +671,12 @@ Still open:
 
 **To watch:** Admin, World, "Do they come back?" (of the first ten who open a startup, five should play on three more days of their first week); the startsy fund needs an answer
 within three days; Render, Billing (5 GB of traffic a month are free).
+
+**Next, asked for 2026-12-28** (a release of its own, ask before it goes live):
+1. Every result of a surprise shows what it brings in all, with what it cost; no "went well" over a loss.
+2. Executives who buy by themselves keep a reserve, never spend a one-time payment, and the game shows what they bought (today each may spend a seventh of the cash every 3 seconds).
+3. Buying back a part from the startsy fund or a co-founder, with one's own money, by offer and counter offer. Whoever has the highest part can remove a co-founder only by paying them out for what they have earned.
+4. Bankrupt once the company is below zero by more than 20% of its worth, instead of after eight hours.
 
 **Next, decided 2026-12-27:** a player's own money is theirs to use as they like, also in somebody else's startup, for a part both agree on. Suggested, not decided: gifts and
 investments only after a few days of play; running a bought company with a few simple choices.
