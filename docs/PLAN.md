@@ -6,7 +6,7 @@ Part A builds them (steps 1 to 8), part B tests and tidies up (steps 9 to 12). *
 Who does what (founder, 2026-12-27: plan with the strongest, build and test with cheaper ones): part A Claude Opus 5.6 at medium effort, part B Claude Sonnet 5.6 at high effort, each in a session of its own.
 
 **Progress** (tick a step in its own commit; a new session goes on with the first open one):
-- [x] 1 Small places · [x] 2 Team and co-founders · [x] 3 Funding, the game loads again · [x] 4 Losing money and bankruptcy · [ ] 5 Own money, Life, richest · [ ] 6 Buying companies · [ ] 7 Posting · [ ] 8 Newcomer and cities
+- [x] 1 Small places · [x] 2 Team and co-founders · [x] 3 Funding, the game loads again · [x] 4 Losing money and bankruptcy · [x] 5 Own money, Life, richest · [x] 6 Buying companies · [ ] 7 Posting · [ ] 8 Newcomer and cities
 - [ ] 9 Tests · [ ] 10 Clean code, README · [ ] 11 Documents · [ ] 12 Ask about the release
 
 If the usage limit gets close: commit what works, push, tick what is done, and write under the open step what is left of it. Nothing is lost then.
@@ -142,7 +142,7 @@ Look: `cash=-2000`, a bankruptcy (`/world-older?email=&seconds=600` while the pa
 `store.js`: `play()` saves soon after `take`, `put`, `buy` and `sell` too (the list with `goal`, `stage`, `ask` ...). `Layout.jsx`: the page `life` gets the picture of the town (`'town'` in the list of scenes).
 Look: things in Mumbai and Kochi by day and night, on 360 px and 1280 px; a co-founder buying; a guest buying. Commit: `feat(web): own money, homes, cars, planes, boats and islands, and the richest founders`.
 
-**Left of step 5 (2026-12-27):** written, checked like step 4. Not looked at in a browser: the shop's pictures, four tabs at 320 px, the podium of the richest, and everything in the line "Look" above. "Post on startsy" on things comes with step 7.
+**Looked at (2026-12-27):** Life, the shop, buying, selling, "See it", the list of a town, the richest list and somebody's page, on all five sizes and as a guest. Fixed: "See it" went to the wrong place when the town was built anew, letters in place of faces on the richest list, its picture floated, an empty picture for guests, commas in the big sum on top.
 
 ## Step 6. Buy another founder's company (`Deals.jsx`, `pages/Friends.jsx`, `pages/Visit.jsx`)
 - Friends → Deals: `Seg` "Partners | Buy a company" (founder only). The list from `/world/firms` (asked once when the tab opens): tile, name, "by {name}", "makes §X an hour", right "§value"; those that can't be paid yet dimmed. `waits`: on top "You offered §X for {name}. They have three days." or "{name} asks for §X" → question.
@@ -152,7 +152,7 @@ Look: things in Mumbai and Kochi by day and night, on 360 px and 1280 px; a co-f
 - A startup's page: quiet button "Buy this company" when it is in reach (team, smaller than yours). `insights.js`: `world_firm` "Offered to buy a company".
 Commit: `feat(web): founders can buy each other's companies`.
 
-**Left of step 6 (2026-12-27):** written, checked like step 4 (every window of the game rendered in memory). Offers and prices are set with a slider, because the sums are too long to type. Not looked at in a browser, and not played through with two accounts: offer, other price, yes, the letter that opens by itself on both sides.
+**Looked at (2026-12-27):** played with two accounts: offer, another price, paid, the windows on both sides, the posts, Finance, an offer from somebody's page, no. Fixed: the window and the list now say what the company adds for the buyer (they named its profit before salaries, its own page the one after).
 
 ## Step 7. Post on startsy, everywhere (`Tell.jsx`, `share.js`, `art/picture.js`, `Layout.jsx` toasts)
 One quiet button "Post on startsy" that opens the existing window with a text people can change. Never by itself; guests get `Account`. `saying(s, what)` gets:

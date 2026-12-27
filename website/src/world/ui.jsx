@@ -142,7 +142,7 @@ export function Sheet({ title, icon, sub, onClose, picture, children, className 
 const long = (v) => { // more digits than anywhere else, so that it always moves
   if (v < 1e7) return Math.floor(v).toLocaleString('en-IN')
   const [n, unit] = v < 1e12 ? [v / 1e7, 'Cr'] : [v / 1e12, 'L Cr']
-  return `${n.toFixed(n < 10 ? 4 : n < 100 ? 3 : n < 1000 ? 2 : 1)} ${unit}`
+  return `${n < 1000 ? n.toFixed(n < 10 ? 4 : n < 100 ? 3 : 2) : n.toLocaleString('en-IN', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ${unit}`
 }
 export function Cash() {
   const ref = useRef(null)

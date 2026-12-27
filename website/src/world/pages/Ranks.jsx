@@ -6,7 +6,7 @@ import { CITY, valueOf } from '../../../../web-backend/src/world/engine.js'
 import { Cities } from '../City'
 import { Account } from '../Crew'
 import { Thing } from '../Things'
-import { Model } from '../Pictures'
+import { Model, TownScene } from '../Pictures'
 import { Row, byWhom } from '../Startups'
 import { roomFor, tierOf } from '../art/town'
 import { lower } from '../format'
@@ -45,7 +45,7 @@ export default function Ranks() {
   const { data, error, retry } = useLoad(of !== 'rich' ? `/world/ranks?of=${of}${of === 'city' ? `&city=${city}` : ''}` : me ? '/world/rich' : []), rich = of === 'rich', mine = !rich && data?.place && !data.list.some((c) => c.id === id)
   return (
     <>
-      <Podium list={data?.list || []} />
+      {rich && !me ? <TownScene /> : <Podium list={data?.list || []} />}
       <main className="w-page">
         <div className="flex items-center gap-2"><Pick label="Which ranking" value={of} onChange={(v) => set({ of: v })} options={LISTS.filter(([v]) => me || v !== 'friends')} className="flex-1" />{of === 'city' && <Cities value={city} onChange={(v) => set({ of: 'city', city: v })} className="flex-1" />}<Why term={rich ? 'networth' : 'valuation'} /></div>
         {rich && !me && <Account>The richest founders are members of startsy. Make a free account, and your startup comes along.</Account>}

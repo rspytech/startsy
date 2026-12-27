@@ -26,9 +26,9 @@ export function BuyFirm({ c, toast, onClose }) { // c: a startup from the list, 
   const go = async () => { setBusy(true); try { await askFirm(c.id, price); set({ ...data, waits: { id: c.id, price, mine: false } }); sound('claim'); toast('shake', `${c.name}: your offer is on its way.`); onClose() } catch (e) { toast('close', e.message); setBusy(false) } }
   return (
     <Sheet title={`Buy ${c.name}`} icon={<Tile biz={c.biz} hue={c.hue} size={48} />} sub={byWhom(c)} onClose={onClose}>
-      <Figures list={[['Worth today', `§${num(c.value)}`, 'acquisition'], ['Makes an hour', `§${num(c.gross)}`], ['You can pay', data ? `§${num(data.can)}` : '…', '', dear ? 'text-alert' : '']]} />
+      <Figures list={[['Worth today', `§${num(c.value)}`, 'acquisition'], ['Adds an hour', `§${num(brings(c.gross))}`], ['You can pay', data ? `§${num(data.can)}` : '…', '', dear ? 'text-alert' : '']]} />
       <Price label="Your offer" worth={c.value} value={price} onChange={setPrice} />
-      <p className="text-sm text-soft"><Say>{`Adds §${num(brings(c.gross))} an hour to your profit. Paid back in ${real((price / brings(c.gross)) * HOUR)}.`}</Say></p>
+      <p className="text-sm text-soft"><Say>{`Its people stay, and the rest of its profit is yours. Paid back in ${real((price / brings(c.gross)) * HOUR)}.`}</Say></p>
       <Btn className="w-full" snd="" disabled={busy || !data || dear || !!data.waits} data-cta="world_firm" onClick={go}><span>{data?.waits ? 'One offer at a time' : dear ? 'More than you can pay' : <>Offer <Money n={price} /></>}</span></Btn>
       <p className="text-[0.8125rem] text-muted">{first(c)} can say yes, no, or name another price.</p>
     </Sheet>
@@ -43,7 +43,7 @@ export function Market() { // Friends, Deals, "Buy a company"
       <FirmAsks list={asked} />
       {w && !w.mine && <p className="w-box px-3.5 py-3 text-soft"><Say>{`You offered §${num(w.price)} for ${theirs}. They have three days.`}</Say></p>}
       <h1 className="px-1 font-display text-lg leading-tight">Companies for you<Why term="acquisition" /></h1>
-      {data.list.length ? <ul className="w-box w-list">{data.list.map((c) => <Item key={c.id} pic={<Tile biz={c.biz} hue={c.hue} />} dark={c.value * LEAST > data.can} name={c.name} sub={<>{byWhom(c)}, makes <Money n={c.gross} /> an hour</>} onOpen={() => open({ firm: c })} right={<Money n={c.value} className="shrink-0 text-[0.9375rem] font-medium" />} />)}</ul>
+      {data.list.length ? <ul className="w-box w-list">{data.list.map((c) => <Item key={c.id} pic={<Tile biz={c.biz} hue={c.hue} />} dark={c.value * LEAST > data.can} name={c.name} sub={<>{byWhom(c)}, adds <Money n={brings(c.gross)} /> an hour</>} onOpen={() => open({ firm: c })} right={<Money n={c.value} className="shrink-0 text-[0.9375rem] font-medium" />} />)}</ul>
         : <p className="px-1 text-soft">Nobody smaller than you has a team yet. Grow, and look again.</p>}
     </>
   )

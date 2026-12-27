@@ -191,6 +191,7 @@ li:last-child > .w-option { border-bottom: 0; }
   .w-list { padding: 0 10px; }
   .w-item { gap: 10px; }
   .w-buy:not(.wide) { width: 88px; }
+  .w-figures { grid-auto-columns: auto; }
   .w-figures > div { padding-inline: 8px 0; }
   .w-figures dt { font-size: 0.75rem; }
   .w-figures dd { font-size: 0.9375rem; }
