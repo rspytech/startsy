@@ -4,7 +4,7 @@
 // (Playwright's own runner hangs on this PC, so this drives Chromium directly.)
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { spawn } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import path from 'node:path'
 import { chromium } from '@playwright/test'
 import { hand, open, over, pass } from '../src/lib/stall.js'
@@ -40,7 +40,7 @@ before(async () => {
 })
 after(async () => {
   await browser?.close()
-  for (const p of procs) { try { process.platform === 'win32' ? spawn('taskkill', ['/pid', String(p.pid), '/T', '/F']) : p.kill() } catch { /* gone */ } }
+  for (const p of procs) { try { process.platform === 'win32' ? spawnSync('taskkill', ['/pid', String(p.pid), '/T', '/F']) : p.kill() } catch { /* gone */ } }
 })
 
 async function withPage(screen, fn) {
