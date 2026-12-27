@@ -614,7 +614,9 @@ for (const screen of Object.keys(screens)) {
     await page.getByText('All cities').click()
     await choose(page, 'Go to a city', 'Mumbai')
     await page.getByRole('img', { name: /^Mumbai, a living town with/ }).waitFor()
-    const near = page.locator('.w-near'), box = await near.boundingBox(), over = async (x, y) => { await page.mouse.move(box.x + x, box.y + y); return (await near.evaluate((el) => el.style.cursor)) === 'pointer' }
+    const near = page.locator('.w-near')
+    await near.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished))) // measured while it still opens, every click would land beside its building
+    const box = await near.boundingBox(), over = async (x, y) => { await page.mouse.move(box.x + x, box.y + y); return (await near.evaluate((el) => el.style.cursor)) === 'pointer' }
     let asked = 0
     page.on('request', (r) => { if (/"path":"\/world\/(town|map|s\/)/.test(r.postData() || '')) asked++ })
     for (const to of [280, 120, 280, 120]) { await page.mouse.move(box.x + 200, box.y + 160); await page.mouse.down(); await page.mouse.move(box.x + to, box.y + 160, { steps: 6 }); await page.mouse.up() } // there and back

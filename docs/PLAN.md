@@ -7,9 +7,8 @@ Who does what (founder, 2026-12-27: plan with the strongest, build and test with
 
 **Progress** (tick a step in its own commit; a new session goes on with the first open one):
 - [x] 1 Small places · [x] 2 Team and co-founders · [x] 3 Funding, the game loads again · [x] 4 Losing money and bankruptcy · [x] 5 Own money, Life, richest · [x] 6 Buying companies · [x] 7 Posting · [x] 8 Newcomer and cities
-- [x] 8b Payouts and removing co-founders (before the release) · [x] 9 Tests · [x] 10 Clean code, README · [ ] 11 Documents · [ ] 12 Ask about the release
+- [x] 8b Payouts and removing co-founders (before the release) · [x] 9 Tests · [x] 10 Clean code, README · [x] 11 Documents · [ ] 12 Ask about the release
 
-**Open (2026-12-28):** of step 11 only `CLAUDE.md` is left (auto mode blocked the edit; it needs the founder's OK), with this file deleted and its mention removed after it. `docs/WORLD.md`, `NEWS` and the Insights words are done.
 
 If the usage limit gets close: commit what works, push, tick what is done, and write under the open step what is left of it. Nothing is lost then.
 
