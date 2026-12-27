@@ -41,10 +41,11 @@ async function now(id) { // the startup somebody plays, as it is at this second
   throw say(`${d.me.exits?.at(-1)?.name || "The company"} is over.`, 409);
 }
 
-export async function askPay(me, sum) {
+export async function askPay(me, asked) {
   const d = await now(me._id), own = String(me._id), most = payable(d.game);
   if (!several(d)) throw say("You are on your own. Nobody has to agree.", 409);
   if (d.pay) throw say("One payout at a time. Answer that one first.", 409);
+  const sum = most && asked <= most * 1.01 ? Math.min(asked, most) : asked; // "All" was a little more a second ago, before the last bills
   if (sum > most) throw say(most ? `Not more than ${bills(most)} can be paid out.` : "There is nothing to pay out yet.");
   put(d, null, 0, ["hold", sum]); spread(d);
   d.pay = { id: crypto.randomBytes(5).toString("hex"), by: own, sum, yes: [own], at: Date.now() };

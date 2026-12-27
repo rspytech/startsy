@@ -7,8 +7,8 @@ import { CITIES } from '../../../../web-backend/src/world/cities.js'
 import { OPEN } from '../../../../web-backend/src/world/deals.js'
 import { thing } from '../../../../web-backend/src/world/life.js'
 import { CALAMITY, FOREVER, isIn, placeName } from '../../../../web-backend/src/world/economy.js'
-import { CITY, around, calm, cityCost, clock, expand, opener, origins, paperDone, shares } from '../../../../web-backend/src/world/engine.js'
-import { BACK, HOUR, PARTNER } from '../../../../web-backend/src/world/numbers.js'
+import { CITY, around, calm, canGrow, cityCost, clock, expand, grownIn, growCost, growth, opener, origins, paperDone, shares } from '../../../../web-backend/src/world/engine.js'
+import { BACK, GROWS, HOUR, PARTNER } from '../../../../web-backend/src/world/numbers.js'
 import { PAPERS } from '../../../../web-backend/src/world/path.js'
 import City, { Cities, suits } from '../City'
 import { Account } from '../Crew'
@@ -69,26 +69,59 @@ function Opened({ x, s, next }) { // what it has changed
 }
 
 // ---- a city you are in, and all of them ---------------------------------------------------------------------------------------------------------------
-const from = (s) => { const list = origins(s).sort((a, b) => b.want - a.want), all = list.reduce((n, x) => n + x.want, 0); return list.map((x) => ({ ...x, part: x.want / all })) } // the city with the most customers first
-function Here({ s, id }) {
-  const x = from(s).find((c) => c.city === id), rival = shares(s).find((c) => c.city === id), name = CITY[id].name
+const from = (s) => { const list = origins(s).sort((a, b) => b.rev - a.rev), all = list.reduce((n, x) => n + x.rev, 0); return list.map((x) => ({ ...x, part: x.rev / all })) } // the city that brings the most first
+const STEPS = Array.from({ length: GROWS.MOST }, (_, k) => k)
+function Grow({ s, id, toast }) { // founder, 2026-12-28: "I must be able to do something for increasing the customers/revenue"
+  const name = CITY[id].name, level = grownIn(s, id), more = canGrow(s, id) && growth(s, id), cost = growCost(s, id)
+  if (s.at.length < 2) return null
+  const buy = () => { const done = play('grow', id); if (done) { cheer(); toast('chart', `${name} brings §${num(more.rev)} an hour more now.`) } return done }
   return (
-    <ul className="w-list border-t border-line">
-      <Item icon="people" hue={s.hue} name={`${small(x.want)} customers an hour`} sub={`${pct(x.part)} of all yours`} />
-      {rival && <Rival s={s} x={rival} name="Your share of the city" icon="chart" />}
-      {s.franchise?.includes(id) && <Item icon="shake" hue={s.hue} name="A franchise" sub="Buy it back, and all of its customers are yours" right={<Buy name={`Buy back the branch in ${name}`} label="Buy back" cost={cityCost(s, id, BACK)} done="double" onBuy={() => play('city', id, BACK)} />} />}
-    </ul>
+    <div className="space-y-3 border-t border-line px-3 py-3" data-spot="cities">
+      <div className="flex items-center justify-between gap-3"><h3 className="font-display leading-tight">Grow in {name}<Why term="grow" /></h3><span className="flex gap-1" role="img" aria-label={`${level} of ${GROWS.MOST} steps`}>{STEPS.map((k) => <i key={k} className={`h-1.5 w-4 rounded-full ${k < level ? 'bg-go' : 'bg-white/10'}`} />)}</span></div>
+      {more ? (
+        <>
+          <Figures list={[['Revenue', `+§${num(more.rev)}`, 'revenue', 'text-go'], ['Customers', `+${small(more.want)}`, 'demand'], ['Paid back in', more.net > 0 ? real((cost / more.net) * HOUR) : 'Never', 'payback']]} />
+          <Buy name={`Grow in ${name}`} label="Grow" cost={cost} best={more.net > 0} className="wide" done="double" onBuy={buy} />
+        </>
+      ) : <p className="text-sm text-muted">As big as it gets here.</p>}
+    </div>
+  )
+}
+function Here({ s, id }) {
+  const { toast } = useOutletContext(), x = from(s).find((c) => c.city === id), rival = shares(s).find((c) => c.city === id), name = CITY[id].name, franchise = s.franchise?.includes(id)
+  return (
+    <>
+      <ul className="w-list border-t border-line">
+        <Item icon="chart" hue={s.hue} name={<><Money n={x.rev} /> an hour</>} sub={`${small(x.want)} customers, ${pct(x.part)} of all your revenue`} />
+        {rival && <Rival s={s} x={rival} name="Your share of the city" icon="people" />}
+        {franchise && <Item icon="shake" hue={s.hue} name="A franchise" sub="Buy it back: all of its customers are yours, and you can grow here" right={<Buy name={`Buy back the branch in ${name}`} label="Buy back" cost={cityCost(s, id, BACK)} done="double" onBuy={() => play('city', id, BACK)} />} />}
+      </ul>
+      {!franchise && <Grow s={s} id={id} toast={toast} />}
+    </>
   )
 }
 function Things({ id, see }) { // what founders have bought or given there
   const navigate = useNavigate(), drawn = useThings(id), list = [...drawn, ...useMore(id)], of = (x) => (x.mine ? 'yours' : x.name || 'a member')
   return list.length > 0 && <Fold bare name="Homes, cars and more" right={list.length}><ul className="-my-2">{list.map((x, i) => <Item key={i} pic={<Thing id={x.what} hue={x.hue} className="!h-10 !w-14 shrink-0" />} name={thing(x.what).name} sub={x.mine && thing(x.what).kind !== 'gifts' ? 'Yours' : thing(x.what).kind === 'gifts' ? `Given by ${x.mine ? 'you' : x.name || 'a member'}` : `Of ${of(x)}`} onOpen={() => (i < drawn.length ? see(x) : navigate(pathOf(x)))} />)}</ul></Fold>
 }
-const Yours = ({ s, pick }) => (
-  <Fold name="Your cities" right={`${s.at.length} of ${CITIES.length}`}>
-    <ul className="-mt-2">{from(s).map((x) => <li key={x.city}><button type="button" onClick={() => pick(x.city)} className="flex min-h-11 w-full items-center gap-3 text-left text-sm hover:text-go"><span className="min-w-0 flex-1"><span className="mb-1.5 flex justify-between gap-3"><span className="truncate">{CITY[x.city].name}{s.franchise?.includes(x.city) && <span className="text-muted">, franchise</span>}</span><span className="tnum shrink-0 text-muted">{small(x.want)} an hour</span></span><Bar k={x.part} thin /></span></button></li>)}</ul>
-  </Fold>
-)
+function Yours({ s, pick }) {
+  const list = from(s), [best] = list.filter((x) => canGrow(s, x.city)).map((x) => ({ ...x, more: growth(s, x.city) })).filter((x) => x.more.net > 0).sort((a, b) => growCost(s, a.city) / a.more.net - growCost(s, b.city) / b.more.net) // the step that pays back soonest
+  return (
+    <Fold name="Your cities" right={`${s.at.length} of ${CITIES.length}`}>
+      {best && <ul className="-mt-3"><Item icon="chart" hue={s.hue} name={CITY[best.city].name} sub={<>Grow there, <Money n={best.more.rev} plus /> an hour</>} onOpen={() => pick(best.city)} right={<Btn small className="shrink-0" onClick={() => pick(best.city)}>Look</Btn>} /></ul>}
+      <ul className={best ? 'mt-1' : '-mt-2'}>{list.map((x) => (
+        <li key={x.city}><button type="button" onClick={() => pick(x.city)} className="flex min-h-14 w-full items-center gap-3 py-1.5 text-left text-sm hover:text-go">
+          <span className="min-w-0 flex-1">
+            <span className="flex justify-between gap-3"><span className="truncate">{CITY[x.city].name}{s.franchise?.includes(x.city) && <span className="text-muted">, franchise</span>}</span><span className="tnum shrink-0"><Money n={x.rev} /> an hour</span></span>
+            <span className="tnum mb-1.5 block text-[0.8125rem] text-muted">{small(x.want)} customers</span>
+            <Bar k={x.part} thin />
+          </span>
+          <Icon name="right" size={18} className="text-muted" />
+        </button></li>
+      ))}</ul>
+    </Fold>
+  )
+}
 function News({ env, news, players, pick }) { // floods, festivals, and what the others are up to
   const sky = env.now.filter((x) => x.kind === 'calamity'), line = 'flex min-h-10 w-full items-center gap-2.5 text-left text-sm'
   return (

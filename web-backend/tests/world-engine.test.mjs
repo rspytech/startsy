@@ -196,6 +196,24 @@ test("calamities: they hit where you are, not every business the same way, and s
   assert.equal(E.calamities(kitchen({ env: hit("flood") })).length, 0, "nobody's first minutes");
 });
 
+test("decisions: the owner says how much they can hurt; at the usual level they are as written", () => {
+  const good = (d) => (d[0] === "secs" ? d[1] > 0 : d[1] === "star" ? d[2] > 0 : d[1] === "cogs" || d[1] === "bills" ? d[2] < 1 : d[2] > 1), size = (d) => (d[0] === "secs" ? Math.abs(d[1]) : d[1] === "star" ? Math.abs(d[2]) : Math.abs(d[2] - 1));
+  EVENTS.forEach((e, i) => {
+    assert.deepEqual(E.answersTo(mid(), i), e.options); assert.deepEqual(E.answersTo(mid({ env: env({ hard: 1 }) }), i), e.options);
+    for (const hard of [0.5, 1.5, 2]) E.answersTo(mid({ env: env({ hard }) }), i).forEach((o, k) => {
+      const was = e.options[k], more = (a, b) => (hard > 1 ? a >= b : a <= b);
+      if (was.costs) assert.equal(o.costs, was.costs * hard);
+      if (was.odds) assert.ok(o.odds > 0 && o.odds < 1 && more(was.odds, o.odds));
+      for (const [now, then] of [[o.does, was.does], [o.else || [], was.else || []]]) now.forEach((d, n) => { assert.equal(good(d), good(then[n])); if (good(d)) assert.deepEqual(d, then[n]); else assert.ok(more(size(d), size(then[n])) && (d[0] === "secs" || d[1] === "star" || d[2] >= 0.2)); });
+    });
+  });
+  const i = EVENTS.findIndex((e) => e.options.some((o) => o.costs)), k = EVENTS[i].options.findIndex((o) => o.costs), paid = (hard) => { const s = mid({ ev: [i, 1e9, 5], env: env({ hard }) }), cash = s.cash; assert.ok(E.act(s, ["ev", k])); return cash - s.cash; };
+  assert.ok(paid(2) > paid(1) && paid(1) > paid(0.5), "and that is what is paid");
+  const late = (hard) => { const s = mid({ t: 100, evAt: 1e9, badAt: 1e9, ev: [i, 101, 5], env: env({ hard }) }); E.step(s); return s.boosts.find((b) => b[3] === "late")[1]; };
+  assert.deepEqual([late(1), late(2)], [-0.3, -0.6], "nobody answered");
+  assert.deepEqual([conditions([{ id: "h", kind: "dial", what: "hard", x: 2, from: 1, to: FOREVER }], 9e12 / 10).hard, conditions([], 9e11).hard], [2, undefined]);
+});
+
 test("issues: they stay until they are repaired, by hand or by somebody, and insurance pays", () => {
   for (const i of ISSUES) {
     const s = mid(), net = E.live(s).net, cash = s.cash;
@@ -247,6 +265,25 @@ test("a city is split between those who do the same: the better strategy wins, s
   const why = E.reasons({ ...card(alone), price: 1 }, { ...card(alone), star: 4.5, ads: 0.01, serve: 0.6 }, "pune"); assert.ok(why.price > 1 && why.star < 1 && why.ads > 1 && why.serve > 1);
   const best = (s) => PRICES.map((p, k) => [E.rates({ ...s, price: k }, 1, false).net, k]).sort((x, y) => y[0] - x[0])[0][1];
   assert.ok(best(two) < best(alone), "with somebody next door the best price is a lower one");
+});
+
+test("growing in a city: more customers and revenue there, five steps, and nothing for whoever isn't there", () => {
+  const s = mid({ t: 10, cash: 1e12, line: [48, 32, 9, 0, 0, 0] }), was = E.calm(s), sum = (x) => E.origins(x).reduce((n, o) => n + o.rev, 0), at = (x, id) => E.origins(x).find((o) => o.city === id);
+  assert.ok(Math.abs(sum(s) / was.rev - 1) < 1e-9, "the revenue of all cities is what the products sell");
+  for (const id of s.at) {
+    const x = copy(s), e = E.growth(x, id), cost = E.growCost(x, id), cash = x.cash;
+    assert.deepEqual(E.act(x, ["grow", id]), { grown: 1 }); assert.equal(cash - x.cash, cost);
+    assert.ok(e.rev > 0 && e.want > 0 && Math.abs(at(x, id).rev - at(s, id).rev - e.rev) < 1e-6 && Math.abs(E.calm(x).net - was.net - e.net) < 1e-6, `${id}: what was promised is what comes`);
+    assert.ok(E.calm(x).rev > was.rev && E.growCost(x, id) > cost * 3.8 && E.growCost(x, id) < cost * 4.2);
+    for (let k = 0; k < 4; k++) assert.ok(E.act(x, ["grow", id]));
+    assert.equal(E.act(x, ["grow", id]), null, "five steps");
+  }
+  const earned = mid({ days: [[1, 24e6, 0, 0, 0, 0, 0, 0, 0]] }), idle = { ...earned, off: [0, 1] }; assert.equal(E.growCost(idle, "pune"), E.growCost(earned, "pune"), "a pause in marketing makes it no cheaper");
+  const half = copy(s); E.act(half, ["city", "delhi", 1]); assert.equal(E.act(half, ["grow", "delhi"]), null, "a franchise is bought back first"); E.act(half, ["city", "delhi", 3]); assert.ok(E.act(half, ["grow", "delhi"]));
+  for (const bad of [["grow", "leh"], ["grow", "toString"], ["grow"], ["grow", 0]]) assert.equal(E.act(copy(s), bad), null, bad.join());
+  assert.equal(E.act(mid({ at: ["pune"], cash: 1e12 }), ["grow", "pune"]), null); assert.equal(E.act(mid({ cash: 5 }), ["grow", "pune"]), null);
+  assert.ok(E.may(0, ["grow", "pune"]) && !E.may(1, ["grow", "pune"]));
+  const now = mid({ v: 2, crew: { 1: ["x", 5, 0.2, 0] } }), before = copy(now); assert.deepEqual(renew(now), { ...before, v: VERSION }, "a startup from the version before keeps everybody");
 });
 
 test("a new city brings customers and a team that serves them: a branch, a franchise or a partner who is at home there", () => {
@@ -386,7 +423,7 @@ test("the fund: what a founder shows is what is in their books, and a round chan
   const s = play({ biz: "skincare", days: 1, who: "casual", seed: 4 }).s;
   for (const { id, now } of F.SHOW) for (const how of F.hows(s, id)) { const x = F.slide(s, id, how); assert.ok(Math.abs(x.now - now(s)) < 0.01 && (how !== "chart" || (x.list.length === s.days.length && x.list.every((p) => p.length === 2 && Number.isFinite(p[1])))) && (how !== "growth" || Number.isFinite(x.was)), `${id} ${how}`); }
   assert.deepEqual([F.hows(s, "rev"), F.hows(s, "star"), F.hows(kitchen({}), "rev")], [["number", "chart", "growth"], ["number"], ["number"]]);
-  assert.equal(F.priceOfPart(1e7, 0.1, 1.2), 1.2e6);
+  assert.equal(F.priceOfPart(1e7, 0.1), 1e6);
   // asked for, which is all the goal needs; then a yes arrives: a part of the shares, a tenth of the money in the bank, the rest is spent on growing
   const x = mid({ t: 10, crew: { 2: ["abc", 0, 0.2] }, holders: [["old", 0.1]], own: 0.7 }), was = E.calm(x), value = Math.round(E.valueOf(x)), cash = x.cash;
   assert.ok(!E.goalOf(x, { round: 0 }).done && E.act(x, ["ask"]) && E.goalOf(x, { round: 0 }).done);

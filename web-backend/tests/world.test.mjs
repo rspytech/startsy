@@ -5,8 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { io } from "socket.io-client";
 import { startServer } from "./helpers.mjs";
-import { act, around, calm, cityCost, create, mark, purseOf, shares, step, valueOf, vested } from "../src/world/engine.js";
-import { priceOfPart } from "../src/world/fund.js";
+import { act, around, calm, cityCost, create, mark, purseOf, shares, step, valueOf, vested, payable } from "../src/world/engine.js";
 import { costOf, thing } from "../src/world/life.js";
 import { DAY, MONTH, VERSION, VESTING } from "../src/world/numbers.js";
 
@@ -312,13 +311,13 @@ test("bankrupt before there was an account: what is left for the founder comes a
   await as(await s.login("founder6@example.com"))("/world/over", { how: "erase" });
 });
 
-const deck = { show: [["net", "number"], ["rev", "chart"], ["margin", "growth"]], part: 0.1, price: 1.2, use: 1, note: "Chai at <b>every</b> station in Pune." };
+const deck = { show: [["net", "number"], ["rev", "chart"], ["margin", "growth"]], sum: 7654321, part: 10, use: 1, note: "Chai at <b>every</b> station in Pune." };
 test("the fund: a founder shows some numbers and names a price, and only the owner of startsy answers", async () => {
   await door("/world-play?email=founder1@example.com&days=1&name=Kadak Corner"); await A.open(); A.wait(1); await A.sync();
-  for (const bad of [{ show: [] }, { show: [["net", "number"], ["net", "chart"], ["rev", "chart"], ["cash", "number"]] }, { show: [["secrets", "number"]] }, { show: [["net", "poem"]] }, { show: [["cash", "chart"]] }, { part: 0.12 }, { price: 9 }, { use: 7 }, { note: "x".repeat(301) }, { sum: 1e9 }]) assert.equal((await as(a)("/world/fund", { ...deck, ...bad })).status, 400, JSON.stringify(bad));
+  for (const bad of [{ show: [] }, { show: [["net", "number"], ["net", "chart"], ["rev", "chart"], ["cash", "number"]] }, { show: [["secrets", "number"]] }, { show: [["net", "poem"]] }, { show: [["cash", "chart"]] }, { part: 0 }, { part: 101 }, { sum: 0 }, { sum: 1.5 }, { price: 1 }, { use: 7 }, { note: "x".repeat(301) }]) assert.equal((await as(a)("/world/fund", { ...deck, ...bad })).status, 400, JSON.stringify(bad));
   const { data: { fund }, status } = await as(a)("/world/fund", deck), { value } = fund;
   assert.equal(status, 200); assert.ok(A.do("ask"), "which is all the goal needs");
-  assert.deepEqual([fund.status, fund.sum, fund.part, fund.note, fund.show.map((x) => [x.what, x.how])], ["open", priceOfPart(value, 0.1, 1.2), 0.1, "Chai at every station in Pune.", deck.show]);
+  assert.deepEqual([fund.status, fund.sum, fund.part, fund.note, fund.show.map((x) => [x.what, x.how])], ["open", 7654321, 0.1, "Chai at every station in Pune.", deck.show]);
   assert.ok(fund.show[1].list.length === A.s.days.length && Math.abs(value / valueOf(A.s) - 1) < 0.1 && Math.abs(fund.show[0].now / (24 * calm(A.s).net) - 1) < 0.2, "from the books of the startup, not from the browser");
   assert.match((await as(a)("/world/fund", deck)).data.error, /still reading/);
   assert.equal((await as(a)("/admin/world/fund")).status, 403);
@@ -351,6 +350,16 @@ test("the fund says no, and why; or it has another idea, up to buying the whole 
   assert.match((await ask()).data.error, /made you an offer/);
   assert.equal((await as(a)("/world/fund/answer", { id: small.id, how: "yes" })).status, 404, "nobody else can answer it");
   assert.deepEqual((await as(b)("/world/fund/answer", { id: small.id, how: "no" })).data, {}); assert.equal((await open()).fund.status, "refused");
+  // back and forth: the founder answers with numbers of their own, as often as it takes
+  const first = await offered(400000, 20), counter = (id, more) => as(b)("/world/fund/answer", { id, how: "offer", ...more });
+  for (const bad of [{}, { sum: 5e5 }, { sum: 5e5, part: 101 }, { sum: 0, part: 5 }]) assert.equal((await counter(first.id, bad)).status, 400, JSON.stringify(bad));
+  const { fund: again } = (await counter(first.id, { sum: 600000, part: 7.5, note: "Our rating is up." })).data;
+  assert.deepEqual([again.status, again.sum, again.part, again.note, again.talk], ["open", 600000, 0.075, "Our rating is up.", [[0, 7654321, 0.1, ""], [1, 400000, 0.2, "This much."], [0, 600000, 0.075, "Our rating is up."]]]);
+  assert.equal((await counter(first.id, { sum: 5e5, part: 5 })).status, 404, "one answer to every offer"); assert.ok(!(await open()).asked.some((x) => x.kind === "fund"));
+  assert.ok((await as(owner)("/notifications")).data.notifications.some((n) => n.type === "world_fund" && /Dabba Works answers the startsy fund: 6\sL S bills for 7\.5%/.test(n.text)), "the owner hears of it");
+  assert.equal((await reply({ how: "offer", sum: 500000, part: 8 })).status, 200); const second = (await open()).asked.find((x) => x.kind === "fund"); assert.deepEqual([second.sum, second.talk.length], [500000, 4]);
+  assert.equal((await counter(second.id, { sum: 550000, part: 8 })).status, 200); assert.equal((await reply({ how: "yes" })).data.fund.status, "yes");
+  assert.deepEqual((await open()).letters.find((l) => l.kind === "fund" && l.what === "yes").does[0].slice(0, 3), ["round", 550000, 0.08], "the last numbers count");
   const all = await offered(90000000, 100), taken = (await as(b)("/world/fund/answer", { id: all.id, how: "yes" })).data.letter;
   assert.deepEqual(taken.does, [["sold", 90000000]]);
   const B = browser(b, "phone2"); await B.open(); const money = B.s.cash; B.do("mail", taken); assert.ok(B.s.over.how === "fund" && Math.abs(B.s.over.stake - 90000000 - money) < 2);
@@ -364,7 +373,7 @@ test("the owner turns the world, and every game hears of it", async () => {
   const turn = (c, who = owner) => as(who)("/admin/world/change", c);
   await door("/world-older?email=founder1@example.com&seconds=60"); await A.open();
   assert.equal((await turn({ kind: "goods", what: "metal", x: 2 }, a)).status, 403);
-  for (const bad of [{ kind: "goods", what: "metal", x: 9 }, { kind: "goods", what: "constructor", x: 1 }, { kind: "bank", what: "fee", x: 2 }, { kind: "want", what: "atlantis", x: 1.5 }, { kind: "calamity", what: "flood", at: "pune" }, { kind: "issue", what: "fire", at: "kitchens", minutes: 9 }]) assert.equal((await turn(bad)).status, 400, JSON.stringify(bad));
+  for (const bad of [{ kind: "goods", what: "metal", x: 9 }, { kind: "goods", what: "constructor", x: 1 }, { kind: "bank", what: "fee", x: 2 }, { kind: "dial", what: "hard", x: 3 }, { kind: "want", what: "atlantis", x: 1.5 }, { kind: "calamity", what: "flood", at: "pune" }, { kind: "issue", what: "fire", at: "kitchens", minutes: 9 }]) assert.equal((await turn(bad)).status, 400, JSON.stringify(bad));
   const usual = around(A.s).goods.milk, r = await turn({ kind: "goods", what: "milk", x: 2 });
   assert.equal(r.status, 200);
   A.wait(1);
@@ -691,6 +700,7 @@ test("paying out together: everybody has to agree, everybody gets their part onc
   assert.match(await last(pal), /said no\. .+ S bills are back in Till Two/); let now = await open(third, "paywin3"); assert.deepEqual([now.pay, now.asked, purseOf(now.me)], [null, [], 0]); assert.equal((await reply(third, p.id, "yes")).status, 404);
   // taken back; and after a day without an answer it is over. A restart keeps it
   await pay(third, 1e8); p = (await open(boss, "paywin1")).pay; await reply(third, p.id, "no"); assert.match(await last(boss), /took the payout back/); assert.equal((await open(boss, "paywin1")).pay, null);
+  const all = payable((await open(boss, "paywin1")).game); assert.equal((await pay(third, Math.floor(all * 1.005))).status, 200, "a moment ago it was a little more"); p = (await open(boss, "paywin1")).pay; assert.ok(p.sum <= all && p.sum > all * 0.99); await reply(third, p.id, "no"); assert.equal((await pay(third, Math.floor(all * 1.05))).status, 400);
   for (const x of [B, P, T]) x.s = null; // after a restart a page opens the game anew
   const books = async () => { const { cash, held } = (await open(boss, "paywin1")).game; return [cash, held || 0]; }, [free] = await books();
   await pay(boss, 1e8); const [less, held] = await books(); assert.ok(held === 1e8 && less < free - 0.9e8, "set aside at once"); await door("/world-restart"); assert.equal((await books())[1], 1e8, "a restart keeps it"); assert.equal((await open(pal, "paywin2")).pay.sum, 1e8); await door(`/world-older?email=${mail}&seconds=90000`); assert.equal((await open(pal, "paywin2")).pay, null); assert.match(await last(boss), /Nobody answered in time\. .+ are back in Till Two/); assert.ok((await books())[1] === 0 && (await books())[0] > less + 0.9e8, "back in the company");

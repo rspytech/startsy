@@ -6,7 +6,7 @@
 //   on(fn)           hears what happens (a badge, a surprise, an issue, a calamity), for the sounds and the notices
 import { useSyncExternalStore } from 'react'
 import * as E from '../../../web-backend/src/world/engine.js'
-import { VERSION } from '../../../web-backend/src/world/numbers.js'
+import { HARDER, VERSION } from '../../../web-backend/src/world/numbers.js'
 import { renew } from '../../../web-backend/src/world/since.js'
 import { api } from '../lib/api'
 import { send } from '../lib/live'
@@ -363,7 +363,8 @@ export function enter(user) {
 function wakeUp(x, user) {
   const { game, ...rest } = x
   L = rest; S.user = user; S.game = game; S.phase = 'ready'
-  if (game.v !== VERSION) { L.log.push([game.t - L.last, 'renew', Math.floor(game.cash), [...game.line], [...game.chan]]); L.last = game.t; renew(game) } // a guest's startup from before the rules changed: the server hears later what they had
+  if (game.v < HARDER) { L.log.push([game.t - L.last, 'renew', Math.floor(game.cash), [...game.line], [...game.chan]]); L.last = game.t }
+  renew(game) // a guest's startup from before the rules changed: the server hears later what they had
   catchUp(); save(); changed()
 }
 const fresh = (s, seed) => { S.game = s; S.phase = 'ready'; S.report = null; S.wall = false; L = { user: null, by: L?.by || by(), base: 0, acked: 0, first: '', parts: [], log: [], last: 0, from: 0, opened: Date.now(), seed } }
@@ -444,15 +445,17 @@ export async function answerFirm(a, how, price) {
 }
 export async function nudge(o) { await api('/world/deal/nudge', { method: 'POST', body: { id: o.id } }); S.orders = S.orders.map((x) => (x.id === o.id ? { ...x, told: true } : x)); changed() }
 export const orderNow = (o) => { const me = Math.min(o.most, Math.max(o.me, S.game.tot.taps - o.base)); return { ...o, me, left: Math.max(0, o.of - me - o.they) } } // with what this browser has served since the server last looked
-export async function askFund(what) { // { show, part, price, use, note } of web-backend/src/world/fund.js
+export async function askFund(what) { // { show, sum, part in percent, use, note } of web-backend/src/world/fund.js
   await sync() // the fund looks at the server's copy
   S.fund = (await api('/world/fund', { method: 'POST', body: what })).fund
   play('ask'); changed()
 }
-export async function answerFund(a, how) { // the fund has another idea: yes gives the letter with the money
+export async function answerFund(a, how, terms) { // the fund has another idea: yes gives the letter with the money, offer sends terms of their own: { sum, part, note }
   const gone = () => { S.asked = S.asked.filter((x) => x.id !== a.id); changed() }
-  const { letter } = await api('/world/fund/answer', { method: 'POST', body: { id: a.id, how } }).catch((e) => { if (e.status === 404) gone(); throw e })
-  if (S.fund) S.fund = { ...S.fund, status: how === 'yes' ? 'taken' : 'refused' }
+  if (how === 'offer') await sync() // the fund looks at the server's copy
+  const { letter, fund } = await api('/world/fund/answer', { method: 'POST', body: { id: a.id, how, ...terms } }).catch((e) => { if (e.status === 404) gone(); throw e })
+  if (fund) S.fund = fund
+  else if (S.fund) S.fund = { ...S.fund, status: how === 'yes' ? 'taken' : 'refused' }
   const l = letter && signed(letter, null)
   gone()
   return l

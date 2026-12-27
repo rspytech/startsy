@@ -13,7 +13,7 @@ import { clean } from "../services/text.js";
 import { BUSINESS_IDS } from "../world/businesses.js";
 import { CITIES } from "../world/cities.js";
 import { LENGTHS, WAYS, fair } from "../world/deals.js";
-import { HOW, MOST, PARTS, PRICES, SHOW } from "../world/fund.js";
+import { HOW, LIMITS, MOST, SHOW } from "../world/fund.js";
 import { CAPITAL, HEADS } from "../world/numbers.js";
 import { USES } from "../world/path.js";
 import { onPlay } from "../services/live.js";
@@ -101,10 +101,13 @@ r.post("/world/deal", member, body(z.object({ id: startup, terms }).strict()), r
 r.post("/world/deal/answer", member, body(z.object({ id: z.string().max(20), how: z.enum(["yes", "no", "change"]), terms: terms.optional() }).strict().refine((x) => x.how !== "change" || x.terms, "Name your terms.")), run((req) => deals.answer(req.user, req.body.id, req.body.how, req.body.terms)));
 r.post("/world/deal/nudge", member, body(z.object({ id: person }).strict()), run(async (req) => deals.nudge(req.user, await friendly(req))));
 const ids = (list) => z.enum(list.map((x) => x.id));
+const typedIn = { sum: z.number().int().min(LIMITS.sum[0]).max(LIMITS.sum[1]), part: z.number().min(LIMITS.part[0]).max(LIMITS.part[1]).transform((x) => Math.round(x * 10) / 1000) }; // a browser sends percent, as the owner's does
 r.post("/world/fund", member, body(z.object({
-  show: z.array(z.tuple([ids(SHOW), ids(HOW)])).min(1).max(MOST), part: z.number().refine((n) => PARTS.includes(n)), price: z.number().refine((n) => PRICES.some(([x]) => x === n)), use: z.number().int().min(0).max(USES.length - 1), note: text(300, "The note").optional(),
+  show: z.array(z.tuple([ids(SHOW), ids(HOW)])).min(1).max(MOST), ...typedIn, use: z.number().int().min(0).max(USES.length - 1), note: text(300, "The note").optional(),
 }).strict()), run(async (req) => ({ fund: await askFund(req.user, req.body) })));
-r.post("/world/fund/answer", member, body(z.object({ id: z.string().max(20), how: z.enum(["yes", "no"]) }).strict()), run((req) => takeFund(req.user, req.body.id, req.body.how)));
+r.post("/world/fund/answer", member, body(z.object({
+  id: z.string().max(20), how: z.enum(["yes", "no", "offer"]), sum: typedIn.sum.optional(), part: typedIn.part.optional(), note: text(300, "The note").optional(),
+}).strict().refine((x) => x.how !== "offer" || (x.sum && x.part), "Name the money and the part you give for it.")), run((req) => takeFund(req.user, req.body.id, req.body.how, req.body)));
 
 // ---- co-founders: a department, a part of the company, and leaving again --------------------------------------------------------------------------------
 const share = z.number().min(0.1, "At least 0.1%.").max(99, "At most 99%.").transform((x) => Math.round(x * 10) / 1000); // a browser sends percent, 12.5 is an eighth

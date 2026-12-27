@@ -13,6 +13,7 @@ export const TOPICS = [ // tips: [the stage it is good to know from, what Dot sa
     [2, 'Stars too low for a goal? Lower the price for a moment, claim it, and raise it again.'],
     [2, 'Your own campaign is ready once a day: 45 seconds with 2.5 times the customers.'],
     [4, 'India shows which cities love what you sell. Go there first.'],
+    [4, 'You can grow in a city you are in already: World, India, Your cities.'],
     [4, 'A franchise opens a new city at half the price. Buy it back once you are rich.'],
     [4, 'Your partner is at home in another city? They open it for you at half the price.'],
     [4, 'Being in many cities is safer: a flood in one leaves all the others open.'],

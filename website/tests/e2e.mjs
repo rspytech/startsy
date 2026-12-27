@@ -609,6 +609,11 @@ for (const screen of Object.keys(screens)) {
     const back = page.getByRole('button', { name: `Buy back the branch in ${city}` })
     await back.click()
     await back.waitFor({ state: 'detached' })
+    await fits(page)
+    const more = saved(page) // and then it can grow there
+    await page.getByRole('button', { name: `Grow in ${city}` }).click()
+    await page.getByRole('img', { name: '1 of 5 steps' }).waitFor()
+    assert.ok(!(await more).reset, 'the server agrees with a step of growing')
     await page.getByRole('button', { name: 'Back to all of India' }).click()
 
     await page.getByText('All cities').click()
@@ -713,6 +718,7 @@ for (const screen of Object.keys(screens)) {
     await theirs.getByRole('button', { name: 'Leave' }).click()
     await theirs.getByRole('dialog', { name: `Leave Lace ${tag}?` }).getByRole('button', { name: 'Leave' }).click()
     await theirs.getByRole('dialog', { name: `Back at Sheru ${tag}` }).getByRole('button', { name: 'Go on' }).click()
+    await page.evaluate(() => document.querySelector('.w-mid').scrollTo(0, 0)) // news waits for the top of the page
     await page.getByText(`${name} has left.`).first().waitFor()
     await fits(theirs)
     await sideDoor(`/world-crew?email=${boss}@example.com&crew=${pal}@example.com&h=1&part=60`) // now the other one has more than the founder
@@ -738,7 +744,7 @@ for (const screen of Object.keys(screens)) {
       await other.page.getByRole('button', { name: /: [\d,]+ S bills$/ }).first().click()
       await other.page.getByRole('navigation', { name: 'Pages of the game' }).getByRole('link', { name: 'Finance' }).click()
     }
-    await other.page.getByRole('button', { name: 'Send to the startsy fund' }).click({ timeout: 90_000 })
+    await other.page.getByRole('button', { name: /^Ask for / }).click({ timeout: 90_000 })
     await other.page.getByRole('heading', { name: /^With the startsy fund since/ }).waitFor()
 
     await uiLogin(page, ADMIN)
@@ -755,17 +761,45 @@ for (const screen of Object.keys(screens)) {
     await page.getByRole('listitem').filter({ hasText: 'Flood' }).getByRole('button', { name: 'End it' }).click()
     await flood.waitFor({ state: 'detached' })
 
+    await page.getByRole('button', { name: /^Decisions/ }).click() // how much a decision can hurt
+    await page.getByRole('dialog', { name: 'Decisions' }).getByRole('button', { name: 'Hard', exact: true }).click()
+    await fits(page)
+    await page.getByRole('button', { name: 'Change it' }).click()
+    await page.getByText('Decisions: hard from now on.').waitFor()
+    await page.getByRole('listitem').filter({ hasText: 'Decisions: hard' }).getByRole('button', { name: 'End it' }).click()
+    await page.getByRole('button', { name: /^Decisions\s*Usual/ }).waitFor()
+    if (screen === 'phone') { // a message shows at the top of a page only, and is gone when one scrolls down
+      const said = other.page.locator('.w-toast', { hasText: 'A word' }), roll = (y) => other.page.evaluate((y) => document.querySelector('.w-mid').scrollTo(0, y), y), say = () => other.page.evaluate(async () => (await import('/src/world/store.js')).soon({ say: 'A word' }))
+      await roll(0); await say(); await said.waitFor({ timeout: 3000 }) // at once, also when news has waited for the top of the page
+      await roll(200); await said.waitFor({ state: 'detached', timeout: 2000 })
+      await roll(0)
+    }
+
     await page.getByRole('navigation', { name: 'startsy world' }).getByRole('link', { name: /^Fund/ }).click()
     const card = page.locator('section').filter({ hasText: `Solemate ${tag}` })
-    await card.getByRole('button', { name: 'Make another offer' }).click()
-    await card.getByRole('textbox', { name: /^S bills/ }).fill('5000000')
+    await card.getByRole('button', { name: 'Counter offer' }).click()
+    await choose(card, /^Counted in/, 'lakh')
+    await card.getByRole('textbox', { name: 'Money' }).fill('50')
     await card.getByRole('textbox', { name: /^Part in %/ }).fill('30')
     await card.getByLabel('A note to them').fill('Win a second city first.')
     await fits(page)
     await card.getByRole('button', { name: /^Offer / }).click()
     await page.getByText('Answered before').waitFor()
     await other.page.getByRole('heading', { name: /^The startsy fund offers/ }).waitFor() // it comes to the open page
-    await other.page.getByText('Win a second city first.').waitFor()
+    await other.page.getByText('Win a second city first.').first().waitFor()
+    await other.page.getByRole('button', { name: 'Counter offer' }).click() // the founder names numbers of their own, and the fund answers again
+    await other.page.getByRole('textbox', { name: 'Money' }).fill('60')
+    await other.page.getByRole('textbox', { name: /^Part in %/ }).fill('25')
+    await fits(other.page)
+    await other.page.getByRole('button', { name: /^Offer 25% for / }).click()
+    await other.page.getByRole('heading', { name: /^With the startsy fund since/ }).waitFor()
+    await card.getByText(/^They answer: /).waitFor() // it comes to the open page too
+    await card.getByText('The talk so far').click()
+    await fits(page)
+    await card.getByRole('button', { name: 'Counter offer' }).click()
+    await card.getByRole('textbox', { name: /^Part in %/ }).fill('28')
+    await card.getByRole('button', { name: /^Offer / }).click()
+    await other.page.getByRole('heading', { name: /^The startsy fund offers .*28%/ }).waitFor()
     await other.page.getByRole('button', { name: 'Take it' }).click()
     await other.page.getByText('Closed rounds').waitFor()
     await fits(other.page)

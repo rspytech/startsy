@@ -142,7 +142,7 @@ export const COVER = { share: 0.02, pays: 0.8 }; // business insurance: this par
 export const BANK = { open: 1, hours: 30, days: 10, fee: 0.08 };
 
 // ---- what the owner may turn, and how far --------------------------------------------------------------------------------------------------------
-export const LIMITS = { goods: [0.5, 3], want: [0.3, 2], bank: { open: [0, 1], hours: [5, 120], days: [3, 30], fee: [0, 0.5] }, dial: { issues: [0, 4], nature: [0, 1] } };
+export const LIMITS = { goods: [0.5, 3], want: [0.3, 2], bank: { open: [0, 1], hours: [5, 120], days: [3, 30], fee: [0, 0.5] }, dial: { issues: [0, 4], nature: [0, 1], hard: [0.5, 2] } };
 export const FOREVER = 4102444800000; // "until I change it"
 const MOST = 6; // calamities and sent issues at the same time
 
@@ -164,7 +164,7 @@ export function wild(day) { // calamities that happen by themselves: none, one o
 }
 // A line of the log: { id, kind, what, x, at, force, title, text, from, to }.
 //   goods: what = a commodity, x = how much dearer; want: what = "all", a kind of customer, a region, a city or a business, x = how
-//   willing they are; bank: what = one of BANK; dial: "issues" (how often they turn up) or "nature" (calamities by themselves);
+//   willing they are; bank: what = one of BANK; dial: "issues" (how often they turn up), "nature" (calamities by themselves) or "hard" (how much a decision can hurt);
 //   calamity, issue: what = which one, at = where or whom it hits, a member's id included; stop: what = the id of a wild one;
 //   made: somebody who plays makes a commodity of LOCAL in the city `at`.
 // member: whose browser asks, because an issue can be meant for a single startup.
@@ -182,7 +182,7 @@ export function conditions(log, at, member = null) {
     else if (x.kind === "bank") env.bank[x.what] = x.x;
     else if (x.kind === "made") (env.made[x.at] ||= []).push(x.what);
     else if (x.kind === "stop") stopped.push(x.what);
-    else if (x.kind === "dial") { if (x.what === "nature") nature = x.x; else env.issues = x.x; }
+    else if (x.kind === "dial") { if (x.what === "nature") nature = x.x; else env[x.what] = x.x; }
     else on.push(x);
   }
   for (const w of [...wild(day - 1), ...wild(day)]) {
