@@ -7,6 +7,7 @@
 import { useSyncExternalStore } from 'react'
 import * as E from '../../../web-backend/src/world/engine.js'
 import { VERSION } from '../../../web-backend/src/world/numbers.js'
+import { renew } from '../../../web-backend/src/world/since.js'
 import { api } from '../lib/api'
 import { send } from '../lib/live'
 import { meOf } from './art/picture'
@@ -31,6 +32,7 @@ const subscribe = (f) => (subs.add(f), () => subs.delete(f))
 export const useWorld = () => { useSyncExternalStore(subscribe, () => tick); return S }
 export const on = (f) => (ears.add(f), () => ears.delete(f))
 export const tell = (kind, what) => ears.forEach((f) => f(kind, what))
+export const mine = () => (S.seat < 0 && S.game && !S.game.over ? S.game.me : S.me) // what is the player's own, also of a co-founder: their account, their things, what they are known for
 export const guest = () => S.phase === 'ready' && !S.user
 
 // ---- this browser's copy ----------------------------------------------------------------------------------------------------------------
@@ -82,15 +84,17 @@ function catchUp() {
   if (gap > AWAY) {
     const wait = s.t - L.last, r = E.act(s, ['away', gap])
     L.log.push([wait, 'away', gap]); L.last = s.t // the only move that lets time pass itself: it begins before it and the next one after it
-    if (r && gap > 300 && r.cash > 0) S.report = r
+    if (worthTelling(r)) S.report = r
   } else watch(() => {
     for (let i = 0; i < gap; i++) { flush(); E.step(s) }
     flush()
   })
   if (!S.user && s.tot.play > GUEST_PLAYS) S.wall = true
   if (!T && s.t - (L.from ?? 0) > SEAL) seal()
+  if (s.over) finish() // bankrupt
   changed()
 }
+const worthTelling = (r) => r?.secs > 300 && E.working(S.game) // what happened while nobody was here
 function loop() {
   if (document.hidden && Date.now() - hiddenAt > 40_000) return // nobody looks: that is being away, counted when they are back
   catchUp()
@@ -123,7 +127,7 @@ export function play(...m) {
   const r = watch(() => E.act(s, m))
   if (!r) return null
   move(m)
-  if (['goal', 'stage', 'raise', 'city', 'exit', 'head'].includes(m[0])) { nextSync = Math.min(nextSync, Date.now() + 2500); save() }
+  if (['goal', 'stage', 'ask', 'city', 'exit', 'head', 'fire'].includes(m[0])) { nextSync = Math.min(nextSync, Date.now() + 2500); save() }
   if (s.over) finish()
   changed()
   return r
@@ -260,7 +264,8 @@ function join(x, sent) {
   const { id } = x.crew[0], was = T?.boss === id ? T : { k: 0, open: [] }
   L = { user: S.user, opened: L ? since(x.age, sent) : (sent + Date.now()) / 2 - x.age * 1000 - 500 }
   T = { boss: id, sure: x.game, n: x.n, k: Math.max(was.k, x.k), sent: x.k, at: 0, open: was.open.filter((m) => m[0] > x.k), seen: tips() }
-  Object.assign(S, { game: x.game, crew: x.crew, seat: x.seat, phase: 'ready', report: x.report?.secs > 300 && x.report.cash > 0 ? x.report : S.report })
+  Object.assign(S, { game: x.game, crew: x.crew, seat: x.seat, phase: 'ready' })
+  if (worthTelling(x.report)) S.report = x.report
   localStorage.removeItem(KEY) // this browser can't know what the others do meanwhile
   nextSync = Date.now() + BEAT
   shown(); take(x, sent)
@@ -311,11 +316,11 @@ async function post() { // tells the server what the player has done, and every 
   take(x, sent); shown(); changed()
 }
 export const again = () => { if (T) nextSync = T.wait = 0; else soon({ within: 4 }) } // the connection is there (again): something may have happened meanwhile
-export async function hire(id, h, part) { await api('/world/job', { method: 'POST', body: { id, h, part } }) }
-export async function answerJob(a, how, part) { // a question about a job: yes, no, or what they would join for
+export async function hire(id, h, share) { await api('/world/job', { method: 'POST', body: { id, h, share } }) } // share: percent of the company
+export async function answerJob(a, how, share) { // a question about a co-founder: yes, no, or another number (share)
   const gone = () => { S.asked = S.asked.filter((x) => x.id !== a.id); changed() }
   if (how === 'yes') await sync() // what was done until now counts for the startup it was done in
-  await api('/world/job/answer', { method: 'POST', body: { id: a.id, how, ...(how === 'pay' && { part }) } }).catch((e) => { if ([404, 409].includes(e.status)) gone(); throw e }) // somebody else has the job by now
+  await api('/world/job/answer', { method: 'POST', body: { id: a.id, how, ...(how === 'share' && { share }) } }).catch((e) => { if ([404, 409].includes(e.status)) gone(); throw e }) // somebody else has the job by now
   gone()
   if (how === 'yes') { await new Promise((ok) => setTimeout(ok, 1500)); await open() } // the founder's browser first tells what it has done so far
 }
@@ -339,11 +344,16 @@ export function enter(user) {
   if (user && !greeted) { greeted = true; open() }
   changed()
 }
-function wakeUp(x, user) { const { game, ...rest } = x; L = rest; S.user = user; S.game = game; S.phase = 'ready'; catchUp(); save(); changed() }
-const fresh = (s, seed) => { S.game = s; S.phase = 'ready'; S.report = null; L = { user: null, by: L?.by || by(), base: 0, acked: 0, first: '', parts: [], log: [], last: 0, from: 0, opened: Date.now(), seed } }
+function wakeUp(x, user) {
+  const { game, ...rest } = x
+  L = rest; S.user = user; S.game = game; S.phase = 'ready'
+  if (game.v !== VERSION) { L.log.push([game.t - L.last, 'renew', Math.floor(game.cash), [...game.line], [...game.chan]]); L.last = game.t; renew(game) } // a guest's startup from before the rules changed: the server hears later what they had
+  catchUp(); save(); changed()
+}
+const fresh = (s, seed) => { S.game = s; S.phase = 'ready'; S.report = null; S.wall = false; L = { user: null, by: L?.by || by(), base: 0, acked: 0, first: '', parts: [], log: [], last: 0, from: 0, opened: Date.now(), seed } }
 const BY = 'startsy.by'
 export const by = (name) => { if (name) sessionStorage.setItem(BY, name); return name || sessionStorage.getItem(BY) || undefined } // who sent them here
-export async function start({ biz, name, city, hue }) {
+export async function start({ biz, name, city, hue, capital }) { // capital: from the founder's own money. A guest has none: without an account nothing outlives a startup
   if (!S.user) {
     const seed = crypto.getRandomValues(new Uint32Array(1))[0] >>> 1
     fresh(E.create({ biz, name, city, hue, seed }), seed)
@@ -351,7 +361,7 @@ export async function start({ biz, name, city, hue }) {
     return
   }
   if (S.game?.over && S.phase === 'ready') { nextSync = 0; await sync() } // the one before must be closed first
-  const sent = Date.now(), x = await api('/world/start', { method: 'POST', body: { sid, biz, name, city, hue, by: by() } })
+  const sent = Date.now(), x = await api('/world/start', { method: 'POST', body: { sid, biz, name, city, hue, capital, by: by() } })
   L = null; adopt(x.game, x, sent); S.report = null; S.letters = []; S.freed = false; take(x, sent); S.phase = 'ready'; read.clear()
   save(); changed()
 }
@@ -361,14 +371,14 @@ async function saveGuest() { // a guest has made an account: the startup comes a
   try {
     seal()
     const sent = Date.now(), x = await send(s.name).catch((e) => { if (e.status === 400) return send('My startup'); throw e }) // a name startsy doesn't allow must not cost them everything
-    L = null; adopt(x.game, x, sent); take(x, sent); S.saved = true
+    if (x.game) { L = null; adopt(x.game, x, sent); take(x, sent); S.saved = true } else { forget(); Object.assign(S, { game: null, phase: 'none', me: x.me }); take(x, sent) } // it was bankrupt already: what they are known for comes along
   } catch (e) {
     if (e.status === 409 || e.status === 400) { forget(); S.game = null; S.phase = 'loading'; open() } else { S.off = true; setTimeout(saveGuest, 5000) }
   }
   if (L?.user) save()
   changed()
 }
-function finish() { save(); if (S.user) sync(); else S.wall = true }
+function finish() { save(); if (S.user) sync() }
 export async function over(how) { // restart: the startup goes, what you are known for stays. erase: everything goes
   const me = S.game?.me || S.me
   if (S.user) await api('/world/over', { method: 'POST', body: { how } })
@@ -411,5 +421,17 @@ export async function answerDeal(a, how, terms) { // yes gives the letter; chang
 }
 export async function nudge(o) { await api('/world/deal/nudge', { method: 'POST', body: { id: o.id } }); S.orders = S.orders.map((x) => (x.id === o.id ? { ...x, told: true } : x)); changed() }
 export const orderNow = (o) => { const me = Math.min(o.most, Math.max(o.me, S.game.tot.taps - o.base)); return { ...o, me, left: Math.max(0, o.of - me - o.they) } } // with what this browser has served since the server last looked
-export async function askFund(text) { S.fund = (await api('/world/fund', { method: 'POST', body: { text } })).fund; changed() }
+export async function askFund(what) { // { show, part, price, use, note } of web-backend/src/world/fund.js
+  await sync() // the fund looks at the server's copy
+  S.fund = (await api('/world/fund', { method: 'POST', body: what })).fund
+  play('ask'); changed()
+}
+export async function answerFund(a, how) { // the fund has another idea: yes gives the letter with the money
+  const gone = () => { S.asked = S.asked.filter((x) => x.id !== a.id); changed() }
+  const { letter } = await api('/world/fund/answer', { method: 'POST', body: { id: a.id, how } }).catch((e) => { if (e.status === 404) gone(); throw e })
+  if (S.fund) S.fund = { ...S.fund, status: how === 'yes' ? 'taken' : 'refused' }
+  const l = letter && signed(letter, null)
+  gone()
+  return l
+}
 if (import.meta.env.DEV) window.world = { S, play, tap, sync, L: () => L, T: () => T } // for looking into the game on a PC

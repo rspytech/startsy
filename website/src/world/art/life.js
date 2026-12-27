@@ -1,0 +1,31 @@
+// startsy world: the pictures of what founders own (web-backend/src/world/life.js). They are drawn once on a PC (scripts/life-art.mjs): a large one of
+// each for the shop, and one sheet with all of them small for the living city, which only loads when a city has something to show.
+// How transparent a point is says what it is: 255 as it is, 254 the buyer's colour, 253 a window (lit at night), less than that a shadow.
+import { HUES } from './iso'
+import AT from './life.json' // where each one is in the sheet: [x, y, width, height, and where the middle of its ground is]
+
+export { AT }
+const RGB = HUES.map((pair) => pair.map((c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16))))
+const loaded = new Map()
+export const picture = (name) => { // name: an id of life.js, or "city" for the sheet
+  if (!loaded.has(name)) loaded.set(name, (async () => {
+    const img = new Image(), c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true })
+    img.src = `${import.meta.env.BASE_URL}world/life/${name}.png`; await img.decode()
+    c.width = img.naturalWidth; c.height = img.naturalHeight; g.drawImage(img, 0, 0)
+    return g.getImageData(0, 0, c.width, c.height)
+  })().catch((e) => { loaded.delete(name); throw e }))
+  return loaded.get(name)
+}
+export function tint(data, i, hue, lit) { // one point in its colour, as a Stage keeps it (iso.js)
+  let r = data[i], g = data[i + 1], b = data[i + 2]
+  if (data[i + 3] === 254) { // the same as painted() in scripts/life-art/voxel.mjs
+    const l = r / 150, s = g / 255, k = b / 200, m = Math.min(1, Math.max(0, (l - 0.62) / 0.4)), [A, C] = RGB[hue], low = (1 - m) * Math.min(1, l / 0.66) * k * (1 - s), high = m * Math.max(1, l) * k * (1 - s), at = (n) => Math.min(255, Math.round(C[n] * low + A[n] * high + 246 * s))
+    r = at(0); g = at(1); b = at(2)
+  } else if (lit && data[i + 3] === 253) { r = 255; g = 217; b = 138 }
+  return ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0
+}
+export async function paint(canvas, id, hue = 0) { // the large one, for the shop
+  const p = await picture(id), out = new ImageData(p.width, p.height), to = new Uint32Array(out.data.buffer)
+  for (let i = 0; i < to.length; i++) { const a = p.data[i * 4 + 3]; if (a > 252) to[i] = tint(p.data, i * 4, hue); else out.data[i * 4 + 3] = a }
+  canvas.width = p.width; canvas.height = p.height; canvas.getContext('2d').putImageData(out, 0, 0)
+}

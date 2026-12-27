@@ -4,7 +4,7 @@ import { useEffect, useSyncExternalStore } from 'react'
 import { calm, counts, valueOf } from '../../../web-backend/src/world/engine.js'
 import { rivalsAt } from '../../../web-backend/src/world/rivals.js'
 import { api } from '../lib/api'
-import { S } from './store'
+import { S, mine } from './store'
 
 const subs = new Set()
 let made = null, asked = 0
@@ -29,7 +29,7 @@ const enter = (id) => {
   const old = towns[id]
   if (old && Date.now() - old.at < FRESH) return
   towns[id] = { ...old, at: Date.now() }
-  api(`/world/town?city=${id}`, S.user ? {} : { auth: false }).then((x) => { towns[id] = { at: Date.now(), list: x.list }; subs.forEach((f) => f()) }, () => { towns[id].at -= FRESH - 15_000 })
+  api(`/world/town?city=${id}`, S.user ? {} : { auth: false }).then((x) => { towns[id] = { at: Date.now(), list: x.list, things: x.things }; subs.forEach((f) => f()) }, () => { towns[id].at -= FRESH - 15_000 })
 }
 export function useTown(id) {
   const map = useMap(), known = useSyncExternalStore(subscribe, () => towns[id]?.list), s = S.game
@@ -37,6 +37,11 @@ export function useTown(id) {
   const own = rivalsAt(S.day).find((r) => r.city === id), list = [...(known ? [...known, ...(own ? [own] : [])] : map.cities[id]?.top || [])].filter((c) => c.id !== S.id)
   if (s && !s.over && s.at.includes(id)) list.push({ id: S.id || 'me', name: s.name, biz: s.biz, hue: s.hue, stage: s.stage, value: valueOf(s), mine: true, branch: s.city !== id }) // a branch is smaller than the house it comes from
   return list.sort((a, b) => b.value - a.value)
+}
+// What founders own in a city, the dearest first (art/city.js): yours as they are right now, everybody else's as the server knew them.
+export function useThings(id) {
+  const known = useSyncExternalStore(subscribe, () => towns[id]?.things), yours = (mine()?.things || []).filter((x) => x[1] === id).sort((a, b) => b[3] - a[3])
+  return [...yours.map(([what, , hue]) => ({ what, hue, id: S.user || 'me', mine: true })), ...(known || []).filter((x) => x[2] !== S.user).map(([what, hue, who, username, name]) => ({ what, hue, id: who, username, name }))]
 }
 // The neighbours who stand in your street: the biggest ones in your city, without yourself.
 export const nearby = (map, city, me) => (map.cities[city]?.top || []).filter((c) => c.id !== me).slice(0, 4)

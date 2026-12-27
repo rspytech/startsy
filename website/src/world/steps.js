@@ -1,9 +1,9 @@
-// startsy world: what a goal is called, where it is reached, and what every stage opens. One place, so that the strip under the
-// picture, the road of ten stages, Dot and the celebrations always say the same.
+// startsy world: what a goal is called and where it is reached, who works for a startup, what can be bought. One place, so that the strip
+// under the picture, the road of ten stages, Dot and the celebrations always say the same.
 import { BUSINESSES, brief } from '../../../web-backend/src/world/businesses.js'
-import { CITY, FRESHER, MOVE, TRAINED, goalOf, hash } from '../../../web-backend/src/world/engine.js'
-import { BACK, CHANNELS, HEADS, LINES, OFFICE, PARTNER, PRICES, UPGRADES } from '../../../web-backend/src/world/numbers.js'
-import { EXIT_FROM, GIFT_FROM, PAPERS, ROUNDS, STAGES } from '../../../web-backend/src/world/path.js'
+import { CITY, goalOf } from '../../../web-backend/src/world/engine.js'
+import { BACK, CHANNELS, HEADS, PARTNER, PRICES, UPGRADES } from '../../../web-backend/src/world/numbers.js'
+import { PAPERS, ROUNDS, STAGES } from '../../../web-backend/src/world/path.js'
 import { lower, num, real } from './format'
 import { can } from './store'
 
@@ -20,19 +20,18 @@ export const CHANS = { // in the order of CHANNELS
 export const chan = (j) => CHANS[CHANNELS[j].id]
 export { brief }
 export const listed = (ids) => ids.map((b) => lower(brief(b))).join(', ').replace(/, ([^,]*)$/, ' and $1')
-export const TEAM = [ // in the order of HEADS: what they are called, what they are for, what they bring (n: their levels times how good they are, as in rates()), which issues they keep away
-  ['Operations manager', 'Serves customers without you', (n) => `+${round(3 * n, 10)}% capacity`, 'power cuts, theft and fire'],
-  ['Marketing head', 'Gets more out of every campaign', (n) => `+${round(3 * n, 10)}% customers`, 'false rumours'],
-  ['Finance head', 'Keeps salaries, rent and marketing down', (n) => `−${round((1 - 1 / (1 + 0.02 * n)) * 100, 10)}% OPEX`, 'lost suppliers, tax notices and lawsuits'],
-  ['Product head', 'Makes people rate you higher', (n) => `+${round(Math.min(0.5, 0.02 * n), 100)} stars`, 'breakdowns, bad batches and leaks'],
-  ['People and care head', 'Looks after customers and your team', (n) => `+${round(Math.min(15, 0.6 * n), 10)}% come back`, 'strikes and poaching'],
-]
-export const DUTIES = [['Products and new cities', 'product'], ['Channels and campaigns', 'marketing'], ['Licences and insurance', 'admin/licences'], ['Quality and price', 'product/quality'], ['The team and the office', 'admin']] // what a real builder with that job decides about (engine.js: DUTY), and where
 const round = (v, by) => Math.round(v * by) / by
+export const TEAM = [ // in the order of HEADS: what they are called, what they are for, what they bring (n: headDoes in engine.js), which issues they keep away, and what their craft is
+  ['Serves customers without you', (n) => `+${round(3 * n, 10)}% capacity`, 'power cuts, theft and fire', 'Speed'],
+  ['Gets more out of every campaign', (n) => `+${round(3 * n, 10)}% customers`, 'false rumours', 'Ideas'],
+  ['Keeps salaries, rent and marketing down', (n) => `−${round(Math.min(25, n), 10)}% bills`, 'lost suppliers, tax notices and lawsuits', 'Numbers'],
+  ['Makes people rate you higher', (n) => `+${round(Math.min(0.5, 0.02 * n), 100)} stars`, 'breakdowns, bad batches and leaks', 'Taste'],
+  ['Looks after customers and your team', (n) => `+${round(Math.min(15, 0.6 * n), 10)}% come back`, 'strikes and poaching', 'Kindness'],
+].map((x, h) => [HEADS[h].name, ...x])
+export const DUTIES = [['Products and new cities', 'product'], ['Channels and campaigns', 'marketing'], ['Licences and insurance', 'admin/licences'], ['Quality and price', 'product/quality'], ['The team and the office', 'admin']] // what a co-founder in that department decides about (engine.js: DUTY), and where
 const NAMES = 'Aarav Aditi Akash Ananya Arjun Bhavna Chetan Deepa Devika Farhan Gauri Harsh Imran Isha Jaya Kabir Kavya Lakshmi Manish Meera Mohit Nandini Naveen Neha Nikhil Pooja Pranav Priya Rahul Rekha Ritu Rohan Sahil Sana Sanjay Shreya Simran Sneha Suresh Tanvi Tara Uday Varun Vidya Vikram Yash Zara Zoya'.split(' ')
-const same = (k) => (k === TRAINED ? FRESHER : k) // after the course it is still the same person
-export const nameOf = (s, h, k) => NAMES[(Math.floor(hash(s.seed, h + 1, 77) * NAMES.length) + same(k) * 17) % NAMES.length] // who applies for a job
-export const faceOf = (h, k) => 101 + h * 13 + same(k) * 5 // how they look (art/iso.js: person)
+export const nameOf = (s, h) => NAMES[s.staff[h][4] % NAMES.length] // who has the job
+export const faceOf = (s, h) => 101 + (s.staff[h]?.[4] ?? h * 13) // how they look (art/iso.js: person)
 export const OFFICES = ['A corner at home', 'A garage', 'A co-working desk', 'A floor of your own', 'An office building', 'A campus', 'Headquarters'] // in the order of OFFICE
 export const paperName = (biz, k) => PAPERS[k].name || BUSINESSES[biz].paper[0]
 export const paperBy = (biz, k) => PAPERS[k].by || BUSINESSES[biz].paper[1]
@@ -44,9 +43,9 @@ const HOW = { // why somebody wants to reach a goal, said by Dot
   chan: 'People can only buy what they have heard of. Every level brings more of them, and costs more every hour.',
   net: 'What stays after every cost. Sell more, or stop paying for what brings little.',
   star: 'Happy people come back and tell others. Improvements under Quality lift your rating.',
-  round: 'Investors give you money for a part of the company. You decide how big that part is.',
+  round: 'The startsy fund gives you money for a part of the company. You say how big that part is, and what the money is for.',
   cities: 'Every city brings new customers. Each branch costs more than the one before.',
-  value: 'What an investor would pay for the whole company. It grows with your profit.',
+  value: 'What somebody would pay for the whole company. It grows with your profit.',
 }
 // One goal: { icon, text, page, spot, now, k, how, why } . page: '' is World; spot: what lights up there; now: how far it is; k: 0 to 1; how: what Dot says about it; why: for its small i
 export function goal(s, g) {
@@ -58,31 +57,15 @@ export function goal(s, g) {
   if (kind === 'net') return out('bills', `Net profit §${num(v)} an hour`, '', 'moves', `§${num(have)}`, { term: 'net' })
   if (kind === 'star') return out('star', `A rating of ${v} stars`, 'product', 'rating', `${have.toFixed(1)} stars`, { term: 'rating' })
   if (kind === 'paper') { const p = s.papers.find((x) => x[0] === v); return out('stamp', `Get the ${paperName(s.biz, v)}`, 'admin', `paper-${v}`, p ? `Ready in ${real(Math.max(1, p[1] - s.t))}` : 'Not applied yet', null, paperWhat(s.biz, v)) }
-  if (kind === 'round') return out('shake', `Close the ${ROUNDS[v].name}`, 'finance', 'round', 'Open', { term: 'round' })
+  if (kind === 'round') return out('shake', `Ask for the ${ROUNDS[v]}`, 'finance', 'round', 'Not asked yet', { term: 'round' })
   if (kind === 'cities') return out('pin', `Be in ${v} cities`, 'india', 'cities', `${have} of ${v}`, { term: 'cities' })
   return out('chart', `Be worth §${num(v)}`, 'finance', 'value', `§${num(have)}`, { term: 'valuation' })
 }
 export const goals = (s) => STAGES[s.stage].goals.map((g, i) => ({ i, ...goal(s, g), claimed: s.done.includes(i) }))
-// The next thing to do: something to claim first, then the first goal the player can do something about (a real builder: their own department).
-const BY = { line: 'line', chan: 'chan', head: 'head', star: 'up', paper: 'paper', round: 'raise', cities: 'city' } // the move that leads to it
+// The next thing to do: something to claim first, then the first goal the player can do something about (a co-founder: their own department).
+const BY = { line: 'line', chan: 'chan', head: 'head', star: 'up', paper: 'paper', round: 'ask', cities: 'city' } // the move that leads to it
 export const nextGoal = (s) => { const open = goals(s).filter((g) => !g.claimed); return open.find((g) => g.done) || open.find((g) => !BY[g.kind] || can(BY[g.kind])) || open[0] || null }
 
-// What a stage opens, for the celebrations and the road: [picture, words]
-export function opens(biz, stage) {
-  const B = BUSINESSES[biz], out = []
-  if (stage === 1) out.push(['posters', 'Marketing and Finance'])
-  LINES.forEach((l, i) => l.from === stage && out.push([B.lines[i].icon, B.lines[i].name]))
-  CHANNELS.forEach((c, j) => c.from === stage && out.push([chan(j)[2], chan(j)[0]]))
-  HEADS.forEach((h, i) => h.from === stage && i && out.push(['person', TEAM[i][0]]))
-  ROUNDS.forEach((r) => r.from === stage && out.push(['shake', r.name]))
-  PAPERS.forEach((p, k) => p.from === stage && out.push(['stamp', paperName(biz, k)]))
-  if (stage === MOVE.from) out.push(['bolt', B.move[0]], ['bank', 'Business loans'], ['heart', 'Deals with other startups'])
-  if (stage === PAPERS[1].from) out.push(['pin', 'New cities'])
-  if (stage === GIFT_FROM) out.push(['gift', 'A gift every day'])
-  if (stage === EXIT_FROM) out.push(['bell', 'Selling the company'])
-  if (OFFICE.some((o) => o.from === stage)) out.push(['city', 'A better office'])
-  return out
-}
 // One thing that could be bought (engine.js: advice), in words: { icon, name, more, page, spot, choose }. choose: it needs a decision on its page.
 export function doing(s, [kind, i, n = 1]) {
   const B = BUSINESSES[s.biz]
@@ -97,7 +80,8 @@ export function did(s, [kind, a, b]) {
   if (kind === 'line') return `${BUSINESSES[s.biz].lines[a].name}, level ${s.line[a]}`
   if (kind === 'chan') return `${chan(a)[0]}, level ${s.chan[a]}`
   if (kind === 'head') return `${TEAM[a][0]}, level ${s.team[a]}`
-  if (kind === 'swap') return `A new ${lower(TEAM[a][0])}`
+  if (kind === 'fire') return `${TEAM[a][0]} let go`
+  if (kind === 'less') return `Less ${lower(BUSINESSES[s.biz].lines[a].name)}, level ${s.line[a]}`
   if (kind === 'pause') return `${chan(a)[0]} ${s.off.includes(a) ? 'paused' : 'goes on'}`
   if (kind === 'up') return BUSINESSES[s.biz].ups[a][0]
   if (kind === 'price') return `Price: ${PRICES[a].name}`
@@ -105,7 +89,7 @@ export function did(s, [kind, a, b]) {
   if (kind === 'paper') return `Applied: ${paperName(s.biz, a)}`
   if (kind === 'office') return OFFICES[s.office]
   if (kind === 'safe') return `Insurance ${s.safe ? 'on' : 'off'}`
-  return { move: BUSINESSES[s.biz].move[0], catch: 'Caught a gift', gift: "Today's gift", ev: 'Took care of a surprise', call: 'Repaired it', mend: 'Repairs it', ease: 'Halved the damage', goal: 'Claimed a goal', raise: 'Closed a round', loan: 'Took a loan', repay: 'Paid back the loan', mail: 'Opened a letter' }[kind] || ''
+  return { move: BUSINESSES[s.biz].move[0], catch: 'Caught a gift', gift: "Today's gift", ev: 'Took care of a surprise', call: 'Repaired it', mend: 'Repairs it', ease: 'Halved the damage', goal: 'Claimed a goal', ask: 'Asked the startsy fund', loan: 'Took a loan', repay: 'Paid back the loan', mail: 'Opened a letter' }[kind] || ''
 }
 export const upIcon = (biz, k) => UP_ICON[UPGRADES[k].does[0]] || BUSINESSES[biz].lines[UPGRADES[k].does[1]].icon
 const UP_ICON = { tap: 'hand', star: 'star', cogs: 'tag', want: 'people', all: 'bolt' }
