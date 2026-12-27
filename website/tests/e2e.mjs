@@ -769,7 +769,7 @@ for (const screen of Object.keys(screens)) {
     await page.getByRole('button', { name: /^Decisions\s*Usual/ }).waitFor()
     if (screen === 'phone') { // a message shows at the top of a page only, and is gone when one scrolls down
       const said = other.page.locator('.w-toast', { hasText: 'A word' }), roll = (y) => other.page.evaluate((y) => document.querySelector('.w-mid').scrollTo(0, y), y), say = () => other.page.evaluate(async () => (await import('/src/world/store.js')).soon({ say: 'A word' }))
-      await roll(0); await say(); await said.waitFor()
+      await roll(0); await say(); await said.waitFor({ timeout: 3000 }) // at once, also when news has waited for the top of the page
       await roll(200); await said.waitFor({ state: 'detached', timeout: 2000 })
       await roll(0)
     }

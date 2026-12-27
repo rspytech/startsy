@@ -237,9 +237,9 @@ function Now({ onClose, open }) { // everything that helps or hurts at the momen
   )
 }
 const TONE = { tick: 'text-go', gift: 'text-gold', close: 'text-alert', alert: 'text-alert', lock: 'text-muted' }
-export function useToasts(post, down = false) { // [say something for some seconds, what is being said, whether anything is, take it away]: one at a time, so that they never pile up over the page; the others wait for their turn, and news (nobody has asked for it) until the player is at the top of the page. post: opens the window that posts it on startsy; what: what there is to post
+export function useToasts(post, down = false) { // [say something for some seconds, what is being said, whether anything is, take it away]: one at a time, so that they never pile up over the page; the others wait for their turn, and news (nobody has asked for it) comes after what the player has just done, and only at the top of the page. post: opens the window that posts it on startsy; what: what there is to post
   const [list, setList] = useState([]), n = useRef(0), fits = (x) => !down || !x.news, now = list.find(fits)
-  return [useCallback((icon, text, what, news) => { const id = ++n.current; setList((l) => [...l.slice(0, 1), ...l.slice(1).slice(-2), { id, icon, text, what, news }]) }, []),
+  return [useCallback((icon, text, what, news) => { const id = ++n.current; setList((l) => { const mine = l.filter((y) => !y.news), rest = l.filter((y) => y.news), few = (a) => [...a.slice(0, 1), ...a.slice(1).slice(-1)], x = { id, icon, text, what, news }; return news ? [...mine, ...few(rest), x] : [...few(mine), x, ...rest] }) }, []),
     <div key="toasts" className="w-toasts" role="status">{now && [now].map((x) => <Toast key={x.id} {...x} post={post} onDone={() => setList((l) => l.filter((y) => y.id !== x.id))} />)}</div>, list.length > 0,
     () => now && setList((l) => l.filter((x) => x.id !== now.id))]
 }
