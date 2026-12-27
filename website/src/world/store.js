@@ -225,6 +225,7 @@ export function open() { // this window plays from now on
   }).catch((e) => { trouble(e); if (S.phase === 'loading') setTimeout(() => { if (S.phase === 'loading' && S.user) open() }, 4000) }).finally(() => { opening = null; const log = late.splice(0); if (T && log.length) heard({ log }); changed() })
   return opening
 }
+const afresh = async () => { await opening; return open() } // after something the player has done: an answer that was on its way already doesn't know it yet
 function alone(x, sent) { // nobody else plays this startup
   const n = L ? x.rev - L.base : -1, known = L && L.user === S.user && n >= 0 && n <= L.parts.length && (n ? L.parts[n - 1][2] : L.first) === E.mark(x.game)
   if (known) L.acked = x.rev; else adopt(x.game, x, sent) // the same game as here: what the server has not seen yet follows
@@ -334,12 +335,12 @@ export async function answerJob(a, how, share) { // a question about a co-founde
   if (how === 'yes') await sync() // what was done until now counts for the startup it was done in
   await api('/world/job/answer', { method: 'POST', body: { id: a.id, how, ...(how === 'share' && { share }) } }).catch((e) => { if ([404, 409].includes(e.status)) gone(); throw e }) // somebody else has the job by now
   gone()
-  if (how === 'yes') { await new Promise((ok) => setTimeout(ok, 1500)); await open() } // the founder's browser first tells what it has done so far
+  if (how === 'yes') { await new Promise((ok) => setTimeout(ok, 1500)); await afresh() } // the founder's browser first tells what it has done so far
 }
 // Paying out with co-founders: somebody asks, everybody else says yes or no (Payout.jsx). Whoever has asked takes it back with a no
-export async function askPay(sum) { await api('/world/pay', { method: 'POST', body: { sum } }); return open() }
-export async function answerPay(p, how) { try { await api('/world/pay/answer', { method: 'POST', body: { id: p.id, how } }) } finally { await open() } }
-export async function endJob(id) { await api('/world/job/end', { method: 'POST', body: id ? { id } : {} }); return open() } // the player lets somebody go, or leaves
+export async function askPay(sum) { await api('/world/pay', { method: 'POST', body: { sum } }); return afresh() }
+export async function answerPay(p, how) { try { await api('/world/pay/answer', { method: 'POST', body: { id: p.id, how } }) } finally { await afresh() } }
+export async function endJob(id) { await api('/world/job/end', { method: 'POST', body: id ? { id } : {} }); return afresh() } // the player lets somebody go, or leaves
 export const home = () => { Object.assign(S, { game: null, phase: 'loading', seat: -1 }); changed(); return open() } // the startup they worked in is sold: back to their own, or to opening one
 
 // ---- coming in, opening a startup, ending one ----------------------------------------------------------------------------------------------------
