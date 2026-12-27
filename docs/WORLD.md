@@ -7,6 +7,8 @@ It used to be the plan of the first version (PR #38 and #39: one shared world wi
 founder played it on 2026-12-25: "there is nothing to do on it and it's very confusing". So the game was made anew, and this file
 describes the new one. The old plan: `git show 6d88977:docs/WORLD.md`. On 2026-12-26 came simpler screens, competition between startups
 in the same city, and real builders who can be hired.
+On 2026-12-27 the game was made hard and more social: every bill higher and bankruptcy, hiring by luck, co-founders for a part of the
+company instead of a salary, all money from the startsy fund, founders buying each other's companies, and money of one's own to live on.
 
 ---
 
@@ -15,7 +17,7 @@ in the same city, and real builders who can be hired.
 ## In one line
 
 Open one of 25 businesses in a city of India, serve the first customers by hand, and grow it to the S Exchange. It goes on while you
-are away, and it goes better with friends: hire real builders from startsy and run it together.
+are away, it can go bankrupt, and it goes better with friends: take a real person from startsy as a co-founder and run it together.
 
 ## What the founder asked for, and where it is
 
@@ -45,12 +47,17 @@ are away, and it goes better with friends: hire real builders from startsy and r
 | "if in a city 2 people have same business the customers will split and go to the one who has a better strategy" | "Competition" |
 | "a option for hiring real people … view all the builders on the app with their skills, if he clicks on them and agree on monthly salary they can co op in the startup" | "Real builders" |
 | "if someone has joined other persons startup they can't have their own unless they leave that. Don't allow moon lighting" | One startup at a time, whoever you are: their own one sleeps until they leave |
+| "a random person with a random skill set should appear" (2026-12-27) | "Your team" |
+| Co-founders "purely based of what number they agree on" (2026-12-27) | "Co-founders" |
+| "every funding request should be routed to me" (2026-12-27) | "Money" |
+| "a switch in admin where any of the co-founder can click to transfer it into their personal account" with everybody's approval; "only the founder who has the highest equity" removes a co-founder; only what "the company is earning" can be taken out (2026-12-27) | "Money of your own", "Co-founders" |
+| "each and every achievement or each and everything that they buy, there should be an option for them to post it" (2026-12-27) | A "Post on startsy" button on every one of them |
 
 ## The first ten minutes
 
 1. **Pick** one of three ways to play, one of 25 businesses, a city on the map, a name and a colour.
 2. **Serve people by hand:** tap the big button or the shop. Every tap is a sale.
-3. **Buy levels** of the first product, reach level 5 and hire an Operations manager. From now on money comes in by itself.
+3. **Buy levels** of the first product, reach level 5 and hire an Operations executive. From now on money comes in by itself.
 4. **Posters** bring more people than you can serve, so you make the product bigger; then it is the other way round. A small scale on
    World says which of the two is short: too quiet on the left, too busy on the right, the green middle is right.
 5. Dot points at the one next thing and explains each page the first time. Settings switches his tips off and on.
@@ -60,33 +67,30 @@ after 45 minutes of play). "Play" on the front page goes through the account and
 
 ## Ten stages
 
+Everything on the shelves is open from the first day; a stage is a list of goals and a reward.
+
 | Stage | Its goals |
 |---|---|
-| 1 Day one | Serve 10 people by hand, first product to level 5, hire an Operations manager |
+| 1 Day one | Serve 10 people by hand, first product to level 5, hire an Operations executive |
 | 2 First customers | Posters to level 5, first product to level 10, start the second one, 3,000 of net profit an hour |
-| 3 Product-market fit | 3.3 stars, first product to level 25, register the company, 12,000 an hour. Deals, issues and the daily gift begin |
-| 4 Angel round | Hire a Marketing head, third product, close the Angel round, 60,000 an hour. The startsy fund opens |
-| 5 Seed round | S Tax number, second city, 3.7 stars, close the Seed round |
-| 6 Series A | Fourth product, your own licence, 5 cities, close Series A |
-| 7 Series B | Fifth product, 9 cities, 4.1 stars, close Series B. From here somebody would buy the company |
-| 8 Unicorn | Cricket sponsorship, 13 cities, close Series C, be worth 8,500 crore |
+| 3 Product-market fit | 3.3 stars, first product to level 25, register the company, 12,000 an hour |
+| 4 Angel round | Hire a Marketing executive, third product, the Angel round, 60,000 an hour |
+| 5 Seed round | S Tax number, second city, 3.7 stars, the Seed round |
+| 6 Series A | Fourth product, your own licence, 5 cities, Series A |
+| 7 Series B | Fifth product, 9 cities, 4.1 stars, Series B |
+| 8 Unicorn | Cricket sponsorship, 13 cities, Series C, be worth 8,500 crore |
 | 9 Decacorn | Sixth product, S 9001 certificate, 17 cities, be worth 85,000 crore |
-| 10 IPO | Sixth product to level 50, 4.7 stars, S Exchange approval, be worth 2,00,000 crore, then ring the bell |
+| 10 IPO | Sixth product to level 65, 4.7 stars, S Exchange approval, be worth 5,00,000 crore, then ring the bell |
 
-How fast that goes, measured on 2026-12-26 with simulated players (a cloud kitchen in Pune, 45 real days). Each stage begins after so many
-real days:
+A round's goal counts from the moment the request is with the startsy fund.
 
-| Who | Angel round | Series A | Series B | Unicorn | Decacorn | IPO |
-|---|---|---|---|---|---|---|
-| Three short looks a day (24 minutes) | the first day | the first day | 1.2 | 2.5 | 4.2 | 10.5 |
-| Once a day, ten minutes | 1 | 1 | 3 | 6 | 11 | 24 |
-| A long first evening, then 50 minutes a day | the first evening | the first evening | the first evening | 1.3 | 2.4 | 9.3 |
-| Three hours every day | the first evening | the first evening | the first evening | 2 | 2.1 | 8 |
+How fast that goes, measured on 2026-12-27 with simulated players (`scripts/world-pace.mjs`):
 
-The first hire comes after three to five minutes of play. Nobody rang the bell within the 45 days (the sixth product stood at level 45 to
-49 of 50): that is a goal for about seven weeks, and selling from Series B on is the shorter way to a fresh start.
-Day and night without a break and always the best move (three businesses, 2026-12-26): Series B after about an hour, the IPO stage after about
-two days (43 to 50 hours), the bell after eleven and a half to twelve. Three hours every day ring it on day 46.
+- **Three looks of eight minutes a day:** the Angel round after 16 to 40 minutes of playing, Series B after 49 to 73 minutes (the second
+  day), Unicorn on day 4 to 5, the IPO stage on day 12 to 14.
+- **Day and night without a break:** the IPO stage on day 8 to 10.
+- **Somebody who taps everything without reading** is bankrupt after 20 to 70 minutes. Under the old rules they were nearly always in
+  profit.
 
 ## The 25 businesses
 
@@ -110,17 +114,22 @@ marked as such, so nobody opens in an empty street.
 - **How many you can serve** (product): six products with levels; the output doubles at level 25, 50, 100, 200 and so on.
 - **What is left** (finance): revenue, minus COGS (what making it costs), minus salaries, rent, marketing and the loan. Six price
   steps, from Penetration to Luxury.
-- **How they like it:** the rating makes people come and come back. Improvements, a Product head and a fair price lift it, issues
+- **How they like it:** the rating makes people come and come back. Improvements, a Product executive and a fair price lift it, issues
   pull it down.
-- **Who works with you:** five departments, each with a real builder from startsy or somebody from the town. Three people from the town
-  apply for each job: the steady operator; the scrappy fresher (cheap, falls
-  behind from Series A on unless you pay for a course); the 10x star (dear, wants a bonus in a crisis); the big-tech veteran (slow in
-  a small company, keeps trouble away in a big one).
 - **Sixteen improvements, seven papers, a bigger office:** each once, each with its reason in plain words.
 
 **The supply web.** What a product costs to make follows ten commodities (milk and tea, power and gas, freight and fuel, packaging and
 paper …). Packaging, power, freight and payments can be made by players: in a city where nobody makes one it costs 15% more, and the
 city's page says so.
+
+## Your team
+
+Five departments: Operations, Marketing, Finance, Product and Customer care, one person each.
+
+- **Hiring is luck.** Whoever comes has three skills from 1 to 5: the craft of the job, a cool head (fewer issues) and how fast they learn
+  (cheaper training). Most are a 2, 3 or 4; a 1 or a 5 is rare. They can be kept, trained or let go.
+- **Letting go costs** 24 hours of their salary, and the next search costs money again. The next one starts a level lower.
+- **Without an Operations executive the doors are closed while you are away.**
 
 ## Competition
 
@@ -137,30 +146,48 @@ Startups with the same business in the same city share its customers, and the be
   most.
 - So a smaller city, or a business that is missing somewhere, is a real choice.
 
-## Real builders
+## Co-founders
 
-- **Hiring:** Admin -> Team -> "Hire a real builder" lists every builder on startsy with their skills (search by name, skill, city or college).
-  The founder picks a job and a monthly salary, from half to three times the usual one. The builder says yes, no, or asks for another
-  salary. Ten offers a day, open for three days; after a no, three days without a new one.
-- **Together:** from then on both play the same startup and see each other's moves at once. A real builder is a quarter better than somebody
-  from the town. Everybody may serve, repair, catch presents and answer surprises. What costs money belongs to the department:
+- **Finding one:** Admin -> Team -> "Find a co-founder" lists the members of startsy, founders and builders alike, with their skills. The
+  founder picks a department and a part of the company (0.1 to 99%; the game suggests none). The other says yes, no, or names another
+  number, and so back and forth until one of them says yes or no. No salary.
+- **Vesting:** the part is earned over 12 months of the game (six days of playing together). Whoever leaves or is removed keeps what they
+  have earned until then; the rest goes back.
+- **Together:** from then on both play the same startup and see each other's moves at once. A real person is better than the usual hire.
+  Everybody may serve, repair, catch presents and answer surprises; what costs money belongs to the department. Raising money, deals,
+  selling and closing stay with the founder.
+- **Removing:** only whoever owns the highest part removes a co-founder (with equal parts, the founder). The founder can never be removed.
+- **One startup at a time.** Who joins has no startup of their own as long: an earlier one sleeps (off the map, out of the competition,
+  nothing is lost) and goes on where it stopped once they leave.
 
-  | Job | Decides about |
-  |---|---|
-  | Operations manager (from the first day) | Products and cities |
-  | Marketing head (Angel round) | Channels and campaigns |
-  | Finance head (Seed round) | Licences, insurance, paying back the loan |
-  | Product head (Series A) | Improvements and prices |
-  | People and care head (Series B) | The office, training and exchanging people from the town |
+## Money
 
-  Hiring real people, raising money, taking a loan, moving up, deals and selling stay with the founder. All spend the same money without
-  asking.
-- **One startup at a time.** Who takes a job has no startup of their own as long: an earlier one sleeps (off the map, out of the competition,
-  nothing is lost) and goes on exactly where it stopped once they leave. Who employs real builders has to let them go before taking a job.
-  Whoever runs a startup may hire, and an account is needed.
-- **What a builder gets:** the salary counts for good. It makes their name bigger, so their own next startup earns more, and their profile
-  shows where they work. If the startup is sold or closed, they are free again and keep all of it.
-- **When somebody leaves** (a tap in Settings, or the founder lets them go), somebody from the town takes over with four fifths of the training.
+- **All investment comes from the startsy fund,** and a real person (the owner of startsy) reads every request. The founder shows one to
+  three slides of the startup's own numbers, offers 5 to 25% at a price of their choosing, and says what the money is for. The answer:
+  yes, no (with a note) or another offer, which may be to buy all of it. No answer in three days: a small present, and they can ask again.
+- **A loan** from S Bank, paid back with a fee.
+
+## Bankruptcy
+
+- Every bill is high enough that a badly run company loses money. The top of every page says so, and "Where the money goes" names up to
+  four leaks with one button each.
+- **Eight hours of the game (eight minutes of playing) below zero is bankrupt.** S Bank closes the account and the company is sold for
+  40% of its worth; the game says what went wrong and what to do differently next time. Then a new start.
+- Selling by yourself while below zero brings 30% less. S Bank's clock waits while you are away.
+
+## Money of your own
+
+- **Paying out:** only what the company has earned itself (never money from the fund, loans or money put in), and eight hours of bills
+  stay in the company. Each gets their part. With co-founders, one of them asks, everybody else has to say yes within a day, and one no
+  ends it; the sum is set aside meanwhile.
+- **Life** (World -> Life): homes, cars, planes, boats, islands and gifts for a city, bought with one's own money. They stand in the
+  cities for everybody to see. A weekly thing at a lower price; something owned sells again for 70%.
+- **Net worth** and the list of the richest founders. One's own money can be put back to save the company from going under.
+
+## Buying companies
+
+A founder can offer for another founder's company (0.5 to 3 times its worth). The owner says yes, no or names another price. The buyer
+keeps their own startup; the bought one adds part of its profit to theirs, and its founder starts a new one with the money.
 
 ## What happens to you
 
@@ -171,7 +198,7 @@ Startups with the same business in the same city share its customers, and the be
 - **Calamities** (12): flood, heatwave, power crisis, festival rush … in a city, a region or all of India. They hit every
   business differently: a festival nearly doubles sneakers, a flood fills quick commerce and stops the lorries. One thing can be done
   against half of the damage; a deal with the right startup does the same.
-- **Nobody is ever stuck:** who has no money left pays the bills later. While you are away, calamities and issues don't hurt you.
+- While you are away, calamities and issues don't hurt you.
 
 ## Friends and other startups
 
@@ -182,14 +209,14 @@ Startups with the same business in the same city share its customers, and the be
 - **Rankings:** India, New (opened in the last seven days), your city, your friends. While fewer than 40 members play, the startups of
   the game stand in them too.
 - **Post it on startsy**, or send it through the phone, with the pixel picture of the startup. Every member's profile shows theirs.
-- **The startsy fund** is the founder of startsy: one pitch a week from the Angel round on, for 3, 6 or 10% of the company.
-  A pitch nobody answers closes after three days, with a small present.
+- **Posting:** stages, rounds, badges, deals, cities, purchases, gifts and more can be posted on startsy with a picture, never by itself.
 
 ## Coming back, selling, starting over
 
-- **While you were away** the team goes on for 2 to 14 hours, depending on the office, at 20 to 33% of the speed.
+- **While you were away** the team goes on for 2 to 14 hours, depending on the office, at 20 to 33% of the speed, if there is an
+  Operations executive. A company that loses money loses it then too, down to nothing; then the doors close and wait.
 - **The daily gift:** 3 hours of your own gross profit, growing to 15 on the seventh day in a row.
-- **Selling** (once Series A is closed) or the **IPO** ends a startup. Your shares become reputation: each point makes everything you
+- **Selling** (any day), bankruptcy or the **IPO** ends a startup. Your shares become reputation: each point makes everything you
   build next 2% better. Badges (31) add 1% each and stay too.
 
 ## The control room (Admin -> World, owner only)
@@ -199,11 +226,12 @@ Startups with the same business in the same city share its customers, and the be
 - **Startups:** by city, business, stage or state; one startup with its books, its team, its market share and everything it owns. "Actions":
   send it an issue or a present in your own words, or take away a name that breaks the rules (its founder gets a notice and picks a new
   one).
-- **Control:** six tiles: calamities, demand (everybody, a kind of customer, a region, a city, a business), issues, the S Bank and investors,
+- **Control:** six tiles: calamities, demand (everybody, a kind of customer, a region, a city, a business), issues, the S Bank,
   commodities, presents for everybody. Each goes in steps, and the last one shows what it would do to the startups before anything is sent. It
   arrives in open games within about eight seconds. Players see what happens, not that it came from you. "What you changed" lists everything,
   with "End it" and "Take it back".
-- **Fund:** the pitch, the startup's true numbers, an answer (no, or a small, medium or large part) and a note with it.
+- **Fund:** every request with its slides and the startup's true numbers; give what was asked, make another offer (any sum and part,
+  100% buys the company) or say no, with a note.
 
 ---
 
@@ -226,11 +254,11 @@ Startups with the same business in the same city share its customers, and the be
 
 | Where | What |
 |---|---|
-| `web-backend/src/world/` | The rules, plain JavaScript without a database: `numbers.js` every number, `businesses.js` the 25, `path.js` stages, papers, rounds and badges, `cities.js`, `economy.js` commodities, calamities, issues, banks and how things are at a moment, `events.js` surprises, `rivals.js` the game's own startups, `engine.js` what a second and a move do |
-| `web-backend/src/services/world/` | What needs the database: `games.js` records in memory, `play.js` opening, saving and starting over, `board.js` what is public, `market.js` who shares a city with whom, `crew.js` job offers, beginning and leaving, `together.js` one startup played by several, `letters.js` cheers, deals, invitations, presents and the fund, `economy.js` the owner's log |
+| `web-backend/src/world/` | The rules, plain JavaScript without a database: `numbers.js` every number, `businesses.js` the 25, `path.js` stages, papers, rounds and badges, `fund.js` what a request to the startsy fund shows and is worth, `deals.js`, `life.js` what money of one's own buys, `money.js`, `since.js` brings a game from before the new rules up to date (delete it in February 2027), `cities.js`, `economy.js` commodities, calamities, issues, banks and how things are at a moment, `events.js` surprises, `rivals.js` the game's own startups, `engine.js` what a second and a move do |
+| `web-backend/src/services/world/` | What needs the database: `games.js` records in memory, `play.js` opening, saving and starting over, `board.js` what is public, `market.js` who shares a city with whom, `crew.js` job offers, beginning and leaving, `together.js` one startup played by several, `letters.js` cheers, deals, invitations, presents and the fund, `firms.js` buying companies, `payouts.js` paying out together, `deals.js` deals between startups, `economy.js` the owner's log |
 | `web-backend/src/routes/world.js`, `admin-world.js` | The addresses |
 | `web-backend/src/models/WorldGame.js` | One record per member: the startup (`game`), what stays (`me`), letters, deals, the job they have (`job`), offers made |
-| `website/src/world/` | The web app: `store.js` the game in the browser, `Layout.jsx` the frame and everything that opens over a page, `pages/`, `Crew.jsx` hiring and working together, `Rivals.jsx` competition, `City.jsx` a city, `Books.jsx` the books, `ui.jsx`, `world.css`, `terms.js` the words behind the small i, `steps.js` goals in words, `coach.js` Dot's tips, `art/` every picture, drawn in code |
+| `website/src/world/` | The web app: `store.js` the game in the browser, `Layout.jsx` the frame and everything that opens over a page, `pages/`, `Crew.jsx` co-founders, `Deals.jsx` deals and buying companies, `Deck.jsx` the slides, `Money.jsx` where the money goes, `Payout.jsx`, `pages/Life.jsx`, `Rivals.jsx` competition, `City.jsx` a city, `Books.jsx` the books, `ui.jsx`, `world.css`, `terms.js` the words behind the small i, `steps.js` goals in words, `coach.js` Dot's tips, `art/` every picture, drawn in code (`art/life.js` the things to buy; their pictures are drawn again with `node scripts/life-art.mjs` from `website/scripts/life-art/`) |
 | `website/src/world/light.jsx`, `light.css` | The parts other pages of startsy use (Home, profiles, front page, waiting place). They never load the rules, which are three times as big |
 | `website/src/pages/admin/World*.jsx`, `Fund.jsx` | The control room |
 
@@ -250,7 +278,7 @@ Startups with the same business in the same city share its customers, and the be
 
 ## Several people, one startup
 
-- As soon as a real builder is hired only the server's game counts (`together.js`). A browser sends what its player does over the live
+- As soon as there is a co-founder only the server's game counts (`together.js`). A browser sends what its player does over the live
   connection (`play`, answered with a check value); the server does it in the order in which it comes in, checks the rights (`may` in
   `engine.js`) and tells everybody the same numbered list (`crew`). The browser shows the server's game with its own unconfirmed moves on
   top, so a tap still counts at once. If something got lost, it opens the game again.
@@ -263,9 +291,10 @@ Startups with the same business in the same city share its customers, and the be
 
 ## Addresses
 
-Members: `POST /world/open`, `/sync`, `/start`, `/name`, `/over`, `/cheer`, `/invite`, `/deal`, `/deal/answer`, `/fund`, `/job`,
-`/job/answer`, `/job/end`; `GET /world/invite`, `/card`, `/market?city=`, `/builders?q=&page=`. Without an account: `GET /world/map`,
-`/ranks`, `/s/:username`, `/now`. Owner: `GET /admin/world`, `/admin/world/startup/:id`, `/admin/world/fund`; `POST /admin/world/change`,
+Members: `POST /world/open`, `/sync`, `/start`, `/name`, `/over`, `/cheer`, `/invite`, `/deal`, `/deal/answer`, `/deal/nudge`, `/fund`,
+`/fund/answer`, `/firm`, `/firm/answer`, `/life`, `/job`, `/job/answer`, `/job/end`, `/pay`, `/pay/answer`; `GET /world/invite`,
+`/partners`, `/deal/:id`, `/firms`, `/people`, `/rich`, `/market?city=`, `/card`. Without an account: `GET /world/map`, `/ranks`,
+`/town?city=`, `/s/:username`, `/now`. Owner: `GET /admin/world`, `/admin/world/startup/:id`, `/admin/world/fund`; `POST /admin/world/change`,
 `/admin/world/change/:line/end`, `/admin/world/present`, `/admin/world/fund/:id`. The website sends every call to `/world…` through `POST
 /w`.
 
@@ -282,7 +311,9 @@ when each stage starts and how long they wait with nothing to buy. Run it after 
 
 ## Left out for now
 
-- **Shares in other players' startups.**
+- **Shares in other players' startups** other than a co-founder's part.
+- Parties, a metro line, buying the startups the game runs, putting one's own money in other than to save the company, ready-made chat
+  lines.
 - **Speed and pause** of the whole world: every startup has its own clock, so there is no world to stop.
 - **The Android app** does not have the game; its members play it on startsy.in.
 - The records of the first version (`World`, `WorldPlayer`, `WorldStartup`, `WorldJob`, `WorldOffer`, `WorldTalk`, `WorldLine`) stay in the
