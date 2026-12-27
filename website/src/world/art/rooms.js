@@ -2,7 +2,6 @@
 // Office (your team). Each is built once from what your startup has, then the people, parcels and S bills in it move.
 import { BANG, BILL, BILL2, HEART, HUES, SPARK, Stage, T, isDark, noise, person } from './iso'
 import { dotRows } from './dot'
-import { faceOf } from '../steps'
 
 const sky = (h) => (isDark(h) ? ['#141c2c', '#1b2740'] : h < 9 || h >= 17 ? ['#e9b27c', '#d98a5b'] : ['#a9dcf0', '#7fbcd8'])
 
@@ -155,7 +154,7 @@ export class Vault extends Room {
 const DESKS = [[1.35, 1.75], [3.6, 1.75], [5.85, 1.75], [2.2, 3.95], [4.7, 3.95]]
 export class Office extends Room {
   constructor(W, H) { super(W, H, 7.2, 5.7, 46) }
-  build() { // { hue, hour, level: 0 to 6, team: [level of each head], papers: [0 none, 1 on its way, 2 done], badges: how many }
+  build() { // { hue, hour, level: 0 to 6, team: [level of each head], who: [how each looks], papers: [0 none, 1 on its way, 2 done], badges: how many }
     const [a, b] = HUES[this.hue], fine = this.level
     const floor = [(x, y, X, Y) => (noise(X, Y, 2) < 0.06 ? '#2b2f2e' : '#25292a'), (x, y) => ((Math.floor(x * 2) + Math.floor(y * 2)) % 2 ? '#2a2f2e' : '#252a29'), (x) => (Math.floor(x * 5) % 2 ? '#5a3f2c' : '#523927'), (x) => (Math.floor(x * 5) % 2 ? '#6a4a33' : '#604330'), (x, y) => ((Math.floor(x) + Math.floor(y)) % 2 ? '#3b4448' : '#343c40'), (x, y) => ((Math.floor(x) + Math.floor(y)) % 2 ? '#454f54' : '#3b4448'), (x, y, X, Y) => (noise(X >> 1, Y, 4) < 0.08 ? '#8d9596' : '#59646a')][fine]
     this.shell(floor, (i, k) => (k < 5 && fine > 1 ? b : '#303635'), (i, k) => (k < 5 && fine > 1 ? a : '#3b4241'), 0)
@@ -180,7 +179,7 @@ export class Office extends Room {
     const C = HUES[this.hue], looks = ['clip', 'horn', 'chart', 'wrench', 'heart']
     DESKS.forEach(([x, y], i) => {
       if (!this.team[i]) return
-      this.stamp(person({ id: faceOf(i, this.who?.[i] || 0), apron: i ? null : C, mind: i === 4 ? 2 : -1, step: Math.floor(t * 4 + i * 1.7) % 5 === 0 ? 1 : 0, mood: cheer ? 'happy' : '' }), x - 0.3, y - 0.12, cheer ? Math.round(Math.abs(Math.sin(t * 9 + i)) * 4) : 2, { d: x + y - 0.75 })
+      this.stamp(person({ id: this.who[i], apron: i ? null : C, mind: i === 4 ? 2 : -1, step: Math.floor(t * 4 + i * 1.7) % 5 === 0 ? 1 : 0, mood: cheer ? 'happy' : '' }), x - 0.3, y - 0.12, cheer ? Math.round(Math.abs(Math.sin(t * 9 + i)) * 4) : 2, { d: x + y - 0.75 })
       const [X, Y] = this.at(x - 0.1, y + 0.24, 16); for (let k = 0; k < 7; k++) if ((k + Math.floor(t * 3) + i) % 3) this.px(X + 1 + k, Y + 1 + (k >> 1) + (k % 3), '#00de62', x + y + 1)
       const s = (t * 0.33 + i * 0.21) % 1; if (s < 0.4) this.stamp(looks[i] === 'heart' ? HEART : SPARK, x - 0.3, y - 0.12, Math.round(18 + s * 26), { d: 60 })
     })

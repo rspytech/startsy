@@ -323,14 +323,14 @@ function Away({ r }) { // what happened meanwhile
   )
 }
 function Sold({ toast }) { // the company is sold, or on the S Exchange
-  const { game: s, seat, own } = useWorld(), o = s.over, navigate = useNavigate(), [tell, setTell] = useState(false)
+  const { game: s, seat, own, user } = useWorld(), o = s.over, navigate = useNavigate(), [tell, setTell] = useState(false)
   if (seat >= 0) return ( // it was somebody else's: whoever worked there is free
     <Sheet firm title={o.how === 'ipo' ? `${s.name} is on the S Exchange` : `${s.name} is sold`} picture={<Model s={s} pay />}>
       <dl className="grid grid-cols-2 gap-3 text-sm">
         <div><dt className="text-muted">The company</dt><dd className="font-display text-xl"><Money n={o.value} /></dd></div>
-        <div><dt className="text-muted">You earned</dt><dd className="font-display text-xl text-go"><Money n={s.crew[seat]?.[3] || 0} /></dd></div>
+        <div><dt className="text-muted">Your part</dt><dd className="font-display text-xl text-go"><Money n={o.pays.reduce((n, [id, sum]) => n + (id === user ? sum : 0), 0)} /></dd></div>
       </dl>
-      <p className="text-soft">Built in {many(o.day, 'day')}, the last ones with you. Your job ends here, and what you have earned makes your name bigger.</p>
+      <p className="text-soft">Built in {many(o.day, 'day')}, the last ones with you. Your part is on your own account.</p>
       <Btn tone="gold" className="w-full" onClick={goHome}>{own ? `Back to ${own}` : 'Open your own'}</Btn>
     </Sheet>
   )

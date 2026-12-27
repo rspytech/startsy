@@ -6,7 +6,7 @@ Part A builds them (steps 1 to 8), part B tests and tidies up (steps 9 to 12). *
 Who does what (founder, 2026-12-27: plan with the strongest, build and test with cheaper ones): part A Claude Opus 5.6 at medium effort, part B Claude Sonnet 5.6 at high effort, each in a session of its own.
 
 **Progress** (tick a step in its own commit; a new session goes on with the first open one):
-- [x] 1 Small places · [ ] 2 Team and co-founders · [ ] 3 Funding, the game loads again · [ ] 4 Losing money and bankruptcy · [ ] 5 Own money, Life, richest · [ ] 6 Buying companies · [ ] 7 Posting · [ ] 8 Newcomer and cities
+- [x] 1 Small places · [x] 2 Team and co-founders · [ ] 3 Funding, the game loads again · [ ] 4 Losing money and bankruptcy · [ ] 5 Own money, Life, richest · [ ] 6 Buying companies · [ ] 7 Posting · [ ] 8 Newcomer and cities
 - [ ] 9 Tests · [ ] 10 Clean code, README · [ ] 11 Documents · [ ] 12 Ask about the release
 
 If the usage limit gets close: commit what works, push, tick what is done, and write under the open step what is left of it. Nothing is lost then.

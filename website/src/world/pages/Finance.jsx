@@ -5,6 +5,7 @@ import { EXIT_FROM, FREE, ROUNDS, STAGES, USES } from '../../../../web-backend/s
 import { COVER } from '../../../../web-backend/src/world/economy.js'
 import { around, calm, clock, live, loanSum, netOf, offerCash, paperDone, pitch, repFor, runRate, valueOf } from '../../../../web-backend/src/world/engine.js'
 import { Split, Statement, hourOf } from '../Books'
+import { called, part } from '../Crew'
 import { Model, Person, cheer, cheering } from '../Pictures'
 import { Vault } from '../art/rooms'
 import { ago, many, num, pct, small } from '../format'
@@ -43,6 +44,11 @@ export function Days({ s }) { // net profit of the last two weeks
     </section>
   )
 }
+function Owners({ s }) { // everybody who owns a part; what is left to 100% belongs to the startsy fund
+  const crew = Object.entries(s.crew).map(([h, c]) => [S.crew?.find((p) => p.h === Number(h)), c[2]]), former = (s.holders || []).reduce((n, x) => n + x[1], 0), fund = 1 - s.own - former - crew.reduce((n, x) => n + x[1], 0)
+  const rows = [[S.seat < 0 ? 'You' : called(S.crew[0]), s.own], ...crew.map(([p, x]) => [p ? called(p) : 'A co-founder', x]), ['Former co-founders', former], ['The startsy fund', fund]].filter(([, x]) => x >= 0.0005)
+  return rows.length > 1 && <Fold name="Who owns it" right={rows.length}><ul className="space-y-2 text-sm">{rows.map(([name, x], i) => <li key={i} className="flex items-center justify-between gap-3"><span className="truncate text-soft">{name}</span><span className="tnum">{part(x)}</span></li>)}</ul></Fold>
+}
 function Overview({ s }) {
   const r = calm(s)
   return (
@@ -50,6 +56,7 @@ function Overview({ s }) {
       <section className="px-1" data-spot="value"><h1 className="text-sm text-muted">{S.seat < 0 ? 'Your' : 'The'} company is worth<Why term="valuation" /></h1><p className="tnum mt-0.5 font-display text-3xl leading-tight"><Money n={valueOf(s)} /></p></section>
       <Figures list={[['Profit an hour', `${r.net < 0 ? '−' : '+'}§${num(Math.abs(r.net))}`, 'net', r.net < 0 ? 'text-alert' : 'text-go'], r.net < 0 ? ['Runway', `${small(runwayOf(s, r))} h`, 'runway', 'text-alert'] : ['Margin', pct(r.gross / Math.max(1, r.rev)), 'margin'], [S.seat < 0 ? 'You own' : 'Founder owns', pct(s.own, s.own > 0.1 ? 0 : 1), 'dilution']]} />
       <Days s={s} />
+      <Owners s={s} />
       {s.me.exits.length > 0 && S.seat < 0 && <Fold name="Companies you have built" right={s.me.exits.length}><ul className="space-y-2 text-sm">{s.me.exits.map((x, i) => <li key={i} className="flex items-center justify-between gap-3"><span className="truncate text-soft">{x.name}, {x.how === 'ipo' ? 'went public' : 'sold'} after {many(x.day, 'day')}</span><Money n={x.value} /></li>)}</ul></Fold>}
     </>
   )
