@@ -10,10 +10,11 @@ import { TownScene, cheer } from '../Pictures'
 import { Row } from '../Startups'
 import { meOf } from '../art/picture'
 import { effects } from '../effects'
+import { num, pct } from '../format'
 import { nearby, pathOf, useMap } from '../map'
 import { sound } from '../sound'
 import { S, openLetter, useWorld } from '../store'
-import { Btn, Does, Fold, Icon, Item, Note } from '../ui'
+import { Btn, Does, Fold, Icon, Item, Note, Say } from '../ui'
 
 // ---- what has come for you ----------------------------------------------------------------------------------------------------------------------------
 function said(l) { // [icon, title, text]
@@ -25,12 +26,16 @@ function said(l) { // [icon, title, text]
   if (l.kind === 'guide') return ['pin', `${l.who?.name || them} is in your city now`, 'You opened the door for them.']
   if (l.kind === 'friend') return ['people', l.what === 'host' ? `${them} is here because of you` : `${them} brought you here`]
   if (l.kind === 'present') return ['gift', 'A present from startsy', l.what]
-  return ['bank', l.what === 'no' ? 'The startsy fund says no this time' : l.what === 'late' ? 'The startsy fund is late' : 'The startsy fund says yes', l.what === 'no' ? 'Pitch again next week.' : l.what === 'late' ? 'Nobody answered your pitch in three days. This is for the wait.' : `They take ${Math.round((l.does[0]?.[2] || 0) * 100)}% of the company.`]
+  if (l.kind === 'part') return ['safe', `${l.what} paid you`]
+  if (l.kind === 'firm') return ['shop', `${l.does[0]?.[2] || l.what} is yours now`]
+  if (l.kind === 'buy') return ['shake', `${S.game.name} was sold to ${l.what}`]
+  if (l.what === 'no') return ['bank', 'Not this time, says the startsy fund']
+  return l.what === 'late' ? ['bank', 'Nobody answered in time', 'A small present instead.'] : ['bank', 'The startsy fund is in', l.does[0]?.[0] === 'round' && `§${num(l.does[0][1])} for ${pct(l.does[0][2])}`]
 }
 function Letter({ l, s, best }) {
   const { toast } = useOutletContext(), [icon, title, text] = said(l), gains = effects(l.does, s)
   const take = () => { if (!openLetter(l)) return toast('close', 'That did not work. Load the page again.'); sound('claim'); cheer(); if (gains.length) toast('gift', gains.join(', ')) }
-  return <Item icon={icon} hue={l.kind === 'present' ? 1 : s.hue} name={title} sub={<>{text && <span className="mb-1.5 block">{text}</span>}<Does list={l.does} s={s} />{l.note && <Note text={l.note} />}</>} right={<Btn small tone={best ? '' : 'quiet'} className="shrink-0" snd="" onClick={take}>{gains.length ? 'Take it' : 'Got it'}</Btn>} />
+  return <Item icon={icon} hue={l.kind === 'present' ? 1 : s.hue} name={title} sub={<>{text && <span className="mb-1.5 block"><Say>{text}</Say></span>}<Does list={l.does} s={s} />{l.note && <Note text={l.note} />}</>} right={<Btn small tone={best ? '' : 'quiet'} className="shrink-0" snd="" onClick={take}>{gains.length ? 'Take it' : 'Got it'}</Btn>} />
 }
 function Inbox({ s }) { // questions about a job, hands to shake, offers, then everything that brings something
   const W = useWorld(), { toast } = useOutletContext(), jobs = jobsIn(W.asked).length, news = knocks(W), rest = W.letters.filter((l) => !news.includes(l))

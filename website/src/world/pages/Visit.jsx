@@ -8,7 +8,6 @@ import { useAuth } from '../../lib/auth'
 import { BUSINESSES } from '../../../../web-backend/src/world/businesses.js'
 import { OPEN } from '../../../../web-backend/src/world/deals.js'
 import { CITY, clock, dealsOf, shares } from '../../../../web-backend/src/world/engine.js'
-import { LINES } from '../../../../web-backend/src/world/numbers.js'
 import { BADGES, STAGES } from '../../../../web-backend/src/world/path.js'
 import { rivalsAt } from '../../../../web-backend/src/world/rivals.js'
 import { called } from '../Crew'
@@ -16,7 +15,7 @@ import { knockOn, knocks, signed } from '../Deals'
 import { Back, useToasts } from '../Layout'
 import { Street } from '../Pictures'
 import { Rival } from '../Rivals'
-import { Follow } from '../Startups'
+import { Follow, ending } from '../Startups'
 import Tell from '../Tell'
 import { HUES } from '../art/iso'
 import { meOf } from '../art/picture'
@@ -50,7 +49,7 @@ function Cheer({ c, tone }) { // once a day; both get something for it
 }
 
 function Startup({ c, s }) { // s: my own, if I have one
-  const W = useWorld(), { toast, open } = useOutletContext(), { user } = useAuth(), [tell, setTell] = useState(false), B = BUSINESSES[c.biz], sells = c.game ? LINES.filter((l) => l.from <= c.stage).length : c.lines
+  const W = useWorld(), { toast, open } = useOutletContext(), { user } = useAuth(), [tell, setTell] = useState(false), B = BUSINESSES[c.biz], sells = c.game ? Math.min(B.lines.length, c.stage + 1) : c.lines
   const where = c.at?.map((x) => CITY[x].name) || [CITY[c.city].name], more = where.length - 4, trade = user && s && W.seat < 0 && !c.isMine, ready = trade && Math.min(s.stage, c.stage) >= OPEN, deal = trade && dealsOf(s).find((d) => d.id === c.id), knock = trade && knocks(W).find((x) => (signed(x)?.id || x.who.id) === c.id), asked = trade && W.sent.some((x) => x.to === c.id && !x.no), duel = s && !c.isMine && c.biz === s.biz && shares(s).find((x) => (c.at || [c.city]).includes(x.city))
   const offer = ready && (knock || !deal), facts = [ // a deal is one at a time with everybody
     ['pin', more > 0 ? `${where.slice(0, 4).join(', ')} and ${many(more, 'more city', 'more cities')}` : where.join(', ').replace(/, ([^,]*)$/, ' and $1')],
@@ -58,7 +57,7 @@ function Startup({ c, s }) { // s: my own, if I have one
     c.rounds > 0 && ['shake', `${many(c.rounds, 'funding round')} closed, ${c.own}% still belongs to the founder`, 'dilution'],
     c.rep > 0 && ['trophy', `${num(c.rep)} reputation from earlier startups`, 'reputation'],
     c.first && ['crown', `Number one in ${CITY[c.city].name}`],
-    deal ? ['shake', `Your deal runs for another ${real(deal.to - s.t)}`, 'goodwill'] : trade && !ready && ['lock', `Deals open with ${STAGES[OPEN].name}, once ${s.stage < OPEN ? 'you are there' : `${c.name} is there`}`, 'goodwill'],
+    deal ? ['shake', `Your deal runs for another ${real(deal.to - s.t)}`, 'goodwill'] : trade && !ready && ['shake', `A deal is possible once somebody works for ${s.stage < OPEN ? 'you' : c.name}`, 'goodwill'],
   ].filter(Boolean)
   return (
     <>
@@ -81,7 +80,7 @@ function Startup({ c, s }) { // s: my own, if I have one
             <ul className="grid grid-cols-2 gap-x-3 gap-y-2.5">{B.lines.map((l, i) => <li key={l.name} className={`flex items-center gap-2.5 text-sm ${i < sells ? '' : 'text-muted'}`}><Tile icon={i < sells ? l.icon : 'lock'} hue={c.hue} size={36} dark={i >= sells} /><span className="min-w-0 leading-tight">{l.name}</span></li>)}</ul>
           </Fold>
           {c.badges?.length > 0 && <Fold bare name="Badges" right={`${c.badges.length} of ${BADGES.length}`}><ul className="flex flex-wrap gap-2">{BADGES.filter((b) => c.badges.includes(b.id)).map((b) => <li key={b.id} title={b.name} className="grid size-10 place-items-center rounded-xl border border-gold/50 bg-gold/10"><Icon name={b.icon} size={20} className="text-gold" /><span className="sr-only">{b.name}</span></li>)}</ul></Fold>}
-          {c.exits?.length > 0 && <Fold bare name="Built before" right={c.exits.length}><ul className="space-y-1.5 text-sm">{c.exits.map((x, i) => <li key={i} className="flex items-center justify-between gap-3"><span className="truncate text-soft">{x.name}, {x.how === 'ipo' ? 'went public' : 'sold'} after {many(x.day, 'day')}</span><Money n={x.value} className="shrink-0" /></li>)}</ul></Fold>}
+          {c.exits?.length > 0 && <Fold bare name="Built before" right={c.exits.length}><ul className="space-y-1.5 text-sm">{c.exits.map((x, i) => <li key={i} className="flex items-center justify-between gap-3"><span className="truncate text-soft">{x.name} {ending[x.how] || ending.sold} after {many(x.day, 'day')}</span><Money n={x.value} className="shrink-0" /></li>)}</ul></Fold>}
         </div>
       </main>
       {tell && <Tell s={s} what={s.stage ? 'stage' : 'opened'} toast={toast} onClose={() => setTell(false)} />}

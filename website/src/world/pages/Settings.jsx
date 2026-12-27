@@ -2,7 +2,7 @@
 // starting over on the settings of the game").
 import { useState } from 'react'
 import { Link, useOutletContext } from 'react-router-dom'
-import { EXIT_FROM } from '../../../../web-backend/src/world/path.js'
+import { working } from '../../../../web-backend/src/world/engine.js'
 import { Job } from '../Crew'
 import { TownScene } from '../Pictures'
 import { many } from '../format'
@@ -33,9 +33,9 @@ function Over({ s, erase, onClose }) {
         {list('close', 'text-alert', `Gone for good: the building, the team, the money and ${many(s.at.length, 'city', 'cities')}.`)}
         {erase ? list('close', 'text-alert', 'Your reputation, your badges and your daily present go too.') : list('tick', 'text-go', 'Yours to keep: reputation, badges and the bonus from your friends.')}
         {erase && list('tick', 'text-go', 'Only the bonus from your friends stays.')}
-        {S.crew && list('people', 'text-muted', 'Whoever works here is free again and keeps what they have earned.')}
+        {S.crew && list('people', 'text-muted', 'Your co-founders are free again.')}
       </ul>
-      {!erase && s.stage >= EXIT_FROM && <div className="w-box gold flex items-center gap-3 px-3 py-2.5"><p className="min-w-0 flex-1 text-sm text-soft">Somebody would buy it. Then you also get reputation<Why term="reputation" /> for the next one.</p><Btn small tone="gold" className="shrink-0" onClick={() => { onClose(); show({ page: 'finance', spot: 'exit' }) }}>Sell it</Btn></div>}
+      {!erase && working(s) && <div className="w-box gold flex items-center gap-3 px-3 py-2.5"><p className="min-w-0 flex-1 text-sm text-soft">Somebody would buy it. Then you also get reputation<Why term="reputation" /> for the next one.</p><Btn small tone="gold" className="shrink-0" onClick={() => { onClose(); show({ page: 'finance', spot: 'exit' }) }}>Sell it</Btn></div>}
       <Btn tone="red" className="w-full" disabled={busy} onClick={go}>{erase ? 'Erase everything' : 'Close it and start over'}</Btn>
       <Btn tone="quiet" className="w-full" onClick={onClose}>Keep building</Btn>
     </Sheet>

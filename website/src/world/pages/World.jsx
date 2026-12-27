@@ -34,7 +34,7 @@ function Balance({ s, onClose }) { // the two sides, in an average hour
     <Sheet title={title} sub={text} onClose={onClose}>
       <Side icon="people" name="Want to buy" term="demand" n={r.want} k={r.want / top} colour="#ffffff" />
       <Side icon="box" name="You can serve" term="capacity" n={cap} k={cap / top} more={kind === 'capacity' && `Most missed: ${lower(BUSINESSES[s.biz].lines[i].name)}`} />
-      {label && s.stage > 0 && <Btn className="w-full" onClick={() => { onClose(); show(to(i)) }}>{label}</Btn>}
+      {label && <Btn className="w-full" onClick={() => { onClose(); show(to(i)) }}>{label}</Btn>}
     </Sheet>
   )
 }

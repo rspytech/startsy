@@ -8,7 +8,7 @@ import { OPEN } from '../../../../web-backend/src/world/deals.js'
 import { CALAMITY, FOREVER, isIn, placeName } from '../../../../web-backend/src/world/economy.js'
 import { CITY, around, calm, cityCost, clock, expand, opener, origins, paperDone, shares } from '../../../../web-backend/src/world/engine.js'
 import { BACK, HOUR, PARTNER } from '../../../../web-backend/src/world/numbers.js'
-import { PAPERS, STAGES } from '../../../../web-backend/src/world/path.js'
+import { PAPERS } from '../../../../web-backend/src/world/path.js'
 import City, { Cities, suits } from '../City'
 import { Account } from '../Crew'
 import Living from '../Living'
@@ -24,8 +24,8 @@ const TAX = 1 // the licence without which nobody sells in a second city
 const alike = (there, s) => there?.same?.[s.biz] || 0 // so many do the same there
 const lookUp = () => document.querySelector('.w-mid')?.scrollTo({ top: 0, behavior: 'smooth' }) // the picture is above the lists on a phone
 function Paper({ s }) { // what is still missing before a second city
-  const { show } = useOutletContext(), applied = s.papers.some((x) => x[0] === TAX), early = PAPERS[TAX].from > s.stage
-  return <Item icon={early ? 'lock' : 'stamp'} dark={early} hue={1} name={early ? 'A second city' : PAPERS[TAX].name} sub={applied ? 'The tax desk is looking at it' : early ? `Opens with ${STAGES[PAPERS[TAX].from].name}` : 'Needed for a second city'} right={!applied && !early && <Btn small className="shrink-0" onClick={() => show({ page: 'admin', spot: `paper-${TAX}` })}>Get it</Btn>} />
+  const { show } = useOutletContext(), applied = s.papers.some((x) => x[0] === TAX)
+  return <Item icon="stamp" hue={1} name={PAPERS[TAX].name} sub={applied ? 'The tax desk is looking at it' : 'Needed for a second city'} right={!applied && <Btn small className="shrink-0" onClick={() => show({ page: 'admin', spot: `paper-${TAX}` })}>Get it</Btn>} />
 }
 
 // ---- a city you are not in yet: how to get in, what that brings, and one button -------------------------------------------------------------------------

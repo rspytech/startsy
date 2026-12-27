@@ -4,9 +4,8 @@ import { useParams } from 'react-router-dom'
 import { BUSINESSES } from '../../../../web-backend/src/world/businesses.js'
 import { MINDS } from '../../../../web-backend/src/world/cities.js'
 import { willOf } from '../../../../web-backend/src/world/economy.js'
-import { CITY, MOVE, advice, around, calm, clock, crowd, doubled, levelCost, live, rates } from '../../../../web-backend/src/world/engine.js'
+import { CITY, MOVE, advice, around, calm, clock, crowd, doubled, gainOf, levelCost, live, rates, working } from '../../../../web-backend/src/world/engine.js'
 import { CHANNELS } from '../../../../web-backend/src/world/numbers.js'
-import { STAGES } from '../../../../web-backend/src/world/path.js'
 import { MIND } from '../City'
 import { Street } from '../art/rooms'
 import { Person, cheer, cheering } from '../Pictures'
@@ -16,7 +15,7 @@ import { sound } from '../sound'
 import { brief, chan } from '../steps'
 import { S, can, play, useWorld } from '../store'
 import { cacOf, ltvOf } from '../terms'
-import { Btn, Buy, Figures, Fold, Icon, Item, Part, Pick, Scene, Sheet, Tile, Why } from '../ui'
+import { Btn, Buy, Figures, Fold, Icon, Item, Money, Part, Pick, Scene, Sheet, Tile, Why } from '../ui'
 import { Doubling, Levels, Much, howMany } from './Product'
 
 function Room() {
@@ -46,7 +45,7 @@ function One({ s, j, onClose, ...much }) {
 }
 function Move({ s }) { // the business's own big day
   const [name] = BUSINESSES[s.biz].move, wait = s.moveAt - s.t, on = s.boosts.find((b) => b[3] === 'move' && b[2] > s.t)
-  if (s.stage < MOVE.from) return null
+  if (!working(s)) return null
   return (
     <ul className={`w-box w-list ${on ? 'on' : ''}`}>
       <Item icon="horn" hue={s.hue} name={name} sub={`Customers ×${MOVE.mult} for ${MOVE.lasts} s`} right={<Btn small does="move" tone={wait > 0 ? 'quiet' : ''} disabled={wait > 0} snd="" onClick={() => { if (play('move')) { sound('stage'); cheer() } }}>{on ? real(on[2] - s.t) : wait > 0 ? real(wait) : 'Start'}</Btn>} />
@@ -54,24 +53,22 @@ function Move({ s }) { // the business's own big day
   )
 }
 function Channels({ s }) {
-  const [step, setStep] = useState(1), [one, setOne] = useState(null), r = calm(s), open = CHANNELS.map((_, j) => j).filter((j) => CHANNELS[j].from <= s.stage), next = CHANNELS.findIndex((c) => c.from > s.stage)
-  const best = s.stage >= MOVE.from && s.moveAt <= s.t ? -1 : advice(s, s.cash).find((a) => a.do[0] === 'chan')?.do[1] // while the campaign is ready, that is the one green button
-  const [top] = useState(() => [...open].sort((a, b) => wouldBe(s, r, b).brings - wouldBe(s, r, a).brings).slice(0, 3).sort((a, b) => a - b)) // the three that bring the most; they keep their place while the page is open
+  const [step, setStep] = useState(1), [one, setOne] = useState(null), r = calm(s), all = CHANNELS.map((_, j) => j), next = s.chan.indexOf(0), top = all.filter((j) => s.chan[j] || j === next), rest = all.filter((j) => !top.includes(j))
+  const best = s.stage > 1 || (working(s) && s.moveAt <= s.t) ? undefined : advice(s, s.cash).find((a) => a.do[0] === 'chan')?.do[1] // while the campaign is ready, that is the one green button; later everybody decides for themselves
   const row = (j) => {
-    const [name, say, icon] = chan(j), n = s.chan[j], off = s.off.includes(j), count = howMany(s, 'chan', j, step)
+    const [name, say, icon] = chan(j), n = s.chan[j], off = s.off.includes(j), count = howMany(s, 'chan', j, step), cost = n ? wouldBe(s, r, j).cost : 0, brings = n && !off ? cost - gainOf(s, (x) => { x.off.push(j) }) : 0, loses = brings < cost
     return (
       <Item key={j} spot={`chan-${j}`} icon={icon} hue={s.hue} dark={off} name={name} onOpen={() => setOne(j)}
-        sub={n ? <><span className="mb-1.5 flex justify-between gap-2"><span>Level {n}</span><span className={off ? '' : 'text-go'}>{off ? 'Paused' : `+${num(r.chans[j].brings)}`}</span></span><Doubling n={n} /></> : say}
-        right={<Buy name={name} label={n ? `+${count}` : 'Start'} cost={levelCost(s, 'chan', j, count)} best={j === best} onBuy={() => play('chan', j, count)} />} />
+        sub={!n ? say : <><span className="block">Level {n}{off && ', paused'}</span>{!off && <span className="mb-1.5 block">costs <Money n={cost} />, brings <Money n={Math.max(0, brings)} className={loses ? 'text-alert' : 'text-go'} /> an hour</span>}<Doubling n={n} /></>}
+        right={off || (n > 0 && loses) ? <Btn small tone="quiet" does="pause" className="shrink-0" onClick={() => play('pause', j)}>{off ? 'Go on' : 'Pause'}</Btn> : <Buy name={name} label={n ? `+${count}` : 'Start'} cost={levelCost(s, 'chan', j, count)} best={j === best} onBuy={() => play('chan', j, count)} />} />
     )
   }
-  const locked = next >= 0 && <Item spot={`chan-${next}`} icon="lock" dark name={chan(next)[0]} sub={`Opens with ${STAGES[CHANNELS[next].from].name}`} />, rest = open.filter((j) => !top.includes(j))
   return (
     <Part does="chan">
       <Move s={s} />
-      <header className="flex min-h-8 items-center justify-between gap-3 px-1"><h1 className="text-sm text-muted">People an hour<Why term="demand" /></h1>{s.chan.some((n) => n > 4) && can('chan') && <Much step={step} setStep={setStep} />}</header>
-      <ul className="w-box w-list">{top.map(row)}{!rest.length && locked}</ul>
-      {rest.length > 0 && <Fold name="More channels" right={rest.length}><ul className="-my-3">{rest.map(row)}{locked}</ul></Fold>}
+      <header className="flex min-h-8 items-center justify-between gap-3 px-1"><h1 className="font-display text-lg">Channels<Why term="demand" /></h1>{s.chan.some((n) => n > 4) && can('chan') && <Much step={step} setStep={setStep} />}</header>
+      <ul className="w-box w-list">{top.map(row)}</ul>
+      {rest.length > 0 && <Fold name="All channels" right={rest.length}><ul className="-my-3">{rest.map(row)}</ul></Fold>}
       {one !== null && <One s={s} j={one} step={step} setStep={setStep} onClose={() => setOne(null)} />}
     </Part>
   )

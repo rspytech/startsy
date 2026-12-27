@@ -6,7 +6,8 @@ import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { Account } from './Crew'
 import { invite, saying, share } from './share'
-import { TEAM } from './steps'
+import { lower } from './format'
+import { DUTIES } from './steps'
 import { useWorld } from './store'
 import { Btn, Icon, Item, Sheet, Tile } from './ui'
 
@@ -15,7 +16,7 @@ export const lonely = ({ game: s, seat, crew }) => seat < 0 && !crew && !s.me.fr
 
 export function Bring({ s, username, toast, bare }) { // bare: in a window that says already what it is about
   const { seat, me } = useWorld(), url = invite(username), own = seat < 0, n = Math.min(MOST, (own ? s.me : me).friends || 0)
-  const send = async () => { const r = await share({ text: `${own ? saying(s) : `I am the ${TEAM[seat][0]} of ${s.name} in startsy world.`} Open yours through this link, and we both get a head start.`, url, s, what: 'opened' }); if (r === 'copied') toast('copy', 'Copied. Paste it into any chat.'); if (r === 'sent') toast('tick', 'Sent.') } // through the phone's own list of apps; where there is none, the words are copied
+  const send = async () => { const r = await share({ text: `${own ? saying(s) : `I run ${lower(DUTIES[seat][0])} at ${s.name} in startsy world.`} Open yours through this link, and we both get a head start.`, url, s, what: 'opened' }); if (r === 'copied') toast('copy', 'Copied. Paste it into any chat.'); if (r === 'sent') toast('tick', 'Sent.') } // through the phone's own list of apps; where there is none, the words are copied
   const copy = () => navigator.clipboard.writeText(url).then(() => toast('copy', 'Copied. Paste it anywhere.'), () => toast('close', 'Your browser does not allow copying.'))
   if (!username) return <Account>Every friend you bring makes you both 5% better, for good. Your link comes with a free account.</Account>
   return (
@@ -39,7 +40,7 @@ export function AddFriend({ toast, onClose }) { // behind the reminder: a friend
       <Bring s={s} username={me} toast={toast} bare />
       {me && (
         <ul className="w-box w-list">
-          <Item icon="shake" hue={s.hue} name="Hire a friend" sub="They run this one with you, for a salary" to="/world/admin/hire" cta="world_hire" onOpen={onClose} right={<Icon name="right" size={18} className="text-muted" />} />
+          <Item icon="shake" hue={s.hue} name="Bring a co-founder" sub="They run it with you, for a part of the company" to="/world/admin/hire" cta="world_hire" onOpen={onClose} right={<Icon name="right" size={18} className="text-muted" />} />
           {data?.people?.slice(0, 4).map((p) => <Person key={p.id} p={p} toast={toast} />)}
         </ul>
       )}

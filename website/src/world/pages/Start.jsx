@@ -6,7 +6,8 @@ import { useLoad } from '../../components/ui'
 import { useAuth } from '../../lib/auth'
 import { BUSINESSES, BUSINESS_IDS, FAVOURITE, LAYERS, feeds } from '../../../../web-backend/src/world/businesses.js'
 import { CITIES } from '../../../../web-backend/src/world/cities.js'
-import { CITY, matchOf } from '../../../../web-backend/src/world/engine.js'
+import { CITY, matchOf, purseOf } from '../../../../web-backend/src/world/engine.js'
+import { CAPITAL } from '../../../../web-backend/src/world/numbers.js'
 import City, { Cities, suits } from '../City'
 import { Jobs } from '../Crew'
 import Living from '../Living'
@@ -17,7 +18,7 @@ import { lower, num } from '../format'
 import { useMap } from '../map'
 import { sound } from '../sound'
 import { TEAM, brief, listed } from '../steps'
-import { by, kept, open, start, useWorld } from '../store'
+import { by, kept, mine as own, open, start, useWorld } from '../store'
 import { Btn, Explains, Fold, Item, Money, Seg, Sheet, Tile, Why, hueOf } from '../ui'
 
 const STYLES = [ // the three ways to play of the founder's blueprint: its layers and what it is like
@@ -78,7 +79,7 @@ export default function Start() {
   const W = useWorld(), { user, status } = useAuth(), { business } = useParams(), [params] = useSearchParams(), navigate = useNavigate(), map = useMap(), { data } = useLoad('/world/now')
   const biz = BUSINESSES[business] ? business : null, city = CITY[params.get('city')] ? params.get('city') : null, step = !biz ? 0 : !city ? 1 : 2, mid = useRef(null), [toast, toasts] = useToasts()
   const home = user && CITIES.find((c) => new RegExp(`\\b${c.name}\\b`, 'i').test(`${user.city} ${user.college}`))?.id // people write "VJTI Mumbai"
-  const [picked, setPicked] = useState(null), [name, setName] = useState(''), [hue, setHue] = useState(0), [turn, setTurn] = useState(0), [busy, setBusy] = useState(false), [error, setError] = useState(''), [mine] = useState(kept), friend = by(), rep = W.me.rep || 0
+  const [picked, setPicked] = useState(null), [name, setName] = useState(''), [hue, setHue] = useState(0), [turn, setTurn] = useState(0), [busy, setBusy] = useState(false), [error, setError] = useState(''), [mine] = useState(kept), friend = by(), rep = W.me.rep || 0, [capital, setCapital] = useState(0), purse = user ? purseOf(own()) : 0
   useEffect(() => { mid.current?.scrollTo(0, 0); mid.current?.querySelector('.w-page')?.scrollTo(0, 0) }, [step])
   useEffect(() => { document.title = 'Open a startup · startsy world' }, [])
   useEffect(() => { if (biz) return; const t = setInterval(() => setTurn((n) => n + 1), 11_000); return () => clearInterval(t) }, [biz]) // the next building grows on the first page
@@ -87,7 +88,7 @@ export default function Start() {
   const query = params.get('city') ? `?city=${params.get('city')}` : '', ok = name.trim().length > 1
   const go = async (e) => {
     e.preventDefault(); setBusy(true); setError('')
-    try { await start({ biz, name: name.trim(), city, hue }); sound('stage') } catch (x) { if (x.status === 409) await open(); setError(x.message); setBusy(false) }
+    try { await start({ biz, name: name.trim(), city, hue, ...(capital && { capital }) }); sound('stage') } catch (x) { if (x.status === 409) await open(); setError(x.message); setBusy(false) }
   }
   const says = step === 1 ? (picked ? 'This is what it looks like there. The green button opens your startup here.' : 'Every city buys in its own way. Tap one.') : step === 2 ? 'What do people read over your door?'
     : status === 'out' && mine ? `${mine} is safe in your account. Log in to go on.` : W.freed ? 'You are free again. What you have earned there makes your name bigger.' : friend ? `@${friend} sent you. You both get double speed for a while.` : rep ? `People remember you: ${num(rep * 2)}% better from the first hour.` : 'Pick what you would tell your friends about.'
@@ -116,6 +117,7 @@ export default function Start() {
               <form id="open" onSubmit={go} className="w-box space-y-4 px-3 py-4">
                 <label className="block"><span className="mb-1.5 block text-sm text-soft">The name of your startup</span><input autoFocus={window.matchMedia('(pointer: fine)').matches} value={name} onChange={(e) => setName(e.target.value)} minLength={2} maxLength={24} required autoComplete="off" className="field !rounded-full px-4" /></label>
                 <fieldset><legend className="mb-1.5 text-sm text-soft">Its colour</legend><div className="-mx-1 grid max-w-sm grid-cols-8">{HUES.map(([c], i) => <label key={c} className="grid aspect-square cursor-pointer place-items-center rounded-full border border-transparent transition-colors has-checked:border-ink has-focus-visible:outline-2 has-focus-visible:outline-go"><input type="radio" name="hue" checked={hue === i} onChange={() => { sound('open'); setHue(i) }} aria-label={COLOURS[i]} className="sr-only" /><i className="size-7 rounded-full" style={{ background: c }} /></label>)}</div></fieldset>
+                {purse >= CAPITAL[1] && <div><p className="mb-1.5 text-sm text-soft">Your own money</p><Seg label="Your own money" value={capital} onChange={setCapital} options={CAPITAL.filter((n) => n <= purse).map((n) => [n, n ? <Money key={n} n={n} /> : 'Nothing'])} />{capital > 0 && <p className="mt-1.5 text-[0.8125rem] text-muted">It is gone if the company fails.</p>}</div>}
                 {error && <p role="alert" className="text-sm text-alert">{error}</p>}
                 {!user && <p className="text-[0.8125rem] text-muted">You can play first and save it with a free account later.</p>}
               </form>

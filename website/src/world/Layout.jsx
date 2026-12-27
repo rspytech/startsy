@@ -6,7 +6,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { BUSINESSES } from '../../../web-backend/src/world/businesses.js'
 import { CALAMITY, EASE, FOREVER, FORCES, ISSUE, issueText, placeName } from '../../../web-backend/src/world/economy.js'
-import { CITY, MOVE, calamities, calm, clock, dealsOf, live, repairCost, working, worthOf } from '../../../web-backend/src/world/engine.js'
+import { CITY, calamities, calm, clock, dealsOf, live, repairCost, working, worthOf } from '../../../web-backend/src/world/engine.js'
 import { EVENTS } from '../../../web-backend/src/world/events.js'
 import { BADGES, GIFTS, GIFT_FROM, STAGES } from '../../../web-backend/src/world/path.js'
 import { useAuth } from '../lib/auth'
@@ -26,7 +26,7 @@ import { change, helps } from './effects'
 import { clockOf, lower, many, num, pct, real, words } from './format'
 import { choices, choose, sound } from './sound'
 import { S, can, changed, guest, home as goHome, mend, on, open as openHere, play, tapsLeft, tell as say, useWorld, whose } from './store'
-import { TEAM, brief, goals, nextGoal, opens } from './steps'
+import { DUTIES, TEAM, brief, goal, goals, nextGoal } from './steps'
 import { spends } from './terms'
 import { iconUrl } from './art/icons'
 import { Bar, Bill, Btn, Cash, Does, Explains, Hits, Icon, Item, Money, Say, Sheet, Tile, Why, hueOf, pointAt } from './ui'
@@ -69,7 +69,7 @@ function Hud({ open }) {
   )
 }
 function Tabs({ page, part }) {
-  const home = HOME.includes(page), list = PARTS[home ? '' : page]?.filter(([to]) => to !== 'price' || S.game.stage) // nobody sets a price on the first day
+  const home = HOME.includes(page), list = PARTS[home ? '' : page]
   if (!list || (page === 'friends' && S.seat >= 0)) return null // letters and deals are for the founder
   return (
     <nav className="w-tabs" aria-label="Parts of this page">
@@ -77,13 +77,12 @@ function Tabs({ page, part }) {
     </nav>
   )
 }
-function Dock({ page, toast }) {
+function Dock({ page }) {
   const s = useWorld().game
   return (
     <nav className="w-dock" aria-label="Pages of the game">
       {DOCK.map(([to, name, icon]) => {
         const label = name || BUSINESSES[s.biz].kind, pic = to === 'product' ? BUSINESSES[s.biz].lines[0].icon : icon
-        if (!s.stage && (to === 'marketing' || to === 'finance')) return <button key={to} type="button" onClick={() => { sound('no'); toast('lock', `${label} opens with the next stage, First customers.`) }}><i><Icon name="lock" size={22} /></i><span>{label}</span></button>
         const at = page === to || (to === '' && HOME.includes(page))
         return <Link key={to} to={pathTo(to)} data-spot={`dock-${to || 'world'}`} aria-current={at ? 'page' : undefined} onClick={() => sound('open')}><i><Icon name={pic} size={22} /></i><span>{label}</span></Link>
       })}
@@ -152,7 +151,7 @@ function Road({ onClose, show }) { // the whole way, from day one to the S Excha
                 <p className="text-[0.8125rem] text-muted"><Say>{x.say}</Say></p>
                 {now ? <ul className="mt-1">{goals(s).map((g) => (
                   <li key={g.i} className="flex items-center gap-1"><button type="button" onClick={() => { onClose(); show(g) }} className="flex min-h-10 min-w-0 flex-1 items-center gap-2 text-left text-sm"><Icon name={g.claimed ? 'tick' : g.icon} size={18} className={g.claimed ? 'text-go' : 'text-muted'} /><span className={`flex-1 ${g.claimed ? 'text-muted' : 'text-ink'}`}><Say>{g.text}</Say></span><span className="tnum shrink-0 text-[0.8125rem] text-muted"><Say>{g.claimed ? '' : g.now}</Say></span></button>{g.why && <Why {...g.why} />}</li>
-                ))}</ul> : !past && <p className="mt-1.5 flex flex-wrap gap-2.5 text-muted" aria-label={`Opens ${opens(s.biz, k).map((o) => o[1]).join(', ')}`}>{opens(s.biz, k).map(([icon, name]) => <Icon key={name} name={icon} size={18} alt={name} />)}</p>}
+                ))}</ul> : k === s.stage + 1 ? <><p className="mt-1.5 text-[0.8125rem] text-soft">Next goals</p><ul className="text-[0.8125rem] text-muted">{x.goals.map((g) => goal(s, g).text).map((text) => <li key={text}><Say>{text}</Say></li>)}</ul></> : null}
               </div>
             </li>
           )
@@ -166,14 +165,14 @@ function Hour({ onClose }) { // behind the money on top: where every S bill of a
   return (
     <Sheet title="An average hour" onClose={onClose}>
       <Split b={hourOf(calm(s))} />
-      {s.stage > 0 && <Link to="/world/finance/books" onClick={onClose} className="w-btn quiet !flex">Open the books</Link>}
+      <Link to="/world/finance/books" onClick={onClose} className="w-btn quiet !flex">Open the books</Link>
     </Sheet>
   )
 }
 function Menu({ onClose, open }) {
   const W = useWorld(), s = W.game
   return (
-    <Sheet title={s.name} icon={<Tile biz={s.biz} hue={s.hue} size={48} />} sub={W.seat < 0 ? `${brief(s.biz)}, ${STAGES[s.stage].name}` : `You are its ${TEAM[W.seat][0]}`} onClose={onClose}>
+    <Sheet title={s.name} icon={<Tile biz={s.biz} hue={s.hue} size={48} />} sub={W.seat < 0 ? `${brief(s.biz)}, ${STAGES[s.stage].name}` : `Co-founder, runs ${lower(DUTIES[W.seat][0])}`} onClose={onClose}>
       <ul className="w-box w-list">
         <Item icon="gear" name="Settings" sub={W.seat < 0 ? null : 'Your job, sounds, tips'} to="/world/settings" onOpen={onClose} />
         <Item icon="bulb" name="Tips" sub="And a tour" onOpen={() => open('tips')} />
@@ -186,7 +185,7 @@ function Menu({ onClose, open }) {
 }
 
 // ---- what is going on over the picture ----------------------------------------------------------------------------------------------------------
-const WHY = { rush: ['bolt', 'Rush hour'], stage: ['flag', 'New stage'], news: ['news', 'In the news'], move: ['bell', 'Your campaign'], gift: ['gift', 'Gift'] }
+const WHY = { rush: ['bolt', 'Rush hour'], stage: ['flag', 'New stage'], news: ['news', 'In the news'], move: ['bell', 'Your campaign'], gift: ['gift', 'Gift'], late: ['clock', 'Nobody decided'] }
 const left = (c) => (c.to < FOREVER ? real((c.to - Date.now()) / 1000) : '')
 function goingOn(s) { // calamities first, then what helps or hurts for a while, then the deals: { key, icon, name, good, hits, fee, time, storm }
   const by = {}
@@ -212,10 +211,10 @@ function Over({ toast, open }) { // on the left the day and what is going on, on
         {crew && !off && <Together />}
       </div>
       <div className="absolute right-2 top-2">
-        {e ? sign(`Something has happened: ${e.title}`, e.icon, '#f26d6d', () => open('event'), true, <span className="absolute inset-x-0 bottom-0 h-1 origin-left bg-alert" style={{ transform: `scaleX(${Math.max(0, (s.ev[1] - s.t) / 60)})` }} />)
+        {e ? sign(`Something has happened: ${e.title}`, e.icon, '#f26d6d', () => open('event'), true, <span className="absolute inset-x-0 bottom-0 h-1 origin-left bg-alert" style={{ transform: `scaleX(${Math.max(0, (s.ev[1] - s.t) / 90)})` }} />)
           : knock ? sign(knock.terms ? `An offer from ${knock.who.name}` : `${signed(knock).name} has signed. Shake hands`, 'shake', '#f0bf45', () => open(knockOn(knock)), true)
           : s.stage >= GIFT_FROM && day > s.me.gift[0] && can('gift') ? sign("Today's gift", 'gift', '#f0bf45', present, true)
-            : s.stage >= MOVE.from && s.t >= s.moveAt && can('move') && sign(`Start your own campaign: ${name}`, 'horn', '#00de62', move)}
+            : working(s) && s.t >= s.moveAt && can('move') && sign(`Start your own campaign: ${name}`, 'horn', '#00de62', move)}
       </div>
       {s.drop > 0 && <button type="button" key={s.drop} onClick={grab} className="w-drop" style={{ left: `${18 + ((s.drop * 7) % 56)}%` }} aria-label="A gift is falling. Catch it"><img src={iconUrl('gift')} alt="" width={54} height={54} draggable="false" className="px-art" /></button>}
     </div>
@@ -249,7 +248,7 @@ function Event({ onClose }) { // two ways out, each with what it brings
   return (
     <Sheet title={e.title} icon={<Tile icon={e.icon} hue={s.hue} size={48} />} onClose={onClose}>
       <p className="text-soft"><Say>{e.text}</Say></p>
-      <Bar k={(ev[1] - s.t) / 60} colour="#f26d6d" thin />
+      <Bar k={(ev[1] - s.t) / 90} colour="#f26d6d" thin />
       {e.options.map((o, k) => {
         const cost = o.costs ? worthOf(s, o.costs) : 0
         return (
@@ -302,11 +301,11 @@ function Storm({ id, onClose }) { // a calamity: what it does here, and what can
 
 // ---- big moments ----------------------------------------------------------------------------------------------------------------------------------
 function Party({ stage, onClose, tell }) { // a new stage
-  const { game: s, seat } = useWorld(), list = opens(s.biz, stage)
+  const { game: s, seat } = useWorld()
   return (
     <Sheet title={STAGES[stage].name} onClose={onClose} picture={<Model s={s} pay />}>
       <p className="text-soft"><Say>{STAGES[stage].say}</Say>. Everything counts double for one hour of the game.</p>
-      {list.length > 0 && <div><h3 className="mb-2 font-display">New for you</h3><ul className="grid grid-cols-2 gap-x-3 gap-y-2">{list.map(([icon, name]) => <li key={name} className="flex items-center gap-2.5 text-sm"><Icon name={icon} className="text-muted" /><span className="min-w-0 leading-tight">{name}</span></li>)}</ul></div>}
+      <div><h3 className="mb-2 font-display">Next goals</h3><ul className="space-y-2">{STAGES[stage].goals.map((g) => goal(s, g)).map(({ icon, text }) => <li key={text} className="flex items-center gap-2.5 text-sm"><Icon name={icon} className="text-muted" /><span className="min-w-0 leading-tight"><Say>{text}</Say></span></li>)}</ul></div>
       <Btn className="w-full" onClick={onClose}>Go on</Btn>
       {stage > 1 && seat < 0 && <Btn tone="quiet" className="w-full" onClick={tell}><Icon name="share" size={18} />Tell others</Btn>}
     </Sheet>
@@ -374,8 +373,8 @@ export default function Layout() {
     if (kind === 'bank') toast(what ? 'tick' : 'lock', what ? 'The S Bank lends money again.' : 'The S Bank lends nothing at the moment.')
     if (kind === 'rival') { const at = CITY[what.city].name; toast(what.first ? 'crown' : 'people', what.first === undefined ? `${what.n > 1 ? `${what.n} startups do` : `${what.name} does`} the same as you in ${at}. You share the customers.` : what.first ? `You get the most customers in ${at} now.` : `${what.name} gets more customers in ${at} than you now.`) }
     if (kind === 'theirs') { sound('no'); toast('lock', `${called(whose(...what))} decides that.`) }
-    if (kind === 'joined') { sound('stage'); toast('people', `${called(what)} is your ${TEAM[what.h][0]} now.`) }
-    if (kind === 'gone') toast('person', `${called(what)} has left. Somebody from the town has taken over.`)
+    if (kind === 'joined') { sound('stage'); toast('people', `${called(what)} is your co-founder now and runs ${lower(DUTIES[what.h][0])}.`) }
+    if (kind === 'gone') toast('person', `${called(what)} has left. The job is open again.`)
     if (kind === 'stage') { sound('stage'); party(what) } // somebody else has moved the startup up
     if (kind === 'letter' || kind === 'asked') { const p = signed(what), deal = what.kind === 'deal' && what.who?.biz; sound('letter'); toast(p || deal ? 'shake' : 'letter', p ? `${p.name} has signed. Shake hands, and it starts.` : kind === 'asked' && deal ? `${what.who.name} has an offer for you.` : 'Something has come for you.') }
     if (kind === 'rush') sound('rush')
@@ -413,7 +412,7 @@ export default function Layout() {
           {over && <Over toast={toast} open={open} />}
         </div>
         {page !== 's' && <Next at={pathname.replace(/\/$/, '')} tip={tip} show={show} open={open} party={party} first={first} toast={toast} />}
-        <Dock page={page} toast={toast} />
+        <Dock page={page} />
         {over && !sheet && !tour && !said && !s.drop && s.stage + s.done.length > 0 && !['india', 'ranks'].includes(page) && <Flash open={open} />}
         {toasts}
         {W.elsewhere ? <Sheet firm title="You are playing somewhere else"><p className="text-soft">Another window or device has your startup open. It can only run in one place at a time.</p><Btn className="w-full" onClick={() => openHere()}>Play here</Btn></Sheet>

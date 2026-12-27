@@ -10,7 +10,6 @@ import { BUSINESSES, BUSINESS_IDS, feeds } from '../../../web-backend/src/world/
 import { LENGTHS, LEVEL, LEVELS, OPEN, ORDER, ROUNDS, fair, feeOf, matches, needsOf, sideOf, suggest, verdict, weigh } from '../../../web-backend/src/world/deals.js'
 import { CITY, dealsOf, worthOf } from '../../../web-backend/src/world/engine.js'
 import { DAY } from '../../../web-backend/src/world/numbers.js'
-import { STAGES } from '../../../web-backend/src/world/path.js'
 import { rivalsAt } from '../../../web-backend/src/world/rivals.js'
 import { Account } from './Crew'
 import { Model, Person, cheer } from './Pictures'
@@ -157,7 +156,7 @@ export function Dealing({ s, me }) {
   const fit = BUSINESS_IDS.filter((b) => matches(b, s.biz)), alone = data && !list.some((c) => !c.game && fit.includes(c.biz))
   const ask = async () => { const r = await share({ text: `I run ${s.name} in startsy world and need a partner for ${listed(fit)}. Open one, and we both earn more.`, url: invite(me, fit[0]) }); if (r) toast(r === 'sent' ? 'tick' : 'copy', r === 'sent' ? 'Sent.' : 'Copied. Paste it into any chat.') }
   if (!me) return <Account>In a deal two startups help each other, and you decide the terms. That needs an account, so that the other founder knows who asks.</Account>
-  if (!ready) return <ul className="w-box w-list"><Item icon="lock" dark name="Deals with other startups" sub={`Open with ${STAGES[OPEN].name}`} /></ul>
+  if (!ready) return <ul className="w-box w-list"><Item icon="shake" dark name="Deals with other startups" sub="Possible once somebody works for you" /></ul>
   return (
     <>
       {news.length > 0 && <ul className="w-box w-list">{news.map((x, i) => <Knock key={x.id} x={x} best={!i} />)}</ul>}

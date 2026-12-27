@@ -36,13 +36,14 @@ export function Follow({ who, social, toast, className = '' }) {
   return <Btn small tone="quiet" className={`shrink-0 ${className}`} disabled={busy} data-cta="world_follow" onClick={press}>{now.canMessage ? 'Message' : now.followsViewer ? 'Follow back' : 'Follow'}</Btn>
 }
 
+export const ending = { ipo: 'went public', broke: 'went bankrupt', fund: 'was sold to the startsy fund', bought: 'was sold to another founder', sold: 'was sold' } // how a company was over, after its name
 export function newsText({ kind, name, city, what }) {
   if (kind === 'open') return `${name} has opened in ${CITY[city].name}`
   if (kind === 'stage') return `${name} has reached ${STAGES[what].name}`
   if (kind === 'raise') return `${name} has raised §${num(what)}`
   if (kind === 'city') return `${name} is in ${CITY[what].name} now`
   if (kind === 'deal') return `${name} and ${what} have a deal`
-  if (kind === 'exit') return what.how === 'ipo' ? `${name} is on the S Exchange now` : `${name} has been sold for §${num(what.value)}`
+  if (kind === 'exit') return what.how === 'ipo' ? `${name} is on the S Exchange now` : what.how === 'broke' ? `${name} ${ending.broke}` : `${name} ${ending[what.how] || ending.sold} for §${num(what.value)}`
   return `${name} is number one in ${CITY[what].name}`
 }
 export const newsIcon = { open: 'shop', stage: 'flag', raise: 'bank', city: 'pin', deal: 'shake', exit: 'bell', first: 'crown' }
