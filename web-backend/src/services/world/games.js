@@ -6,6 +6,8 @@
 //   touch(d)       it has changed: save it soon (now = true: at the next look, a few seconds)
 // Everything between two `await`s happens at once, so whoever changes a record reads it first and then changes it without waiting.
 import { WorldGame } from "../../models/WorldGame.js";
+import { VERSION } from "../../world/numbers.js";
+import { renew } from "../../world/since.js";
 import { memo } from "../cache.js";
 
 const SAVE_EVERY = 120_000, SHARED_EVERY = 30_000, LOOK_EVERY = 4_000, FORGET_AFTER = 20 * 60_000;
@@ -16,7 +18,8 @@ let timer = null;
 export function keepGame(id, x) { // a record just read from the database
   if (kept.has(id)) return kept.get(id); // what is in memory is never older
   if (!x) return null;
-  const d = { ...x, sent: x.sent || [], game: x.game ? JSON.parse(x.game) : null, saved: x.rev, dirty: false, now: false, savedAt: Date.now(), usedAt: Date.now() };
+  const game = x.game ? JSON.parse(x.game) : null, joins = game?.v < VERSION ? x.joins.map(([h, who]) => [h, who, 0]) : x.joins; // before, the third was a salary. workplace() in crew.js lets them go
+  const d = { ...x, sent: x.sent || [], joins, game: game && renew(game), saved: x.rev, dirty: false, now: false, savedAt: Date.now(), usedAt: Date.now() };
   kept.set(id, d);
   timer ||= setInterval(look, LOOK_EVERY).unref();
   return d;

@@ -63,7 +63,7 @@ function send(mine, theirs, t, round, was) { // t, was: as `mine` sees them
 export async function offer(me, id, terms) {
   const mine = await running(me._id), own = String(me._id);
   if (id === own) throw say("A deal needs somebody else.");
-  if (mine.game.stage < OPEN) throw say("Deals start with the third stage, Product-market fit.");
+  if (mine.game.stage < OPEN) throw say("Hire somebody first. Then others make deals with you.");
   if (partnersOf(mine).includes(id)) throw say("You have a deal with them already. Make the next one when it ends.");
   if (room(mine) < 1) throw say(FULL);
   if (byGame(id)) return haggling(mine, id, terms);

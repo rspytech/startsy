@@ -1,6 +1,6 @@
 // /admin/world, for the owner only: who plays startsy world, how far they get and whether they come back; every startup with its
 // books; what goes on around them and the ways to change it (services/world/economy.js); presents; and the startsy fund, in which
-// the owner answers the founders who ask for money.
+// the owner answers the founders who ask for money: yes, no, or another offer.
 import { Router } from "express";
 import { z } from "zod";
 import { WebUser } from "../models/WebUser.js";
@@ -17,7 +17,7 @@ import { STAGES } from "../world/path.js";
 import { newsSince, online, workers } from "../services/world/board.js";
 import { change, changes, economy, end, envFor } from "../services/world/economy.js";
 import { gameOf } from "../services/world/games.js";
-import { PARTS, PRESENTS, answerFund, givePresent, presents } from "../services/world/letters.js";
+import { PRESENTS, answerFund, givePresent, presents } from "../services/world/letters.js";
 
 const r = Router();
 r.use("/world", requireOwner, h(async (req, res, next) => { await economy(); next(); }));
@@ -73,8 +73,10 @@ r.post("/world/change/:line/end", h(async (req, res) => ((await end(req.params.l
 
 r.get("/world/fund", h(async (req, res) => {
   const rows = await WorldGame.find({ fund: { $ne: null } }).select("fund").sort({ "fund.at": -1 }).limit(60).lean(), people = await cardsById(rows.map((x) => x._id));
-  res.json({ asks: rows.map((x) => ({ id: String(x._id), who: authorCard(people.get(String(x._id))), ...x.fund })), parts: PARTS });
+  res.json({ asks: rows.map((x) => ({ id: String(x._id), who: authorCard(people.get(String(x._id))), ...x.fund })) });
 }));
-r.post("/world/fund/:id", body(z.object({ size: z.enum(Object.keys(PARTS)), note: words(400).optional() }).strict()), answer(async (req) => ({ fund: await answerFund(req.params.id, req.body.size, req.body.note) })));
+r.post("/world/fund/:id", body(z.object({
+  how: z.enum(["yes", "offer", "no"]), note: words(400).optional(), sum: z.number().int().min(1).max(1e17).optional(), part: z.number().min(0.1).max(100).transform((x) => Math.round(x * 10) / 1000).optional(), // part: in percent; 100 buys the whole company
+}).strict().refine((x) => x.how !== "offer" || (x.sum && x.part), "Name the money and the part you want for it.")), answer(async (req) => ({ fund: await answerFund(req.params.id, req.body.how, req.body) })));
 
 export default r;

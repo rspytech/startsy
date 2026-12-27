@@ -1,7 +1,8 @@
 // Playing startsy world: opening the game on a device, starting a startup, taking in the moves a browser sends, starting over.
 import crypto from "node:crypto";
-import { act, around, create, mark, replay } from "../../world/engine.js";
+import { act, around, create, mark, purseOf, replay, working } from "../../world/engine.js";
 import { VERSION } from "../../world/numbers.js";
+import { asBefore, isOld } from "../../world/since.js";
 import { age, came, gameFor, gameOf, touch } from "./games.js";
 import { online, show, tell, today } from "./board.js";
 import { closed, leave, takeIn, workplace } from "./crew.js";
@@ -13,6 +14,7 @@ import { arrive, giftToday, heard, people, several } from "./together.js";
 
 const AHEAD = 5; // seconds a browser's clock may be in front of ours
 const GUEST = 14 * 86400; // how old a startup may be that was begun without an account
+const OLD_UNTIL = Date.UTC(2027, 0, 31); // so long one from before the rules changed may still come (src/world/since.js)
 const PATIENCE = 180_000; // so long a browser may take to play what has changed around it; then the server does
 const copy = (s) => JSON.parse(JSON.stringify(s));
 
@@ -75,17 +77,21 @@ export async function sync(id, { sid, v, rev, parts, since }) {
 }
 const known = (n, id, market) => { const env = envAt(n, id, market); return env && ["env", env]; }; // a browser says since when it is like this, the server knows what it is like
 
-export async function start(id, { sid, biz, name, city, hue, guest }, by) {
+export async function start(id, { sid, biz, name, city, hue, guest, capital = 0 }, by) {
   const d = await gameFor(id), first = !d.openedAt;
   if (d.job) throw say("One job at a time. Leave the startup you work in first.", 409);
   if (d.game) throw say("You run a startup already.", 409);
-  let s = create({ biz, name, city, hue, seed: guest?.seed ?? crypto.randomInt(2 ** 31), me: copy(d.me) });
+  if (capital > purseOf(d.me)) throw say("You don't have that much of your own.");
+  let s = create({ biz, name, city, hue, seed: guest?.seed ?? crypto.randomInt(2 ** 31), me: copy(d.me), capital });
+  if (guest && isOld(guest.parts) && Date.now() < OLD_UNTIL) s.before = 1;
+  const theirs = (move, c) => (move[0] === "env" ? known(move[1], null) : move[0] === "mail" || (move[0] === "gift" && !(move[1] <= today() && move[1] > today() - 14)) ? null : asBefore(move, c));
   if (guest && first) for (const [log, to] of guest.parts) { // begun without an account: what can be played again is theirs, also when the rules have changed in between
     const c = copy(s);
-    if (to > GUEST || !replay(c, log, to, (move) => (move[0] === "env" ? known(move[1], null) : move[0] === "mail" || (move[0] === "gift" && !(move[1] <= today() && move[1] > today() - 14)) ? null : move), true)) break;
+    if (to > GUEST || !replay(c, log, to, theirs, true) || c.over) break;
     s = c;
   }
-  Object.assign(d, { game: s, openedAt: new Date(Date.now() - s.t * 1000), rev: d.rev + 1, sid, asked: d.asked.filter((a) => a.kind === "job"), market: [] });
+  if (s.before) asBefore(["renew"], s);
+  Object.assign(d, { game: s, openedAt: new Date(Date.now() - s.t * 1000), rev: d.rev + 1, sid, asked: d.asked.filter((a) => a.kind === "job"), market: [], fund: null });
   came(d);
   show(d);
   tell(d, "open", city);
@@ -98,6 +104,7 @@ export async function over(id, how) { // restart: the startup goes, what the fou
   const d = await gameOf(id);
   if (!d) return;
   if (d.job) throw say("Leave the startup you work in first.", 409);
+  if (d.game && !d.game.over && working(d.game)) { act(d.game, ["exit", "sold"]); await closed(d); } // somebody else may own a part of it
   if (d.game) for (const x of people(d).slice(1).concat(d.joins.map((j) => j[1]))) await leave(x, "over");
   const me = d.game?.me || d.me;
   Object.assign(d, { me: how === "erase" ? { friends: me.friends || 0 } : me, game: null, asked: [], letters: [], sent: [], partners: d.partners.map((p) => ({ ...p, order: null })), market: [], rev: d.rev + 1, sid: null });

@@ -12,7 +12,7 @@ export async function giveStartup(email, { biz = "kitchen", name = "Kadak Corner
   const user = await WebUser.findOne({ email }).lean(), { s } = play({ biz, city, days, who, seed }), d = await gameFor(user._id);
   Object.assign(s, { name, hue, ...(cash && { cash: Number(cash) }) });
   const from = Date.now() - s.t * 1000;
-  Object.assign(d, { game: s, openedAt: new Date(from), rev: d.rev + 1, seenAt: new Date(), sid: null, came: [...new Set(Array.from({ length: Math.ceil(days) }, (_, i) => new Date(from + i * 864e5 + 5.5 * 36e5).toISOString().slice(0, 10)))] });
+  Object.assign(d, { game: s, fund: null, openedAt: new Date(from), rev: d.rev + 1, seenAt: new Date(), sid: null, came: [...new Set(Array.from({ length: Math.ceil(days) }, (_, i) => new Date(from + i * 864e5 + 5.5 * 36e5).toISOString().slice(0, 10)))] });
   show(d);
   touch(d, true);
   return d;

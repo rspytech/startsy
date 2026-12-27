@@ -1,4 +1,4 @@
-// Playing one startup together: the founder and the real builders they have hired (crew.js). Alone, a browser is ahead and the server
+// Playing one startup together: the founder and their co-founders (crew.js). Alone, a browser is ahead and the server
 // plays its moves again a little later (play.js). With two or more only the server's game counts: every browser sends what its player
 // does over the live connection, the server does it in the order in which it comes in, and everybody hears the same list of what has
 // happened: [number, second, whose department (-1 the founder, null the game itself), their own number for it, the move ...].
@@ -30,7 +30,6 @@ export function heard(d, [kind, what, way]) { // what the rest of the world hear
   if (kind === "city" && way !== BACK) { tell(d, "city", what); arrived(d, [what]); if (way === PARTNER) guided(d, what).catch(() => {}); }
   if (kind === "stage" && s.stage === 2) arrived(d, s.at); // from now on the others count
   if (kind === "stage" && s.stage > 2) tell(d, "stage", s.stage);
-  if (kind === "raise") tell(d, "raise", s.rounds.at(-1)[0]);
 }
 export function put(d, seat, k, move) { // one thing happens in the startup
   const t = d.game.t, r = act(d.game, move), c = tableOf(d);

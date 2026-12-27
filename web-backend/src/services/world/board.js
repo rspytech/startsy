@@ -4,7 +4,7 @@ import { WorldGame } from "../../models/WorldGame.js";
 import { Notification } from "../../models/Notification.js";
 import { BUSINESSES, brief } from "../../world/businesses.js";
 import { PLACES, needsOf } from "../../world/deals.js";
-import { CITY, STAR, calm, clock, counts, dealsOf, valueOf } from "../../world/engine.js";
+import { CITY, calm, clock, counts, dealsOf, valueOf } from "../../world/engine.js";
 import { STAGES } from "../../world/path.js";
 import { rivalsAt } from "../../world/rivals.js";
 import { cardsById } from "../shape.js";
@@ -26,7 +26,7 @@ export const forgetBoard = () => { cards.clear(); lists.clear(); towns.clear(); 
 
 // Whom a startup has a contract with, the signed ones it hasn't opened yet included, and for how many more it has room.
 export const partnersOf = (d) => [...dealsOf({ deals: d.game.deals, t: age(d) }), ...d.letters.flatMap((l) => l.does.filter(([what]) => what === "contract").map((x) => x[1]))].map((c) => c.id);
-export const room = (d) => PLACES + (d.game.who.some((w, h) => w === STAR && d.game.team[h]) ? 1 : 0) - partnersOf(d).length; // a 10x star knows everybody
+export const room = (d) => PLACES - partnersOf(d).length;
 
 const cardOf = (d) => {
   const s = d.game, r = calm(s);
@@ -35,7 +35,7 @@ const cardOf = (d) => {
     price: s.price, ads: Math.round((100 * r.ads) / Math.max(1, r.gross)) / 100, serve: Math.round((100 * r.served) / r.want) / 100, seen: +d.seenAt || Date.now(), // what the others in a city are compared with (market.js)
     team: sum(s.team), lines: s.line.filter((n) => n > 0).length, rounds: s.rounds.length, own: Math.round(s.own * 100), badges: [...s.me.badges], rep: s.me.rep, exits: s.me.exits.slice(-5), jobs: (s.me.jobs || []).slice(-5), crew: Object.entries(s.crew).map(([h, [id]]) => [Number(h), id]),
     needs: needsOf(s), free: room(d), taps: s.tot.taps, // for deals.js: "ads" or "team", places for more deals, people served by hand
-    day: clock(s.t).day, opened: +d.openedAt, // jobs: where its founder has worked before; crew: the real builders who work here
+    day: clock(s.t).day, opened: +d.openedAt, // jobs: where its founder has worked before; crew: their co-founders
   };
 };
 // The same startup for the owner of startsy only (Admin -> World): never part of a card.

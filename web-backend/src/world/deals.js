@@ -5,7 +5,7 @@ import { feeds } from "./businesses.js";
 import { calm, priceOf, rates, scales } from "./engine.js";
 import { hash } from "./numbers.js";
 
-export const OPEN = 2; // the stage they open with
+export const OPEN = 1; // the stage they open with: as soon as somebody is hired
 export const PLACES = 3; // so many can run at the same time
 export const LENGTHS = [5, 15, 30]; // days of the game: 2, 6 and 12 real hours
 export const ROUNDS = 6; // so often an offer can go back and forth

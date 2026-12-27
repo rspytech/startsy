@@ -14,30 +14,38 @@ export const hash = (a, b = 0, c = 0) => { // 0 to 1, always the same for the sa
 };
 
 // What the six products of every business have in common. cap: customers one level can serve in an hour; gain: gross profit per
-// customer; cost: the first level; grow: each level costs this much more than the one before; from: the stage it opens at.
+// customer; cost: the first level; grow: each level costs this much more than the one before. Nothing here waits for a stage: only the money decides
+// (founder, 2026-12-27: "keep all options open").
 export const LINES = [
-  { cap: 16, gain: 13, cost: 40, grow: 1.09, from: 0 },
-  { cap: 20, gain: 10, cost: 800, grow: 1.09, from: 1 },
-  { cap: 40, gain: 9, cost: 15e3, grow: 1.09, from: 3 },
-  { cap: 150, gain: 10, cost: 2e6, grow: 1.09, from: 5 },
-  { cap: 350, gain: 13, cost: 5e7, grow: 1.095, from: 6 },
-  { cap: 1200, gain: 17, cost: 8e8, grow: 1.095, from: 8 },
+  { cap: 16, gain: 13, cost: 40, grow: 1.09 },
+  { cap: 20, gain: 10, cost: 800, grow: 1.09 },
+  { cap: 40, gain: 9, cost: 15e3, grow: 1.09 },
+  { cap: 150, gain: 10, cost: 2e6, grow: 1.09 },
+  { cap: 350, gain: 13, cost: 5e7, grow: 1.095 },
+  { cap: 1200, gain: 17, cost: 8e8, grow: 1.095 },
 ];
-export const UPKEEP = 0.16; // staff and rent of a product, as a part of the gross profit it makes ...
-export const EMPTY = 0.3; // ... of which this part is due for whatever it could make: an empty shop costs money, a full one pays for itself
+// Staff and rent, as parts of the gross profit of a product. SERVING: for everybody who is served; STANDS: for everybody who could be, whether they
+// come or not; WASTE: how much dearer that gets when less than FILLED of it is used. So whoever is full earns by growing, and whoever builds twice as
+// much as people want loses money every hour (founder, 2026-12-27: "so the game becomes hard to survive").
+export const SERVING = [0.3, 0.4, 0.5, 0.56, 0.6, 0.62], STANDS = 0.1, WASTE = 5, FILLED = 0.7;
+export const SPREAD = 0.015; // every city more makes all of that so much dearer: somebody has to keep it together
 export const STAFF = 0.6; // so much of the upkeep is salaries, the rest is rent and power
+export const RESALE = 0.3; // what comes back when a part of a product is sold again
+export const GRACE = 8 * HOUR; // so long S Bank waits when the account is below zero; then the company is sold for SALE of what it was worth
+export const SALE = 0.4, HURRY = 0.7; // HURRY: what is paid for a company whose account is below zero, when its founder sells it before the bank does
+export const CAPITAL = [0, 1e4, 1e5, 1e6]; // so much of their own money founders can put into a new startup
 
 // Ways to reach people. brings: new customers an hour per level in the home city; cac: what each of them costs (customer
-// acquisition cost); cost, grow: setting it up; from: the stage it opens at; mind: the kind of customers it speaks to, null = all.
+// acquisition cost); cost, grow: setting it up; mind: the kind of customers it speaks to, null = all.
 export const CHANNELS = [
-  { id: "posters", brings: 5, cac: 2, cost: 90, grow: 1.12, from: 1, mind: 0 },
-  { id: "social", brings: 7, cac: 3, cost: 700, grow: 1.12, from: 1, mind: 2 },
-  { id: "seminars", brings: 12, cac: 4, cost: 5e3, grow: 1.12, from: 2, mind: 3 },
-  { id: "search", brings: 24, cac: 5, cost: 3e4, grow: 1.12, from: 3, mind: 1 },
-  { id: "creators", brings: 60, cac: 7, cost: 25e4, grow: 1.12, from: 4, mind: 2 },
-  { id: "press", brings: 160, cac: 9, cost: 3e6, grow: 1.12, from: 5, mind: 3 },
-  { id: "hoardings", brings: 420, cac: 12, cost: 3e7, grow: 1.12, from: 6, mind: 0 },
-  { id: "cricket", brings: 1100, cac: 16, cost: 25e7, grow: 1.12, from: 7, mind: null },
+  { id: "posters", brings: 5, cac: 5, cost: 90, grow: 1.12, mind: 0 },
+  { id: "social", brings: 7, cac: 7, cost: 700, grow: 1.12, mind: 2 },
+  { id: "seminars", brings: 12, cac: 10, cost: 5e3, grow: 1.12, mind: 3 },
+  { id: "search", brings: 24, cac: 14, cost: 3e4, grow: 1.12, mind: 1 },
+  { id: "creators", brings: 60, cac: 22, cost: 25e4, grow: 1.12, mind: 2 },
+  { id: "press", brings: 160, cac: 32, cost: 3e6, grow: 1.12, mind: 3 },
+  { id: "hoardings", brings: 420, cac: 45, cost: 3e7, grow: 1.12, mind: 0 },
+  { id: "cricket", brings: 1100, cac: 60, cost: 25e7, grow: 1.12, mind: null },
 ];
 export const WALKIN = 60; // people who come by themselves every hour in the home city
 export const AIMED = 0.6; // so much of a channel goes to the kind of customers it speaks to, the rest to everybody
@@ -46,16 +54,24 @@ export const AIMED = 0.6; // so much of a channel goes to the kind of customers 
 // much more or less often they come back.
 export const FEELS = { price: [1.6, 0.9, 0.6, 0.8], star: [0.08, 0.45, 0.12, 0.2], back: [-0.02, 0.02, -0.08, 0.1] };
 
-// The team: one head per department. cost: hiring, then training; pay: the salary of level 1 for an hour.
-export const HEADS = [ // name: also for the notices and the profiles, which don't load the game
-  { id: "ops", name: "Operations manager", cost: 250, grow: 1.25, pay: 15, from: 0 },
-  { id: "growth", name: "Marketing head", cost: 5e3, grow: 1.25, pay: 100, from: 3 },
-  { id: "finance", name: "Finance head", cost: 5e4, grow: 1.25, pay: 500, from: 4 },
-  { id: "product", name: "Product head", cost: 8e5, grow: 1.25, pay: 4e3, from: 5 },
-  { id: "care", name: "People and care head", cost: 2e7, grow: 1.25, pay: 3e4, from: 6 },
+// The team: one person per department. cost: hiring, then training; pay: the salary of level 1 for an hour.
+export const HEADS = [ // name, field: also for the notices and the profiles, which don't load the game
+  { id: "ops", name: "Operations executive", field: "operations", cost: 250, grow: 1.25, pay: 40 },
+  { id: "growth", name: "Marketing executive", field: "marketing", cost: 5e3, grow: 1.25, pay: 250 },
+  { id: "finance", name: "Finance executive", field: "finance", cost: 5e4, grow: 1.25, pay: 1250 },
+  { id: "product", name: "Product executive", field: "product", cost: 8e5, grow: 1.25, pay: 1e4 },
+  { id: "care", name: "Customer care executive", field: "customer care", cost: 2e7, grow: 1.25, pay: 75e3 },
 ];
 export const PAY_GROW = 1.15; // what each level of training adds to the salary
 export const HEAD_STEP = 0.03; // each level makes the department this much better
+// Hiring is luck (founder, 2026-12-27: "a random person with a random skill set should appear"). Everybody has three skills from 1 to 5: the craft of
+// the department, a cool head (issues that never happen) and how fast they learn (what training costs). LOTS: of ten people so many have a 1, a 2 ...
+// SKILL: what 1 to 5 mean for the first two, LEARNS: for the third. Whoever is let go gets NOTICE hours of salary, and the next search costs again: as much
+// as SEARCH goals of the stage bring.
+export const LOTS = [1, 2, 2, 2, 3, 3, 3, 4, 4, 5], SKILL = [0.4, 0.7, 1, 1.3, 1.6], LEARNS = [1.3, 1.15, 1, 0.88, 0.78], NOTICE = 24, SEARCH = 2;
+// A real person joins as a co-founder, for a part of the company that both of them agree on (founder, 2026-12-27: "purely based of what number they
+// agree on"). They earn it over VESTING months of the game: whoever leaves before keeps what they have earned until then.
+export const VESTING = 12;
 
 export const DOUBLE = [25, 50, 100, 200, 300, 400, 500, 600]; // the output doubles at each of these levels
 
@@ -94,10 +110,10 @@ export const BRANCH = 6e5, BRANCH_GROW = 2, BRANCH_ADDS = 0.1;
 // full price, brings: the part of the customers. The third one needs a deal that runs with a startup which is at home there.
 export const ENTRY = [{ cost: 1, brings: 1 }, { cost: 0.5, brings: 0.5 }, { cost: 0.5, brings: 1 }, { cost: 0.6, brings: 1 }], FRANCHISE = 1, PARTNER = 2, BACK = 3;
 
-// The office: for how many real hours the team keeps going while you are away, and at which part of the full speed.
+// The office: for how many real hours the team keeps going while you are away, at which part of the full speed, and its rent for an hour.
 export const OFFICE = [
-  { hours: 2, pace: 0.2 }, { hours: 3, pace: 0.22, cost: 3e3, from: 1 }, { hours: 5, pace: 0.24, cost: 1e5, from: 3 }, { hours: 7, pace: 0.26, cost: 2e6, from: 4 },
-  { hours: 9, pace: 0.28, cost: 3e7, from: 6 }, { hours: 11, pace: 0.3, cost: 4e8, from: 7 }, { hours: 14, pace: 0.33, cost: 5e9, from: 8 },
+  { hours: 2, pace: 0.2, rent: 0 }, { hours: 3, pace: 0.22, cost: 3e3, rent: 15 }, { hours: 5, pace: 0.24, cost: 1e5, rent: 400 }, { hours: 7, pace: 0.26, cost: 2e6, rent: 7e3 },
+  { hours: 9, pace: 0.28, cost: 3e7, rent: 1e5 }, { hours: 11, pace: 0.3, cost: 4e8, rent: 13e5 }, { hours: 14, pace: 0.33, cost: 5e9, rent: 15e6 },
 ];
 
 // What investors pay for a company: [gross profit an hour, so many years of it]. A stall is worth weeks, a machine that keeps
