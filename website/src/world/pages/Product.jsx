@@ -3,14 +3,13 @@ import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { BUSINESSES } from '../../../../web-backend/src/world/businesses.js'
 import { BASKET, GOODS, LOCAL, SCARCE, isScarce } from '../../../../web-backend/src/world/economy.js'
-import { CITY, advice, around, calm, clock, doubled, gainOf, levelCost, lineOpen, live, most, nextDouble, rates, upgradeOpen } from '../../../../web-backend/src/world/engine.js'
-import { LINES, PRICES, UPGRADES } from '../../../../web-backend/src/world/numbers.js'
-import { STAGES } from '../../../../web-backend/src/world/path.js'
+import { CITY, around, calm, clock, doubled, gainOf, levelCost, live, most, nextDouble, rates, resale, upgradeOpen } from '../../../../web-backend/src/world/engine.js'
+import { PRICES, UPGRADES } from '../../../../web-backend/src/world/numbers.js'
 import { Workshop } from '../art/rooms'
 import { cheering } from '../Pictures'
-import { lower, num, pct, real, small } from '../format'
+import { num, pct, real, small } from '../format'
 import { sound } from '../sound'
-import { upDoes, upIcon } from '../steps'
+import { greenOf, upDoes, upIcon } from '../steps'
 import { S, can, play, useWorld } from '../store'
 import { Bar, Btn, Buy, Figures, Fold, Icon, Item, Money, Part, Scene, Seg, Sheet, Stars, Tag, Tile, Why } from '../ui'
 
@@ -39,7 +38,7 @@ function Room() {
   const make = (W, H) => new Workshop(W, H)
   const draw = (R, g, t, dt) => {
     const s = S.game, r = live(s), B = BUSINESSES[s.biz]
-    R.redo({ hue: s.hue, hour: clock(s.t).hour, lines: B.lines.map((l, i) => ({ icon: l.icon, on: s.line[i] > 0, open: lineOpen(s, i) })) })
+    R.redo({ hue: s.hue, hour: clock(s.t).hour, lines: B.lines.map((l, i) => ({ icon: l.icon, on: s.line[i] > 0, open: true })) })
     R.frame(g, t, dt, { lines: r.lines.map((l) => l && { pace: Math.min(1, 0.2 + Math.log10(1 + l.sold / 20) / 4), full: l.full }), cheer: cheering() })
   }
   return <Scene make={make} draw={draw} low={148} label="Your workshop: one station for each product" />
@@ -53,24 +52,28 @@ function One({ s, i, onClose, ...much }) {
       {L.what && <p className="text-soft">{L.what}</p>}
       {n > 0 && <Doubling n={n} words />}
       {n > 0 && <Figures list={[['Revenue', `§${num(r.rev)}`, 'revenue'], ['COGS', `§${num(r.rev - r.gross)}`, 'cogs'], ['In use', pct(r.full), 'capacity', r.full > 0.94 ? 'text-alert' : '']]} />}
+      {r?.idle >= 1 && <p className="text-sm text-alert"><Money n={r.idle} /> an hour for empty places<Why term="capacity" /></p>}
       <Levels s={s} kind="line" i={i} name={L.name} start="Start selling" {...much} />
+      {n > 1 && <div className="flex gap-2">{[1, 10].filter((k) => n > k).map((k) => <Btn key={k} tone="quiet" small className="flex-1" does="less" snd="buy" onClick={() => play('less', i, k)}>{k > 1 ? 'Sell ten' : 'Sell one level'}, <Money n={resale(s, i, k)} plus /></Btn>)}</div>}
     </Sheet>
   )
 }
 function Products({ s }) {
-  const [step, setStep] = useState(1), [one, setOne] = useState(null), r = calm(s), B = BUSINESSES[s.biz], best = advice(s, s.cash).find((a) => a.do[0] === 'line')?.do[1], next = LINES.findIndex((_, i) => !lineOpen(s, i))
+  const [step, setStep] = useState(1), [one, setOne] = useState(null), r = calm(s), B = BUSINESSES[s.biz], best = greenOf(s, 'line') // after that everybody decides for themselves
+  const all = B.lines.map((_, i) => i), next = s.line.indexOf(0), top = all.filter((i) => s.line[i] || i === next), rest = all.filter((i) => !top.includes(i))
+  const row = (i) => {
+    const L = B.lines[i], n = s.line[i], x = r.lines[i], count = howMany(s, 'line', i, step)
+    return (
+      <Item key={i} spot={`line-${i}`} icon={L.icon} hue={s.hue} dark={!n} name={L.name} onOpen={() => setOne(i)}
+        sub={n ? <><span className="block">Level {n}, <span className={`whitespace-nowrap ${x.full > 0.94 ? 'text-alert' : ''}`}>{pct(x.full)} full</span></span><span className="mb-1.5 block">makes <Money n={x.gross} className="text-go" /> an hour</span>{x.idle >= 1 && <span className="mb-1.5 block text-alert"><Money n={x.idle} /> an hour for empty places</span>}<Doubling n={n} /></> : 'Not on sale yet'}
+        right={<Buy name={L.name} label={n ? `+${count}` : 'Start'} cost={levelCost(s, 'line', i, count)} best={i === best} onBuy={() => play('line', i, count)} />} />
+    )
+  }
   return (
     <Part does="line">
-      <header className="flex min-h-8 items-center justify-between gap-3 px-1"><h1 className="text-sm text-muted">Profit an hour<Why term="gross" /></h1>{s.line[0] > 4 && can('line') && <Much step={step} setStep={setStep} />}</header>
-      <ul className="w-box w-list">
-        {B.lines.map((L, i) => {
-          const n = s.line[i], count = howMany(s, 'line', i, step), full = r.lines[i]?.full > 0.94
-          if (i === next) return <Item key={i} spot={`line-${i}`} icon="lock" dark name={L.name} sub={LINES[i].from > s.stage ? `Opens with ${STAGES[LINES[i].from].name}` : `Sell ${lower(B.lines[i - 1].name)} first`} />
-          return lineOpen(s, i) && <Item key={i} spot={`line-${i}`} icon={L.icon} hue={s.hue} name={L.name} onOpen={() => setOne(i)}
-            sub={n ? <><span className="mb-1.5 flex justify-between gap-2 max-[359px]:gap-1"><span><span className="whitespace-nowrap">Level {n}</span>{full && <span className="text-alert">, full</span>}</span><Money n={r.lines[i].gross} plus className="text-go" /></span><Doubling n={n} /></> : 'New'}
-            right={<Buy name={L.name} label={n ? `+${count}` : 'Start'} cost={levelCost(s, 'line', i, count)} best={i === best} onBuy={() => play('line', i, count)} />} />
-        })}
-      </ul>
+      <header className="flex min-h-8 items-center justify-between gap-3 px-1"><h1 className="font-display text-lg">Products<Why term="capacity" /></h1>{s.line[0] > 4 && can('line') && <Much step={step} setStep={setStep} />}</header>
+      <ul className="w-box w-list">{top.map(row)}</ul>
+      {rest.length > 0 && <Fold name="All products" right={rest.length}><ul className="-my-3">{rest.map(row)}</ul></Fold>}
       {one !== null && <One s={s} i={one} step={step} setStep={setStep} onClose={() => setOne(null)} />}
     </Part>
   )
@@ -116,7 +119,7 @@ function Quality({ s }) {
       <section className="w-box flex items-center gap-4 px-4 py-3.5" data-spot="rating"><span className="tnum font-display text-4xl leading-none">{r.star.toFixed(1)}</span><div><h1 className="leading-none"><Stars n={r.star} size={20} /><Why term="rating" /></h1><p className="mt-1.5 text-sm text-soft">{pct(r.back)} come back<Why term="repeat" /></p></div></section>
       {open.length ? <ul className="w-box w-list">{up(open[0], true)}</ul> : <p className="px-1 text-soft">Every improvement is made. Nobody does it better.</p>}
       {open.length > 1 && <Fold name="More improvements" right={`${s.ups.length} of ${UPGRADES.length} made`}><ul className="-my-3">{open.slice(1).map((k) => up(k))}</ul></Fold>}
-      {s.stage > 0 && <ul className="w-box w-list"><Item icon={GOODS.find((g) => g.id === Object.keys(BASKET[s.biz])[0]).icon} hue={s.hue} name="What goes into it" onOpen={() => setBasket(true)} right={<><span className={`tnum text-sm ${tone(-goods)}`}>{goods ? more(goods) : 'As usual'}</span><Icon name="right" size={18} className="text-muted" /></>} /></ul>}
+      <ul className="w-box w-list"><Item icon={GOODS.find((g) => g.id === Object.keys(BASKET[s.biz])[0]).icon} hue={s.hue} name="What goes into it" onOpen={() => setBasket(true)} right={<><span className={`tnum text-sm ${tone(-goods)}`}>{goods ? more(goods) : 'As usual'}</span><Icon name="right" size={18} className="text-muted" /></>} /></ul>
       {basket && <Basket s={s} onClose={() => setBasket(false)} />}
     </Part>
   )

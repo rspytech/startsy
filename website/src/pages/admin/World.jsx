@@ -102,7 +102,7 @@ function Map({ open, env }) {
   const here = city && (cities[city] || { n: 0, top: [] }), on = city ? env.now.filter((x) => x.kind === 'calamity' && isIn(x.at, city)) : []
   return (
     <section className="w-box overflow-hidden">
-      <div className="[&>.w-scene]:h-[clamp(280px,42svh,430px)]"><Dots cities={cities} picked={city} onPick={setCity} /></div>
+      <div className="relative h-[clamp(280px,42svh,430px)] bg-[#0c0e0e]"><Dots cities={cities} picked={city} onPick={setCity} /></div>
       {!city ? <p className="border-t border-line px-3.5 py-3 text-sm text-muted">Tap a city to look into it.</p> : (
         <div className="space-y-3 border-t border-line p-3.5">
           <div className="flex items-baseline justify-between gap-3"><h2 className="font-display text-lg leading-tight">{CITY[city].name}</h2><p className="text-sm text-muted">{here.n ? many(here.n, 'startup') : 'No startup yet'}</p></div>

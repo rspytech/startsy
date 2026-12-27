@@ -6,6 +6,8 @@
 //   touch(d)       it has changed: save it soon (now = true: at the next look, a few seconds)
 // Everything between two `await`s happens at once, so whoever changes a record reads it first and then changes it without waiting.
 import { WorldGame } from "../../models/WorldGame.js";
+import { VERSION } from "../../world/numbers.js";
+import { renew } from "../../world/since.js";
 import { memo } from "../cache.js";
 
 const SAVE_EVERY = 120_000, SHARED_EVERY = 30_000, LOOK_EVERY = 4_000, FORGET_AFTER = 20 * 60_000;
@@ -16,7 +18,8 @@ let timer = null;
 export function keepGame(id, x) { // a record just read from the database
   if (kept.has(id)) return kept.get(id); // what is in memory is never older
   if (!x) return null;
-  const d = { ...x, game: x.game ? JSON.parse(x.game) : null, saved: x.rev, dirty: false, now: false, savedAt: Date.now(), usedAt: Date.now() };
+  const game = x.game ? JSON.parse(x.game) : null, joins = game?.v < VERSION ? x.joins.map(([h, who]) => [h, who, 0]) : x.joins; // before, the third was a salary. workplace() in crew.js lets them go
+  const d = { ...x, sent: x.sent || [], joins, game: game && renew(game), saved: x.rev, dirty: false, now: false, savedAt: Date.now(), usedAt: Date.now() };
   kept.set(id, d);
   timer ||= setInterval(look, LOOK_EVERY).unref();
   return d;
@@ -42,6 +45,10 @@ export function came(d) { // its player is here
   const day = new Date(Date.now() + 5.5 * 36e5).toISOString().slice(0, 10); // India's date
   d.seenAt = new Date();
   if (!d.came.includes(day)) d.came = [...d.came, day];
+}
+export async function funds() { // what the startsy fund has been asked, newest first. The database is a few seconds behind, and the owner's notice is not
+  const rows = await WorldGame.find({ fund: { $ne: null } }).select("fund").sort({ "fund.at": -1 }).limit(60).lean();
+  return [...rows.filter((x) => !kept.has(String(x._id))), ...[...kept.values()].filter((d) => d.fund)].sort((a, b) => b.fund.at - a.fund.at).slice(0, 60);
 }
 export const forgetGame = (id) => { kept.delete(String(id)); asked.forget(String(id)); };
 export const played = (within) => { let n = 0; for (const d of kept.values()) if (!d.job && Date.now() - (d.seenAt || 0) < within) n++; return n; }; // how many startups were played in the last so many milliseconds

@@ -64,7 +64,6 @@ r.get("/public/preview", h(async (req, res) => {
   res.set("Cache-Control", "public, max-age=60");
   res.json(cached.data);
 }));
-export const clearPreviewCache = () => (cached = null);
 
 // ---------- pinned posts ----------
 export async function pinnedFor(me) {

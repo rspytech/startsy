@@ -1,5 +1,6 @@
-// /signup in 3 steps: 1) email, code, password  2) Founder or Builder  3) a short profile.
-// Someone signed in with an unfinished profile lands here at step 2.
+// /signup in 3 steps: 1) email, code, password  2) Founder or Builder  3) a short profile. Whoever pressed "Join as a Founder" has
+// answered 2 already. Someone signed in with an unfinished profile lands here after step 1. Only what other members need is asked;
+// the rest is in Settings.
 // Whoever pressed Play (?play=1) comes the same way into startsy world: Dot goes along, the profile asks only for what other
 // players need, and the last button opens the world.
 import { useEffect, useState } from 'react'
@@ -36,83 +37,101 @@ const DOT = {
 const Guide = ({ at }) => <div className="-mt-4 mb-6"><Says pose={DOT[at][0]} line={DOT[at][1]} /></div>
 
 const ROLE_NAME = { founder: 'Founder', builder: 'Builder' }
+const other = (role) => (role === 'founder' ? 'builder' : 'founder')
 const RESEND_WAIT = 30 // seconds; the server allows one code per 30 s per email
+
+// Phones often reload the page after a look at the inbox: this tab remembers for as long as the code works where to go on.
+const KEY = 'startsy.signup'
+const waiting = () => { try { const w = JSON.parse(sessionStorage.getItem(KEY)); return w && Date.now() - w.at < 600_000 ? w.email : '' } catch { return '' } }
+const remember = (email) => { try { email ? sessionStorage.setItem(KEY, JSON.stringify({ email, at: Date.now() })) : sessionStorage.removeItem(KEY) } catch { /* a private window */ } }
 
 function AccountStep({ play }) {
   const { signIn } = useAuth()
   const [params] = useSearchParams()
   const role = ROLE_NAME[params.get('role')] ? params.get('role') : null
-  const other = role === 'founder' ? 'builder' : 'founder'
-  const [stage, setStage] = useState('email')
+  const [stage, setStage] = useState(() => (waiting() ? 'code' : 'email'))
   const [wait, setWait] = useState(0) // seconds until "Send a new code" works again
   useEffect(() => {
     if (!wait) return
     const t = setTimeout(() => setWait((w) => w - 1), 1000)
     return () => clearTimeout(t)
   }, [wait])
-  const [form, setForm] = useState({ email: '', code: '', password: '' })
+  const [form, setForm] = useState(() => ({ email: waiting(), code: '', password: '' }))
   const [proof, setProof] = useState('')
   const [error, setError] = useState('')
+  const [asked, setAsked] = useState(false) // a button was pressed too early: the field says what it needs
+  const [show, setShow] = useState(false)
   const [busy, setBusy] = useState(false)
   useStuck(busy)
-  const run = (fn) => async (e) => {
+  const run = (ready, fn) => async (e, code = form.code) => {
     e?.preventDefault()
+    if (busy) return
     setError('')
+    setAsked(!ready(code))
+    if (!ready(code)) return
     setBusy(true)
-    try { await fn() } catch (err) { setError(err.message) } finally { setBusy(false) }
+    try { await fn(code) } catch (err) { setError(err.message) } finally { setBusy(false) }
   }
-  const send = run(async () => {
+  const pwOk = form.password.length >= 8 && /[A-Za-z]/.test(form.password) && /\d/.test(form.password)
+  const send = run(() => /.+@.+\..+/.test(form.email), async () => {
     await api('/auth/start', { method: 'POST', body: { email: form.email }, auth: false })
+    remember(form.email)
     setWait(RESEND_WAIT)
     setStage('code')
     track('signup', { step: 'code_sent' })
   })
-  const verify = run(async () => {
-    const d = await api('/auth/verify', { method: 'POST', body: { email: form.email, code: form.code }, auth: false })
+  const verify = run((code) => code.length === 6, async (code) => {
+    const d = await api('/auth/verify', { method: 'POST', body: { email: form.email, code }, auth: false })
+    remember('')
     setProof(d.emailProof)
     setStage('password')
     track('signup', { step: 'code_ok' })
   })
-  const create = run(async () => {
+  const create = run(() => pwOk, async () => {
     await signIn(await api('/auth/set-password', { method: 'POST', body: { emailProof: proof, password: form.password }, auth: false }))
     track('signup', { step: 'account' })
   })
-  const pwOk = form.password.length >= 8 && /[A-Za-z]/.test(form.password) && /\d/.test(form.password)
+  const typeCode = (e) => { // the last digit sends it
+    const code = e.target.value.replace(/\D/g, '').slice(0, 6)
+    setForm({ ...form, code })
+    if (code.length === 6 && code !== form.code) verify(null, code)
+  }
 
   const intro = { email: 'Start with your email. We send a 6-digit code to check it is yours.', code: `We sent a code to ${form.email}. It works for 10 minutes.`, password: 'Email confirmed. Choose a password.' }[stage]
   const title = play ? 'Your account' : role ? `Joining as a ${ROLE_NAME[role]}` : 'Create your account'
   return (
     <AuthFrame title={title} intro={<>
-      {role && stage === 'email' && <span className="mb-2 block text-sm"><Link to={`/signup?role=${other}`} replace className="text-ink underline">Join as a {ROLE_NAME[other]} instead</Link></span>}
+      {role && stage === 'email' && <span className="mb-2 block text-sm"><Link to={`/signup?role=${other(role)}`} replace className="text-ink underline">Join as a {ROLE_NAME[other(role)]} instead</Link></span>}
       {intro}
-    </>} step={[1, 3]} top={play && <Guide at={stage} />} below={<>Already a member? <Link to="/login" state={play ? { from: '/world' } : undefined} className="text-ink underline">Log in</Link>. By joining you accept the <Link to="/terms" className="underline">terms</Link> and <Link to="/privacy" className="underline">privacy policy</Link>.</>}>
+    </>} step={[1, role ? 2 : 3]} top={play && <Guide at={stage} />} below={<>Already a member? <Link to="/login" state={play ? { from: '/world' } : undefined} className="text-ink underline">Log in</Link>. By joining you accept the <Link to="/terms" className="underline">terms</Link> and <Link to="/privacy" className="underline">privacy policy</Link>.</>}>
       {stage === 'email' && (
         <form onSubmit={send} className="flex flex-col gap-4" noValidate>
-          <Field label="Email" type="email" autoComplete="email" inputMode="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+          <Field label="Email" type="email" autoComplete="email" inputMode="email" autoFocus value={form.email} error={asked && 'Enter your email address.'} onChange={(e) => setForm({ ...form, email: e.target.value.trim() })} />
           <FormError>{error}</FormError>
-          <button className="btn btn-go h-12" disabled={busy || !/.+@.+\..+/.test(form.email)}>{busy ? 'Sending…' : 'Send code'}</button>
+          <button className="btn btn-go h-12" disabled={busy}>{busy ? 'Sending…' : 'Send code'}</button>
         </form>
       )}
       {stage === 'code' && (
         <form onSubmit={verify} className="flex flex-col gap-4" noValidate>
-          <Field label="6-digit code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} autoFocus value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value.replace(/\D/g, '') })} />
+          <Field label="6-digit code" inputMode="numeric" autoComplete="one-time-code" autoFocus value={form.code} error={asked && 'Enter the 6 digits from the email.'} onChange={typeCode} />
           <FormError>{error}</FormError>
-          <button className="btn btn-go h-12" disabled={busy || form.code.length !== 6}>{busy ? 'Checking…' : 'Confirm email'}</button>
-          <p className="text-sm text-muted">Didn't get it? Check your spam or promotions folder.</p>
+          <button className="btn btn-go h-12" disabled={busy}>{busy ? 'Checking…' : 'Confirm email'}</button>
+          <p className="text-sm text-muted">Didn't get it? Check your spam or promotions folder. No code comes if this email already has an account: <Link to="/login" state={play ? { from: '/world' } : undefined} className="text-ink underline">log in</Link>.</p>
           <div className="flex gap-4 text-sm">
             <button type="button" className="tnum text-muted hover:text-ink disabled:opacity-60" onClick={send} disabled={busy || wait > 0}>
               {wait > 0 ? `Resend in ${wait}s` : 'Send a new code'}
             </button>
-            <button type="button" className="text-muted hover:text-ink" onClick={() => setStage('email')}>Change email</button>
+            <button type="button" className="text-muted hover:text-ink" onClick={() => { remember(''); setAsked(false); setError(''); setForm({ ...form, code: '' }); setStage('email') }}>Change email</button>
           </div>
         </form>
       )}
       {stage === 'password' && (
         <form onSubmit={create} className="flex flex-col gap-4" noValidate>
           <input type="email" autoComplete="username" value={form.email} readOnly hidden />
-          <Field label="Password" type="password" autoComplete="new-password" autoFocus hint="8+ characters with a letter and a number" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
+          <Field label="Password" type={show ? 'text' : 'password'} autoComplete="new-password" autoCapitalize="none" autoFocus hint="8+ characters with a letter and a number" error={asked && !pwOk && 'It needs 8 or more characters, with a letter and a number.'} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
+          <button type="button" className="self-start text-sm text-muted hover:text-ink" aria-pressed={show} onClick={() => setShow(!show)}>{show ? 'Hide password' : 'Show password'}</button>
           <FormError>{error}</FormError>
-          <button className="btn btn-go h-12" disabled={busy || !pwOk}>{busy ? 'Creating…' : 'Create account'}</button>
+          <button className="btn btn-go h-12" disabled={busy}>{busy ? 'Creating…' : 'Create account'}</button>
         </form>
       )}
     </AuthFrame>
@@ -133,14 +152,17 @@ function RoleOption({ on, onClick, Icon, title, text }) {
   )
 }
 
+const suggest = (name) => name.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '.').slice(0, 20).replace(/^\.|\.$/g, '')
+
 function ProfileSteps({ play }) {
   const { user, setUser } = useAuth()
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const initialRole = params.get('role')
-  const [step, setStep] = useState(user.roles?.length ? 3 : 2)
+  const [step, setStep] = useState(user.roles?.length || ROLE_NAME[initialRole] ? 3 : 2)
   const [role, setRole] = useState(user.roles?.[0] || (ROLE_NAME[initialRole] ? initialRole : ''))
-  const [f, setF] = useState({ name: user.name || '', username: user.username || '', place: user.college || user.city || '', startupName: '', oneLiner: '', stage: '', skills: '', hoursPerWeek: '', proofLink: '' })
+  const [f, setF] = useState({ name: user.name || '', username: user.username || '', place: user.college || user.city || '', startupName: '', skills: '' })
+  const [own, setOwn] = useState(!!user.username) // they typed a username themselves; until then it follows the name
   const [nameState, setNameState] = useState(null)
   const [error, setError] = useState('')
   const [asked, setAsked] = useState(false) // the last button was pressed: now every field says what it still needs
@@ -153,9 +175,12 @@ function ProfileSteps({ play }) {
     if (!u) return setNameState(null)
     if (!USERNAME.test(u)) return setNameState('bad')
     setNameState('checking')
-    const t = setTimeout(() => api(`/users/check-username?u=${encodeURIComponent(u)}`).then((d) => setNameState(d.available ? 'ok' : 'taken')).catch(() => setNameState(null)), 350)
+    const t = setTimeout(() => api(`/users/check-username?u=${encodeURIComponent(u)}`).then((d) => {
+      if (d.available || own) return setNameState(d.available ? 'ok' : 'taken')
+      setF((g) => (g.username === u ? { ...g, username: `${suggest(g.name)}${Math.floor(10 + Math.random() * 90)}` } : g)) // our idea is taken: the next one
+    }).catch(() => setNameState(null)), 350)
     return () => clearTimeout(t)
-  }, [f.username])
+  }, [f.username, own])
 
   const founder = role === 'founder'
   const builder = role === 'builder'
@@ -163,7 +188,7 @@ function ProfileSteps({ play }) {
     name: !f.name.trim() && 'Enter your name.',
     username: !f.username ? 'Choose a username.' : { bad: '3 to 24 lowercase letters, numbers, . or _', taken: 'That username is taken.' }[nameState],
     place: !f.place.trim() && 'Enter your college or your city.',
-    ...(founder && !play && { startupName: !f.startupName.trim() && 'Enter a name. You can change it later.', oneLiner: !f.oneLiner.trim() && 'Say in one line what it does.', stage: !f.stage && 'Pick a stage.' }),
+    ...(founder && !play && { startupName: !f.startupName.trim() && 'Enter a name. You can change it later.' }),
     ...(builder && !play && { skills: !f.skills.trim() && 'Enter at least one skill.' }),
   }
   const need = (k) => (asked && missing[k]) || ''
@@ -177,8 +202,8 @@ function ProfileSteps({ play }) {
     setBusy(true)
     try {
       const body = { name: f.name.trim(), username: f.username, roles: [role], college: f.place.trim() }
-      if (founder) body.founder = { startupName: f.startupName.trim(), oneLiner: f.oneLiner.trim(), stage: f.stage }
-      if (builder) body.builder = { skills: f.skills.split(',').map((s) => s.trim()).filter(Boolean).slice(0, 12), hoursPerWeek: Number(f.hoursPerWeek) || 0, proofLink: f.proofLink.trim(), openToJoin: true }
+      if (founder) body.founder = { startupName: f.startupName.trim() }
+      if (builder) body.builder = { skills: f.skills.split(',').map((s) => s.trim()).filter(Boolean).slice(0, 12), openToJoin: true }
       const { user: saved } = await api('/me', { method: 'PATCH', body })
       setUser(saved)
       track('signup', { step: 'profile' })
@@ -201,40 +226,17 @@ function ProfileSteps({ play }) {
     )
 
   return (
-    <AuthFrame title="Your profile" intro={play ? 'Just the basics. The rest can wait in Settings.' : 'Just the basics. A photo and bio can wait.'} step={[3, 3]} top={play && <Guide at="profile" />}>
+    <AuthFrame title="Your profile" intro={play ? 'Just the basics. The rest can wait in Settings.' : `Joining as a ${ROLE_NAME[role]}. The rest can wait in Settings.`} step={ROLE_NAME[initialRole] ? [2, 2] : [3, 3]} top={play && <Guide at="profile" />}>
       <form onSubmit={finish} className="flex flex-col gap-4" noValidate>
-        <Field label="Full name" autoComplete="name" value={f.name} onChange={set('name')} error={need('name')} maxLength={60} />
-        <Field label="Username" autoCapitalize="none" autoComplete="username" value={f.username} onChange={(e) => setF({ ...f, username: e.target.value.toLowerCase().replace(/\s/g, '') })}
+        <Field label="Full name" autoComplete="name" autoFocus value={f.name} onChange={(e) => setF({ ...f, name: e.target.value, ...(!own && { username: suggest(e.target.value) }) })} error={need('name')} maxLength={60} />
+        <Field label="Username" autoCapitalize="none" autoComplete="username" value={f.username} onChange={(e) => { setOwn(!!e.target.value); setF({ ...f, username: e.target.value.toLowerCase().replace(/\s/g, '') }) }}
           hint={{ checking: 'Checking…', ok: 'Available.' }[nameState] || 'startsy.in/u/your-username'} error={(f.username && missing.username) || need('username')} maxLength={24} />
         <Field label="College or city" value={f.place} onChange={set('place')} error={need('place')} maxLength={100} placeholder="e.g. VJTI Mumbai" />
-        {founder && !play && (
-          <fieldset className="mt-2 flex flex-col gap-4 border-t border-line pt-5">
-            <legend className="mb-1 font-display text-lg text-ink">Your startup</legend>
-            <Field label="Startup name" value={f.startupName} onChange={set('startupName')} error={need('startupName')} maxLength={80} />
-            <Field label="One line on what it does" value={f.oneLiner} onChange={set('oneLiner')} error={need('oneLiner')} maxLength={140} placeholder="We help students find hostel rooms near campus" />
-            <div role="radiogroup" aria-label="Stage" className="flex flex-col gap-1.5">
-              <span className="text-[0.8125rem] font-medium text-soft">Stage</span>
-              <div className="flex flex-wrap gap-2">
-                {[['idea', 'Idea'], ['prototype', 'Prototype'], ['launched', 'Launched']].map(([v, l]) => (
-                  <button key={v} type="button" role="radio" aria-invalid={need('stage') ? 'true' : undefined} aria-checked={f.stage === v} aria-pressed={f.stage === v} className="chip" onClick={() => setF({ ...f, stage: v })}>{l}</button>
-                ))}
-              </div>
-              {need('stage') && <p role="alert" className="text-[0.8125rem] text-alert">{need('stage')}</p>}
-            </div>
-          </fieldset>
-        )}
-        {builder && play && <Field label="What are you good at? (optional)" value={f.skills} onChange={set('skills')} placeholder="React, Figma, sales" hint="Founders see it when they look for a team" />}
-        {builder && !play && (
-          <fieldset className="mt-2 flex flex-col gap-4 border-t border-line pt-5">
-            <legend className="mb-1 font-display text-lg text-ink">What you bring</legend>
-            <Field label="Skills" value={f.skills} onChange={set('skills')} placeholder="React, Figma, sales" hint="Separate with commas" error={need('skills')} />
-            <Field label="Hours a week you can give" type="number" inputMode="numeric" min={0} max={80} value={f.hoursPerWeek} onChange={set('hoursPerWeek')} />
-            <Field label="One link that shows your work (optional)" type="url" inputMode="url" value={f.proofLink} onChange={set('proofLink')} placeholder="https://github.com/you" />
-          </fieldset>
-        )}
+        {founder && !play && <Field label="Startup name" value={f.startupName} onChange={set('startupName')} error={need('startupName')} maxLength={80} hint="A working name is fine" />}
+        {builder && <Field label={`What are you good at?${play ? ' (optional)' : ''}`} value={f.skills} onChange={set('skills')} error={need('skills')} placeholder="React, Figma, sales" hint="Founders see it when they look for a team" />}
         <FormError>{error}</FormError>
         <button className="btn btn-go mt-2 h-12" disabled={busy}>{busy ? 'Saving…' : play ? 'Next, my startup' : 'Finish and enter startsy'}</button>
-        <button type="button" className="self-start text-sm text-muted hover:text-ink" onClick={() => setStep(2)}>Back</button>
+        <button type="button" className="self-start text-sm text-muted hover:text-ink" onClick={() => { setRole(other(role)); setAsked(false) }}>Join as a {ROLE_NAME[other(role)]} instead</button>
       </form>
     </AuthFrame>
   )

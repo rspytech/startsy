@@ -1,19 +1,22 @@
-// Playing one startup together: the founder and the real builders they have hired (crew.js). Alone, a browser is ahead and the server
+// Playing one startup together: the founder and their co-founders (crew.js). Alone, a browser is ahead and the server
 // plays its moves again a little later (play.js). With two or more only the server's game counts: every browser sends what its player
 // does over the live connection, the server does it in the order in which it comes in, and everybody hears the same list of what has
 // happened: [number, second, whose department (-1 the founder, null the game itself), their own number for it, the move ...].
 // shortcut: this needs the live connection. In a network that blocks it nobody can play with others, only alone.
 import { z } from "zod";
 import { act, around, mark, may, step } from "../../world/engine.js";
+import { BACK, PARTNER } from "../../world/numbers.js";
 import { emitTo } from "../live.js";
 import { authorCard, cardsById } from "../shape.js";
 import { board, show, tell, today } from "./board.js";
+import { dealing, guided } from "./deals.js";
 import { economy, envFor } from "./economy.js";
 import { age, came, gameOf, touch } from "./games.js";
 import { box, collect } from "./letters.js";
 import { arrived, split } from "./market.js";
 
 const GAP = 45, HERE = 45_000, TAPS = 12; // seconds without anybody until that is being away (as in the browser, store.js); how long somebody counts as here; taps a second
+const LIGHT = ["tap", "mend"]; // serving and repairing by hand: many times a second, and nothing the others have to see at once
 const tables = new WeakMap(); // record -> { n: things that have happened, out: not told yet, at: { member's id: { sid, k, seen, taps, t } } }, while the server runs
 const tableOf = (d) => tables.get(d) || tables.set(d, { n: 0, out: [], at: {} }).get(d);
 const crew = (d) => Object.entries(d.game?.crew || {});
@@ -22,12 +25,13 @@ export const people = (d) => [String(d._id), ...crew(d).map(([, [id]]) => id)];
 export const seatOf = (d, id) => (String(d._id) === String(id) ? -1 : Number(crew(d).find(([, [who]]) => who === String(id))?.[0] ?? NaN));
 export const giftToday = (day) => [today(), today(Date.now() - 600_000)].includes(day); // yesterday's still counts for ten minutes
 
-export function heard(d, [kind, what]) { // what the rest of the world hears of it
+export const dated = (move) => move[4] === undefined || giftToday(move[4]); // whatever is cheaper this week is cheaper today
+
+export function heard(d, [kind, what, way]) { // what the rest of the world hears of it
   const s = d.game;
-  if (kind === "city") { tell(d, "city", what); arrived(d, [what]); }
+  if (kind === "city" && way !== BACK) { tell(d, "city", what); arrived(d, [what]); if (way === PARTNER) guided(d, what).catch(() => {}); }
   if (kind === "stage" && s.stage === 2) arrived(d, s.at); // from now on the others count
   if (kind === "stage" && s.stage > 2) tell(d, "stage", s.stage);
-  if (kind === "raise") tell(d, "raise", s.rounds.at(-1)[0]);
 }
 export function put(d, seat, k, move) { // one thing happens in the startup
   const t = d.game.t, r = act(d.game, move), c = tableOf(d);
@@ -65,22 +69,24 @@ async function news(d, me, since) { // what a browser asks for now and then: let
   await split(d);
   if (me === d) await collect(d);
   show(d); touch(d); if (me !== d) touch(me);
-  const x = await box(me, since);
-  return me === d ? x : { ...x, letters: [] }; // their own wait with their own startup
+  const deals = await dealing(d), x = { ...(await box(me, since)), pay: d.pay };
+  return me === d ? { ...x, ...deals } : { ...x, me: me.game?.me || me.me, letters: [], sent: [], orders: deals.orders }; // their own wait with their own startup
 }
 
 function allowed(d, seat, mine, move) { // what this person may do, with what only the server knows put into it; or null
   const [kind, x] = move;
-  if (kind === "env" || kind === "away" || (seat >= 0 && !may(seat, move))) return null;
-  if (kind === "tap") { const n = Math.floor(Math.min(x, mine.taps)); if (!(n >= 1)) return null; mine.taps -= n; return ["tap", n, 1]; }
+  if (kind === "env" || kind === "away" || ["take", "hold", "free"].includes(kind) || // paying out needs everybody's yes: payouts.js
+     (seat >= 0 && !may(seat, move))) return null;
+  if (LIGHT.includes(kind)) { const n = Math.floor(Math.min(kind === "tap" ? x : move[2], mine.taps)); if (!(n >= 1)) return null; mine.taps -= n; return kind === "tap" ? [kind, n, 1] : [kind, x, n, 1]; }
   if (kind === "gift") return giftToday(x) ? move : null;
+  if (kind === "buy") return dated(move) ? move : null;
   if (kind !== "mail") return move;
   const letter = d.letters.find((l) => l.id === x);
   d.letters = d.letters.filter((l) => l !== letter);
   return letter ? ["mail", letter] : null;
 }
 const Said = z.object({ sid: z.string().max(24), since: z.number().optional(), moves: z.array(z.tuple([z.number().int().min(1), z.string().max(12)]).rest(z.any())).max(80).default([]) }).strict();
-export async function playing(id, said, closed) { // one message of a browser: what its player has done, or only that they are here (since). closed(d): the startup has been sold
+export async function playing(id, said, closed, lapse) { // one message of a browser: what its player has done, or only that they are here (since). closed(d): the startup has been sold; lapse(d): a payout nobody has answered
   const { sid, since, moves } = Said.parse(said);
   await Promise.all([board(), economy()]);
   const me = await gameOf(id), d = me?.job ? await gameOf(me.job.at) : me, seat = d?.game ? seatOf(d, id) : NaN, c = d && tableOf(d), mine = c?.at[id];
@@ -97,8 +103,9 @@ export async function playing(id, said, closed) { // one message of a browser: w
   }
   spread(d, all);
   if (s.over) { await closed(d); return { k: mine.k }; }
-  if (moves.some(([, kind]) => kind !== "tap")) show(d);
+  if (moves.some(([, kind]) => !LIGHT.includes(kind))) show(d);
   touch(d);
+  if (since !== undefined) await lapse(d);
   const more = since === undefined ? {} : { ...(await news(d, me, since)), name: s.name, here: here(d) };
   return { ...more, n: c.n, t: s.t, k: mine.k, mark: mark(s), age: age(d) };
 }

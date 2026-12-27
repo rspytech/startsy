@@ -53,10 +53,12 @@ const { runEmailsOnce } = await import("../src/services/email/worker.js");
 const { runAwayOnce } = await import("../src/services/email/away.js");
 const { runProfileOnce } = await import("../src/services/email/profile.js");
 const { WebUser } = await import("../src/models/WebUser.js");
+const { WorldGame } = await import("../src/models/WorldGame.js");
 const { sentPushes } = await import("../src/services/push.js");
 const { forgetBoard, show } = await import("../src/services/world/board.js");
-const { forgetEconomy } = await import("../src/services/world/economy.js");
+const { economy, forgetEconomy } = await import("../src/services/world/economy.js");
 const { forgetGames, gameFor, touch } = await import("../src/services/world/games.js");
+const crew = await import("../src/services/world/crew.js");
 const { giveStartup, seedWorld } = await import("./world-demo.mjs");
 const { forgetEverything } = await import("../src/services/cache.js");
 if (process.env.SEED !== "0") await (await import("./seed.mjs")).seed();
@@ -73,7 +75,7 @@ pauses.enable();
 // Side door for tests: the last code emailed to an address (/code?email=), the notification emails the console
 // driver kept (/emails), and one run of the email worker at a chosen time (/run-emails?now=ISO date),
 // the same for the activity summary emails (/run-away?now=) and the profile reminders (/run-profile?now=), and /last-active?email=&at= to move a last visit.
-http.createServer(async (req, res) => {
+const door = async (req, res) => {
   const url = new URL(req.url, "http://x");
   res.setHeader("Access-Control-Allow-Origin", "*");
   if (url.pathname === "/stats") {
@@ -91,12 +93,28 @@ http.createServer(async (req, res) => {
   if (url.pathname === "/run-away") return res.end(JSON.stringify(await runAwayOnce(new Date(url.searchParams.get("now") || Date.now())).catch((e) => ({ error: e.message }))));
   if (url.pathname === "/run-profile") return res.end(JSON.stringify(await runProfileOnce(new Date(url.searchParams.get("now") || Date.now())).catch((e) => ({ error: e.message }))));
   // startsy world: /world-restart saves the games and empties the memory, as a new server would find them (?crash=1: without saving),
-  // /world-older?email=&seconds= pretends a startup was opened that much earlier (and with gone=1 that nobody has played it since), /world-play?email=&biz=&city=&days=&who=&name=
-  // gives somebody a startup that has been played for so many days (scripts/world-demo.mjs).
+  // /world-older?email=&seconds= pretends a startup was opened that much earlier (and with gone=1 that nobody has played it since), /world-play?email=&biz=&city=&days=&who=&name=&hue=&cash=&red= (seconds below zero already)
+  // gives somebody a startup that has been played for so many days (scripts/world-demo.mjs), /world-crew?email=&crew=&h=&part= makes somebody a co-founder there (h: 0 to 4, part: percent), /world-old?email=&n=&crew= one from before the rules changed (tests/world-v1.json), with somebody in it who works for a salary.
   const mine = async () => gameFor((await WebUser.findOne({ email: url.searchParams.get("email") }).lean())._id);
   if (url.pathname === "/world-restart") { await forgetGames(url.searchParams.get("crash") !== "1"); forgetBoard(); forgetEconomy(); return res.end("{}"); }
-  if (url.pathname === "/world-older") { const d = await mine(), ms = Number(url.searchParams.get("seconds")) * 1000; d.openedAt = new Date(+d.openedAt - ms); if (d.told) d.told.at -= ms; if (url.searchParams.get("gone")) { d.seenAt = new Date(d.seenAt - ms); show(d); } touch(d, true); return res.end("{}"); }
+  if (url.pathname === "/world-older") { const d = await mine(), ms = Number(url.searchParams.get("seconds")) * 1000; d.openedAt = new Date(+d.openedAt - ms); if (d.told) d.told.at -= ms; if (d.pay) d.pay.at -= ms; if (url.searchParams.get("gone")) { d.seenAt = new Date(d.seenAt - ms); show(d); } touch(d, true); return res.end("{}"); }
   if (url.pathname === "/world-play") { const { email, days, hue, ...rest } = Object.fromEntries(url.searchParams), d = await giveStartup(email, { ...rest, days: Number(days || 1), hue: Number(hue || 0) }); return res.end(JSON.stringify({ stage: d.game.stage, t: d.game.t })); }
+  if (url.pathname === "/world-crew") { // asked and answered as in the game
+    await economy();
+    const [me, pal] = await Promise.all(["email", "crew"].map((k) => WebUser.findOne({ email: url.searchParams.get(k) }).lean()));
+    await crew.offer(me, String(pal._id), Number(url.searchParams.get("h") || 1), Number(url.searchParams.get("part") || 10) / 100);
+    await crew.answer(pal, (await gameFor(pal._id)).asked.findLast((a) => a.kind === "job" && a.from === String(me._id)).id, "yes");
+    return res.end("{}");
+  }
+  if (url.pathname === "/world-old") {
+    const [me, pal] = await Promise.all(["email", "crew"].map((k) => WebUser.findOne({ email: url.searchParams.get(k) || "-" }).lean())), { game } = JSON.parse(fs.readFileSync(new URL("../tests/world-v1.json", import.meta.url), "utf8")).games[url.searchParams.get("n")], since = Date.now() - 7200_000;
+    if (pal) game.crew = { 1: [String(pal._id), 1.5, game.t - 7200, 50000] };
+    await forgetGames();
+    await WorldGame.updateOne({ _id: me._id }, { $set: { game: JSON.stringify(game), openedAt: new Date(Date.now() - game.t * 1000), rev: 5, n: 50, seenAt: new Date(since) } }, { upsert: true });
+    if (pal) await WorldGame.updateOne({ _id: pal._id }, { $set: { job: { at: String(me._id), h: 1, since }, n: 50 } }, { upsert: true });
+    forgetBoard();
+    return res.end("{}");
+  }
   if (url.pathname === "/forget") { forgetEverything(); return res.end("{}"); } // everybody arrives for the first time again (services/arrive.js)
   if (url.pathname === "/last-active") { // pretend this person's last visit was then
     await WebUser.updateOne({ email: url.searchParams.get("email") }, { lastActiveAt: new Date(url.searchParams.get("at")) });
@@ -104,7 +122,8 @@ http.createServer(async (req, res) => {
   }
   const email = url.searchParams.get("email");
   res.end(JSON.stringify({ code: sentCodes.get(String(email).toLowerCase()) || null }));
-}).listen(port + 1);
+};
+http.createServer((req, res) => door(req, res).catch((e) => res.end(JSON.stringify({ error: e.stack })))).listen(port + 1); // a door that breaks says why instead of keeping its caller waiting
 console.warn(`Test server ready on http://localhost:${port} (codes on :${port + 1})`);
 
 const stop = async () => { await mongod.stop(); process.exit(0); };

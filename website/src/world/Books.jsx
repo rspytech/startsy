@@ -49,7 +49,7 @@ export function Statement({ b }) {
         {fee >= 0.5 && row('Loan', 'emi', fee, end, ebitda)}
         {row('Net profit', 'net', end, 0, end, 'sum')}
       </ul>
-      {(capex >= 1 || Math.abs(more) >= 1) && <p className="mt-2 flex flex-wrap gap-x-5 gap-y-1 border-t border-line pt-2.5 text-[0.8125rem] text-muted"><span>CAPEX<Why term="capex" /> <Money n={-capex} className="text-soft" /></span><span>Goals, gifts and investors <Money n={more} plus className="text-soft" /></span></p>}
+      {(capex >= 1 || Math.abs(more) >= 1) && <p className="mt-2 flex flex-wrap gap-x-5 gap-y-1 border-t border-line pt-2.5 text-[0.8125rem] text-muted"><span>CAPEX<Why term="capex" /> <Money n={-capex} className="text-soft" /></span><span>Goals, gifts and funding <Money n={more} plus className="text-soft" /></span></p>}
     </>
   )
 }

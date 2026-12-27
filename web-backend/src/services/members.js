@@ -28,6 +28,7 @@ import { syncChatMembership } from "./hq.js";
 import mongoose from "mongoose";
 import { hide } from "./world/board.js";
 import { apart } from "./world/crew.js";
+import { over } from "./world/play.js";
 import { forgetGame } from "./world/games.js";
 import { WorldGame } from "../models/WorldGame.js";
 
@@ -62,6 +63,7 @@ export async function deleteMember(user) {
   for (const s of await Startup.find({ _id: { $in: teams } }).lean()) await syncChatMembership(s);
 
   // startsy world: their game goes, and what the first version of the game (until December 2026) kept about them.
+  await over(id, "erase").catch((e) => { if (!e.say) throw e; }); // a company that runs is sold, so that its co-founders get their part. Whoever works for somebody else has none
   await apart(id);
   hide(id);
   forgetGame(id);

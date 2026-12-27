@@ -8,8 +8,9 @@
 .w-app[data-scene="list"] .w-scene { display: none; } /* a laptop has room for the town beside the settings, see below */
 .w-app[data-scene="map"] { --sh: clamp(260px, 55svh, 600px); }
 .w-app[data-scene="new"] { --sh: max(230px, 100dvh - 282px); } /* the very first minute: the town, one button, nothing else */
+.w-app[data-scene="new"]:has(> .w-tabs) { --sh: max(190px, 100dvh - 372px); } /* after the tour, until the first goal */
 .w-app:not(:has(> .w-tabs)) { --head: 63px; }
-.w-mid { grid-area: mid; position: relative; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.w-mid { grid-area: mid; position: relative; display: flex; flex-direction: column; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; }
 .w-app input, .w-app textarea { -webkit-user-select: text; user-select: text; }
 /* the 1 of the title font looks like a capital I, so numbers come from the reading font */
 .w-app :is(.font-display, .w-btn) .tnum, .w-app .font-display.tnum, .w-cash, .w-float { font-family: var(--font-sans); font-weight: 500; }
@@ -99,7 +100,7 @@ li:last-child > .w-option { border-bottom: 0; }
 .w-cash { font-size: 1.375rem; line-height: 1.15; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .w-cash b { font-weight: inherit; }
 .w-tabs { grid-area: tabs; padding: 0 10px 9px; background: #0f1010; border-bottom: 1px solid var(--color-line); position: relative; z-index: 5; }
-.w-app .w-scene { grid-area: scene; background: #0c0e0e; height: var(--sh); }
+.w-app .w-scene { grid-area: scene; background: #0c0e0e; height: calc(var(--sh) * var(--part, 1)); } /* --part: a city is lower than the map, so that the page below shows what to do there */
 .w-over { grid-area: scene; position: absolute; inset: 0 0 auto; height: var(--sh); overflow: hidden; pointer-events: none; z-index: 3; }
 .w-over > * > *, .w-over > button { pointer-events: auto; }
 .w-page { grid-area: page; order: 2; flex: 1 0 auto; display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 640px; margin-inline: auto; padding: 10px 10px 20px; animation: w-up 240ms var(--ease-out-quint) both; }
@@ -109,18 +110,32 @@ li:last-child > .w-option { border-bottom: 0; }
 /* the one line above the pages: what to do next, said by Dot */
 .w-next { grid-area: next; display: flex; align-items: center; gap: 12px; min-height: 62px; padding: 8px 12px; border-top: 1px solid var(--color-line); background: #111413; position: relative; z-index: 5; }
 .w-next:has(> .w-stage) { flex-wrap: wrap; row-gap: 2px; padding-top: 0; }
-.w-stage { display: flex; flex: 0 0 100%; align-items: center; gap: 8px; min-height: 34px; font-size: 0.8125rem; line-height: 1.2; text-align: left; white-space: nowrap; }
-.w-stage > span[aria-hidden] { display: flex; flex: 1; justify-content: flex-end; gap: 3px; }
+.w-stage { display: flex; flex: 0 0 calc(100% + 10px); margin-right: -10px; font-size: 0.8125rem; line-height: 1.2; white-space: nowrap; }
+.w-stage button { display: flex; flex: 1; align-items: center; gap: 8px; min-width: 0; min-height: 34px; text-align: left; }
+.w-stage button + button { flex: 0 0 40px; justify-content: center; color: var(--color-muted); }
+.w-stage span[aria-hidden] { display: flex; flex: 1; justify-content: flex-end; gap: 3px; }
 .w-stage i { flex: 1; max-width: 18px; height: 4px; border-radius: 2px; background: #2c3131; }
 .w-stage i.past { background: var(--color-go); }
 .w-stage i.now { background: var(--color-gold); }
 .w-next.red { background: color-mix(in srgb, var(--color-alert) 13%, #111212); }
 .w-toasts { position: absolute; inset: auto 8px calc(100% - var(--head) - var(--sh) + 10px); z-index: 30; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
 .w-toast { display: flex; align-items: center; gap: 10px; max-width: 420px; padding: 11px 20px 11px 16px; border: 1px solid var(--color-line-strong); border-radius: 24px; background: #1c1f1f; font-size: 0.875rem; line-height: 1.35; box-shadow: 0 8px 24px rgb(0 0 0 / 0.45); }
+/* what lights up there by itself now and then: a tip, somebody who plays right now, and in gold the reminder to bring a friend */
+.w-sign { gap: 12px; padding: 9px 16px 9px 14px; text-align: left; pointer-events: auto; animation: w-pop 320ms var(--ease-out-quint) both; }
+.w-sign > span { min-width: 0; }
+.w-sign:not(.gold) > svg:first-child { animation: w-flash 700ms ease-in-out 320ms 3; }
+.w-sign.gold { border-color: var(--color-gold); background: var(--color-gold); color: var(--color-night); font-size: 0.8125rem; animation: w-pop 320ms var(--ease-out-quint) both, w-flash 900ms ease-in-out 400ms 5; }
+/* the tour: the page goes dark around the one place Dot talks about */
+.w-guide { width: 100vw; height: 100dvh; max-width: none; max-height: none; padding: 0; border: 0; outline: none; overflow: hidden; background: transparent; color: var(--color-ink); }
+.w-guide::backdrop { background: transparent; }
+.w-guide:not(:has(.w-hole)) { background: rgb(5 6 6 / 0.8); }
+.w-hole { position: absolute; box-shadow: 0 0 0 3px var(--color-gold), 0 0 0 200vmax rgb(5 6 6 / 0.8); transition: left 260ms var(--ease-out-quint), top 260ms var(--ease-out-quint), width 260ms var(--ease-out-quint), height 260ms var(--ease-out-quint); }
+.w-say { position: absolute; padding: 14px 16px; border: 1px solid var(--color-line-strong); border-radius: 18px; background: #1c1f1f; animation: w-fade 240ms var(--ease-out-quint) both; }
 .w-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 12px 0 9px; border-radius: 999px; background: rgb(10 10 10 / 0.78); font-size: 0.75rem; font-weight: 500; line-height: 1.2; }
 .w-back { display: inline-flex; align-items: center; gap: 6px; min-height: 46px; padding: 0 16px 0 12px; flex-shrink: 0; border: 1px solid var(--color-line-strong); border-radius: 999px; font-family: var(--font-display); font-size: 0.9375rem; color: var(--color-soft); background: rgb(255 255 255 / 0.05); transition: color 160ms, background-color 160ms, transform 160ms var(--ease-out-quint); }
 @media (hover: hover) { .w-back:hover { color: var(--color-ink); background: rgb(255 255 255 / 0.12); } }
 .w-back:active { transform: scale(0.965); }
+.w-mend { width: 100%; min-height: 62px; gap: 12px; touch-action: manipulation; }
 .w-serve { flex: 1; min-height: 62px; padding: 0 16px; font-size: 1.125rem; gap: 12px; touch-action: manipulation; }
 @media (max-width: 1023px) { .w-back { padding: 0 12px 0 10px; } .w-back > span { position: absolute; clip-path: inset(50%); } }
 @media (min-width: 1024px) {
@@ -131,7 +146,7 @@ li:last-child > .w-option { border-bottom: 0; }
   .w-tabs, .w-page, .w-next { border-left: 1px solid var(--color-line); }
   .w-hud:has(+ .w-tabs) { border-bottom: 1px solid var(--color-line); }
   .w-tabs { padding: 12px 14px; background: none; }
-  .w-page { max-width: none; padding: 14px 14px 28px; overflow-y: auto; overscroll-behavior: contain; }
+  .w-page { max-width: none; padding: 14px 14px 28px; overflow: hidden auto; overscroll-behavior: contain; }
   .w-next { padding: 10px 14px; }
   .w-toasts { inset: auto 456px 92px 0; }
   .w-hud { padding: 10px 14px; }
@@ -150,11 +165,22 @@ li:last-child > .w-option { border-bottom: 0; }
 .w-sheet > div { display: flex; flex-direction: column; max-height: calc(100dvh - 40px); overflow: hidden; background: #151717; border: 1px solid var(--color-line-strong); border-bottom: 0; border-radius: 22px 22px 0 0; animation: sheet-in 240ms var(--ease-out-quint) both; }
 @media (min-width: 640px) { .w-sheet { margin: auto; } .w-sheet > div { border-bottom: 1px solid var(--color-line-strong); border-radius: 22px; } }
 
+/* what a deal comes to, and its button: always in sight, whatever of the terms is on the screen */
+.w-sum { position: sticky; bottom: calc(-1rem - env(safe-area-inset-bottom)); z-index: 20; margin: 0 -16px calc(-1rem - env(safe-area-inset-bottom)); padding: 10px 16px calc(1rem + env(safe-area-inset-bottom)); border-top: 1px solid var(--color-line); background: #151717; }
+
+/* two startups shake hands: both as models, and the hand between them */
+.w-pair { position: relative; display: grid; grid-template-columns: 1fr 1fr; overflow: hidden; border-radius: 21px 21px 0 0; background: #0c0e0e; }
+.w-pair > div { display: flex; justify-content: center; min-width: 0; }
+.w-pair .w-scene { width: 200%; background: none; } /* wider than their half, so they get big and their pavements touch */
+.w-pair > span { position: absolute; left: calc(50% - 26px); bottom: 12px; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 999px; background: var(--color-gold); color: var(--color-night); }
+
+.w-thing { display: block; width: 100%; object-fit: contain; image-rendering: pixelated; } /* what a founder has bought (Things.jsx) */
 /* the podium of a ranking: three startups as models, wider than their place, so their pavements touch */
 .podium { --mh: calc(var(--sh) - 100px); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 6px; padding: 0 12px; }
 .w-app .w-scene.podium { display: grid; } /* also beside the page, where a scene is a block */
 .podium > a { display: flex; flex-direction: column; align-items: center; min-width: 0; text-align: center; }
 .podium .w-scene { width: 220%; background: none; pointer-events: none; }
+.podium .w-thing { position: static; }
 @media (min-width: 1024px) { .podium { --mh: 400px; } }
 
 /* the narrowest phones (320 px): the same rows, a little tighter, so no number runs into its neighbour */
@@ -165,6 +191,7 @@ li:last-child > .w-option { border-bottom: 0; }
   .w-list { padding: 0 10px; }
   .w-item { gap: 10px; }
   .w-buy:not(.wide) { width: 88px; }
+  .w-figures { grid-auto-columns: auto; }
   .w-figures > div { padding-inline: 8px 0; }
   .w-figures dt { font-size: 0.75rem; }
   .w-figures dd { font-size: 0.9375rem; }
@@ -179,14 +206,24 @@ li:last-child > .w-option { border-bottom: 0; }
   .w-tabs, .w-page, .w-next { border-left: 1px solid var(--color-line); }
   .w-hud { padding-block: 4px; border-bottom: 1px solid var(--color-line); }
   .w-tabs { padding: 6px 10px; }
-  .w-page { overflow-y: auto; overscroll-behavior: contain; }
+  .w-page { overflow: hidden auto; overscroll-behavior: contain; }
   .w-next { min-height: 52px; padding: 4px 10px; }
   .w-serve { min-height: 52px; }
   .w-toasts { inset: auto 52% 12px 64px; }
   .w-dock { flex-direction: column; width: 64px; border-top: 0; border-right: 1px solid var(--color-line); padding-bottom: 0; }
   .w-dock > a, .w-dock > button { min-height: 0; gap: 0; font-size: 0.625rem; }
   .w-dock > * > i { width: 44px; height: 28px; }
+  div.w-dock { grid-area: next; flex-direction: row; width: auto; border-right: 0; border-left: 1px solid var(--color-line); } /* somebody else's startup: one button here, not pages */
   .podium { --mh: calc(100dvh - 160px); }
+  .w-sheet:has(.w-deal) { width: min(100%, 780px); }
+  .w-sheet:has(.w-deal), .w-sheet > .w-deal { max-height: calc(100dvh - 12px); }
+  .w-deal > :last-child:has(.w-sum) { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); column-gap: 20px; align-content: start; } /* the terms on the left, what they come to on the right */
+  .w-deal .w-terms { grid-area: 1 / 1 / span 9; }
+  .w-deal > :last-child > :not(.w-terms) { grid-column: 2; }
+  .w-sum { position: static; margin: 0; padding: 0; border: 0; }
+  .w-sheet:has(.w-pair) { width: min(100%, 700px); }
+  .w-sheet > div:has(.w-pair) { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  .w-pair { grid-row: 1 / span 2; align-self: stretch; align-items: end; border-radius: 21px 0 0 21px; }
 }
 
 /* what moves */
@@ -203,5 +240,9 @@ li:last-child > .w-option { border-bottom: 0; }
 .w-drop { position: absolute; top: 0; padding: 4px; animation: w-fall 16s linear both; }
 @keyframes w-pop { 0% { transform: scale(0.6); opacity: 0; } 60% { transform: scale(1.12); opacity: 1; } 100% { transform: none; } }
 .w-pop { animation: w-pop 320ms var(--ease-out-quint) both; }
+@keyframes w-near { from { transform: scale(0.72); opacity: 0; } }
+.w-near { animation: w-near 260ms var(--ease-out-quint) both; } /* a city, coming out of its dot */
 @keyframes w-up { from { opacity: 0; transform: translateY(8px); } }
-@media (prefers-reduced-motion: reduce) { .w-here, .w-hop { animation: none !important; box-shadow: 0 0 0 4px var(--color-gold); } .w-hop { box-shadow: none; } .w-drop { animation: none !important; transform: translateY(90px); } }
+@keyframes w-fade { from { opacity: 0; } }
+@keyframes w-flash { 50% { opacity: 0.25; } }
+@media (prefers-reduced-motion: reduce) { .w-sign, .w-sign > svg, .w-near { animation: none !important; } .w-hole { transition: none; } .w-here, .w-hop { animation: none !important; box-shadow: 0 0 0 4px var(--color-gold); } .w-hop { box-shadow: none; } .w-drop { animation: none !important; transform: translateY(90px); } }

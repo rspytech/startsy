@@ -15,30 +15,37 @@ export const Say = ({ children }) => String(children).split(/(§|\d(?:[\d.,]*\d)
 
 // ---- a pixel picture that lives -------------------------------------------------------------------------------------------------------------------------
 // make(W, H) builds the stage once the size is known (it gets unit, the size of its pixels on the screen, and el, the element), draw(stage, g, t, dt) runs some 16 times a second while somebody can see it. One pixel of the picture is
-// always a whole number of pixels of the screen, so nothing gets blurred. low: the picture is at least so many of its own pixels high.
-export function Scene({ make, draw, low = 150, kind = '', label, onTap, children, className = '', style }) {
+// always a whole number of pixels of the screen, so nothing gets blurred. low: the picture is at least so many of its own pixels high; close:
+// or one of its pixels is about so big on the screen, however big the picture is. A stage that says it is hurrying is drawn as often as the
+// screen can show it, and wake() draws it at once.
+export function Scene({ make, draw, low = 150, close = 0, kind = '', label, onTap, children, className = '', style }) {
   const box = useRef(null), canvas = useRef(null), now = useRef({}), stage = useRef(null)
   useLayoutEffect(() => { now.current = { make, draw, onTap } })
   useEffect(() => {
     const el = box.current, c = canvas.current, g = c.getContext('2d')
     if (!g) return // a phone short of memory gives no canvas: the page goes on without the picture
-    let timer = 0, last = performance.now(), k = 1, seen = true
+    let timer = 0, next = 0, last = performance.now(), k = 1, seen = true
     const size = () => {
       const dpr = window.devicePixelRatio || 1, w = el.clientWidth * dpr, h = el.clientHeight * dpr
       if (!w || !h) return
-      k = Math.max(1, Math.min(Math.floor(w / 210), Math.floor(h / low)))
+      k = Math.max(1, close ? Math.round(close * dpr) : Math.min(Math.floor(w / 210), Math.floor(h / low)))
       const W = Math.ceil(w / k), H = Math.ceil(h / k)
       if (stage.current && c.width === W && c.height === H) return
       c.width = W; c.height = H; c.style.width = `${(W * k) / dpr}px`; c.style.height = `${(H * k) / dpr}px`
-      try { stage.current = Object.assign(now.current.make(W, H), { unit: k / dpr, el }) } catch (e) { stage.current = null; console.error(e) }
+      try { stage.current = Object.assign(now.current.make(W, H), { unit: k / dpr, el, wake }) } catch (e) { stage.current = null; console.error(e) }
       paint()
     }
-    const paint = () => { const t = performance.now(), dt = Math.min(0.25, (t - last) / 1000); last = t; if (stage.current) try { now.current.draw(stage.current, g, t / 1000, still() ? 0 : dt) } catch (e) { console.error(e) } } // a picture that fails must not take the page with it
+    const wake = () => { next ||= requestAnimationFrame(paint) }
+    const paint = () => { // a picture that fails must not take the page with it
+      const t = performance.now(), dt = Math.min(0.25, (t - last) / 1000), T = stage.current
+      last = t; next = 0
+      if (T) try { now.current.draw(T, g, t / 1000, still() ? 0 : dt); if (T.hurry && seen) wake() } catch (e) { console.error(e) }
+    }
     const loop = () => { if (seen && !document.hidden) paint(); timer = setTimeout(loop, still() ? 1000 : 60) }
     const ro = new ResizeObserver(size), io = new IntersectionObserver(([e]) => { seen = e.isIntersecting })
     ro.observe(el); io.observe(el); size(); loop()
-    return () => { clearTimeout(timer); ro.disconnect(); io.disconnect(); stage.current = null }
-  }, [low])
+    return () => { clearTimeout(timer); cancelAnimationFrame(next); ro.disconnect(); io.disconnect(); stage.current = null }
+  }, [low, close])
   const press = (e) => { if (!now.current.onTap || !stage.current || e.button) return; const r = canvas.current.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; now.current.onTap(stage.current, x / stage.current.unit, y / stage.current.unit, x, y) }
   return (
     <div ref={box} className={`w-scene ${kind} ${className}`} style={style}>

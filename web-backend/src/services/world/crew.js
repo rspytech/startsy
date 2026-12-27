@@ -1,140 +1,192 @@
-// Real people in a startup (founder, 2026-12-26: "let the startsy founders have a option for hiring real people ... view all the builders on
-// the app with their skills, if he clicks on them and agree on monthly salary they can co op in the startup"). The founder names a job and
-// a salary, the builder says yes, no, or what they would join for. Then both play the same startup (together.js). Nobody has two jobs
-// ("Don't allow moon lighting"): whoever works for somebody has no startup of their own as long. One they had before sleeps until they leave.
+// Co-founders (founder, 2026-12-27: "the invite feature should be for everyone founders and builders for being a co-founder with equity, equity negotiations
+// should be purely based of what number they agree on"). The founder names a department and a part of the company; the other one says yes, no, or another
+// number, and so it goes to and fro until both agree. Then both play the same startup (together.js). Nobody has two ("Don't allow moon lighting"): whoever
+// joins somebody has no startup of their own as long. One they had before sleeps until they leave. Nobody works for a salary any more: builders who did before that day are free again.
 import { WebUser } from "../../models/WebUser.js";
 import { DAY, HEADS, HOUR } from "../../world/numbers.js";
-import { repOf } from "../../world/engine.js";
+import { calm, leader, purseOf, repFor, repOf, vested } from "../../world/engine.js";
+import { num } from "../../world/money.js";
 import { emitTo } from "../live.js";
 import { authorCard } from "../shape.js";
-import { blockedIds } from "../social.js";
+import { blockedIds, followedIds } from "../social.js";
 import { wordsOf } from "../text.js";
 import { board, show, tell, workers } from "./board.js";
 import { gameFor, gameOf, touch } from "./games.js";
 import { economy } from "./economy.js";
-import { ask, called, isOpen, note, running, say } from "./letters.js";
+import { ask, called, isOpen, letterFor, note, post, running, say } from "./letters.js";
+import { endPay, lapse } from "./payouts.js";
 import { people, present, put, seatOf, several, spread } from "./together.js";
 
 const PAGE = 20, REAL_DAY = 864e5;
-const title = (h) => HEADS[h].name;
+const percent = (x) => `${Math.round(x * 1000) / 10}%`, field = (h) => HEADS[h].field;
 const taken = (d, h) => d.game.crew[h] || d.joins.some((j) => j[0] === h);
 const alone = (d) => d.sid && Date.now() - (d.seenAt || 0) < 60_000; // its founder is playing at the moment, and their browser is ahead of the server
 
-export async function builders(me, words, page) { // every builder on startsy, whoever was here last first
-  const mine = await gameOf(me._id), blocked = await blockedIds(me._id);
-  const list = await WebUser.find({
-    status: "active", username: { $exists: true, $ne: "" }, roles: "builder", _id: { $nin: [me._id, ...blocked] },
+export async function everybody(me, words, page) { // whom to ask: the people they follow, then everybody else, whoever was here last first
+  const mine = await gameOf(me._id), [blocked, follows] = await Promise.all([blockedIds(me._id), words ? [] : followedIds(me._id)]);
+  const find = (ids) => WebUser.find({
+    status: "active", username: { $exists: true, $ne: "" }, _id: ids,
     ...(words && { $and: wordsOf(words).map((w) => ({ $or: [{ name: w }, { username: w }, { college: w }, { city: w }, { "builder.skills": w }] })) }),
-  }).sort({ lastActiveAt: -1, _id: 1 }).skip(page * PAGE).limit(PAGE + 1).select("username name avatarUrl roles levels college city bio builder").lean();
+  }).sort({ lastActiveAt: -1, _id: 1 }).select("username name avatarUrl roles levels college city bio builder").lean();
+  const [near, list] = await Promise.all([page || !follows.length ? [] : find({ $in: follows, $nin: blocked }).limit(PAGE), find({ $nin: [me._id, ...blocked, ...follows] }).skip(page * PAGE).limit(PAGE + 1)]);
   const all = await board(), jobs = workers();
   return {
     more: list.length > PAGE,
-    list: list.slice(0, PAGE).map((u) => {
-      const id = String(u._id), o = mine?.offers.findLast((x) => x.to === id && isOpen({ ...x, kind: "job" }));
-      return { ...authorCard(u), skills: u.builder?.skills || [], hours: u.builder?.hoursPerWeek || 0, bio: u.bio, place: u.college || u.city || "", works: jobs.get(id)?.c.name || null, runs: all.get(id)?.name || null, asked: o && (!o.how ? "open" : o.how === "no" ? "no" : null) };
+    list: [...near.map((u) => ({ ...u, near: true })), ...list.slice(0, PAGE)].map((u) => {
+      const id = String(u._id), o = mine?.offers.findLast((x) => x.to === id && Date.now() - x.at < 3 * REAL_DAY);
+      return { ...authorCard(u), near: !!u.near, skills: u.builder?.skills || [], hours: u.builder?.hoursPerWeek || 0, bio: u.bio, place: u.college || u.city || "", works: jobs.get(id)?.c.name || null, runs: all.get(id)?.name || null, asked: o && (!o.how ? "open" : o.how === "no" ? "no" : null) };
     }),
   };
 }
 
-export async function offer(me, other, h, part) {
+const owns = (d, share) => share <= d.game.own * 0.99; // nobody gives away the last bit
+export async function offer(me, other, h, share) {
   const d = await running(me._id), s = d.game;
-  if (HEADS[h].from > s.stage) throw say("That job isn't open yet.");
-  if (taken(d, h)) throw say(`You have a ${title(h)} from startsy already.`);
-  if (!(await WebUser.exists({ _id: other, status: "active", roles: "builder" }))) throw say("They aren't a builder any more.", 404);
+  if (taken(d, h)) throw say(`A co-founder runs ${field(h)} already.`);
+  if (!owns(d, share)) throw say(`You own ${percent(s.own)} yourself. Offer less than that.`);
+  if (String(me._id) === String(other) || !(await WebUser.exists({ _id: other, status: "active", username: { $exists: true, $ne: "" } }))) throw say("They aren't on startsy any more.", 404);
   const them = await gameFor(other);
+  await workplace(them);
   if (them.job) throw say("They work for somebody else at the moment.");
   if (them.asked.some((a) => isOpen(a) && a.kind === "job" && a.from === String(me._id))) throw say("They haven't answered your last offer yet.");
   if (them.asked.filter(isOpen).length >= 20) throw say("They have a lot of questions to answer. Try somebody else first.");
   d.offers = d.offers.filter((o) => Date.now() - o.at < 3 * REAL_DAY);
   if (d.offers.some((o) => o.to === String(other) && o.how === "no")) throw say("They have just said no. Try again in a few days.");
-  if (d.offers.filter((o) => Date.now() - o.at < REAL_DAY).length >= 10) throw say("Ten offers a day is the limit.");
+  if (d.offers.filter((o) => Date.now() - o.at < REAL_DAY).length >= 10) throw say("Ten invitations a day is the limit.");
   d.offers.push({ to: String(other), at: Date.now() });
   touch(d);
-  ask(them, { kind: "job", from: me._id, h, part, level: Math.max(1, s.team[h]) }); // level: what the salary is worked out from
-  note(other, "world_job", me._id, `${s.name} wants you as its ${title(h)} in startsy world.`);
+  ask(them, { kind: "job", from: me._id, h, share });
+  note(other, "world_job", me._id, `${called(me)} wants you as a co-founder of ${s.name} in startsy world: ${percent(share)} of the company, and you run ${field(h)}.`);
 }
 
-export async function answer(me, id, how, part) { // how: yes, no, or pay: what they would join for
-  const mine = await gameFor(me._id), a = mine.asked.find((x) => x.id === id && isOpen(x) && (x.kind === "job" || x.kind === "pay"));
+export async function answer(me, id, how, share) { // how: yes, no, or share: what they would join for, or what the founder would give. a.kind: "job" asks whoever would join, "share" the founder
+  const mine = await gameFor(me._id), a = mine.asked.find((x) => x.id === id && isOpen(x) && (x.kind === "job" || x.kind === "share"));
   if (!a) throw say("That question isn't open any more.", 404);
-  const them = await gameOf(a.from), [d, m] = a.kind === "job" ? [them, mine] : [mine, them]; // d: the startup, m: the builder
+  const them = await gameOf(a.from), [d, m] = a.kind === "job" ? [them, mine] : [mine, them]; // d: the startup, m: whoever would join it
   const done = () => {
     mine.asked = mine.asked.filter((x) => x.id !== id); touch(mine, true);
-    const o = a.kind === "job" && them?.offers.findLast((x) => x.to === String(me._id));
-    if (o) { o.how = how; touch(them, true); }
+    const o = how !== "share" && d?.offers.findLast((x) => x.to === String(m?._id));
+    if (o) { o.how = how; touch(d, true); }
   };
-  if (how === "no") { done(); note(a.from, "world_team", me._id, a.kind === "job" ? `${called(me)} doesn't want to be your ${title(a.h)}.` : `${d.game?.name || "The startup"} doesn't want to pay what you asked for.`); return; }
+  if (how === "no") { done(); note(a.from, "world_team", me._id, a.kind === "job" ? `${called(me)} doesn't want to join as a co-founder.` : `${d.game?.name || "The startup"} doesn't want to give you ${percent(a.share)}.`); return; }
   const staff = m?.game && (several(m) || m.joins.length);
   if (m === mine && (m.job || staff)) throw say(m.job ? "One job at a time. Leave the one you have first." : "People work for you. Let them go first."); // the question stays open
   const why = !m ? "They aren't here any more." : m.job ? "They work for somebody else now." : staff ? "People work for them now. They can't come."
-    : !d?.game || d.game.over || d.job ? "That startup isn't there any more." : taken(d, a.h) ? "Somebody else got that job." : null;
+    : !d?.game || d.game.over || d.job ? "That startup isn't there any more." : taken(d, a.h) ? "Somebody else runs that now." : null;
   if (why) { done(); throw say(why, 409); }
+  if (how === "share" && share === a.share) throw say("That is the number on the table. Say yes, or name another one.");
+  if (!owns(d, how === "share" ? share : a.share)) throw say(a.kind === "job" ? `The founder owns ${percent(d.game.own)}. Ask for less than that.` : `You own ${percent(d.game.own)} yourself. Offer less than that.`);
   done();
-  if (how === "pay" && a.kind === "job") { ask(d, { kind: "pay", from: me._id, h: a.h, part, level: Math.max(1, d.game.team[a.h]) }); note(a.from, "world_job", me._id, `${called(me)} would join as your ${title(a.h)}, for another salary.`); return; }
-  begin(d, m, a.h, a.part);
-  note(a.from, "world_team", me._id, a.kind === "job" ? `${called(me)} is your ${title(a.h)} now. You run ${d.game.name} together.` : `You are the ${title(a.h)} of ${d.game.name} now.`);
+  if (how === "share") {
+    ask(them, { kind: a.kind === "job" ? "share" : "job", from: me._id, h: a.h, share, was: a.share });
+    note(a.from, "world_job", me._id, a.kind === "job" ? `${called(me)} would join ${d.game.name} as a co-founder for ${percent(share)}. You offered ${percent(a.share)}.` : `${d.game.name} offers you ${percent(share)}. You asked for ${percent(a.share)}.`);
+    return;
+  }
+  begin(d, m, a.h, a.share);
+  note(a.from, "world_team", me._id, a.kind === "job" ? `${called(me)} is your co-founder now. You run ${d.game.name} together.` : `You are a co-founder of ${d.game.name} now, with ${percent(a.share)} of it.`);
 }
-function begin(d, m, h, part) {
+function begin(d, m, h, share) {
   m.job = { at: String(d._id), h, since: Date.now() };
   m.asked = m.asked.filter((a) => a.kind !== "job");
   show(m); touch(m, true); // their own startup is off the map
-  d.joins.push([h, String(m._id), part]);
+  d.joins.push([h, String(m._id), share]);
   if (several(d) || !alone(d)) takeIn(d); // else the founder's browser first tells what it has done so far (sync in play.js)
   touch(d, true);
   emitTo([d._id, m._id], "world", {});
 }
+const OFF = "Somebody has come or gone, so the payout is off and the money is back in the company.";
 export function takeIn(d) { // whoever has said yes begins
   present(d);
-  for (const [h, id, part] of d.joins) put(d, null, 0, ["mail", { does: [["hire", h, id, part]] }]);
+  for (const [h, id, share] of d.joins) put(d, null, 0, ["mail", { does: [["hire", h, id, share]] }]);
   Object.assign(d, { joins: [], rev: d.rev + 1, told: null });
   show(d); spread(d); touch(d, true);
+  endPay(d, OFF).catch((e) => console.error("World payout not ended:", e.message));
 }
 export async function workplace(me) { // the startup somebody plays: the one they work in, else their own
-  const d = me.job ? await gameOf(me.job.at) : me;
+  let d = me.job ? await gameOf(me.job.at) : me;
+  if (d?.game) for (const [id, part] of [...Object.values(d.game.crew).map((c) => [c[0], c[2]]), ...d.joins.map((j) => [j[1], j[2]])]) if (!part) await leave(id, "rules"); // had a salary, not a part of the company
+  if (!me.job) d = me;
   if (d?.game && d.joins.length) takeIn(d);
+  if (d?.game) await lapse(d);
   if (d === me || (d?.game && seatOf(d, me._id) >= 0)) return d;
   ended(me); // the server stopped between saving the two of them
   return me;
 }
 
-function ended(m, d, h) { // free again: what they have earned makes their name bigger (all their jobs together, so leaving and coming back gains nothing), and their own startup goes on exactly where it fell asleep
-  const { name, biz, crew } = d?.game || {}, earned = Math.round(crew?.[h]?.[3] || 0), me = m.game?.me || m.me, days = crew?.[h] ? Math.floor((d.game.t - crew[h][2]) / (24 * HOUR)) + 1 : 0;
-  if (days) { const before = me.earned || 0, rep = repOf(before + earned) - repOf(before); me.earned = before + earned; me.rep = (me.rep || 0) + rep; me.jobs = [...(me.jobs || []).slice(-4), { name, biz, h, days, earned, rep }]; }
+const paid = (d, id) => (d.game?.over?.pays || []).reduce((n, [x, sum]) => n + (x === String(id) ? sum : 0), 0); // what their part of a company that is over was worth
+function ended(m, d, h) { // free again: what they have earned makes their name bigger (all their salaries together, so leaving and coming back gains nothing), and their own startup goes on exactly where it fell asleep
+  const { name, biz, crew } = d?.game || {}, c = crew?.[h], me = m.game?.me || m.me;
+  if (c) {
+    const earned = Math.round(c[3] || 0), before = me.earned || 0, sum = paid(d, m._id), rep = repOf(before + earned) - repOf(before) + repFor(sum), part = d.game.over ? c[2] : vested(d.game, h); // c[3]: the salary of a job from before
+    Object.assign(me, { earned: before + earned, rep: (me.rep || 0) + rep, purse: purseOf(me) + sum, jobs: [...(me.jobs || []).slice(-4), { name, biz, h, days: Math.floor((d.game.t - c[1]) / (24 * HOUR)) + 1, earned: earned + sum, rep, ...(part && { part }) }] });
+  }
   m.job = null;
   if (m.game) Object.assign(m, { openedAt: new Date(Date.now() - m.game.t * 1000), rev: m.rev + 1, sid: null, told: null });
   show(m); touch(m, true);
 }
-const LEFT = { // [what the founder hears, what the builder hears]
-  left: (who, name) => [`${who} doesn't work at ${name} any more. Somebody from the town has taken over.`],
-  out: (who, name) => [null, `${name} has let you go. What you have earned there counts for your name.`],
-  over: (who, name) => [null, `${name} is closed. You are free again, and what you have earned counts for your name.`],
-  sold: (who, name) => [null, `${name} has been sold. You are free again, and what you have earned counts for your name.`],
+const LEFT = { // [what the founder hears, what the other one hears]. part: what they keep of the company, or what it brought them
+  left: (who, name, part) => [`${who} has left ${name}${part && ` and keeps ${part} of it`}. The job is open again.`],
+  out: (who, name, part) => [null, `${name} goes on without you.${part && ` You keep ${part} of it.`}`],
+  over: (who, name) => [null, `${name} is closed. You are free again.`],
+  sold: (who, name, part) => [null, `${name} has been sold${part && `, and your part of it brought you ${part}`}. You are free again.`],
+  rules: (who, name) => [`New rules in startsy world: nobody works for a salary any more, so ${who} has left ${name}. Ask them to be your co-founder.`, `New rules in startsy world: nobody works for a salary any more. You are free again, and what you have earned at ${name} counts for your name.`],
+  broke: (who, name, part) => [null, `${name} is bankrupt${part && `. After the debts, your part brought you ${part}`}. You are free again.`],
 };
-export async function leave(id, how = "left") { // somebody's job ends
+const bills = (n) => `${num(n)} S bills`;
+export async function part(me, id) { // somebody has to go: only whoever owns the most decides that, and never about the founder
+  const d = await workplace(await gameFor(me._id)), them = await gameOf(id);
+  if (!d.game || (!them?.job && String(d._id) !== String(id)) || (them.job && them.job.at !== String(d._id))) throw say("That job is over already.", 404);
+  if (!them.job || String(me._id) === String(id)) throw say("The startup belongs to its founder.", 403);
+  if (seatOf(d, me._id) !== leader(d.game)) throw say("Only whoever owns the biggest part can decide that.", 403);
+  return leave(id, "out", me);
+}
+export async function leave(id, how = "left", by) { // somebody's job ends. by: who has decided it
   const m = await gameOf(id), d = m?.job && (await gameOf(m.job.at));
   if (!m?.job) return;
   const { h } = m.job, name = d?.game?.name || "The startup", all = d?.game ? people(d) : [];
+  if (d) await endPay(d, how === "left" || how === "out" ? OFF : "", String(id));
+  if (!m.job) return;
+  let part = "";
   if (d?.game && seatOf(d, id) >= 0) {
     if (!d.game.over) present(d);
+    const sum = paid(d, id), kept = d.game.over ? 0 : vested(d.game, h);
+    part = sum ? bills(sum) : kept >= 0.0005 ? percent(kept) : "";
     ended(m, d, h);
-    if (d.game.over) delete d.game.crew[h]; else { put(d, null, 0, ["mail", { does: [["quit", h]] }]); show(d); spread(d, all); }
+    if (d.game.over) delete d.game.crew[h]; else { put(d, null, 0, ["mail", { does: [["quit", h, ...(how === "rules" ? [d.game.team[h]] : [])]] }]); show(d); spread(d, all); }
   } else { if (d) d.joins = d.joins.filter((j) => j[1] !== String(id)); ended(m); }
   if (d) touch(d, true);
-  const [toFounder, toBuilder] = LEFT[how](called(await WebUser.findById(id).select("name username").lean()), name);
+  const who = called(await WebUser.findById(id).select("name username").lean()), [toFounder = null, toThem] = LEFT[how](who, name, part);
+  if (by && String(by._id) !== String(d._id)) note(d._id, "world_team", by._id, `${called(by)} owns the most of ${name} and has parted ways with ${who}. The job is open again.`);
   if (toFounder && d) note(d._id, "world_team", id, toFounder);
-  if (toBuilder) note(id, "world_team", d?._id || null, toBuilder);
+  if (toThem) note(id, "world_team", d?._id || null, toThem);
   emitTo([id], "world", {});
 }
-export async function closed(d) { // the startup has been sold or listed: everybody who worked there is free, and what the founder is known for stays
-  for (const id of people(d).slice(1).concat(d.joins.map((j) => j[1]))) await leave(id, "sold");
-  tell(d, "exit", d.game.over);
-  Object.assign(d, { me: d.game.me, game: null, joins: [] });
+export async function closed(d) { // the startup is over, sold or bankrupt: everybody who worked there is free and gets their part, and what the founder is known for stays
+  const { over, name, biz, city } = d.game, crew = people(d).slice(1), gross = Math.round(calm(d.game).gross), by = over.how === "bought" && (await gameOf(over.by));
+  for (const id of crew.concat(d.joins.map((j) => j[1]))) await leave(id, over.how === "broke" ? "broke" : "sold");
+  for (const id of new Set(over.pays.map(([id]) => id))) if (!crew.includes(id)) await payOut(id, paid(d, id), name);
+  if (by?.game && !by.job) post(by, letterFor("firm", d._id, name, [["firm", String(d._id), name, biz, city, gross, over.value]])); // another founder has bought it: it is theirs, and theirs to pay
+  tell(d, "exit", over);
+  Object.assign(d, { me: d.game.me, game: null, joins: [], ...(d.fund?.status === "open" && { fund: { ...d.fund, status: "gone" } }) });
   show(d); touch(d, true);
 }
-export async function apart(id, other) { // blocked: these two don't work together any more. Without other: suspended or deleted, whatever job they have or give ends
+export async function shareOut(d) { // a dividend: what belongs to the others who own a part of the company
+  const { owed, name } = d.game;
+  d.game.owed = {};
+  for (const [id, sum] of Object.entries(owed || {})) await payOut(id, sum, name, true);
+}
+async function payOut(id, sum, name, quiet) { // somebody who had left before still owned a part of it
+  const m = await gameOf(id);
+  if (!m) return;
+  const old = quiet && m.letters.find((l) => l.kind === "part" && l.what === name); // many small dividends are one letter
+  if (old) { old.does[0][1] += sum; touch(m, true); } else if (m.game && !m.job) post(m, letterFor("part", null, name, [["purse", sum]])); else { const me = m.game?.me || m.me; me.purse = purseOf(me) + sum; show(m); touch(m, true); } // whoever plays at the moment has the newer copy of their own money
+  if (!quiet) note(id, "world_team", null, `${name} is over. The part you still had of it brought you ${bills(sum)}.`);
+}
+export async function apart(id, other) { // blocked: these two don't work together any more, and what they have asked each other is gone. Without other: suspended or deleted, whatever job they have or give ends
   const d = await gameOf(id);
   if (!d) return;
   await Promise.all([board(), economy()]);
+  for (const [x, y] of other ? [[d, String(other)], [await gameOf(other), String(id)]] : []) if (x) { x.asked = x.asked.filter((a) => a.from !== y); x.sent = x.sent.filter((o) => o.to !== y); touch(x, true); }
   if (d.job && (!other || d.job.at === String(other))) await leave(id);
   if (d.game) for (const x of people(d).slice(1).concat(d.joins.map((j) => j[1]))) if (!other || x === String(other)) await leave(x, other ? "left" : "over");
 }

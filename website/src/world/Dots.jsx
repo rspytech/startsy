@@ -1,15 +1,15 @@
 // startsy world: the map of India, made of dots. Drag it, pinch it, turn the wheel or use the two buttons; every name is a button.
-// With a city picked it comes closer to it, without one it shows all of India again.
+// With a city picked it comes closer to it, without one it shows all of India again. Whoever zooms in on a city has picked it too.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { CITIES } from '../../../web-backend/src/world/cities.js'
 import { FEET, PLACE, dotSize, drawDots, drawLife, project } from './art/india'
 import { sound } from './sound'
 import { Icon, still } from './ui'
 
-const ALL = { zoom: 1, dx: 0, dy: 0 }, MOST = 9
+const ALL = { zoom: 1, dx: 0, dy: 0 }, MOST = 9, THERE = 4 // from here on somebody wants to see the city itself
 const held = (v, most) => Math.max(-most, Math.min(most, v))
 const hold = ({ zoom, dx, dy }, w, h) => { const z = Math.min(MOST, Math.max(1, zoom)), k = (1 - 1 / z) / 2; return { zoom: z, dx: held(dx, w * k), dy: held(dy, h * k) } } // India never gets out of sight
-const closer = (o, by, w, h, x = w / 2, y = h / 2) => { const z = Math.min(MOST, Math.max(1, o.zoom * by)), k = 1 / z - 1 / o.zoom; return hold({ zoom: z, dx: o.dx + (x - w / 2) * k, dy: o.dy + (y - h / 2) * k }, w, h) } // what is under the finger stays there
+const closer = (o, by, w, h, x = w / 2, y = h / 2) => { const z = Math.min(MOST, Math.max(1, o.zoom * by)), k = 1 / z - 1 / o.zoom; return { ...hold({ zoom: z, dx: o.dx + (x - w / 2) * k, dy: o.dy + (y - h / 2) * k }, w, h), on: [x, y] } } // what is under the finger stays there; on: where that is
 function namesOf(at, w, h, weight, home, most) { // the important ones first, at most so many; one that would cover another, or Dot at home, waits until you come closer
   const taken = [[0, 0, 190, 80], [w - 60, 0, w, 60], [w - 62, h - 112, w, h], [0, h - 36, 270, h], [w - 340, h - 36, w, h]], out = [] // the corners: buttons and notices lie there
   if (home) { const [x, y] = at(PLACE[home]), u = dotSize(at); taken.push([x - 7 * u, y - FEET - 17 * u, x + 7 * u, y - FEET - 6]) }
@@ -23,7 +23,8 @@ function namesOf(at, w, h, weight, home, most) { // the important ones first, at
 }
 
 // mine: { city: which part of it buys from you }; cities: who builds where (map.js); home: your cities, the first one is home; news: the city where something has just happened; tips: the ones worth a look
-export default function Dots({ mine, cities, home = [], news, tips = [], picked, onPick }) {
+// quiet: a town covers it
+export default function Dots({ mine, cities, home = [], news, tips = [], picked, quiet, onPick }) {
   const box = useRef(null), under = useRef(null), over = useRef(null), fingers = useRef(new Map()), moved = useRef(0), lifted = useRef(0), run = useRef(0), now = useRef({})
   const [{ w, h }, setSize] = useState({ w: 0, h: 0 }), [look, setLook] = useState(ALL), [lit, setLit] = useState(() => (still() ? 1 : 0)), scale = window.devicePixelRatio || 1, ready = w > 0
   const at = project(w, h, look), names = ready ? namesOf(at, w, h, (c) => (c.id === picked ? 9 : c.id === home[0] ? 8 : home.includes(c.id) ? 7 : c.id === news ? 6 : tips.includes(c.id) ? 5.5 : c.size), home[0], look.zoom > 1.5 ? 60 : home.length + 9) : []
@@ -42,7 +43,9 @@ export default function Dots({ mine, cities, home = [], news, tips = [], picked,
     const t0 = performance.now(); let id = requestAnimationFrame(function step(t) { const k = Math.min(1, (t - t0) / 900); setLit(k); if (k < 1) id = requestAnimationFrame(step) })
     return () => cancelAnimationFrame(id)
   }, [])
-  useEffect(() => { const id = setInterval(() => !document.hidden && live(), still() ? 1000 : 60); return () => clearInterval(id) }, [live])
+  useEffect(() => { if (quiet) return; const id = setInterval(() => !document.hidden && live(), still() ? 1000 : 60); return () => clearInterval(id) }, [live, quiet])
+  const near = (x, y, far) => CITIES.map((c) => { const [a, b] = at(c); return [Math.hypot(a - x, b - y), c.id] }).filter(([d]) => d < far).sort((a, b) => a[0] - b[0])[0]?.[1], close = !picked && look.zoom >= THERE ? near(...(look.on || [w / 2, h / 2]), 18 * look.zoom) : null
+  useEffect(() => { if (!close) return; const id = setTimeout(() => { sound('open'); onPick(close) }, 250); return () => clearTimeout(id) }, [close, look, onPick]) // the city they have zoomed in on, once nothing moves any more
   useEffect(() => { // the wheel; React's own wheel event can't stop the page from scrolling
     const el = box.current, wheel = (e) => { e.preventDefault(); const r = el.getBoundingClientRect(), n = now.current; setLook((o) => closer(o, Math.exp(-e.deltaY * 0.0016), n.w, n.h, e.clientX - r.left, e.clientY - r.top)) }
     el.addEventListener('wheel', wheel, { passive: false })
@@ -79,12 +82,11 @@ export default function Dots({ mine, cities, home = [], news, tips = [], picked,
     fingers.current.delete(e.pointerId)
     lifted.current = performance.now()
     if (moved.current > 8 || fingers.current.size || e.type === 'pointercancel') return
-    const near = CITIES.map((c) => { const [x, y] = at(c); return [Math.hypot(x - was.x, y - was.y), c.id] }).sort((a, b) => a[0] - b[0])[0]
-    pick(was.city || (near[0] < 30 ? near[1] : null))
+    pick(was.city || near(was.x, was.y, 30) || null)
   }
   const size = { width: Math.round(w * scale) || 1, height: Math.round(h * scale) || 1, style: { width: w, height: h } }
   return (
-    <div ref={box} className="w-scene map touch-none cursor-grab active:cursor-grabbing" onPointerDown={down} onPointerMove={drag} onPointerUp={up} onPointerCancel={up}>
+    <div ref={box} className="absolute inset-0 touch-none cursor-grab active:cursor-grabbing" onPointerDown={down} onPointerMove={drag} onPointerUp={up} onPointerCancel={up}>
       <canvas ref={under} {...size} aria-hidden="true" />
       <canvas ref={over} {...size} role="img" aria-label="India, made of dots: startups are green, customers are white. Every city is in the list on this page too" />
       {names.map((n) => <button key={n.id} type="button" data-city={n.id} onClick={() => { if (performance.now() - lifted.current > 700) pick(n.id) }} style={{ transform: `translate(${n.x}px, ${n.y}px) translate(${n.left ? '-100%' : '0'}, -50%)` }} className={`absolute left-0 top-0 whitespace-nowrap rounded-md px-1 text-[11px] leading-[18px] before:absolute before:-inset-2 hover:text-ink ${n.id === picked || home.includes(n.id) ? 'bg-night/85 font-medium text-ink' : 'bg-night/65 text-soft'}`}>{n.name}</button>)}

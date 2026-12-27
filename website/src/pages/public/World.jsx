@@ -20,7 +20,7 @@ const SAID = [ // the story in the picture: whose (Dot's: below him, so that it 
   ['dot', -1, 0.1, 0.5, 'Day 1', 'One cart'],
   ['last', 0.11, 0.21, 0.2, 'Day 2', 'This line is too long'],
   ['dot', 0.24, 0.34, 0.5, 'Day 3', 'First hire'],
-  ['dot', 0.36, 0.48, 0.5, 'Day 13', 'First investor'],
+  ['dot', 0.36, 0.48, 0.5, 'Day 13', 'First funding'],
   ['dot', 0.55, 0.65, 0.5, 'Day 40', 'A flood. Only in the game'],
   ['dot', 0.67, 0.76, 0.5, 'Day 73', 'A festival. Sales double'],
   ['home', 0.9, 2, 0.5, '', 'You started here'],

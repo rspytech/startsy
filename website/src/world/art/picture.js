@@ -3,14 +3,20 @@
 import { BUSINESSES } from '../../../../web-backend/src/world/businesses.js'
 import { STAGES } from '../../../../web-backend/src/world/path.js'
 import { CITY } from '../../../../web-backend/src/world/engine.js'
+import { thing } from '../../../../web-backend/src/world/life.js'
+import { paint } from './life'
 import { modelOf, tierOf } from './town'
 import { HUES, noise } from './iso'
 import { dotRows } from './dot'
 
 export const meOf = (s) => ({ tier: tierOf(s.stage), hue: s.hue, icon: BUSINESSES[s.biz].icon, name: s.name })
 
-// 1080 x 1080, as a PNG. what: "opened" or the stage it has just reached
+const HEAD = { opened: 'Now open', deal: 'New deal', raise: 'Funded', cofounder: 'Co-founder', firm: 'Bought', top: 'Number one', rich: 'Richest', badge: 'New badge', city: 'New city' } // over the picture, beside the sign, so short; anything else: the stage
+const OVER = { broke: 'Bankrupt', ipo: 'On the S Exchange' }
+// 1080 x 1080, as a PNG. what: see saying() in share.js
 export async function pictureOf(s, what = 'opened') {
+  const kind = what.what || what
+  if (kind === 'thing' || kind === 'gift') return ownPicture(s, what)
   const c = document.createElement('canvas'), g = c.getContext('2d'), [light, shade] = HUES[s.hue], biz = BUSINESSES[s.biz], tier = tierOf(s.stage), P = [6, 6, 5, 5, 4, 4][tier], W = Math.floor(1080 / P), H = Math.floor(836 / P), cx = W / 2, cy = H * 0.62
   c.width = c.height = 1080
   await Promise.all(['400 90px Alata', '400 40px Roboto', '500 40px Roboto'].map((f) => document.fonts?.load(f).catch(() => {})))
@@ -31,12 +37,27 @@ export async function pictureOf(s, what = 'opened') {
   dotRows({ arms: 'up', eyes: 'happy' }).forEach((row, y) => row.forEach((v, x) => { if (v) { g.fillStyle = v; g.fillRect(884 + x * 6, 118 + y * 6, 6, 6) } }))
   const text = (t, x, y, font, colour, most = 960) => { g.font = font; g.fillStyle = colour; g.fillText(t, x, y, most) }
   g.textBaseline = 'alphabetic'
-  g.fillStyle = light; g.fillRect(60, 62, 14, 44)
-  text(what === 'opened' ? 'Now open' : STAGES[s.stage].name, 92, 100, '400 48px Alata', '#ffffff', 700)
+  g.fillStyle = light; g.fillRect(60, 30, 14, 44)
+  text(kind === 'exit' ? OVER[s.over.how] || 'Sold' : HEAD[kind] || STAGES[s.stage].name, 92, 68, '400 48px Alata', '#ffffff', 700)
   let size = 96; do { g.font = `400 ${size}px Alata` } while (g.measureText(s.name).width > 960 && (size -= 4) > 40)
   text(s.name, 60, 922, `400 ${size}px Alata`, light)
   text(`${biz.name}, ${CITY[s.city].name}`, 60, 984, '400 42px Roboto', '#d4d4d4')
   text('startsy world', 60, 1042, '400 34px Alata', '#00de62'); const w = g.measureText('startsy world').width
   text('startsy.in', 60 + w + 20, 1042, '400 30px Roboto', '#a3a3a3')
+  return new Promise((ok) => c.toBlob(ok, 'image/png'))
+}
+async function ownPicture(s, { id, city, hue }) { // something the founder has bought, large, on a dark card
+  const c = document.createElement('canvas'), g = c.getContext('2d'), it = document.createElement('canvas'), x = thing(id)
+  c.width = c.height = 1080
+  await Promise.all([paint(it, id, hue), ...['400 72px Alata', '400 40px Roboto'].map((f) => document.fonts?.load(f).catch(() => {}))])
+  const k = Math.max(1, Math.floor(Math.min(960 / it.width, 680 / it.height)))
+  g.imageSmoothingEnabled = false
+  g.fillStyle = '#0a0a0a'; g.fillRect(0, 0, 1080, 1080); g.fillStyle = '#141515'; g.fillRect(40, 40, 1000, 780)
+  g.drawImage(it, Math.round((1080 - it.width * k) / 2), Math.round(430 - (it.height * k) / 2), it.width * k, it.height * k)
+  const text = (t, y, font, colour) => { g.font = font; g.fillStyle = colour; g.fillText(t, 60, y, 960) }
+  text(x.name, 916, '400 72px Alata', '#ffffff')
+  text(`${CITY[city].name}, ${x.kind === 'gifts' ? 'from' : 'paid by'} ${s.name}`, 976, '400 40px Roboto', '#d4d4d4')
+  text('startsy world', 1040, '400 34px Alata', '#00de62'); const w = g.measureText('startsy world').width
+  g.font = '400 30px Roboto'; g.fillStyle = '#a3a3a3'; g.fillText('startsy.in', 60 + w + 20, 1040)
   return new Promise((ok) => c.toBlob(ok, 'image/png'))
 }

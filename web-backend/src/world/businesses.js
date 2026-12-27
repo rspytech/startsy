@@ -262,14 +262,4 @@ for (const b of Object.values(BUSINESSES)) {
   b.curve = raw.map((v) => Math.round((1 + (v / mean - 1) * 0.4) * 100) / 100);
 }
 
-// ---- deals between two startups --------------------------------------------------------------------------------------------------------------
 export const feeds = (from, to) => BUSINESSES[from].feeds.includes(to); // the one makes what the other needs
-export const DEAL_DAYS = 2; // one that fits lasts twice as long
-const consumer = (biz) => BUSINESSES[biz].layer > 2;
-export const canPromote = (a, b) => (consumer(a) && consumer(b)) || a === "studio" || b === "studio";
-// What a deal brings the two of them, each as [kind of boost, how much]. kind: "buy" from them, "sell" to them, or "promo".
-export function dealOf(kind, me, them) {
-  if (kind === "promo") { const both = ["want", me === "studio" || them === "studio" ? 1.25 : 1.2]; return { fits: false, days: DEAL_DAYS, mine: both, theirs: both }; }
-  const fits = kind === "buy" ? feeds(them, me) : feeds(me, them), buyer = ["cogs", fits ? 0.85 : 0.9], supplier = ["want", fits ? 1.2 : 1.15];
-  return { fits, days: DEAL_DAYS * (fits ? 2 : 1), mine: kind === "buy" ? buyer : supplier, theirs: kind === "buy" ? supplier : buyer };
-}

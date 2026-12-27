@@ -1,32 +1,94 @@
-// /world/india: all of India in dots. Who builds where, where to open next, and what is going on (founder, 2026-12-25: "a whole map of
-// India to see what others are doing in other cities", "green dots can be the startups and white dots customers").
-import { useMemo, useState } from 'react'
-import { useOutletContext } from 'react-router-dom'
+// /world/india: all of India in dots, and behind every dot its city as a living town. Who builds where, what a city of your own there would
+// change, and the three ways in (founder, 2026-12-25: "a whole map of India to see what others are doing in other cities"; 2026-12-27: "what
+// happens when we expand to other cities, what difference does it make, how do we enter the market").
+import { useCallback, useMemo, useState } from 'react'
+import { useLocation, useNavigate, useOutletContext } from 'react-router-dom'
 import { CITIES } from '../../../../web-backend/src/world/cities.js'
-import { CALAMITY, FOREVER, placeName } from '../../../../web-backend/src/world/economy.js'
-import { CITY, around, cityCost, gainOf, paperDone, shares } from '../../../../web-backend/src/world/engine.js'
-import { PAPERS, STAGES } from '../../../../web-backend/src/world/path.js'
+import { OPEN } from '../../../../web-backend/src/world/deals.js'
+import { thing } from '../../../../web-backend/src/world/life.js'
+import { CALAMITY, FOREVER, isIn, placeName } from '../../../../web-backend/src/world/economy.js'
+import { CITY, around, calm, cityCost, clock, expand, opener, origins, paperDone, shares } from '../../../../web-backend/src/world/engine.js'
+import { BACK, HOUR, PARTNER } from '../../../../web-backend/src/world/numbers.js'
+import { PAPERS } from '../../../../web-backend/src/world/path.js'
 import City, { Cities, suits } from '../City'
-import Dots from '../Dots'
+import { Account } from '../Crew'
+import Living from '../Living'
 import { cheer } from '../Pictures'
 import { Rival } from '../Rivals'
-import { latest, newsIcon, newsText } from '../Startups'
-import { ago, many, real } from '../format'
-import { reach, useMap } from '../map'
+import { byWhom, latest, newsIcon, newsText } from '../Startups'
+import { ago, many, num, pct, real, small } from '../format'
+import { pathOf, reach, useMap, useMore, useThings } from '../map'
 import { S, play, useWorld } from '../store'
-import { Btn, Buy, Fold, Icon, Item, Money, Part, Say } from '../ui'
+import { Thing } from '../Things'
+import { Bar, Btn, Buy, Figures, Fold, Icon, Item, Money, Part, Say, Seg, Tile, Why } from '../ui'
 
 const TAX = 1 // the licence without which nobody sells in a second city
-const by = (id) => (x) => { x.at.push(id) }
-function Branch({ s, id, best }) { // the button that opens a branch
-  const { toast } = useOutletContext()
-  return <Buy name={`Open in ${CITY[id].name}`} label="Open here" cost={cityCost(s, id)} disabled={!paperDone(s, TAX)} best={best} done="double" onBuy={() => { const r = play('city', id); if (r) { cheer(); toast('pin', `You are in ${CITY[id].name} now, city number ${s.at.length}.`) } return r }} />
-}
+const alike = (there, s) => there?.same?.[s.biz] || 0 // so many do the same there
+const lookUp = () => document.querySelector('.w-mid')?.scrollTo({ top: 0, behavior: 'smooth' }) // the picture is above the lists on a phone
 function Paper({ s }) { // what is still missing before a second city
-  const { show } = useOutletContext(), applied = s.papers.some((x) => x[0] === TAX), early = PAPERS[TAX].from > s.stage
-  return <Item icon={early ? 'lock' : 'stamp'} dark={early} hue={1} name={early ? 'A second city' : PAPERS[TAX].name} sub={applied ? 'The tax desk is looking at it' : early ? `Opens with ${STAGES[PAPERS[TAX].from].name}` : 'Needed for a second city'} right={!applied && !early && <Btn small className="shrink-0" onClick={() => show({ page: 'admin', spot: `paper-${TAX}` })}>Get it</Btn>} />
+  const { show } = useOutletContext(), applied = s.papers.some((x) => x[0] === TAX)
+  return <Item icon="stamp" hue={1} name={PAPERS[TAX].name} sub={applied ? 'The tax desk is looking at it' : <>For a second city, <Money n={PAPERS[TAX].cost} /></>} right={!applied && <Btn small tone={s.cash < PAPERS[TAX].cost ? 'quiet' : undefined} className="shrink-0" onClick={() => show({ page: 'admin', spot: `paper-${TAX}` })}>Get it</Btn>} />
 }
-const Place = ({ s, c, gain, pick, best }) => <Item icon="pin" hue={s.hue} name={c.name} sub={<><span className={suits(s.biz, c.id)[1]}>{suits(s.biz, c.id)[0]}</span>{gain > 0 && <>, <Money n={gain} plus /> an hour</>}</>} onOpen={() => pick(c.id)} right={<Branch s={s} id={c.id} best={best} />} />
+
+// ---- a city you are not in yet: how to get in, what that brings, and one button -------------------------------------------------------------------------
+const WAYS = [['Own branch', 'You pay for all of it, and every customer there is yours.'], ['Franchise', 'Somebody there opens it under your name. Half the price, half the customers.'], ['Partner', 'A partner who is at home there opens the door. Half the price, all the customers.']]
+function Helpers({ there }) { // who could be that partner
+  const { open } = useOutletContext(), list = (there?.top || []).filter((c) => c.id !== S.id && (c.game || c.stage >= OPEN)).slice(0, 2)
+  if (!S.user) return <Account>Partners are other founders. Make a free account first, and your startup comes along.</Account>
+  if (S.seat >= 0) return <p className="text-sm text-muted">The founder makes the deals.</p>
+  return <ul className="w-list -mx-3 -mb-3 border-t border-line">{list.map((c) => <Item key={c.id} pic={<Tile biz={c.biz} hue={c.hue} dark={c.game} />} name={c.name} sub={byWhom(c)} onOpen={() => open({ deal: { who: c } })} right={<Btn small className="shrink-0" onClick={() => open({ deal: { who: c } })}>Make a deal</Btn>} />)}</ul>
+}
+function Enter({ s, id, there, opened }) {
+  const help = opener(s, id), [way, setWay] = useState(help ? PARTNER : 0), name = CITY[id].name, r = calm(s), cost = cityCost(s, id, way), { want, net } = expand(s, id, way, alike(there, s))
+  const buy = () => { const done = play('city', id, way); if (done) { const now = calm(S.game); cheer(); lookUp(); opened({ id, want: [r.want, now.want], net: [r.net, now.net] }) } return done }
+  return (
+    <div className="space-y-3 border-t border-line px-3 py-3" data-spot="cities">
+      <h3 className="font-display leading-tight">How do you enter?<Why term="entry" /></h3>
+      <Seg label="How do you enter?" value={way} onChange={setWay} options={WAYS.map(([text], i) => [i, text])} />
+      <p className="min-h-10 text-sm leading-snug text-soft">{way === PARTNER && help ? `${help.name} is at home there and opens the door. Half the price, all the customers.` : WAYS[way][1]}</p>
+      {way === PARTNER && !help ? <Helpers there={there} /> : (
+        <>
+          <Figures list={[['Customers', `+${small(want)}`, 'demand'], ['Net profit', `${net < 0 ? '−' : '+'}§${num(Math.abs(net))}`, 'net', net > 0 ? 'text-go' : 'text-alert'], ['Paid back in', net > 0 ? real((cost / net) * HOUR) : 'Never', 'payback']]} />
+          {paperDone(s, TAX) ? <Buy name={`Open in ${name}`} label={`Open in ${name}`} cost={cost} best className="wide" done="double" onBuy={buy} /> : <ul className="-mb-3"><Paper s={s} /></ul>}
+        </>
+      )}
+    </div>
+  )
+}
+function Opened({ x, s, next }) { // what it has changed
+  const { open } = useOutletContext()
+  const line = (name, [was, now], show) => <p className="flex items-center justify-between gap-3 text-sm"><span className="text-muted">{name}</span><span className="tnum flex items-center gap-1.5 whitespace-nowrap"><span className="text-muted">{show(was)}</span><Icon name="open" size={14} className="-rotate-90 text-muted" /><span className="font-medium text-go">{show(now)}</span></span></p>
+  return (
+    <div className="space-y-2.5 border-t border-line px-3 py-3" aria-live="polite">
+      <p className="font-display text-gold">City number {s.at.length}. A new team starts there today</p>
+      {line('Customers an hour', x.want, (n) => small(n))}
+      {line('Net profit an hour', x.net, (n) => <Money n={n} />)}
+      <div className="flex gap-2"><Btn tone="quiet" className="flex-1" onClick={next}>All of India</Btn><Btn tone="quiet" className="flex-1" onClick={() => open({ tell: { what: 'city', city: x.id } })}>Post</Btn></div>
+    </div>
+  )
+}
+
+// ---- a city you are in, and all of them ---------------------------------------------------------------------------------------------------------------
+const from = (s) => { const list = origins(s).sort((a, b) => b.want - a.want), all = list.reduce((n, x) => n + x.want, 0); return list.map((x) => ({ ...x, part: x.want / all })) } // the city with the most customers first
+function Here({ s, id }) {
+  const x = from(s).find((c) => c.city === id), rival = shares(s).find((c) => c.city === id), name = CITY[id].name
+  return (
+    <ul className="w-list border-t border-line">
+      <Item icon="people" hue={s.hue} name={`${small(x.want)} customers an hour`} sub={`${pct(x.part)} of all yours`} />
+      {rival && <Rival s={s} x={rival} name="Your share of the city" icon="chart" />}
+      {s.franchise?.includes(id) && <Item icon="shake" hue={s.hue} name="A franchise" sub="Buy it back, and all of its customers are yours" right={<Buy name={`Buy back the branch in ${name}`} label="Buy back" cost={cityCost(s, id, BACK)} done="double" onBuy={() => play('city', id, BACK)} />} />}
+    </ul>
+  )
+}
+function Things({ id, see }) { // what founders have bought or given there
+  const navigate = useNavigate(), drawn = useThings(id), list = [...drawn, ...useMore(id)], of = (x) => (x.mine ? 'yours' : x.name || 'a member')
+  return list.length > 0 && <Fold bare name="Homes, cars and more" right={list.length}><ul className="-my-2">{list.map((x, i) => <Item key={i} pic={<Thing id={x.what} hue={x.hue} className="!h-10 !w-14 shrink-0" />} name={thing(x.what).name} sub={x.mine && thing(x.what).kind !== 'gifts' ? 'Yours' : thing(x.what).kind === 'gifts' ? `Given by ${x.mine ? 'you' : x.name || 'a member'}` : `Of ${of(x)}`} onOpen={() => (i < drawn.length ? see(x) : navigate(pathOf(x)))} />)}</ul></Fold>
+}
+const Yours = ({ s, pick }) => (
+  <Fold name="Your cities" right={`${s.at.length} of ${CITIES.length}`}>
+    <ul className="-mt-2">{from(s).map((x) => <li key={x.city}><button type="button" onClick={() => pick(x.city)} className="flex min-h-11 w-full items-center gap-3 text-left text-sm hover:text-go"><span className="min-w-0 flex-1"><span className="mb-1.5 flex justify-between gap-3"><span className="truncate">{CITY[x.city].name}{s.franchise?.includes(x.city) && <span className="text-muted">, franchise</span>}</span><span className="tnum shrink-0 text-muted">{small(x.want)} an hour</span></span><Bar k={x.part} thin /></span></button></li>)}</ul>
+  </Fold>
+)
 function News({ env, news, players, pick }) { // floods, festivals, and what the others are up to
   const sky = env.now.filter((x) => x.kind === 'calamity'), line = 'flex min-h-10 w-full items-center gap-2.5 text-left text-sm'
   return (
@@ -41,23 +103,30 @@ function News({ env, news, players, pick }) { // floods, festivals, and what the
 }
 
 export default function India() {
-  const { game: s, news: fresh } = useWorld(), map = useMap(), [picked, setPicked] = useState(null), env = around(s), news = latest(map.news, fresh), ready = paperDone(s, TAX), here = s.at.includes(picked), rival = here && shares(s).find((x) => x.city === picked)
+  const { game: s, news: fresh } = useWorld(), map = useMap(), { state } = useLocation(), navigate = useNavigate(), picked = CITY[state?.city] ? state.city : null, [done, setDone] = useState(null)
+  const env = around(s), news = latest(map.news, fresh), ready = paperDone(s, TAX), there = map.cities[picked], here = s.at.includes(picked)
   const key = JSON.stringify(Object.entries(reach(s)).map(([id, v]) => [id, Math.round(v * 40) / 40])), mine = useMemo(() => Object.fromEntries(JSON.parse(key)), [key]) // drawn again only when it shows
-  const pick = (id) => { setPicked(id); if (id) document.querySelector('.w-mid')?.scrollTo({ top: 0, behavior: 'smooth' }) } // the map is above the lists on a phone
-  const list = CITIES.filter((c) => !s.at.includes(c.id)).map((c) => { const gain = gainOf(s, by(c.id)); return { c, gain, back: gain > 0 ? cityCost(s, c.id) / gain : Infinity } }).sort((a, b) => (a.back === b.back ? b.c.size - a.c.size : a.back - b.back)).slice(0, 3) // the three that would pay back soonest
+  const pick = useCallback((id) => { // the address remembers it: whoever visits a startup there comes back into the same town
+    navigate('/world/india', { replace: true, state: id ? { city: id } : null })
+    if (id) lookUp()
+  }, [navigate])
+  const list = !ready ? [] : CITIES.filter((c) => !s.at.includes(c.id)).map((c) => { const way = opener(s, c.id) ? PARTNER : 0, gain = expand(s, c.id, way, alike(map.cities[c.id], s)).net; return { c, gain, back: gain > 0 ? cityCost(s, c.id, way) / gain : Infinity } }).sort((a, b) => (a.back === b.back ? b.c.size - a.c.size : a.back - b.back)).slice(0, 3) // the three that would pay back soonest
+  const place = ({ c, gain }, best) => <Item key={c.id} icon="pin" hue={s.hue} name={c.name} sub={<><span className={suits(s.biz, c.id)[1]}>{suits(s.biz, c.id)[0]}</span>{gain > 0 && <>, <Money n={gain} plus /> an hour</>}</>} onOpen={() => pick(c.id)} right={best && <Btn small className="shrink-0" onClick={() => pick(c.id)}>Look</Btn>} />
   return (
     <>
-      <Dots mine={mine} cities={map.cities} home={[...s.at]} news={news[0] && Date.now() - news[0].n < 6e5 ? news[0].city : null} tips={list.map((x) => x.c.id)} picked={picked} onPick={pick} />
+      <Living mine={mine} cities={map.cities} home={[...s.at]} news={news[0] && Date.now() - news[0].n < 6e5 ? news[0].city : null} tips={list.map((x) => x.c.id)} picked={picked} find={state?.see} onPick={pick} visit hour={clock(s.t).hour} sky={env.now.filter((x) => x.kind === 'calamity' && isIn(x.at, picked)).map((x) => x.what)} />
       <main className="w-page"><Part does="city">
         {picked ? (
-          <City id={picked} biz={s.biz} there={map.cities[picked]} here={here} env={env} me={S.id} ranks onClose={() => pick(null)} action={here ? <span className="flex shrink-0 items-center gap-1.5 text-[0.8125rem] text-go"><Icon name="tick" size={16} />{picked === s.city ? 'Home' : 'You are here'}</span> : <Branch s={s} id={picked} best />}>
-            {rival ? <ul className="w-list border-t border-line"><Rival s={s} x={rival} name="Your customers" icon="people" /></ul> : !here && !ready && <ul className="border-t border-line px-3"><Paper s={s} /></ul>}
+          <City id={picked} biz={s.biz} there={there} here={here} env={env} me={S.id} ranks onClose={() => pick(null)} action={here && <span className="flex shrink-0 items-center gap-1.5 text-[0.8125rem] text-go"><Icon name="tick" size={16} />{picked === s.city ? 'Home' : 'You are here'}</span>}>
+            {!here ? <Enter key={picked} s={s} id={picked} there={there} opened={setDone} /> : done?.id === picked ? <Opened x={done} s={s} next={() => { setDone(null); pick(null) }} /> : <Here s={s} id={picked} />}
+            <Things id={picked} see={(x) => { navigate('/world/india', { replace: true, state: { city: picked, see: `${x.id}:${x.what}` } }); lookUp() }} />
           </City>
         ) : (
           <>
-            <ul className="w-box w-list" data-spot="cities">{!ready ? <Paper s={s} /> : list.length ? <Place s={s} {...list[0]} pick={pick} best /> : <Item icon="crown" hue={1} name="You are everywhere" sub="No city left in India without you" />}</ul>
-            <Fold name="All cities" right={`${s.at.length} of ${CITIES.length}`}>
-              {ready && list.length > 1 && <ul className="-mt-3">{list.slice(1).map((x) => <Place key={x.c.id} s={s} {...x} pick={pick} />)}</ul>}
+            <ul className="w-box w-list" data-spot="cities">{!ready ? <Paper s={s} /> : list.length ? place(list[0], true) : <Item icon="crown" hue={1} name="You are everywhere" sub="No city left in India without you" />}</ul>
+            {s.at.length > 1 && <Yours s={s} pick={pick} />}
+            <Fold name="All cities" right={CITIES.length}>
+              {list.length > 1 && <ul className="-mt-3">{list.slice(1).map((x) => place(x))}</ul>}
               <Cities value="" onChange={pick} className="mt-2 w-full" more={(id) => (s.at.includes(id) ? 'You are here' : `${many(map.cities[id]?.n || 0, 'startup')}`)} />
             </Fold>
             <News env={env} news={news} players={map.players} pick={pick} />

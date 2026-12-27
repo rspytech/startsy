@@ -36,4 +36,3 @@ export default function FeedList({ feed, topics = [], empty, insert = null }) {
   )
 }
 
-export const FeedEmpty = Empty

@@ -28,7 +28,7 @@ test("an announcement for whoever has no startup, news for whoever has one or wo
   assert.ok(!/Your startup in startsy world|Open startsy"/.test(none.html), "one green button");
   assert.match(none.text, /Play startsy world: http/);
 
-  for (const part of [/Your startup in startsy world/, /Tadka Town/, /in Pune/, /Worth/, />Rank</, /New in the game/, /Hire a real builder/, /Open startsy/]) assert.match(mine.html, part);
+  for (const part of [/Your startup in startsy world/, /Tadka Town/, /in Pune/, /Worth/, />Rank</, /New in the game/, /Find a co-founder/, /Open startsy/]) assert.match(mine.html, part);
   assert.ok(!/How it works|town\.png/.test(mine.html));
   assert.ok(!/undefined|NaN|null/.test(mine.html + mine.text + none.html + none.text));
   assert.match(mine.text, /Tadka Town in startsy world: .+ S bills/);

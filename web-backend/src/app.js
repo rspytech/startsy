@@ -19,7 +19,6 @@ import hq from "./routes/hq.js";
 import events from "./routes/events.js";
 import feedback from "./routes/feedback.js";
 import push from "./routes/push.js";
-import game from "./routes/game.js";
 import play from "./routes/play.js";
 import home from "./routes/home.js";
 import world from "./routes/world.js";
@@ -69,7 +68,6 @@ app.use("/web/v1", home); // the whole Community page in one answer
 app.use("/web/v1/auth", auth);
 app.use("/web/v1", push); // phone notifications for the startsy app
 app.use("/web/v1", events); // the site's own visit counter (admin Insights)
-app.use("/web/v1", game); // the home-page game
 app.use("/web/v1", play); // the levels game on /search
 app.use("/web/v1", appUpdate); // the newest version of the Android app
 app.use("/web/v1", pulse); // totals for the phone widget

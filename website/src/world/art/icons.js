@@ -133,7 +133,6 @@ const I = {
   paddle: 'o2,0,10,11,C r3,4,8,5,C r6,10,2,6,b r5,10,4,1,k o11,10,5,5,y d12,11,Y d14,13,Y',
   bath: 'r2,3,1,5,m r3,2,3,1,m d6,3,c d5,5,c o7,5,4,4,c o11,6,3,3,c r0,8,16,2,w f w,1,10,15,10,13,14,3,14 r3,14,2,2,m r11,14,2,2,m',
 }
-export const ICON_NAMES = Object.keys(I)
 
 const mix = (hex, to, k) => { const n = parseInt(hex.slice(1), 16), t = to; return '#' + [16, 8, 0].map((s) => Math.round(((n >> s) & 255) * (1 - k) + t * k).toString(16).padStart(2, '0')).join('') }
 const made = new Map()
