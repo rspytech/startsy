@@ -44,11 +44,12 @@ export class City extends Houses {
   set({ hour, cards, things = NONE, festival = false }) {
     if (things.length && !this.sheet) picture('city').then((x) => { this.sheet = x; this.things = null }, () => {}) // without its pictures the town is still a town
     if (cards === this.cards && things === this.things && festival === this.festival && isDark(hour) === this.lampLit && Math.abs(hour - this.hour) < 3) return
-    Object.assign(this, { hour, cards, things, festival, lampLit: isDark(hour) })
+    Object.assign(this, { hour, cards, things, festival, lampLit: isDark(hour), afloat: things.some((o) => ['sea', 'isles'].includes(thing(o.what)?.kind)) }) // afloat: there is something to see out there
     this.plan()
   }
-  look(X, Y) { // so that this place is in the middle, but never beyond the edge
-    const { w, h, left, top } = this, held = (v, size, all) => Math.max(size / 2, Math.min(all - size / 2, v))
+  look(X, Y) { // so that this place is in the middle, but never beyond the edge, nor so far out that only water is in sight
+    const { w, h, left, top } = this, out = this.sea && !this.afloat ? ((X - this.ox) / 16 + (Y - this.oy) / 8) / 2 - (14 + w / 64 + h / 32) : 0, held = (v, size, all) => Math.max(size / 2, Math.min(all - size / 2, v))
+    if (out > 0) { X -= out * 16; Y -= out * 8 }
     this.eye = [held(X, w, this.W), held(Y, h, this.H)]
     this.left = Math.round(this.eye[0] - w / 2); this.top = Math.round(this.eye[1] - h / 2)
     if (left !== this.left || top !== this.top) this.moved = true
@@ -125,13 +126,14 @@ export class City extends Houses {
       if (!q) return
       const [X, Y] = roof(q), D = q.x1 + q.y1
       up.push({ d: D, at: seen(q, h) }); signs.push(...shown(q).map((at) => ({ d: D, at })))
-      to.homes[c.mine ? 'me' : c.id] = [X, Y + (h >> 1)]
+      to.homes[c.mine ? 'me' : c.id] = [X, Math.min(Y - 18 + (h >> 1), Y - 52 + (this.h >> 1))] // the whole house with its sign, and where that is too much, the sign
       if (c.mine) to.homes.door = [q.x1 + 0.46, q.y1 + 0.4]
       if (q.k < 2) to.doors.push({ way: 'x', on: q.y1 + 0.35, at: (q.x0 + q.x1) / 2 })
       if (q.k !== 1) to.doors.push({ way: 'y', on: q.x1 + 0.35, at: (q.y0 + q.y1) / 2 })
       to.todo.push({ is: 'startup', ...q, ...c, name: fits(c.name) ? c.name : '', first: !n, who: n + 1 })
     })
-    if (first && to.homes.me) this.look(...to.homes.me)
+    const start = to.homes.me || to.homes[cards[0]?.id]
+    if (first && start) this.look(...start)
     if (this.sheet) this.theirs(to, { lots, settle, hides, seen, over, up, signs })
     // homes and gardens fill the rest: low ones in front
     for (const b of blocks) {

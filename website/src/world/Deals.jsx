@@ -8,7 +8,7 @@ import { Spinner, useLoad } from '../components/ui'
 import { api } from '../lib/api'
 import { BUSINESSES, BUSINESS_IDS, feeds } from '../../../web-backend/src/world/businesses.js'
 import { LENGTHS, LEVEL, LEVELS, OPEN, ORDER, ROUNDS, fair, feeOf, matches, needsOf, sideOf, suggest, verdict, weigh } from '../../../web-backend/src/world/deals.js'
-import { CITY, dealsOf, worthOf } from '../../../web-backend/src/world/engine.js'
+import { CITY, dealsOf, paperDone, worthOf } from '../../../web-backend/src/world/engine.js'
 import { DAY } from '../../../web-backend/src/world/numbers.js'
 import { rivalsAt } from '../../../web-backend/src/world/rivals.js'
 import { Account } from './Crew'
@@ -99,6 +99,7 @@ export function Deal({ who, a, toast, open, onClose }) { // who: the other start
             <Half title="They give" value={take} sum={(way, k) => A.gets[way]?.[k] ?? fee(k)} say={says.u} changed={was && String(was.u) !== String(take) && signs} fixed={fixed} onChange={(u) => set({ u })} />
           </div>
           <div className="flex items-center gap-3"><span className="text-sm text-muted">For</span><Seg label="How long" className="flex-1" value={terms.days} onChange={(days) => set({ days })} options={LENGTHS.map((d) => [d, real(d * DAY)])} /></div>
+          {who.city && !S.game.at.includes(who.city) && paperDone(S.game, 1) && <p className="text-[0.8125rem] text-soft">They are at home in {CITY[who.city].name}. While the deal runs, your branch there costs half.</p>}
           {P.n > 0 && <p className="tnum text-[0.8125rem] text-gold">Deal number {P.n + 1} together: help counts {Math.round(LEVEL * Math.min(LEVELS, P.n) * 100)}% more</p>}
         </>
       )}
