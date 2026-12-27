@@ -609,6 +609,11 @@ for (const screen of Object.keys(screens)) {
     const back = page.getByRole('button', { name: `Buy back the branch in ${city}` })
     await back.click()
     await back.waitFor({ state: 'detached' })
+    await fits(page)
+    const more = saved(page) // and then it can grow there
+    await page.getByRole('button', { name: `Grow in ${city}` }).click()
+    await page.getByRole('img', { name: '1 of 5 steps' }).waitFor()
+    assert.ok(!(await more).reset, 'the server agrees with a step of growing')
     await page.getByRole('button', { name: 'Back to all of India' }).click()
 
     await page.getByText('All cities').click()

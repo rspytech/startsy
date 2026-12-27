@@ -92,6 +92,7 @@ export function doing(s, [kind, i, n = 1]) {
   if (kind === 'chan') return { icon: chan(i)[2], name: chan(i)[0], more: s.chan[i] ? `Level ${s.chan[i] + n}` : 'Start', page: 'marketing', spot: `chan-${i}` }
   if (kind === 'head') return { icon: 'person', name: TEAM[i][0], more: s.team[i] ? 'Train' : 'Hire', page: 'admin', spot: `head-${i}`, choose: !s.team[i] }
   if (kind === 'up') return { icon: upIcon(s.biz, i), name: B.ups[i][0], more: upDoes(s.biz, i), page: 'product', spot: 'rating' }
+  if (kind === 'grow') return { icon: 'pin', name: CITY[i].name, more: 'Grow there', page: 'india', spot: 'cities', city: i }
   return { icon: 'pin', name: CITY[i].name, more: n === PARTNER ? 'Your partner opens the door' : n === BACK ? 'Buy the franchise back' : 'Open a branch', page: 'india', spot: 'cities', city: i }
 }
 // What somebody else in the same startup has just done, in a few words; nothing for what nobody needs to know.
@@ -105,6 +106,7 @@ export function did(s, [kind, a, b]) {
   if (kind === 'up') return BUSINESSES[s.biz].ups[a][0]
   if (kind === 'price') return `Price: ${PRICES[a].name}`
   if (kind === 'city') return b === BACK ? `${CITY[a].name} is all yours again` : `Open in ${CITY[a].name}`
+  if (kind === 'grow') return `Grown in ${CITY[a].name}`
   if (kind === 'paper') return `Applied: ${paperName(s.biz, a)}`
   if (kind === 'office') return OFFICES[s.office]
   if (kind === 'safe') return `Insurance ${s.safe ? 'on' : 'off'}`

@@ -6,7 +6,7 @@
 //   on(fn)           hears what happens (a badge, a surprise, an issue, a calamity), for the sounds and the notices
 import { useSyncExternalStore } from 'react'
 import * as E from '../../../web-backend/src/world/engine.js'
-import { VERSION } from '../../../web-backend/src/world/numbers.js'
+import { HARDER, VERSION } from '../../../web-backend/src/world/numbers.js'
 import { renew } from '../../../web-backend/src/world/since.js'
 import { api } from '../lib/api'
 import { send } from '../lib/live'
@@ -363,7 +363,8 @@ export function enter(user) {
 function wakeUp(x, user) {
   const { game, ...rest } = x
   L = rest; S.user = user; S.game = game; S.phase = 'ready'
-  if (game.v !== VERSION) { L.log.push([game.t - L.last, 'renew', Math.floor(game.cash), [...game.line], [...game.chan]]); L.last = game.t; renew(game) } // a guest's startup from before the rules changed: the server hears later what they had
+  if (game.v < HARDER) { L.log.push([game.t - L.last, 'renew', Math.floor(game.cash), [...game.line], [...game.chan]]); L.last = game.t }
+  renew(game) // a guest's startup from before the rules changed: the server hears later what they had
   catchUp(); save(); changed()
 }
 const fresh = (s, seed) => { S.game = s; S.phase = 'ready'; S.report = null; S.wall = false; L = { user: null, by: L?.by || by(), base: 0, acked: 0, first: '', parts: [], log: [], last: 0, from: 0, opened: Date.now(), seed } }

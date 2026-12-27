@@ -3,7 +3,7 @@
 // The website plays with this file at once and the server plays the same moves again before it believes them, so both must always
 // get the same result: only + - * / and Math.floor/min/max/round/ceil/sqrt/imul here (Math.pow and the like may differ between
 // machines), and never the real time or Math.random. No imports from outside this folder.
-import { AIMED, BACK, BRANCH, BRANCH_ADDS, BRANCH_GROW, CHANNELS, DAY, DOUBLE, ENTRY, FEELS, FILLED, FRANCHISE, GRACE, HEADS, HEAD_STEP, HOUR, HURRY, LEARNS, LINES, LOTS, MARGIN, MONTH, NOTICE, OFFICE, OPENS, PARTNER, PAY_GROW, PRICES, RESALE, SALE, SEARCH, SERVING, SKILL, SPREAD, STAFF, STANDS, UPGRADES, VERSION, VESTING, WALKIN, WASTE, YEAR, YEARS, hash } from "./numbers.js";
+import { AIMED, BACK, BRANCH, BRANCH_ADDS, BRANCH_GROW, CHANNELS, DAY, DOUBLE, ENTRY, FEELS, FILLED, FRANCHISE, GRACE, GROWS, HEADS, HEAD_STEP, HOUR, HURRY, LEARNS, LINES, LOTS, MARGIN, MONTH, NOTICE, OFFICE, OPENS, PARTNER, PAY_GROW, PRICES, RESALE, SALE, SEARCH, SERVING, SKILL, SPREAD, STAFF, STANDS, UPGRADES, VERSION, VESTING, WALKIN, WASTE, YEAR, YEARS, hash } from "./numbers.js";
 import { BADGE, BADGES, FREE, GIFTS, GIFT_FROM, PAPERS, ROUNDS, STAGES, USES, liftOf } from "./path.js";
 import { BUSINESSES, FAVOURITE, LAYERS } from "./businesses.js";
 import { CITIES, MINDS } from "./cities.js";
@@ -53,7 +53,8 @@ export const paperDone = (s, k) => s.papers.some((p) => p[0] === k && p[1] <= s.
 export const around = (s) => s.env || NORMAL; // how things are: prices, moods, banks, calamities
 // Everybody the startup can reach: how many of each kind of mind live in its cities, counted in home cities, and how willing they
 // are to buy at the moment. goods: how much dearer everything it needs is; rivals: the cities it shares with others (below).
-const crowds = new WeakMap(), weight = (s, c, i) => (i ? CITY[c].size * BRANCH_ADDS * (s.franchise?.includes(c) ? ENTRY[FRANCHISE].brings : 1) : 1);
+export const grownIn = (s, c) => s.grown?.[c] || 0; // the steps it has grown in a city
+const crowds = new WeakMap(), weight = (s, c, i) => (i ? CITY[c].size * BRANCH_ADDS * (s.franchise?.includes(c) ? ENTRY[FRANCHISE].brings : 1) : 1) * (1 + (i ? GROWS.AWAY : GROWS.HOME) * grownIn(s, c)); // counted anew when s.at is a new list
 export function crowd(s) {
   const kept = crowds.get(s.at), env = around(s);
   if (kept && kept.n === s.at.length && kept.env === env) return kept;
@@ -92,11 +93,12 @@ export const reasons = (a, b, city) => { // why more people go to a than to b: o
 };
 // The part of the startup that is in the middle of a calamity: 0 to 1.
 export const partIn = (s, place) => { let all = 0, hit = 0; s.at.forEach((c, i) => { const w = weight(s, c, i); all += w; if (isIn(place, c)) hit += w; }); return hit / all; };
-// What every city brings: [{ city, want: customers an hour }], all of them together are the demand.
+// What every city brings: [{ city, want: customers an hour, rev: revenue an hour }], all of them together are the demand and what the products sell.
 export function origins(s) {
   const r = calm(s), kept = Object.fromEntries(shares(s).map((x) => [x.city, x.keeps])), all = [0, 0, 0, 0];
   const list = crowd(s).parts.map(([city, part]) => [city, part.map((v, k) => { const n = v * (kept[city] ?? 1); all[k] += n; return n; })]);
-  return list.map(([city, part]) => ({ city, want: r.want * r.who.reduce((n, w, k) => n + (w * part[k]) / all[k], 0) }));
+  const sales = r.lines.reduce((n, l) => n + (l?.rev || 0), 0);
+  return list.map(([city, part]) => { const share = r.who.reduce((n, w, k) => n + (w * part[k]) / all[k], 0); return { city, want: r.want * share, rev: sales * share }; });
 }
 // What a city would change, before anybody has paid for it: more customers and more net profit an hour. n: so many do the same there
 // already, each of them taken to be as good as this startup.
@@ -147,7 +149,7 @@ export const wageOf = (s, h) => wage(h, s.team[h], personOf(s, h).pay);
 export const vested = (s, h) => { const [, since, part] = s.crew[h]; return part * Math.min(1, (s.t - since) / (VESTING * MONTH * DAY)); }; // what a co-founder has earned of their part by now
 export const monthly = (h, level, part) => wage(h, Math.max(1, level), part) * 24 * MONTH;
 // What a co-founder may do: everything that is going on, and all of their own department. The rest is for the founder to decide.
-const ANYBODY = ["tap", "catch", "ev", "mend", "call", "ease", "goal", "visit"], DUTY = [["line", "less", "city"], ["chan", "pause", "move"], ["paper", "safe", "repay"], ["up", "price"], ["office", "head", "fire"]];
+const ANYBODY = ["tap", "catch", "ev", "mend", "call", "ease", "goal", "visit"], DUTY = [["line", "less", "city", "grow"], ["chan", "pause", "move"], ["paper", "safe", "repay"], ["up", "price"], ["office", "head", "fire"]];
 export const may = (h, [kind, a]) => ANYBODY.includes(kind) || DUTY[h].includes(kind) || (kind === "auto" && a === h);
 export const leader = (s) => { // whose part is the highest: a co-founder's department, or -1 for the founder, also when two have the same. Only they part with a co-founder
   const list = Object.entries(s.crew).sort((a, b) => b[1][2] - a[1][2]), [[h, c] = [], next] = list, more = (x) => c[2] > x + 1e-9;
@@ -434,6 +436,19 @@ export const noticePay = (s, h) => Math.ceil(wageOf(s, h) * NOTICE);
 export const afterSwap = (level) => Math.ceil(level * 0.8); // a part of what was learned goes with whoever goes
 export const resale = (s, i, n) => Math.floor(price(LINES[i], s.line[i] - n, n) * RESALE);
 export const cityCost = (s, id, way = 0) => Math.ceil(BRANCH * pow(BRANCH_GROW, (way === BACK ? s.at.indexOf(id) : s.at.length) - 1) * CITY[id].size * ENTRY[way].cost);
+export function growCost(s, id) {
+  const gross = s.days.slice(-3).reduce((most, d) => Math.max(most, (d[1 + REV] - d[1 + COGS]) / 24), calm(s).gross), i = s.at.indexOf(id), level = grownIn(s, id);
+  const adds = (weight(s, id, i) / (1 + (i ? GROWS.AWAY : GROWS.HOME) * level)) * (i ? GROWS.AWAY : GROWS.HOME);
+  return Math.ceil((gross * GROWS.HOURS * adds * pow(GROWS.STEP, level)) / crowd(s).W);
+}
+export const canGrow = (s, id) => s.at.length > 1 && s.at.includes(id) && !s.franchise?.includes(id) && grownIn(s, id) < GROWS.MOST; // from the second city on; a franchise is bought back first
+const grow = (s, id) => { s.grown = { ...s.grown, [id]: grownIn(s, id) + 1 }; s.at = [...s.at]; };
+export function growth(s, id) { // what one more step there would bring an hour
+  const c = copy(s), at = (x) => origins(x).find((o) => o.city === id), was = at(s);
+  grow(c, id);
+  const now = at(c);
+  return { want: now.want - was.want, rev: now.rev - was.rev, net: calm(c).net - calm(s).net };
+}
 export const opener = (s, id) => dealsOf(s).find((d) => d.city === id); // a partner who is at home there
 const copy = (s) => ({ ...s, line: [...s.line], chan: [...s.chan], off: [...s.off], team: [...s.team], ups: [...s.ups] });
 export function gainOf(s, change) { // how much more net profit an hour this would bring
@@ -463,6 +478,7 @@ export function advice(s, reachable = Infinity) {
   }
   const into = (id, way) => add(["city", id, way], cityCost(s, id, way), (x) => enter(x, id, way));
   if (paperDone(s, 1)) for (const { id } of CITIES) if (!s.at.includes(id)) into(id, opener(s, id) ? PARTNER : 0); else if (s.franchise?.includes(id)) into(id, BACK);
+  for (const id of s.at) if (canGrow(s, id)) add(["grow", id], growCost(s, id), (x) => grow(x, id));
   return out.sort((a, b) => a.back - b.back || a.cost - b.cost);
 }
 function buyFor(s, h) { // a head with a free hand buys what pays back soonest, never more than a seventh of the cash
@@ -572,6 +588,11 @@ const ACTS = {
     if (!paperDone(s, 1) || !spend(s, cityCost(s, id, way))) return null;
     enter(s, id, way); touched(s);
     return { city: id };
+  },
+  grow(s, id) {
+    if (!Object.hasOwn(CITY, id) || !canGrow(s, id) || !spend(s, growCost(s, id))) return null;
+    grow(s, id); touched(s);
+    return { grown: grownIn(s, id) };
   },
   office(s) {
     const O = OFFICE[s.office + 1];

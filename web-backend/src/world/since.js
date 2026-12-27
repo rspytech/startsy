@@ -3,10 +3,10 @@
 // improvements, papers, cities, rounds and badges stay as they were, every department keeps what it has learned for whoever is hired next, and startsy pays
 // for finding them this once: without that, big ones would work for hours to be where they were.
 import { USUAL, act, empty, valueOf } from "./engine.js";
-import { VERSION } from "./numbers.js";
+import { HARDER, VERSION } from "./numbers.js";
 
 export function renew(s) {
-  if (s.v >= VERSION) return s;
+  if (s.v >= HARDER) { s.v = VERSION; return s; } // nothing to change: what came later is simply not there yet
   delete s.who; delete s.outside;
   Object.assign(s, { v: VERSION, old: s.team.flatMap((n, h) => (n ? [h] : [])), franchise: [], staff: {}, left: {}, hired: 0, holders: [], red: 0, asked: null, ev: null, evs: [] }); // old: the jobs startsy finds somebody for; whoever has this list is told once what is new. The questions are other ones now
   s.team.forEach((n, h) => { if (n && !s.crew[h]) empty(s, h, n); });

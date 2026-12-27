@@ -267,6 +267,25 @@ test("a city is split between those who do the same: the better strategy wins, s
   assert.ok(best(two) < best(alone), "with somebody next door the best price is a lower one");
 });
 
+test("growing in a city: more customers and revenue there, five steps, and nothing for whoever isn't there", () => {
+  const s = mid({ t: 10, cash: 1e12, line: [48, 32, 9, 0, 0, 0] }), was = E.calm(s), sum = (x) => E.origins(x).reduce((n, o) => n + o.rev, 0), at = (x, id) => E.origins(x).find((o) => o.city === id);
+  assert.ok(Math.abs(sum(s) / was.rev - 1) < 1e-9, "the revenue of all cities is what the products sell");
+  for (const id of s.at) {
+    const x = copy(s), e = E.growth(x, id), cost = E.growCost(x, id), cash = x.cash;
+    assert.deepEqual(E.act(x, ["grow", id]), { grown: 1 }); assert.equal(cash - x.cash, cost);
+    assert.ok(e.rev > 0 && e.want > 0 && Math.abs(at(x, id).rev - at(s, id).rev - e.rev) < 1e-6 && Math.abs(E.calm(x).net - was.net - e.net) < 1e-6, `${id}: what was promised is what comes`);
+    assert.ok(E.calm(x).rev > was.rev && E.growCost(x, id) > cost * 3.8 && E.growCost(x, id) < cost * 4.2);
+    for (let k = 0; k < 4; k++) assert.ok(E.act(x, ["grow", id]));
+    assert.equal(E.act(x, ["grow", id]), null, "five steps");
+  }
+  const earned = mid({ days: [[1, 24e6, 0, 0, 0, 0, 0, 0, 0]] }), idle = { ...earned, off: [0, 1] }; assert.equal(E.growCost(idle, "pune"), E.growCost(earned, "pune"), "a pause in marketing makes it no cheaper");
+  const half = copy(s); E.act(half, ["city", "delhi", 1]); assert.equal(E.act(half, ["grow", "delhi"]), null, "a franchise is bought back first"); E.act(half, ["city", "delhi", 3]); assert.ok(E.act(half, ["grow", "delhi"]));
+  for (const bad of [["grow", "leh"], ["grow", "toString"], ["grow"], ["grow", 0]]) assert.equal(E.act(copy(s), bad), null, bad.join());
+  assert.equal(E.act(mid({ at: ["pune"], cash: 1e12 }), ["grow", "pune"]), null); assert.equal(E.act(mid({ cash: 5 }), ["grow", "pune"]), null);
+  assert.ok(E.may(0, ["grow", "pune"]) && !E.may(1, ["grow", "pune"]));
+  const now = mid({ v: 2, crew: { 1: ["x", 5, 0.2, 0] } }), before = copy(now); assert.deepEqual(renew(now), { ...before, v: VERSION }, "a startup from the version before keeps everybody");
+});
+
 test("a new city brings customers and a team that serves them: a branch, a franchise or a partner who is at home there", () => {
   const s = mid({ t: 10, cash: 1e9, line: [48, 32, 9, 0, 0, 0] }), was = E.calm(s), at = (s, id) => E.origins(s).find((o) => o.city === id).want, go = (way, more) => { const x = copy({ ...s, ...more }); return [E.act(x, ["city", "delhi", way]), x]; };
   const deal = { deals: [{ id: "a", name: "Ghar", biz: "home", city: "delhi", to: 1e9, does: [] }] };

@@ -6,7 +6,8 @@
 
 export const HOUR = 60, DAY = 24 * HOUR, OPENS = 8 * HOUR; // in seconds of play; a new startup opens its doors at 8 in the morning
 export const MONTH = 30, YEAR = 360; // in days: a month is twelve real hours
-export const VERSION = 2; // raise it when a number or a rule changes: a page with older rules is asked to load again
+export const VERSION = 3; // raise it when a number or a rule changes: a page with older rules is asked to load again
+export const HARDER = 2; // the version that let every team go once (since.js): only a startup from before it is changed
 export const hash = (a, b = 0, c = 0) => { // 0 to 1, always the same for the same three numbers
   let h = Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263) + Math.imul(c | 0, 1274126177);
   h = Math.imul(h ^ (h >>> 13), 1274126177);
@@ -106,6 +107,10 @@ export const MARGIN = 0.65;
 // More cities: the second one costs BRANCH, each next one BRANCH_GROW times more, times the city's size. Your home city counts as
 // one, whichever it is, so nobody starts behind; every other city adds BRANCH_ADDS of its size: customers, and a team that serves them.
 export const BRANCH = 6e5, BRANCH_GROW = 2, BRANCH_ADDS = 0.1;
+// Growing in a city one is in (founder, 2026-12-28: "I must be able to do something for increasing the customers/revenue"): more customers and a team that
+// serves them, up to MOST steps in each city. A step makes the home city HOME bigger or a branch AWAY, and costs so many HOURS of the gross profit it adds
+// (the best of the last days counts, so that a pause in marketing makes nothing cheaper), each further step in the same city STEP times more.
+export const GROWS = { HOME: 0.1, AWAY: 0.5, MOST: 5, STEP: 4, HOURS: 300 };
 // Three ways into a city (founder, 2026-12-27: "how do we enter the market"), and taking a franchise over later. cost: the part of the
 // full price, brings: the part of the customers. The third one needs a deal that runs with a startup which is at home there.
 export const ENTRY = [{ cost: 1, brings: 1 }, { cost: 0.5, brings: 0.5 }, { cost: 0.5, brings: 1 }, { cost: 0.6, brings: 1 }], FRANCHISE = 1, PARTNER = 2, BACK = 3;
