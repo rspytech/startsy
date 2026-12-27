@@ -36,7 +36,7 @@ const HqSetup = lazy(() => import('./pages/app/hq/HqSetup'))
 const HqJoin = lazy(() => import('./pages/app/hq/HqJoin'))
 const Hq = lazy(() => import('./pages/app/hq/Hq'))
 const HqItem = lazy(() => import('./pages/app/hq/HqItem'))
-// startsy world, the game: a web app of its own, without startsy's frame (docs/WORLD.md)
+// startsy world, the game: a web app of its own, without startsy's frame (CLAUDE.md, section 8)
 const World = page(() => import('./world/Game'))
 
 // The code of the page you open starts loading at once, while the sign-in is being checked; the other main pages

@@ -1,4 +1,4 @@
-// startsy world (docs/WORLD.md): the game's addresses. The rules of the game are in src/world/ (the website plays with the same
+// startsy world (CLAUDE.md, section 8): the game's addresses. The rules of the game are in src/world/ (the website plays with the same
 // files), what happens on the server is in services/world/. Here the input is checked and the answers are put together.
 import { Router } from "express";
 import { z } from "zod";
