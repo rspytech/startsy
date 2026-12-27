@@ -1,5 +1,5 @@
 // Admin -> World -> Control (founder, 2026-12-25: "I should be able to manipulate the whole game like calamities, customers wilingness
-// to buy, unforseen issues, banks and neccesary commodities"; 2026-12-26: one step after the other instead of long forms). Six tiles say
+// to buy, unforseen issues, banks and neccesary commodities"; 2026-12-26: one step after the other instead of long forms). Seven tiles say
 // how things are; each opens a window: choose, where and how much, then what it would do. That is worked out here with the rules of the
 // game itself, for a middling startup of each business and for the startups there really are. Players feel a change within seconds, are
 // not told that it came from the owner, and every change can be taken back.
@@ -10,14 +10,17 @@ import { Field, FormError } from '../../components/ui'
 import { BUSINESSES, BUSINESS_IDS } from '../../../../web-backend/src/world/businesses.js'
 import { CITIES, MINDS } from '../../../../web-backend/src/world/cities.js'
 import { BANK, CALAMITIES, CALAMITY, FORCES, FOREVER, GOODS, ISSUE, ISSUES, LIMITS, NORMAL, conditions, isIn, placeName } from '../../../../web-backend/src/world/economy.js'
-import { CITY, create, loanSum, rates } from '../../../../web-backend/src/world/engine.js'
+import { CITY, answersTo, create, loanSum, rates, worthOf } from '../../../../web-backend/src/world/engine.js'
+import { EVENTS } from '../../../../web-backend/src/world/events.js'
 import { ago, lower, many, num, real } from '../../world/format'
 import { brief } from '../../world/steps'
-import { Btn, Figures, Fold, Hits, Icon, Item, Money, Pick, Seg, Sheet, Switch } from '../../world/ui'
+import { Btn, Does, Figures, Fold, Hits, Icon, Item, Money, Pick, Seg, Sheet, Switch } from '../../world/ui'
 import { PLACES, TRADES, up, when } from './worldLists'
 
 const TIMES = [15, 30, 60, 120, 360, 720, 1440, 4320, 10080].map((m) => [m, m < 60 ? `${m} minutes` : m < 1440 ? `${m / 60} hour${m > 60 ? 's' : ''}` : `${m / 1440} day${m > 1440 ? 's' : ''}`])
 const KEEPS = ['goods', 'want', 'bank', 'dial'] // these stay until they are changed again; the others have an end
+
+const HARD = [[0.5, 'Easy'], [1, 'Usual'], [1.5, 'Hard'], [2, 'Brutal']] // how much a decision can hurt
 
 // ---- a change in words --------------------------------------------------------------------------------------------------------------------------
 const than = (x, more = 'more', less = 'less') => (x === 1 ? 'as usual' : `${Math.round(Math.abs(x - 1) * 100)}% ${x > 1 ? more : less}`)
@@ -28,12 +31,13 @@ const inWords = ({ kind, what, at, x, force, title }) => {
   if (kind === 'goods') return `${good(what).name}: ${signed(x)}`
   if (kind === 'want') return `${whom(what)}: buy ${than(x)}`
   if (kind === 'bank') return { open: x ? 'The S Bank lends money' : 'The S Bank lends nothing', hours: `Loans up to ${x} hours of net profit`, days: `Loans paid back in ${x} days`, fee: `A loan costs ${Math.round(x * 100)}%` }[what] || 'What investors pay' // until 2026-12-27
+  if (kind === 'dial' && what === 'hard') return `Decisions: ${lower(HARD.find(([v]) => v === x)?.[1] || 'usual')}`
   if (kind === 'dial') return what === 'nature' ? (x ? 'Calamities by themselves' : 'No calamities by themselves') : x ? `Issues by themselves: ×${x}` : 'No issues by themselves'
   if (kind === 'calamity') return `${title || CALAMITY[what].name}, ${lower(FORCES[force || 2])}, in ${placeName(at)}`
   if (kind === 'issue') return `${title || ISSUE[what].name} for ${placeName(at) || (BUSINESSES[at] ? lower(brief(at)) : 'one startup')}`
   return 'A calamity was ended early'
 }
-const iconOf = ({ kind, what }) => ({ goods: () => good(what).icon, want: () => 'people', bank: () => 'bank', dial: () => 'wrench', calamity: () => CALAMITY[what].icon, issue: () => ISSUE[what].icon })[kind]?.() || 'tick'
+const iconOf = ({ kind, what }) => ({ goods: () => good(what).icon, want: () => 'people', bank: () => 'bank', dial: () => (what === 'hard' ? 'scale' : 'wrench'), calamity: () => CALAMITY[what].icon, issue: () => ISSUE[what].icon })[kind]?.() || 'tick'
 
 // ---- what it would do -----------------------------------------------------------------------------------------------------------------------------------
 const middling = (biz, city, env) => ({ ...create({ biz, name: '', city }), stage: 4, line: [40, 28, 16, 6, 0, 0], chan: [20, 15, 10, 6, 0, 0, 0, 0], team: [14, 6, 5, 4, 0], staff: {}, papers: [[0, 0], [1, 0]], env })
@@ -100,7 +104,7 @@ const Advanced = ({ time, minutes, onMinutes, words, onWords, like }) => ( // ho
 const own = ({ title, text }) => ({ ...(title.trim() && { title: title.trim() }), ...(text.trim() && { text: text.trim() }) })
 const placeOf = (q) => (placeName(q.get('at')) ? q.get('at') : 'all')
 
-// ---- the six windows ------------------------------------------------------------------------------------------------------------------------------------
+// ---- the seven windows ------------------------------------------------------------------------------------------------------------------------------------
 function Calamity({ onClose, onDone }) {
   const { data } = useOutletContext(), [q] = useSearchParams(), [step, setStep] = useState(0), [what, setWhat] = useState(null), [at, setAt] = useState(placeOf(q)), [force, setForce] = useState(2), [minutes, setMinutes] = useState(60), [words, setWords] = useState({ title: '', text: '' }), [send, state] = useSend(onDone)
   const C = CALAMITY[what], line = { kind: 'calamity', what, at, force }, nature = data.log.find((l) => l.kind === 'dial' && l.what === 'nature' && l.to > Date.now())?.x ?? 1
@@ -184,6 +188,23 @@ function Goods({ onClose, onDone }) {
     </Steps>
   )
 }
+function Decisions({ onClose, onDone }) { // founder, 2026-12-28: "an option for setting the difficult of the decisions"
+  const { data } = useOutletContext(), now = data.env.hard ?? 1, [x, setX] = useState(now), [send, state] = useSend(onDone), s = middling('kitchen', 'indore', { ...data.env, hard: x }), i = EVENTS.findIndex((e) => e.options.some((o) => o.odds) && e.options.some((o) => o.costs) && !e.biz)
+  return (
+    <Sheet title="Decisions" sub="How much a wrong answer hurts" onClose={onClose}>
+      <Seg className="w-full" label="How hard" value={x} onChange={setX} options={HARD} />
+      <p className="text-sm text-muted">{x === 1 ? 'As the questions were written.' : `What an answer costs and what goes wrong counts ${{ 0.5: 'half', 1.5: 'one and a half times', 2: 'twice' }[x]}, and gambles work ${x > 1 ? 'less' : 'more'} often. What an answer brings stays the same.`}</p>
+      <section className="w-box space-y-3 px-3.5 py-3">
+        <p><span className="block text-[0.8125rem] text-muted">For example, a middling cloud kitchen</span><span className="font-display leading-tight">{EVENTS[i].title}</span></p>
+        <ul className="space-y-3 text-sm">{answersTo(s, i).map((o) => (
+          <li key={o.label} className="space-y-1.5"><span className="flex items-center justify-between gap-3">{o.label}{o.costs ? <Money n={worthOf(s, o.costs)} /> : <span className="text-muted">Free</span>}</span><Does list={o.does} s={s} />
+            {o.odds && <span className="flex flex-wrap items-center gap-1.5 text-[0.8125rem] text-muted">Works {Math.round(o.odds * 100)}% of the time, else <Does list={o.else} s={s} /></span>}</li>
+        ))}</ul>
+      </section>
+      <Go state={state} disabled={x === now} onClick={() => send('change', { kind: 'dial', what: 'hard', x }, `${inWords({ kind: 'dial', what: 'hard', x })} from now on.`)}>Change it</Go>
+    </Sheet>
+  )
+}
 const GIFTS = { boost: ['bolt', 'Everything doubles', 'For ten minutes'], festival: ['lamp', 'More customers', '+50% for a day in the game'], cash: ['bills', 'Cash', 'An hour of their gross profit'] }
 export function Present({ id, name, onClose, onDone }) { // id, name: for one startup
   const before = useOutletContext()?.data.presents || [], [kind, setKind] = useState(null), [text, setText] = useState(''), [send, state] = useSend(onDone)
@@ -212,7 +233,7 @@ export default function Control() {
   const TILES = [
     ['calamity', 'alert', 'Calamity', Calamity, on.length > 1 ? [`${on.length} now`, 'text-alert'] : on.length ? [on[0].title || CALAMITY[on[0].what].name, CALAMITY[on[0].what].good ? 'text-gold' : 'text-alert'] : ['None now']],
     ['want', 'people', 'Demand', Demand, state(mine('want'))], ['issue', 'wrench', 'Issue', Issue, mine('issue').length ? [`${mine('issue').length} going around`, 'text-alert'] : ['None sent']],
-    ['bank', 'bank', 'S Bank', Bank, data.env.bank.open ? state(mine('bank')) : ['Closed', 'text-alert']], ['goods', 'milk', 'Commodities', Goods, state(mine('goods'))], ['present', 'gift', 'Present', Present, [sent ? ago(sent.at) : 'None yet']],
+    ['bank', 'bank', 'S Bank', Bank, data.env.bank.open ? state(mine('bank')) : ['Closed', 'text-alert']], ['goods', 'milk', 'Commodities', Goods, state(mine('goods'))], ['hard', 'scale', 'Decisions', Decisions, [HARD.find(([v]) => v === (data.env.hard ?? 1))?.[1] || 'As usual', (data.env.hard ?? 1) === 1 ? undefined : 'text-gold']], ['present', 'gift', 'Present', Present, [sent ? ago(sent.at) : 'None yet']],
   ], Window = TILES.find(([k]) => k === open)?.[3], close = () => setOpen(null)
   return (
     <>

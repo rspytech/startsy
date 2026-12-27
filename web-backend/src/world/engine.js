@@ -319,7 +319,7 @@ export function step(s) {
   if (s.bad.some((b) => b.to <= s.t)) { s.bad = s.bad.filter((b) => b.to > s.t); touched(s); } // some things pass by themselves
   if (working(s)) { const r = live(s); earn(s, r, 1 / HOUR); pays(s, r, 1 / HOUR); } else s.q = Math.min(QUEUE, s.q + 0.9);
   if (s.heat > 0) s.heat = Math.max(0, s.heat - 1);
-  if (s.ev && s.ev[1] <= s.t) { s.ev = null; give(s, [LATE_BY]); } // nobody decided
+  if (s.ev && s.ev[1] <= s.t) { s.ev = null; give(s, [LATE_BY].map(harder(hardOf(s)))); } // nobody decided
   if (!s.ev && s.t >= s.evAt && s.stage >= 2 && !s.before) happens(s);
   if (s.t >= s.badAt) goesWrong(s);
   if (s.drop && s.drop <= s.t) s.drop = 0;
@@ -329,6 +329,18 @@ export function step(s) {
   if ((s.t + OPENS) % DAY === 0) close(s, clock(s.t).day - 1);
   if (s.cash >= 0) s.red = 0; else if (!s.red) s.red = s.t; else if (s.t - s.red >= GRACE) broke(s);
   return s;
+}
+// How hard the decisions are (Admin -> World -> Decisions): the owner's dial, 0.5 to 2. What an answer costs and what goes wrong counts so many times as
+// much, and a gamble works less often; what an answer brings stays. At 1 everything is as it is written in events.js.
+const hardOf = (s) => around(s).hard ?? 1;
+const harder = (x) => (d) => {
+  if (x === 1) return d;
+  if (d[0] === "secs") return d[1] < 0 ? ["secs", d[1] * x] : d;
+  const [, kind, m, ...rest] = d, bad = kind === "star" ? m < 0 : kind === "cogs" || kind === "bills" ? m > 1 : m < 1;
+  return bad ? ["boost", kind, kind === "star" ? m * x : Math.max(0.2, 1 + (m - 1) * x), ...rest] : d;
+};
+export function answersTo(s, i, x = hardOf(s)) { // the answers to question i, as hard as they are now
+  return EVENTS[i].options.map((o) => (x === 1 ? o : { ...o, ...(o.costs && { costs: o.costs * x }), ...(o.odds && { odds: Math.min(0.95, o.odds * (1.2 - 0.2 * x)) }), does: o.does.map(harder(x)), ...(o.else && { else: o.else.map(harder(x)) }) }));
 }
 const LATE_BY = ["boost", "star", -0.3, 8 * HOUR, "late"]; // a question that nobody answers costs trust
 function close(s, day) { // midnight: the books of the day, and of the month after thirty days
@@ -607,7 +619,7 @@ const ACTS = {
     return { cash: give(s, [["secs", 10 + Math.floor(hash(s.seed, at, 12) * 15)]]) };
   },
   ev(s, k) {
-    const e = s.ev && whole(k, 0, 3) && EVENTS[s.ev[0]].options[k];
+    const e = s.ev && whole(k, 0, 3) && answersTo(s, s.ev[0])[k];
     if (!e) return null;
     const cost = e.costs ? worthOf(s, e.costs) : 0;
     if (cost && !spend(s, cost)) return null;

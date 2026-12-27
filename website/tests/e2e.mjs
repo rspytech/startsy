@@ -755,6 +755,20 @@ for (const screen of Object.keys(screens)) {
     await page.getByRole('listitem').filter({ hasText: 'Flood' }).getByRole('button', { name: 'End it' }).click()
     await flood.waitFor({ state: 'detached' })
 
+    await page.getByRole('button', { name: /^Decisions/ }).click() // how much a decision can hurt
+    await page.getByRole('dialog', { name: 'Decisions' }).getByRole('button', { name: 'Hard', exact: true }).click()
+    await fits(page)
+    await page.getByRole('button', { name: 'Change it' }).click()
+    await page.getByText('Decisions: hard from now on.').waitFor()
+    await page.getByRole('listitem').filter({ hasText: 'Decisions: hard' }).getByRole('button', { name: 'End it' }).click()
+    await page.getByRole('button', { name: /^Decisions\s*Usual/ }).waitFor()
+    if (screen === 'phone') { // a message shows at the top of a page only, and is gone when one scrolls down
+      const said = other.page.locator('.w-toast', { hasText: 'A word' }), roll = (y) => other.page.evaluate((y) => document.querySelector('.w-mid').scrollTo(0, y), y), say = () => other.page.evaluate(async () => (await import('/src/world/store.js')).soon({ say: 'A word' }))
+      await roll(0); await say(); await said.waitFor()
+      await roll(200); await said.waitFor({ state: 'detached', timeout: 2000 })
+      await roll(0)
+    }
+
     await page.getByRole('navigation', { name: 'startsy world' }).getByRole('link', { name: /^Fund/ }).click()
     const card = page.locator('section').filter({ hasText: `Solemate ${tag}` })
     await card.getByRole('button', { name: 'Make another offer' }).click()

@@ -6,7 +6,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { BUSINESSES } from '../../../web-backend/src/world/businesses.js'
 import { CALAMITY, EASE, FOREVER, FORCES, ISSUE, issueText, placeName } from '../../../web-backend/src/world/economy.js'
-import { CITY, calamities, calm, clock, dealsOf, live, repairCost, working, worthOf } from '../../../web-backend/src/world/engine.js'
+import { CITY, answersTo, calamities, calm, clock, dealsOf, live, repairCost, working, worthOf } from '../../../web-backend/src/world/engine.js'
 import { EVENTS } from '../../../web-backend/src/world/events.js'
 import { GRACE } from '../../../web-backend/src/world/numbers.js'
 import { BADGES, GIFTS, GIFT_FROM, STAGES } from '../../../web-backend/src/world/path.js'
@@ -237,10 +237,11 @@ function Now({ onClose, open }) { // everything that helps or hurts at the momen
   )
 }
 const TONE = { tick: 'text-go', gift: 'text-gold', close: 'text-alert', alert: 'text-alert', lock: 'text-muted' }
-export function useToasts(post) { // [say something for some seconds, what is being said, whether anything is]: one at a time, so that they never pile up over the page; the others wait for their turn. post: opens the window that posts it on startsy; what: what there is to post
-  const [list, setList] = useState([]), n = useRef(0)
-  return [useCallback((icon, text, what) => { const id = ++n.current; setList((l) => [...l.slice(0, 1), ...l.slice(1).slice(-2), { id, icon, text, what }]) }, []),
-    <div key="toasts" className="w-toasts" role="status">{list.slice(0, 1).map((x) => <Toast key={x.id} {...x} post={post} onDone={() => setList((l) => l.filter((y) => y.id !== x.id))} />)}</div>, list.length > 0]
+export function useToasts(post, down = false) { // [say something for some seconds, what is being said, whether anything is, take it away]: one at a time, so that they never pile up over the page; the others wait for their turn, and news (nobody has asked for it) until the player is at the top of the page. post: opens the window that posts it on startsy; what: what there is to post
+  const [list, setList] = useState([]), n = useRef(0), fits = (x) => !down || !x.news, now = list.find(fits)
+  return [useCallback((icon, text, what, news) => { const id = ++n.current; setList((l) => [...l.slice(0, 1), ...l.slice(1).slice(-2), { id, icon, text, what, news }]) }, []),
+    <div key="toasts" className="w-toasts" role="status">{now && [now].map((x) => <Toast key={x.id} {...x} post={post} onDone={() => setList((l) => l.filter((y) => y.id !== x.id))} />)}</div>, list.length > 0,
+    () => now && setList((l) => l.filter((x) => x.id !== now.id))]
 }
 function Toast({ icon, text, what, post, onDone }) {
   useEffect(() => { const t = setTimeout(onDone, what ? 9000 : 5200); return () => clearTimeout(t) }, []) // eslint-disable-line react-hooks/exhaustive-deps
@@ -257,7 +258,7 @@ function Event({ onClose }) { // two ways out, each with what it brings
       <p className="text-soft"><Say>{e.text}</Say></p>
       <p className="tnum text-sm text-muted"><Say>{`${pct(r.lines.reduce((n, l) => n + (l?.sold || 0), 0) / cap)} full. ${r.net < 0 ? `Your money lasts ${small(Math.max(0, runwayOf(s, r)))} hours` : `You make §${num(r.net)} an hour`}.`}</Say></p>
       <Bar k={(ev[1] - s.t) / 90} colour="#f26d6d" thin />
-      {e.options.map((o, k) => {
+      {answersTo(s, ev[0]).map((o, k) => {
         const cost = o.costs ? worthOf(s, o.costs) : 0
         return (
           <button key={o.label} type="button" disabled={cost > s.cash} onClick={() => { const r = play('ev', k); if (!r) return sound('no'); sound(r.lucky ? 'claim' : 'no'); setDone({ ...r, odds: o.odds, does: r.lucky ? o.does : o.else }) }} className="w-box block w-full space-y-2 px-3.5 py-3 text-left transition-colors hover:bg-raised disabled:opacity-60">
@@ -364,23 +365,24 @@ function Wall() { // a guest has built something worth keeping
 // ---- all of it together -----------------------------------------------------------------------------------------------------------------------------
 export default function Layout() {
   const W = useWorld(), s = W.game, { pathname, state } = useLocation(), navigate = useNavigate(), [, , page = '', part = ''] = pathname.split('/')
-  const [touring, setTouring] = useState(false), [sheet, setSheet] = useState(state?.opened ? { tell: 'opened' } : null), [toast, toasts, said] = useToasts((what) => setSheet({ tell: what })), [hint, setHint] = useState(null) // sheet: the name of a window, or { name: what it is about }; hint: { spot, until }, what the goal wants to show
+  const [touring, setTouring] = useState(false), [sheet, setSheet] = useState(state?.opened ? { tell: 'opened' } : null), [down, setDown] = useState(false), [toast, toasts, said, hush] = useToasts((what) => setSheet({ tell: what }), down), [hint, setHint] = useState(null) // sheet: the name of a window, or { name: what it is about }; hint: { spot, until }, what the goal wants to show
   const close = useCallback(() => setSheet(null), []), open = useCallback((what) => { sound('open'); setSheet(typeof what === 'string' ? { [what]: true } : what) }, []), party = useCallback((k) => setSheet({ party: k }), [])
   useEffect(() => on((kind, what) => {
-    if (kind === 'badge') { const b = BADGES.find((x) => x.id === what); sound('claim'); toast(b.icon, `Badge: ${b.name}. Everything is 1% better for good.`, { what: 'badge', name: b.name }) }
+    const news = (icon, text, more) => toast(icon, text, more, true)
+    if (kind === 'badge') { const b = BADGES.find((x) => x.id === what); sound('claim'); news(b.icon, `Badge: ${b.name}. Everything is 1% better for good.`, { what: 'badge', name: b.name }) }
     if (kind === 'event') sound('event')
-    if (kind === 'bad') { sound('event'); toast('alert', issueText(what, S.game.biz).title) }
-    if (kind === 'calamity') { const C = CALAMITY[what.what]; sound(C.good ? 'claim' : 'event'); toast(C.good ? 'gift' : 'alert', `${what.title || C.name} in ${placeName(what.at)}. ${what.hits.length ? what.hits.map((h) => change(...h)).join(', ') : 'Your business does not feel it'}.`) }
-    if (kind === 'over') toast('tick', `Over: ${lower(what.title || CALAMITY[what.what].name)} in ${placeName(what.at)}.`)
-    if (kind === 'goods') toast(what > 0 ? 'alert' : 'tick', `Everything you need costs ${pct(Math.abs(what))} ${what > 0 ? 'more' : 'less'} now.`)
-    if (kind === 'bank') toast(what ? 'tick' : 'lock', what ? 'The S Bank lends money again.' : 'The S Bank lends nothing at the moment.')
-    if (kind === 'rival') { const at = CITY[what.city].name; toast(what.first ? 'crown' : 'people', what.first === undefined ? `${what.n > 1 ? `${what.n} startups do` : `${what.name} does`} the same as you in ${at}. You share the customers.` : what.first ? `You get the most customers in ${at} now.` : `${what.name} gets more customers in ${at} than you now.`, what.first ? { what: 'top', city: what.city } : null) }
+    if (kind === 'bad') { sound('event'); news('alert', issueText(what, S.game.biz).title) }
+    if (kind === 'calamity') { const C = CALAMITY[what.what]; sound(C.good ? 'claim' : 'event'); news(C.good ? 'gift' : 'alert', `${what.title || C.name} in ${placeName(what.at)}. ${what.hits.length ? what.hits.map((h) => change(...h)).join(', ') : 'Your business does not feel it'}.`) }
+    if (kind === 'over') news('tick', `Over: ${lower(what.title || CALAMITY[what.what].name)} in ${placeName(what.at)}.`)
+    if (kind === 'goods') news(what > 0 ? 'alert' : 'tick', `Everything you need costs ${pct(Math.abs(what))} ${what > 0 ? 'more' : 'less'} now.`)
+    if (kind === 'bank') news(what ? 'tick' : 'lock', what ? 'The S Bank lends money again.' : 'The S Bank lends nothing at the moment.')
+    if (kind === 'rival') { const at = CITY[what.city].name; news(what.first ? 'crown' : 'people', what.first === undefined ? `${what.n > 1 ? `${what.n} startups do` : `${what.name} does`} the same as you in ${at}. You share the customers.` : what.first ? `You get the most customers in ${at} now.` : `${what.name} gets more customers in ${at} than you now.`, what.first ? { what: 'top', city: what.city } : null) }
     if (kind === 'theirs') { sound('no'); toast('lock', `${called(whose(...what))} decides that.`) }
-    if (kind === 'joined') { sound('stage'); toast('people', `${called(what)} is your co-founder now and runs ${lower(DUTIES[what.h][0])}.`, { what: 'cofounder', friend: called(what) }) }
-    if (kind === 'gone') toast('person', `${called(what)} has left. The job is open again.`)
+    if (kind === 'joined') { sound('stage'); news('people', `${called(what)} is your co-founder now and runs ${lower(DUTIES[what.h][0])}.`, { what: 'cofounder', friend: called(what) }) }
+    if (kind === 'gone') news('person', `${called(what)} has left. The job is open again.`)
     if (kind === 'stage') { sound('stage'); party(what) } // somebody else has moved the startup up
-    if (kind === 'asked' && what.kind === 'pay') { sound('letter'); return toast('bill', `${what.who?.by || 'Somebody'} wants to pay out §${num(what.sum)}. Everybody has to agree.`) }
-    if (kind === 'letter' || kind === 'asked') { const p = signed(what), deal = what.kind === 'deal' && what.who?.biz; sound('letter'); toast(p || deal ? 'shake' : 'letter', p ? `${p.name} has signed. Shake hands, and it starts.` : kind === 'asked' && deal ? `${what.who.name} has an offer for you.` : 'Something has come for you.') }
+    if (kind === 'asked' && what.kind === 'pay') { sound('letter'); return news('bill', `${what.who?.by || 'Somebody'} wants to pay out §${num(what.sum)}. Everybody has to agree.`) }
+    if (kind === 'letter' || kind === 'asked') { const p = signed(what), deal = what.kind === 'deal' && what.who?.biz; sound('letter'); news(p || deal ? 'shake' : 'letter', p ? `${p.name} has signed. Shake hands, and it starts.` : kind === 'asked' && deal ? `${what.who.name} has an offer for you.` : 'Something has come for you.') }
     if (kind === 'rush') sound('rush')
     if (kind === 'fixed') { sound('claim'); cheer(); toast('tick', 'Solved. Everything runs again.') }
     if (kind === 'toast') toast(...what)
@@ -397,7 +399,8 @@ export default function Layout() {
   if (must && !touring) setTouring(true) // it goes back to the town, and has to stay there until its end
   const first = novice && !tour && !page && W.seat < 0 // the very first minute: the town and one button
   const active = hint && Date.now() < hint.until ? hint : null, tip = s && !s.over && !W.report && !tour ? coach(s, page, active) : null, spot = sheet ? null : active?.spot || tip?.spot || null
-  const last = useRef(null), mid = useRef(null)
+  const last = useRef(null), mid = useRef(null), top = useRef(0)
+  const onScroll = () => { const at = mid.current.scrollTop; if (at > top.current + 2) hush(); top.current = at; setDown(at > 40) } // founder, 2026-12-28: messages "only on the top part, when I scroll down it should be disappeared"
   useLayoutEffect(() => { mid.current?.scrollTo(0, 0); mid.current?.querySelector('.w-page')?.scrollTo(0, 0) }, [page, part])
   useEffect(() => { pointAt(spot, last.current !== `${spot}${pathname}`); last.current = `${spot}${pathname}` })
   useEffect(() => { document.title = s ? `${s.name} · startsy world` : 'startsy world' }, [s, s?.name])
@@ -413,13 +416,13 @@ export default function Layout() {
       <div className="w-app" data-scene={scene} style={hueOf(s.hue)}>
         <Hud open={open} />
         {!first && <Tabs page={page} part={part} />}
-        <div className="w-mid" ref={mid}>
+        <div className="w-mid" ref={mid} onScroll={onScroll}>
           <Broken key={pathname} inside><Outlet context={{ show, toast, party, open }} /></Broken>
           {over && <Over toast={toast} open={open} />}
         </div>
         {page !== 's' && <Next at={pathname.replace(/\/$/, '')} tip={tip} show={show} open={open} party={party} first={first} toast={toast} />}
         <Dock page={page} />
-        {over && !sheet && !tour && !said && !s.drop && s.stage + s.done.length > 0 && !['india', 'ranks', 'life'].includes(page) && <Flash open={open} />}
+        {over && !down && !sheet && !tour && !said && !s.drop && s.stage + s.done.length > 0 && !['india', 'ranks', 'life'].includes(page) && <Flash open={open} />}
         {toasts}
         {W.elsewhere ? <Sheet firm title="You are playing somewhere else"><p className="text-soft">Another window or device has your startup open. It can only run in one place at a time.</p><Btn className="w-full" onClick={() => openHere()}>Play here</Btn></Sheet>
           : s.over ? <Sold toast={toast} /> : W.wall ? <Wall /> : rules ? <Rules onClose={() => play('seen', 'rules')} /> : W.report ? <Away r={W.report} open={open} /> : W.firm ? <Bought firm={W.firm} open={open} /> : W.freed ? <Freed onClose={() => { S.freed = false; changed() }} /> : isNew ? <Welcome onClose={() => play('seen', isNew)} />

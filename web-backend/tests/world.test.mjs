@@ -364,7 +364,7 @@ test("the owner turns the world, and every game hears of it", async () => {
   const turn = (c, who = owner) => as(who)("/admin/world/change", c);
   await door("/world-older?email=founder1@example.com&seconds=60"); await A.open();
   assert.equal((await turn({ kind: "goods", what: "metal", x: 2 }, a)).status, 403);
-  for (const bad of [{ kind: "goods", what: "metal", x: 9 }, { kind: "goods", what: "constructor", x: 1 }, { kind: "bank", what: "fee", x: 2 }, { kind: "want", what: "atlantis", x: 1.5 }, { kind: "calamity", what: "flood", at: "pune" }, { kind: "issue", what: "fire", at: "kitchens", minutes: 9 }]) assert.equal((await turn(bad)).status, 400, JSON.stringify(bad));
+  for (const bad of [{ kind: "goods", what: "metal", x: 9 }, { kind: "goods", what: "constructor", x: 1 }, { kind: "bank", what: "fee", x: 2 }, { kind: "dial", what: "hard", x: 3 }, { kind: "want", what: "atlantis", x: 1.5 }, { kind: "calamity", what: "flood", at: "pune" }, { kind: "issue", what: "fire", at: "kitchens", minutes: 9 }]) assert.equal((await turn(bad)).status, 400, JSON.stringify(bad));
   const usual = around(A.s).goods.milk, r = await turn({ kind: "goods", what: "milk", x: 2 });
   assert.equal(r.status, 200);
   A.wait(1);

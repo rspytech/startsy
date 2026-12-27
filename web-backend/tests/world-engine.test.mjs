@@ -196,6 +196,24 @@ test("calamities: they hit where you are, not every business the same way, and s
   assert.equal(E.calamities(kitchen({ env: hit("flood") })).length, 0, "nobody's first minutes");
 });
 
+test("decisions: the owner says how much they can hurt; at the usual level they are as written", () => {
+  const good = (d) => (d[0] === "secs" ? d[1] > 0 : d[1] === "star" ? d[2] > 0 : d[1] === "cogs" || d[1] === "bills" ? d[2] < 1 : d[2] > 1), size = (d) => (d[0] === "secs" ? Math.abs(d[1]) : d[1] === "star" ? Math.abs(d[2]) : Math.abs(d[2] - 1));
+  EVENTS.forEach((e, i) => {
+    assert.deepEqual(E.answersTo(mid(), i), e.options); assert.deepEqual(E.answersTo(mid({ env: env({ hard: 1 }) }), i), e.options);
+    for (const hard of [0.5, 1.5, 2]) E.answersTo(mid({ env: env({ hard }) }), i).forEach((o, k) => {
+      const was = e.options[k], more = (a, b) => (hard > 1 ? a >= b : a <= b);
+      if (was.costs) assert.equal(o.costs, was.costs * hard);
+      if (was.odds) assert.ok(o.odds > 0 && o.odds < 1 && more(was.odds, o.odds));
+      for (const [now, then] of [[o.does, was.does], [o.else || [], was.else || []]]) now.forEach((d, n) => { assert.equal(good(d), good(then[n])); if (good(d)) assert.deepEqual(d, then[n]); else assert.ok(more(size(d), size(then[n])) && (d[0] === "secs" || d[1] === "star" || d[2] >= 0.2)); });
+    });
+  });
+  const i = EVENTS.findIndex((e) => e.options.some((o) => o.costs)), k = EVENTS[i].options.findIndex((o) => o.costs), paid = (hard) => { const s = mid({ ev: [i, 1e9, 5], env: env({ hard }) }), cash = s.cash; assert.ok(E.act(s, ["ev", k])); return cash - s.cash; };
+  assert.ok(paid(2) > paid(1) && paid(1) > paid(0.5), "and that is what is paid");
+  const late = (hard) => { const s = mid({ t: 100, evAt: 1e9, badAt: 1e9, ev: [i, 101, 5], env: env({ hard }) }); E.step(s); return s.boosts.find((b) => b[3] === "late")[1]; };
+  assert.deepEqual([late(1), late(2)], [-0.3, -0.6], "nobody answered");
+  assert.deepEqual([conditions([{ id: "h", kind: "dial", what: "hard", x: 2, from: 1, to: FOREVER }], 9e12 / 10).hard, conditions([], 9e11).hard], [2, undefined]);
+});
+
 test("issues: they stay until they are repaired, by hand or by somebody, and insurance pays", () => {
   for (const i of ISSUES) {
     const s = mid(), net = E.live(s).net, cash = s.cash;
