@@ -364,7 +364,7 @@ function Wall() { // a guest has built something worth keeping
 // ---- all of it together -----------------------------------------------------------------------------------------------------------------------------
 export default function Layout() {
   const W = useWorld(), s = W.game, { pathname, state } = useLocation(), navigate = useNavigate(), [, , page = '', part = ''] = pathname.split('/')
-  const [sheet, setSheet] = useState(state?.opened ? { tell: 'opened' } : null), [toast, toasts, said] = useToasts((what) => setSheet({ tell: what })), [hint, setHint] = useState(null) // sheet: the name of a window, or { name: what it is about }; hint: { spot, until }, what the goal wants to show
+  const [touring, setTouring] = useState(false), [sheet, setSheet] = useState(state?.opened ? { tell: 'opened' } : null), [toast, toasts, said] = useToasts((what) => setSheet({ tell: what })), [hint, setHint] = useState(null) // sheet: the name of a window, or { name: what it is about }; hint: { spot, until }, what the goal wants to show
   const close = useCallback(() => setSheet(null), []), open = useCallback((what) => { sound('open'); setSheet(typeof what === 'string' ? { [what]: true } : what) }, []), party = useCallback((k) => setSheet({ party: k }), [])
   useEffect(() => on((kind, what) => {
     if (kind === 'badge') { const b = BADGES.find((x) => x.id === what); sound('claim'); toast(b.icon, `Badge: ${b.name}. Everything is 1% better for good.`, { what: 'badge', name: b.name }) }
@@ -392,7 +392,8 @@ export default function Layout() {
   const place = W.seat >= 0 && `job-${W.crew[0].id.slice(-8)}`, isNew = place && s && !s.seen.includes(place) && place // the first minute in somebody else's startup
   const rules = s && !s.over && s.old && W.seat < 0 && !s.seen.includes('rules') // it was played before the game got harder
   const novice = s && !s.over && !choices().guided && (W.seat < 0 ? !s.stage && !s.done.length && s.me.badges.length < 3 : !W.own) // plays for the first time, as far as this browser knows
-  const must = novice && !rules && !isNew && !['s', 'settings'].includes(page) && (W.seat >= 0 || !!page || s.tot.taps >= 5), tour = must || !!sheet?.guide
+  const must = novice && !rules && !isNew && !['s', 'settings'].includes(page) && (touring || W.seat >= 0 || !!page || s.tot.taps >= 5), tour = must || !!sheet?.guide
+  if (must && !touring) setTouring(true) // it goes back to the town, and has to stay there until its end
   const first = novice && !tour && !page && W.seat < 0 // the very first minute: the town and one button
   const active = hint && Date.now() < hint.until ? hint : null, tip = s && !s.over && !W.report && !tour ? coach(s, page, active) : null, spot = sheet ? null : active?.spot || tip?.spot || null
   const last = useRef(null), mid = useRef(null)

@@ -6,7 +6,7 @@ Part A builds them (steps 1 to 8), part B tests and tidies up (steps 9 to 12). *
 Who does what (founder, 2026-12-27: plan with the strongest, build and test with cheaper ones): part A Claude Opus 5.6 at medium effort, part B Claude Sonnet 5.6 at high effort, each in a session of its own.
 
 **Progress** (tick a step in its own commit; a new session goes on with the first open one):
-- [x] 1 Small places · [x] 2 Team and co-founders · [x] 3 Funding, the game loads again · [x] 4 Losing money and bankruptcy · [x] 5 Own money, Life, richest · [x] 6 Buying companies · [x] 7 Posting · [ ] 8 Newcomer and cities
+- [x] 1 Small places · [x] 2 Team and co-founders · [x] 3 Funding, the game loads again · [x] 4 Losing money and bankruptcy · [x] 5 Own money, Life, richest · [x] 6 Buying companies · [x] 7 Posting · [x] 8 Newcomer and cities
 - [ ] 9 Tests · [ ] 10 Clean code, README · [ ] 11 Documents · [ ] 12 Ask about the release
 
 If the usage limit gets close: commit what works, push, tick what is done, and write under the open step what is left of it. Nothing is lost then.
@@ -172,9 +172,9 @@ Commit: `fix(web): clearer first minutes in startsy world`.
 
 ---
 
-**Left of step 8 (2026-12-27):** written and measured without a browser: Dot names what to save for, the deal window says that a branch there costs half, a town starts at its most valuable building with the sign in sight, dragging stops while land is still in sight (unless somebody's boat or island is out there). A made-up player who follows the goals and then the advice waits two minutes at most in the first ten minutes, in all 25 businesses. Not done: the Playwright walk-through of a guest, and point (3) above.
+**Looked at (2026-12-27):** guests who only follow the screen (cloud kitchen for 20 minutes, packaging and freight for 12): first hire within a minute, always a next step. The stretch to net profit 3,000 takes 9 to 12 minutes, that is the balance of the numbers and stays. Fixed: in the first minute the pages below did nothing for a newcomer; the green button is the one the goal asks for; the S Tax number shows its price. Seen: a deal from offer to handshake, partner's way with a running deal, guest, co-founder, no S Tax number, India at 844 × 390 and 768 × 1024, reduced motion, an old game.
 
-**To finish part A:** start `r1-web-api` and `r1-site` (they need an approval in the app on the PC), look at every note "Left of step" above, fix, tick steps 3 to 8.
+**Part A is finished (2026-12-27).** Next: part B, step 9.
 
 # Part B: test and tidy up
 

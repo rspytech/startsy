@@ -3,13 +3,13 @@ import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { BUSINESSES } from '../../../../web-backend/src/world/businesses.js'
 import { BASKET, GOODS, LOCAL, SCARCE, isScarce } from '../../../../web-backend/src/world/economy.js'
-import { CITY, advice, around, calm, clock, doubled, gainOf, levelCost, live, most, nextDouble, rates, resale, upgradeOpen } from '../../../../web-backend/src/world/engine.js'
+import { CITY, around, calm, clock, doubled, gainOf, levelCost, live, most, nextDouble, rates, resale, upgradeOpen } from '../../../../web-backend/src/world/engine.js'
 import { PRICES, UPGRADES } from '../../../../web-backend/src/world/numbers.js'
 import { Workshop } from '../art/rooms'
 import { cheering } from '../Pictures'
 import { num, pct, real, small } from '../format'
 import { sound } from '../sound'
-import { upDoes, upIcon } from '../steps'
+import { greenOf, upDoes, upIcon } from '../steps'
 import { S, can, play, useWorld } from '../store'
 import { Bar, Btn, Buy, Figures, Fold, Icon, Item, Money, Part, Scene, Seg, Sheet, Stars, Tag, Tile, Why } from '../ui'
 
@@ -59,7 +59,7 @@ function One({ s, i, onClose, ...much }) {
   )
 }
 function Products({ s }) {
-  const [step, setStep] = useState(1), [one, setOne] = useState(null), r = calm(s), B = BUSINESSES[s.biz], best = s.stage < 2 ? advice(s, s.cash).find((a) => a.do[0] === 'line')?.do[1] : undefined // after that everybody decides for themselves
+  const [step, setStep] = useState(1), [one, setOne] = useState(null), r = calm(s), B = BUSINESSES[s.biz], best = greenOf(s, 'line') // after that everybody decides for themselves
   const all = B.lines.map((_, i) => i), next = s.line.indexOf(0), top = all.filter((i) => s.line[i] || i === next), rest = all.filter((i) => !top.includes(i))
   const row = (i) => {
     const L = B.lines[i], n = s.line[i], x = r.lines[i], count = howMany(s, 'line', i, step)

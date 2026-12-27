@@ -27,7 +27,7 @@ const alike = (there, s) => there?.same?.[s.biz] || 0 // so many do the same the
 const lookUp = () => document.querySelector('.w-mid')?.scrollTo({ top: 0, behavior: 'smooth' }) // the picture is above the lists on a phone
 function Paper({ s }) { // what is still missing before a second city
   const { show } = useOutletContext(), applied = s.papers.some((x) => x[0] === TAX)
-  return <Item icon="stamp" hue={1} name={PAPERS[TAX].name} sub={applied ? 'The tax desk is looking at it' : 'Needed for a second city'} right={!applied && <Btn small className="shrink-0" onClick={() => show({ page: 'admin', spot: `paper-${TAX}` })}>Get it</Btn>} />
+  return <Item icon="stamp" hue={1} name={PAPERS[TAX].name} sub={applied ? 'The tax desk is looking at it' : <>For a second city, <Money n={PAPERS[TAX].cost} /></>} right={!applied && <Btn small tone={s.cash < PAPERS[TAX].cost ? 'quiet' : undefined} className="shrink-0" onClick={() => show({ page: 'admin', spot: `paper-${TAX}` })}>Get it</Btn>} />
 }
 
 // ---- a city you are not in yet: how to get in, what that brings, and one button -------------------------------------------------------------------------

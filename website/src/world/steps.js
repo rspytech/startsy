@@ -1,7 +1,7 @@
 // startsy world: what a goal is called and where it is reached, who works for a startup, what can be bought. One place, so that the strip
 // under the picture, the road of ten stages, Dot and the celebrations always say the same.
 import { BUSINESSES, brief } from '../../../web-backend/src/world/businesses.js'
-import { CITY, goalOf } from '../../../web-backend/src/world/engine.js'
+import { CITY, advice, goalOf } from '../../../web-backend/src/world/engine.js'
 import { BACK, CHANNELS, HEADS, PARTNER, PRICES, UPGRADES } from '../../../web-backend/src/world/numbers.js'
 import { PAPERS, ROUNDS, STAGES } from '../../../web-backend/src/world/path.js'
 import { lower, num, real } from './format'
@@ -79,6 +79,11 @@ export const goals = (s) => STAGES[s.stage].goals.map((g, i) => ({ i, ...goal(s,
 // The next thing to do: something to claim first, then the first goal the player can do something about (a co-founder: their own department).
 const BY = { line: 'line', chan: 'chan', head: 'head', star: 'up', paper: 'paper', round: 'ask', cities: 'city' } // the move that leads to it
 export const nextGoal = (s) => { const open = goals(s).filter((g) => !g.claimed); return open.find((g) => g.done) || open.find((g) => !BY[g.kind] || can(BY[g.kind])) || open[0] || null }
+// The one green button of a list in the first two stages: what the goal asks for, else what helps the most. kind: line or chan
+export function greenOf(s, kind) {
+  const g = nextGoal(s), at = !g?.done && g?.spot?.startsWith(`${kind}-`) ? Number(g.spot.slice(5)) : null
+  return s.stage > 1 ? undefined : at ?? advice(s, s.cash).find((a) => a.do[0] === kind)?.do[1]
+}
 
 // One thing that could be bought (engine.js: advice), in words: { icon, name, more, page, spot, choose }. choose: it needs a decision on its page.
 export function doing(s, [kind, i, n = 1]) {

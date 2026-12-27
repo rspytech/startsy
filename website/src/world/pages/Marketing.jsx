@@ -4,7 +4,7 @@ import { useParams } from 'react-router-dom'
 import { BUSINESSES } from '../../../../web-backend/src/world/businesses.js'
 import { MINDS } from '../../../../web-backend/src/world/cities.js'
 import { willOf } from '../../../../web-backend/src/world/economy.js'
-import { CITY, MOVE, advice, around, calm, clock, crowd, doubled, gainOf, levelCost, live, rates, working } from '../../../../web-backend/src/world/engine.js'
+import { CITY, MOVE, around, calm, clock, crowd, doubled, gainOf, levelCost, live, rates, working } from '../../../../web-backend/src/world/engine.js'
 import { CHANNELS } from '../../../../web-backend/src/world/numbers.js'
 import { MIND } from '../City'
 import { Street } from '../art/rooms'
@@ -12,7 +12,7 @@ import { Person, cheer, cheering } from '../Pictures'
 import { Competition } from '../Rivals'
 import { lower, num, pct, real, small } from '../format'
 import { sound } from '../sound'
-import { brief, chan } from '../steps'
+import { brief, chan, greenOf } from '../steps'
 import { S, can, play, useWorld } from '../store'
 import { cacOf, ltvOf } from '../terms'
 import { Btn, Buy, Figures, Fold, Icon, Item, Money, Part, Pick, Scene, Sheet, Tile, Why } from '../ui'
@@ -54,7 +54,7 @@ function Move({ s }) { // the business's own big day
 }
 function Channels({ s }) {
   const [step, setStep] = useState(1), [one, setOne] = useState(null), r = calm(s), all = CHANNELS.map((_, j) => j), next = s.chan.indexOf(0), top = all.filter((j) => s.chan[j] || j === next), rest = all.filter((j) => !top.includes(j))
-  const best = s.stage > 1 || (working(s) && s.moveAt <= s.t) ? undefined : advice(s, s.cash).find((a) => a.do[0] === 'chan')?.do[1] // while the campaign is ready, that is the one green button; later everybody decides for themselves
+  const best = working(s) && s.moveAt <= s.t ? undefined : greenOf(s, 'chan') // while the campaign is ready, that is the one green button; later everybody decides for themselves
   const row = (j) => {
     const [name, say, icon] = chan(j), n = s.chan[j], off = s.off.includes(j), count = howMany(s, 'chan', j, step), cost = n ? wouldBe(s, r, j).cost : 0, brings = n && !off ? cost - gainOf(s, (x) => { x.off.push(j) }) : 0, loses = brings < cost
     return (
