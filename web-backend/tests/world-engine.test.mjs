@@ -423,7 +423,7 @@ test("the fund: what a founder shows is what is in their books, and a round chan
   const s = play({ biz: "skincare", days: 1, who: "casual", seed: 4 }).s;
   for (const { id, now } of F.SHOW) for (const how of F.hows(s, id)) { const x = F.slide(s, id, how); assert.ok(Math.abs(x.now - now(s)) < 0.01 && (how !== "chart" || (x.list.length === s.days.length && x.list.every((p) => p.length === 2 && Number.isFinite(p[1])))) && (how !== "growth" || Number.isFinite(x.was)), `${id} ${how}`); }
   assert.deepEqual([F.hows(s, "rev"), F.hows(s, "star"), F.hows(kitchen({}), "rev")], [["number", "chart", "growth"], ["number"], ["number"]]);
-  assert.equal(F.priceOfPart(1e7, 0.1, 1.2), 1.2e6);
+  assert.equal(F.priceOfPart(1e7, 0.1), 1e6);
   // asked for, which is all the goal needs; then a yes arrives: a part of the shares, a tenth of the money in the bank, the rest is spent on growing
   const x = mid({ t: 10, crew: { 2: ["abc", 0, 0.2] }, holders: [["old", 0.1]], own: 0.7 }), was = E.calm(x), value = Math.round(E.valueOf(x)), cash = x.cash;
   assert.ok(!E.goalOf(x, { round: 0 }).done && E.act(x, ["ask"]) && E.goalOf(x, { round: 0 }).done);

@@ -445,15 +445,17 @@ export async function answerFirm(a, how, price) {
 }
 export async function nudge(o) { await api('/world/deal/nudge', { method: 'POST', body: { id: o.id } }); S.orders = S.orders.map((x) => (x.id === o.id ? { ...x, told: true } : x)); changed() }
 export const orderNow = (o) => { const me = Math.min(o.most, Math.max(o.me, S.game.tot.taps - o.base)); return { ...o, me, left: Math.max(0, o.of - me - o.they) } } // with what this browser has served since the server last looked
-export async function askFund(what) { // { show, part, price, use, note } of web-backend/src/world/fund.js
+export async function askFund(what) { // { show, sum, part in percent, use, note } of web-backend/src/world/fund.js
   await sync() // the fund looks at the server's copy
   S.fund = (await api('/world/fund', { method: 'POST', body: what })).fund
   play('ask'); changed()
 }
-export async function answerFund(a, how) { // the fund has another idea: yes gives the letter with the money
+export async function answerFund(a, how, terms) { // the fund has another idea: yes gives the letter with the money, offer sends terms of their own: { sum, part, note }
   const gone = () => { S.asked = S.asked.filter((x) => x.id !== a.id); changed() }
-  const { letter } = await api('/world/fund/answer', { method: 'POST', body: { id: a.id, how } }).catch((e) => { if (e.status === 404) gone(); throw e })
-  if (S.fund) S.fund = { ...S.fund, status: how === 'yes' ? 'taken' : 'refused' }
+  if (how === 'offer') await sync() // the fund looks at the server's copy
+  const { letter, fund } = await api('/world/fund/answer', { method: 'POST', body: { id: a.id, how, ...terms } }).catch((e) => { if (e.status === 404) gone(); throw e })
+  if (fund) S.fund = fund
+  else if (S.fund) S.fund = { ...S.fund, status: how === 'yes' ? 'taken' : 'refused' }
   const l = letter && signed(letter, null)
   gone()
   return l
