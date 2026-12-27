@@ -3,6 +3,14 @@
 Written 2026-12-27. Everything is decided, the rules, the server, the drawings, the tips and the word explanations are built and tested. What is missing are the screens.
 Part A builds them (steps 1 to 8), part B tests and tidies up (steps 9 to 12). **Delete this file when everything is done** (and its mention in CLAUDE.md on both branches).
 
+Who does what (founder, 2026-12-27: plan with the strongest, build and test with cheaper ones): part A Claude Opus 5.6 at medium effort, part B Claude Sonnet 5.6 at high effort, each in a session of its own.
+
+**Progress** (tick a step in its own commit; a new session goes on with the first open one):
+- [ ] 1 Small places · [ ] 2 Team and co-founders · [ ] 3 Funding, the game loads again · [ ] 4 Losing money and bankruptcy · [ ] 5 Own money, Life, richest · [ ] 6 Buying companies · [ ] 7 Posting · [ ] 8 Newcomer and cities
+- [ ] 9 Tests · [ ] 10 Clean code, README · [ ] 11 Documents · [ ] 12 Ask about the release
+
+If the usage limit gets close: commit what works, push, tick what is done, and write under the open step what is left of it. Nothing is lost then.
+
 ## 0. How to work
 
 - Folder `C:\Users\rajas\OneDrive\Desktop\startsy\.wt-web`, branch `development-web`. CLAUDE.md holds the hard rules. Do not release and do not open a PR: at the end ask the founder.
@@ -35,6 +43,24 @@ Part A builds them (steps 1 to 8), part B tests and tidies up (steps 9 to 12). *
 - `POST /world/fund { show: [[what, how], 1 to 3], part, price, use, note? }`, `/world/fund/answer { id, how: yes|no }`; `S.fund = { status: open|yes|no|offer|taken|refused|late|gone, at, sum, part, use, show, note, value, words }`; older records have `status small|medium|large|no|late` and `text`: show them only as "Answered before".
 - Tips, terms, Dot's lines, the tour and `effects.js` already speak about the new rules: do not rewrite them, only use them.
 
+### Why it doesn't build yet: every old name that is still used (checked by script, 2026-12-27)
+| File | Gone |
+|---|---|
+| `world/Layout.jsx` | `opens` (steps.js) |
+| `world/pages/Product.jsx` | `lineOpen`, `LINES[i].from` (68) |
+| `world/pages/Marketing.jsx` | `CHANNELS[j].from`, `c.from` (57, 68) |
+| `world/pages/India.jsx` | `PAPERS[TAX].from` (27, 28) |
+| `world/pages/Visit.jsx` | `l.from` (53) |
+| `world/pages/Settings.jsx`, `world/pages/Finance.jsx` | `EXIT_FROM`; Finance also `offerCash`, `pitch`, `mood`, and `ROUNDS[i]` is a plain name now |
+| `world/pages/Admin.jsx` | `FRESHER REAL TRAINED TRAITS applicants swapCost`, `s.who`, `.from` of `HEADS` (72), `OFFICE` (81, 82) and `PAPERS` (97, 106) |
+| `world/Crew.jsx` | `PART`, `HEADS[h].from` (67, 78), `/world/builders` (71), question kind `pay` (93, 118, 125), `s.crew[seat][1]` as a salary (167; an entry is `[id, since, part]` now) |
+| `pages/admin/WorldControl.jsx` | `offerCash`, `pitch`, `mood` (30, 157, 161), `l.from` (256) |
+| `pages/admin/WorldStartups.jsx` | `TRAITS` (10, 92), `s.crew[h][3]` (82), `s.who` |
+| `pages/admin/Fund.jsx` | rebuilt in step 3 |
+| `pages/public/World.jsx` (the picture on `/`) | line 23 says 'First investor': 'First funding'; look at it once, the words sit in a picture |
+
+What a co-founder may do is in the rules already (`E.may`, `can(...)`): their own department, never money out, never selling or closing; Customer care also hires and lets go.
+
 ---
 
 # Part A: build
@@ -45,7 +71,8 @@ becomes `working(s)`; both time bars of a question `/ 60` become `/ 90`; `WHY` g
 `Fold name="All products"`, out of reach = dimmed price, never a lock. Each owned product: "{n}% full" and "makes §X an hour"; if `lines[i].idle` costs something, in red "§X an hour for empty places". In the product's sheet a quiet button "Sell one level, +§X" (`resale(s, i, 1)`, `play('less', i, 1)`) and
 "Sell ten" when it has more than ten. `pages/Marketing.jsx`: all channels open, same pattern with "All channels"; each running one says "costs §X, brings §Y an hour" (Y red when smaller), with Pause. `pages/India.jsx` `Paper`: no `early`. `pages/Visit.jsx`: all products it has; a deal is possible "once somebody works for
 you". `Deals.jsx`: the same words instead of a stage. `pages/Settings.jsx`: `EXIT_FROM` becomes `working(s)`. `share.js`: `ROUNDS[i]` is a plain name. `Startups.jsx` `newsText` and every list of ended companies know `how`: `broke` "went bankrupt", `fund` "was sold to the startsy fund", `bought` "was sold to {by}", `sold`, `ipo`.
-`Invite.jsx`: "I run {DUTIES} at {name}" and "Bring a co-founder: they run it with you, for a part of the company". `pages/Start.jsx`: a third step "Your own money", only when `purseOf(mine())` is at least 10,000: `Seg` with `CAPITAL` as far as it goes, 0 = "Nothing", one line "It is gone if the company fails."; pass `capital` to `start`.
+`Books.jsx`: "Goals, gifts and funding". `pages/World.jsx` line 37: the button in `Balance` from the first minute on, without `s.stage > 0` (full or empty is the one lesson of the game).
+`pages/Friends.jsx` `said(l)`: `fund` yes "The startsy fund is in", no "Not this time, says the startsy fund", late "Nobody answered in time. A small present instead" · `part` "{what} paid you" · `firm` "{firm} is yours now" · `buy` "{what} was sold". `Invite.jsx`: "I run {DUTIES} at {name}" and "Bring a co-founder: they run it with you, for a part of the company". `pages/Start.jsx`: a third step "Your own money", only when `purseOf(mine())` is at least 10,000: `Seg` with `CAPITAL` as far as it goes, 0 = "Nothing", one line "It is gone if the company fails."; pass `capital` to `start`.
 No green "best" marks from `advice()` after the first two stages: show the numbers and let people decide.
 Commit: `feat(web): startsy world without locks: every product, channel and licence is open`. (The build still fails until step 3.)
 
@@ -63,7 +90,7 @@ The same window later has "Train to level {n}, §X" as its green button, the swi
 green "Invite for {12}%". Guests get `Account`.
 **The one who is asked** (`job`, also on the start page): "{name} wants you as a co-founder of {startup}" · "You run {Marketing} and own {12}% of it. No salary." · "Worth §X today" · if they have a startup "Your own startup sleeps meanwhile." Green "Join for {12}%", quiet "Ask for another number" (opens the same number field, "Ask for {15}%"), quiet "No".
 **The founder's answer** (`share`): "{name} asks for {15}%. You offered {12}%." Green "Agree on {15}%", quiet "Offer another number", quiet "No".
-**Together** (a co-founder's Admin page): "You own {x}% of {startup}", "{v}% of it is yours for good already" (`vested`), who runs what, quiet "Leave" → window "Leave {startup}?" "You keep the {v}% you have earned. Your own startup wakes up again." Red "Leave". The founder taps a co-founder: the same numbers and "Part ways" → "They keep the {v}% they have earned. The rest goes back to everybody else."
+**Together** (a co-founder's Admin page): "You own {x}% of {startup}", "{v}% of it is yours for good already" (`vested`), who runs what, quiet "Leave" → window "Leave {startup}?" "You keep the {v}% you have earned, the rest goes back to {founder}. Your own startup wakes up again." Red "Leave" (`endJob()`). The founder taps a co-founder: the same numbers and "Part ways" → "They keep the {v}% they have earned. The rest comes back to you." (`endJob(id)`; `play('fire')` is only for hired people)
 Remove everything about salaries, traits, applicants, courses, veterans. Finance → Overview gets a fold "Who owns it": you, co-founders, former ones, the startsy fund (the rest to 100%).
 Commit: `feat(web): hiring by luck, letting people go, and co-founders with a part both agree on`.
 
@@ -72,7 +99,7 @@ Commit: `feat(web): hiring by luck, letting people go, and co-founders with a pa
 **Finance → Funding**, `roundOf(s)` open and nothing asked: title "{Angel round}" (i `round`), "Money for a part of your company. A real person at the startsy fund reads every request." Then 1. "What do you show?" one to three slides, each two `Pick`s ("Show", "As") and the slide below them, "Add another"; 2. "You give" (`PARTS`) and "At" (`PRICES`);
 `Figures`: "You get" `priceOfPart`, "You keep", "Valuation"; 3. "What is it for?" `Seg` from `USES` with one line what it lifts; 4. "A note, if you like" (300 letters). Green "Send to the startsy fund". It needs the first licence (`paperDone(s, 0)`): without it show that licence's row with "Get it", as `Paper` in India does. In the browser the request is `askFund(...)` in `store.js`, which also plays the move `ask`.
 Waiting: "With the startsy fund since {ago}. Usually answered within a day or two. After three days without an answer you get a small present and can ask again." and the slides in a fold. The goal of the stage counts from the request on: say "The goal counts already".
-Answers: `yes` letter "The startsy fund is in: §X for Y%", `Tell`; `no` "Not this time" with the note and "Ask again"; question `fund`: "The startsy fund offers §X for Y%. You asked for §A for B%." with the note, green "Take it", quiet "No"; when the part is 100%: "The startsy fund wants to buy all of {name} for §X" → "Sell it" asks once more "Sell all of {name}? You get §Z on your own account, and the company is gone."
+Answers: `yes` letter "The startsy fund is in: §X for Y%", `Tell`; `no` "Not this time" with the note and "Ask again"; question `fund`: "The startsy fund offers §X for Y%. You asked for §A for B%." with the note, green "Take it", quiet "No" (`answerFund(a, how)` brings the letter: `openLetter` it); when the part is 100%: "The startsy fund wants to buy all of {name} for §X" → "Sell it" asks once more "Sell all of {name}? You get §Z on your own account, and the company is gone."
 Loans stay (no `mood`). The card "Sell the company" (i `exit`): "§{exitValue} today. §{own part} of it is yours." and, when in the red, "Below zero it brings 30% less."; button quiet "Sell", then the window with who gets what, red "Sell it". Guests: `Account` "The startsy fund only deals with members. Make a free account, and your startup comes along."
 **Admin → World → Fund** (`GET /admin/world/fund` → `{ asks }`): cards, those waiting first: startup, founder, city, stage, "§X for Y%, {A fifth more} than it is worth", what for, the slides with the true numbers, their note, "Worth §V today". One line of actions: green "Give §X for Y%", quiet "Make another offer" (two fields: "S bills" with the amount in words under it, "Part in %", 100 = "buys all of it"),
 quiet "No"; one note field for all three (400 letters, "They read this"). `POST /admin/world/fund/:id { how: yes|offer|no, sum?, part?, note? }`. "Answered before" in a fold, old records as text.
@@ -85,8 +112,8 @@ Now `npm run build` must pass and `/world` must load. Look: all pages of the gam
 - **Where the money goes** (`Sheet`): on top "You lose §X an hour" or "You make §X an hour", under it "Your money lasts {n} hours" when losing. Then up to four rows of `leaks(s)` (`{ id, hour, i }`), each with "§{hour} an hour" and one button that goes there: `empty` "{product}: too many places", "Sell some" → product · `ads` "{channel} costs more than it brings", "Pause" →
   marketing · `team` "{name} costs more than they bring", "Look" → admin · `price` "{price name} would earn more", "Change" → price · `loan` "Pay it back when you can", "Look" → funding · `trouble` "Something is broken", "Fix" · `spent` "New things in the last two days. Keep the bills of 8 hours in the bank", no button. Nothing found: "Nothing leaks. Bring more people, or raise the price."
   Below zero and money on the own account: green "Put my own money in, §X" (`play('put')`).
-- **Away** (`report`): `cash < 0`: "Lost while you were away: §X" and the button "Where the money goes"; `counted` 0: "The doors were closed. Hire an Operations executive, and the shop runs without you."; money used up: "The money ran out, so the team closed the doors."
-- **Bankrupt** (`Sold`, `over.how === 'broke'`): "{name} is bankrupt" · "S Bank closed the account after eight hours below zero." · `Figures`: "It was worth", "Sold in a hurry", "Debts", "Yours" · "What went wrong" the first three of `over.why`, each with a "Next time" line:
+- **Away** (`S.report` = `{ secs, counted, cash, days, full }`): `cash < 0`: "Lost while you were away: §X" and the button "Where the money goes"; `counted` 0: "The doors were closed. Hire an Operations executive, and the shop runs without you."; `cash < 0` and less than 1 S bill left: "The money ran out, so the team closed the doors."
+- **Bankrupt** (`Sold`, `over.how === 'broke'`): "{name} is bankrupt" · "S Bank closed the account after eight hours below zero." · `Figures`: "It was worth" `over.worth`, "Sold in a hurry" `over.value`, "Debts" `over.debts`, "Yours" `over.stake` · "What went wrong" the first three of `over.why`, each with a "Next time" line:
   empty "Places nobody needed cost §X an hour. Next time: build when people leave the line, not before." · ads "{channel} cost §X an hour more than it brought. Next time: look at what one customer costs." · team "{executive} cost §X an hour more than they brought. Next time: let a bad hire go early." ·
   price "The price was wrong by §X an hour. Next time: try another one and watch the profit." · loan "The loan cost §X an hour. Next time: borrow for something that pays it back." · trouble "Issues took §X an hour. Next time: fix them while they are small." · spent "New things for §X an hour in two days. Next time: keep eight hours of bills in the bank." · none "The bills were higher than the sales."
   Green "Start another business", quiet "Post on startsy". A guest with something left: green "Make a free account", "Your §X are waiting for you", quiet "Start again without one". A co-founder sees their part (`over.pays`, id = `S.user`).
@@ -97,7 +124,7 @@ Look: `cash=-2000`, a bankruptcy (`/world-older?email=&seconds=600` while the pa
 
 ## Step 5. Your own money: Life, the richest, and things in the towns
 - **World gets a fourth tab "Life"** (`PARTS['']`, route `life`, new `pages/Life.jsx`, `coach` page `life`, title in the menu). From top to bottom:
-  1. Card "Your own money": the sum large, "Net worth §X" (i `networth`), right "Number {place} in India" → Ranks, Richest. Quiet "Take money out" → window: "Yours alone, whatever happens to the company", four rows for `TAKE` (10%, a quarter, half, all) with "§{taken}, §{mine} for you", under it "Co-founders get their part too." and "Eight hours of bills stay in the company.", i `dividend`; the sum chosen on the green button "Take §X". Nothing to take: "Eight hours of bills stay in the company. Everything above that can be yours."
+  1. Card "Your own money": the sum large, "Net worth §X" (i `networth`), right "Number {place} in India" → Ranks, Richest. Quiet "Take money out" → window: "Yours alone, whatever happens to the company", four rows for `TAKE` (10%, a quarter, half, all) with "§{n}, §{mine} for you" (n = `Math.floor(spare(s) * TAKE[k])`, mine = n × `s.own`), under it "Co-founders get their part too." and "Eight hours of bills stay in the company.", i `dividend`; the sum chosen on the green button "Take §X". Nothing to take: "Eight hours of bills stay in the company. Everything above that can be yours."
      Co-founders: "Your founder decides when money is paid out."
   2. "This week" one row: the thing of the week with its picture, old price struck through, new price, "until Sunday night".
   3. "Yours" (only when there is something): small pictures in a row, tap = its window.
@@ -108,6 +135,7 @@ Look: `cash=-2000`, a bankruptcy (`/world-older?email=&seconds=600` while the pa
 - **Ranks**: a fifth list "Richest founders" (`/world/rich`): podium of three with their best thing's picture, then place, avatar, name, startup, "§X"; own place on top "You are number {place} of {of}". Guests: `Account`.
 - **Visit**: "Net worth §X" and "Owns" with pictures of the first six (`rich`), also when somebody runs no startup now.
 - `insights.js` labels: `world_life` "Opened Life", `world_buy` "Bought something", `world_take` "Took money out". Set `data-cta` on the buttons.
+`store.js`: `play()` saves soon after `take`, `put`, `buy` and `sell` too (the list with `goal`, `stage`, `ask` ...). `Layout.jsx`: the page `life` gets the picture of the town (`'town'` in the list of scenes).
 Look: things in Mumbai and Kochi by day and night, on 360 px and 1280 px; a co-founder buying; a guest buying. Commit: `feat(web): own money, homes, cars, planes, boats and islands, and the richest founders`.
 
 ## Step 6. Buy another founder's company (`Deals.jsx`, `pages/Friends.jsx`, `pages/Visit.jsx`)
