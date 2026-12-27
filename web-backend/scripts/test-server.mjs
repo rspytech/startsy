@@ -93,7 +93,7 @@ const door = async (req, res) => {
   if (url.pathname === "/run-away") return res.end(JSON.stringify(await runAwayOnce(new Date(url.searchParams.get("now") || Date.now())).catch((e) => ({ error: e.message }))));
   if (url.pathname === "/run-profile") return res.end(JSON.stringify(await runProfileOnce(new Date(url.searchParams.get("now") || Date.now())).catch((e) => ({ error: e.message }))));
   // startsy world: /world-restart saves the games and empties the memory, as a new server would find them (?crash=1: without saving),
-  // /world-older?email=&seconds= pretends a startup was opened that much earlier (and with gone=1 that nobody has played it since), /world-play?email=&biz=&city=&days=&who=&name=&hue=&cash=
+  // /world-older?email=&seconds= pretends a startup was opened that much earlier (and with gone=1 that nobody has played it since), /world-play?email=&biz=&city=&days=&who=&name=&hue=&cash=&red= (seconds below zero already)
   // gives somebody a startup that has been played for so many days (scripts/world-demo.mjs), /world-crew?email=&crew=&h=&part= makes somebody a co-founder there (h: 0 to 4, part: percent), /world-old?email=&n=&crew= one from before the rules changed (tests/world-v1.json), with somebody in it who works for a salary.
   const mine = async () => gameFor((await WebUser.findOne({ email: url.searchParams.get("email") }).lean())._id);
   if (url.pathname === "/world-restart") { await forgetGames(url.searchParams.get("crash") !== "1"); forgetBoard(); forgetEconomy(); return res.end("{}"); }
