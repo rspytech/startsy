@@ -77,7 +77,7 @@ export async function joined(d, by) { // a newcomer opened their first startup a
   post(d, letterFor("friend", by, "guest", [["friend"], ["boost", "all", 2, 600, "friend"]]));
   post(host, letterFor("friend", d._id, "host", [["friend"], ["boost", "all", 2, 900, "friend"]]));
   const who = (await cardsById([d._id])).get(String(d._id));
-  note(by, "world_friend", d._id, `${called(who)} opened ${d.game.name} in startsy world because of you. You are both 5% better at everything now.`);
+  note(by, "world_friend", d._id, `${called(who)} ${d.game ? `opened ${d.game.name} in` : "has joined"} startsy world because of you. You are both 5% better at everything now.`);
 }
 
 // ---- presents from startsy: the owner sends them in Admin -> World -------------------------------------------------------------------------

@@ -87,10 +87,17 @@ export async function start(id, { sid, biz, name, city, hue, guest, capital = 0 
   const theirs = (move, c) => (move[0] === "env" ? known(move[1], null) : move[0] === "mail" || (move[0] === "gift" && !(move[1] <= today() && move[1] > today() - 14)) ? null : asBefore(move, c));
   if (guest && first) for (const [log, to] of guest.parts) { // begun without an account: what can be played again is theirs, also when the rules have changed in between
     const c = copy(s);
-    if (to > GUEST || !replay(c, log, to, theirs, true) || c.over) break;
+    if (to > GUEST || !replay(c, log, to, theirs, true)) break;
     s = c;
+    if (s.over) break;
   }
   if (s.before) asBefore(["renew"], s);
+  if (s.over) { // it was bankrupt before the account was there: what the founder is known for comes along, and they open the next one
+    Object.assign(d, { me: s.me, openedAt: new Date(), rev: d.rev + 1, sid });
+    touch(d, true);
+    await joined(d, by);
+    return open(id, sid);
+  }
   Object.assign(d, { game: s, openedAt: new Date(Date.now() - s.t * 1000), rev: d.rev + 1, sid, asked: d.asked.filter((a) => a.kind === "job"), market: [], fund: null });
   came(d);
   show(d);

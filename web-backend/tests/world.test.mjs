@@ -299,6 +299,18 @@ test("begun without an account: what a visitor played is theirs, what they made 
   assert.equal(r.data.game.name, "Solemate");
 });
 
+test("bankrupt before there was an account: what is left for the founder comes along, and they open the next one with it", async () => {
+  const guest = create({ biz: "sneakers", name: "Sole", city: "surat", seed: 78 }), log = [];
+  let last = 0;
+  const go = (...m) => { if (act(guest, m)) { log.push([guest.t - last, ...m]); last = guest.t; return true; } };
+  while (!guest.over && guest.t < 6000) { step(guest); if (guest.team[0]) while (go("chan", 0, 1)); else if (go("tap", 8) && !go(...(guest.line[0] < 5 ? ["line", 0, 1] : ["head", 0, 1]))) continue; }
+  assert.equal(guest.over?.how, "broke");
+  const G = browser(await s.login("founder6@example.com"), "phone4"), r = await G.start({ biz: "sneakers", name: "Solemate", city: "surat", guest: { seed: 78, parts: [[log, guest.t, "x"]] } });
+  assert.deepEqual([r.status, r.data.game, r.data.me.purse, r.data.me.exits.at(-1).how], [200, null, guest.over.stake, "broke"]);
+  assert.equal((await G.start({ capital: 10000 })).data.game.cash, 10000);
+  await as(await s.login("founder6@example.com"))("/world/over", { how: "erase" });
+});
+
 const deck = { show: [["net", "number"], ["rev", "chart"], ["margin", "growth"]], part: 0.1, price: 1.2, use: 1, note: "Chai at <b>every</b> station in Pune." };
 test("the fund: a founder shows some numbers and names a price, and only the owner of startsy answers", async () => {
   await door("/world-play?email=founder1@example.com&days=1&name=Kadak Corner"); await A.open(); A.wait(1); await A.sync();
@@ -418,9 +430,9 @@ test("the owner's numbers, a reported name, and starting over", async () => {
   assert.equal((await as(owner)("/admin/world/startup/nonsense")).status, 404);
   assert.equal((await as(a)(`/admin/world/startup/${row.who.id}`)).status, 403);
   assert.ok(!("rev" in (await as(b)("/world/s/founder1")).data));
-  assert.equal(w.players, 8); // everybody who has ever opened one, the five from the deals included
+  assert.equal(w.players, 9); // everybody who has ever opened one, the five from the deals and the bankrupt one included
   assert.ok(Array.isArray(w.news));
-  assert.equal(w.stages[0].n, 8);
+  assert.equal(w.stages[0].n, 9);
   const aId = (await as(a)("/me")).data.user.id;
   assert.equal((await as(c)("/reports", { targetType: "world", targetId: aId, reason: "rude" })).status, 201);
   assert.equal((await as(owner)("/admin/queue")).data.worlds[0].title, "Kadak Corner");
