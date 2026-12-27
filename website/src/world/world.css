@@ -213,6 +213,7 @@ li:last-child > .w-option { border-bottom: 0; }
   .w-dock { flex-direction: column; width: 64px; border-top: 0; border-right: 1px solid var(--color-line); padding-bottom: 0; }
   .w-dock > a, .w-dock > button { min-height: 0; gap: 0; font-size: 0.625rem; }
   .w-dock > * > i { width: 44px; height: 28px; }
+  div.w-dock { grid-area: next; flex-direction: row; width: auto; border-right: 0; border-left: 1px solid var(--color-line); } /* somebody else's startup: one button here, not pages */
   .podium { --mh: calc(100dvh - 160px); }
   .w-sheet:has(.w-deal) { width: min(100%, 780px); }
   .w-sheet:has(.w-deal), .w-sheet > .w-deal { max-height: calc(100dvh - 12px); }
