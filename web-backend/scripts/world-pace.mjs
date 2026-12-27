@@ -85,9 +85,9 @@ export function play({ biz, city = "pune", who = "casual", days = 10, seed = 1, 
     }
   };
   for (const [at, len] of P.when(days).map(([x, len]) => [x + began, len]).sort((a, b) => a[0] - b[0])) {
-    if (at < s.t) continue;
+    if (at < s.t || at - began >= days * D) continue;
     if (at > s.t) { const r = act(["away", at - s.t]); say(`-- back after ${(r.secs / 3600).toFixed(1)} h: +${money(r.cash)}`); }
-    for (let i = 0; i < len; i++) {
+    for (let i = 0; i < len && s.t - began < days * D; i++) { // a part of a day ends in the middle of a look: 0.002 is three minutes
       if (i === 30) act(["gift", 20000 + Math.floor(at / D)]);
       E.step(s); played++; dry++; secs[s.stage]++;
       if (s.over) break;
