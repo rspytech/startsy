@@ -11,7 +11,7 @@ import { dotRows } from './dot'
 
 export const meOf = (s) => ({ tier: tierOf(s.stage), hue: s.hue, icon: BUSINESSES[s.biz].icon, name: s.name })
 
-const HEAD = { opened: 'Now open', deal: 'We have a deal', raise: 'Funded', cofounder: 'Co-founder', firm: 'Bought', top: 'Number one', rich: 'Richest', badge: 'New badge', city: 'New city' } // over the picture, beside the sign, so short; anything else: the stage
+const HEAD = { opened: 'Now open', deal: 'New deal', raise: 'Funded', cofounder: 'Co-founder', firm: 'Bought', top: 'Number one', rich: 'Richest', badge: 'New badge', city: 'New city' } // over the picture, beside the sign, so short; anything else: the stage
 const OVER = { broke: 'Bankrupt', ipo: 'On the S Exchange' }
 // 1080 x 1080, as a PNG. what: see saying() in share.js
 export async function pictureOf(s, what = 'opened') {
@@ -37,8 +37,8 @@ export async function pictureOf(s, what = 'opened') {
   dotRows({ arms: 'up', eyes: 'happy' }).forEach((row, y) => row.forEach((v, x) => { if (v) { g.fillStyle = v; g.fillRect(884 + x * 6, 118 + y * 6, 6, 6) } }))
   const text = (t, x, y, font, colour, most = 960) => { g.font = font; g.fillStyle = colour; g.fillText(t, x, y, most) }
   g.textBaseline = 'alphabetic'
-  g.fillStyle = light; g.fillRect(60, 62, 14, 44)
-  text(kind === 'exit' ? OVER[s.over.how] || 'Sold' : HEAD[kind] || STAGES[s.stage].name, 92, 100, '400 48px Alata', '#ffffff', 700)
+  g.fillStyle = light; g.fillRect(60, 30, 14, 44)
+  text(kind === 'exit' ? OVER[s.over.how] || 'Sold' : HEAD[kind] || STAGES[s.stage].name, 92, 68, '400 48px Alata', '#ffffff', 700)
   let size = 96; do { g.font = `400 ${size}px Alata` } while (g.measureText(s.name).width > 960 && (size -= 4) > 40)
   text(s.name, 60, 922, `400 ${size}px Alata`, light)
   text(`${biz.name}, ${CITY[s.city].name}`, 60, 984, '400 42px Roboto', '#d4d4d4')

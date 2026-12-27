@@ -6,7 +6,7 @@ Part A builds them (steps 1 to 8), part B tests and tidies up (steps 9 to 12). *
 Who does what (founder, 2026-12-27: plan with the strongest, build and test with cheaper ones): part A Claude Opus 5.6 at medium effort, part B Claude Sonnet 5.6 at high effort, each in a session of its own.
 
 **Progress** (tick a step in its own commit; a new session goes on with the first open one):
-- [x] 1 Small places · [x] 2 Team and co-founders · [x] 3 Funding, the game loads again · [x] 4 Losing money and bankruptcy · [x] 5 Own money, Life, richest · [x] 6 Buying companies · [ ] 7 Posting · [ ] 8 Newcomer and cities
+- [x] 1 Small places · [x] 2 Team and co-founders · [x] 3 Funding, the game loads again · [x] 4 Losing money and bankruptcy · [x] 5 Own money, Life, richest · [x] 6 Buying companies · [x] 7 Posting · [ ] 8 Newcomer and cities
 - [ ] 9 Tests · [ ] 10 Clean code, README · [ ] 11 Documents · [ ] 12 Ask about the release
 
 If the usage limit gets close: commit what works, push, tick what is done, and write under the open step what is left of it. Nothing is lost then.
@@ -162,7 +162,7 @@ For a thing or a gift `pictureOf` draws 1080 × 1080: dark card, the large pictu
 A real thing for the founder: "each and every achievement or each and everything that they buy, there should be an option for them to post it".
 Commit: `feat(web): every achievement and every purchase can be posted on startsy`.
 
-**Left of step 7 (2026-12-27):** written, checked like step 4, and every text read. Not looked at in a browser: the picture of a thing (`ownPicture` in `art/picture.js`) and the small "Post" on the notices. No post was sent. The richest list has its "Post" on the ranking itself, not on a notice: the browser only knows the place when that list is open.
+**Looked at (2026-12-27):** all 20 kinds of posts with their text and picture, a guest is asked for an account, one post really sent on the test site and seen in the Community. Fixed: the small label on the picture ran into the sign when the name is long.
 
 ## Step 8. Does somebody new understand it?
 Write a throwaway Playwright script (not committed) at 390 × 780: a guest who only ever does what the screen says next (the goal strip, Dot, the green button) for 20 minutes of playing (one real minute is one hour there; the server doesn't check a guest's game before it is saved, so try Playwright's `page.clock` to go faster, else play in real time). Look at the pictures of the first ten minutes in one sheet. Every moment without a clear next step, or longer than about a minute with nothing sensible to do,
