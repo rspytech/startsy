@@ -142,6 +142,8 @@ Look: `cash=-2000`, a bankruptcy (`/world-older?email=&seconds=600` while the pa
 `store.js`: `play()` saves soon after `take`, `put`, `buy` and `sell` too (the list with `goal`, `stage`, `ask` ...). `Layout.jsx`: the page `life` gets the picture of the town (`'town'` in the list of scenes).
 Look: things in Mumbai and Kochi by day and night, on 360 px and 1280 px; a co-founder buying; a guest buying. Commit: `feat(web): own money, homes, cars, planes, boats and islands, and the richest founders`.
 
+**Left of step 5 (2026-12-27):** written, checked like step 4. Not looked at in a browser: the shop's pictures, four tabs at 320 px, the podium of the richest, and everything in the line "Look" above. "Post on startsy" on things comes with step 7.
+
 ## Step 6. Buy another founder's company (`Deals.jsx`, `pages/Friends.jsx`, `pages/Visit.jsx`)
 - Friends → Deals: `Seg` "Partners | Buy a company" (founder only). The list from `/world/firms` (asked once when the tab opens): tile, name, "by {name}", "makes §X an hour", right "§value"; those that can't be paid yet dimmed. `waits`: on top "You offered §X for {name}. They have three days." or "{name} asks for §X" → question.
 - Window "Buy {name}" (i `acquisition`): `Figures` "Worth today", "Makes an hour", "You can pay" (`can`); field "Your offer" (starts at its worth, 0.5 to 3 times); "Adds §{gross × 0.35} an hour to your profit. Paid back in {time}." Green "Offer §X". Below: "{first name} can say yes, no, or name another price."

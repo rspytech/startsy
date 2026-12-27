@@ -34,15 +34,15 @@ import { iconUrl } from './art/icons'
 import { Bar, Bill, Btn, Cash, Does, Explains, Figures, Hits, Icon, Item, Money, Say, Sheet, Tile, Why, hueOf, pointAt } from './ui'
 
 const DOCK = [['', 'World', 'city'], ['product', '', 'box'], ['marketing', 'Marketing', 'horn'], ['finance', 'Finance', 'bank'], ['admin', 'Admin', 'case']]
-const PARTS = { // the parts of a page, never more than three
-  '': [['', 'Town'], ['india', 'India'], ['ranks', 'Ranks']],
+const PARTS = { // the parts of a page, three or four
+  '': [['', 'Town'], ['india', 'India'], ['ranks', 'Ranks'], ['life', 'Life']],
   product: [['', 'Products'], ['price', 'Price'], ['quality', 'Quality']],
   marketing: [['', 'Channels'], ['customers', 'Customers']],
   finance: [['', 'Overview'], ['funding', 'Funding'], ['books', 'Books']],
   admin: [['', 'Team'], ['licences', 'Licences'], ['office', 'Office']],
   friends: [['', 'Inbox'], ['friends', 'Friends'], ['deals', 'Deals']],
 }
-const HOME = ['', 'india', 'ranks'] // the parts of World are pages of their own
+const HOME = ['', 'india', 'ranks', 'life'] // the parts of World are pages of their own
 const PART = { price: 'price', rating: 'quality', round: 'funding', exit: 'funding', office: 'office', market: 'customers' } // which part of its page a place is in
 const partOf = (spot) => PART[spot] || (spot?.startsWith('paper-') ? 'licences' : '')
 const pathTo = (...to) => ['/world', ...to].filter(Boolean).join('/')
@@ -77,7 +77,7 @@ function Tabs({ page, part }) {
   if (!list || (page === 'friends' && S.seat >= 0)) return null // letters and deals are for the founder
   return (
     <nav className="w-tabs" aria-label="Parts of this page">
-      <div className="w-seg">{list.map(([to, name]) => <Link key={to} to={home ? pathTo(to) : pathTo(page, to)} data-spot={to === 'india' ? 'to-india' : undefined} aria-current={(home ? page : part === 'hire' ? '' : part) === to ? 'page' : undefined} onClick={() => sound('open')}>{name}</Link>)}</div>
+      <div className="w-seg">{list.map(([to, name]) => <Link key={to} to={home ? pathTo(to) : pathTo(page, to)} data-spot={to === 'india' ? 'to-india' : undefined} aria-current={(home ? page : part === 'hire' ? '' : part) === to ? 'page' : undefined} data-cta={to === 'life' ? 'world_life' : undefined} onClick={() => sound('open')}>{name}</Link>)}</div>
     </nav>
   )
 }
@@ -179,6 +179,7 @@ function Menu({ onClose, open }) {
     <Sheet title={s.name} icon={<Tile biz={s.biz} hue={s.hue} size={48} />} sub={W.seat < 0 ? `${brief(s.biz)}, ${STAGES[s.stage].name}` : `Co-founder, runs ${lower(DUTIES[W.seat][0])}`} onClose={onClose}>
       <ul className="w-box w-list">
         <Item icon="gear" name="Settings" sub={W.seat < 0 ? null : 'Your job, sounds, tips'} to="/world/settings" onOpen={onClose} />
+        <Item icon="key" name="Life" sub="What is yours alone" to="/world/life" cta="world_life" onOpen={onClose} />
         <Item icon="bulb" name="Tips" sub="And a tour" onOpen={() => open('tips')} />
         {W.seat < 0 && <Item icon="trophy" name="Badges" sub={`${s.me.badges.length} of ${BADGES.length}`} onOpen={() => open('badges')} />}
         {guest() ? <Item icon="person" name="Make an account" sub="Keeps your startup safe" to="/signup?play=1" cta="world_save" onOpen={onClose} /> : <Item icon="eye" name={W.seat < 0 ? 'How others see you' : 'How others see it'} to={outside()} onOpen={onClose} />}
@@ -401,7 +402,7 @@ export default function Layout() {
   if (W.phase === 'old' || W.old) return <Frame><Card icon="gift" title="The game has something new" text="Load the page again to get it. Your startup is safe."><Btn onClick={() => window.location.reload()}>Load it</Btn></Card></Frame>
   if (W.phase === 'none') return <Navigate to="/world/new" replace state={state} />
   if (!s) return <Frame><Card icon="city" title="Opening your town" text="The shutters go up in a moment."><Stuck /></Card></Frame>
-  const scene = !page && !s.stage && !s.done.length ? 'new' : { india: 'map', '': 'town', ranks: 'town', friends: 'town', settings: 'list', s: 'town' }[page], over = page !== 's' && page !== 'settings'
+  const scene = !page && !s.stage && !s.done.length ? 'new' : { india: 'map', '': 'town', ranks: 'town', life: 'town', friends: 'town', settings: 'list', s: 'town' }[page], over = page !== 's' && page !== 'settings'
   const { tell, party: stage, storm } = sheet || {}, is = (name) => sheet?.[name]
   return (
     <Explains>{() => (
@@ -414,7 +415,7 @@ export default function Layout() {
         </div>
         {page !== 's' && <Next at={pathname.replace(/\/$/, '')} tip={tip} show={show} open={open} party={party} first={first} toast={toast} />}
         <Dock page={page} />
-        {over && !sheet && !tour && !said && !s.drop && s.stage + s.done.length > 0 && !['india', 'ranks'].includes(page) && <Flash open={open} />}
+        {over && !sheet && !tour && !said && !s.drop && s.stage + s.done.length > 0 && !['india', 'ranks', 'life'].includes(page) && <Flash open={open} />}
         {toasts}
         {W.elsewhere ? <Sheet firm title="You are playing somewhere else"><p className="text-soft">Another window or device has your startup open. It can only run in one place at a time.</p><Btn className="w-full" onClick={() => openHere()}>Play here</Btn></Sheet>
           : s.over ? <Sold toast={toast} /> : W.wall ? <Wall /> : rules ? <Rules onClose={() => play('seen', 'rules')} /> : W.report ? <Away r={W.report} open={open} /> : W.freed ? <Freed onClose={() => { S.freed = false; changed() }} /> : isNew ? <Welcome onClose={() => play('seen', isNew)} />

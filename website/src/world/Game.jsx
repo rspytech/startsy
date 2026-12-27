@@ -10,6 +10,7 @@ import Admin from './pages/Admin'
 import Finance from './pages/Finance'
 import Friends from './pages/Friends'
 import India from './pages/India'
+import Life from './pages/Life'
 import Marketing from './pages/Marketing'
 import Product from './pages/Product'
 import Ranks from './pages/Ranks'
@@ -40,6 +41,7 @@ export default function Game() {
         <Route path="admin/:part?" element={<Admin />} />
         <Route path="india" element={<India />} />
         <Route path="ranks" element={<Ranks />} />
+        <Route path="life" element={<Life />} />
         <Route path="friends/:part?" element={<Friends />} />
         <Route path="settings" element={<Settings />} />
       </Route>

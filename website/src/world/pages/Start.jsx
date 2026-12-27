@@ -13,20 +13,19 @@ import { Jobs } from '../Crew'
 import Living from '../Living'
 import { Back, useToasts } from '../Layout'
 import { DotFace, Model, Street } from '../Pictures'
-import { HUES } from '../art/iso'
 import { lower, num } from '../format'
 import { useMap } from '../map'
 import { sound } from '../sound'
 import { TEAM, brief, listed } from '../steps'
 import { by, kept, mine as own, open, start, useWorld } from '../store'
-import { Btn, Explains, Fold, Item, Money, Seg, Sheet, Tile, Why, hueOf } from '../ui'
+import { Btn, Explains, Fold, Hues, Item, Money, Seg, Sheet, Tile, Why, hueOf } from '../ui'
 
 const STYLES = [ // the three ways to play of the founder's blueprint: its layers and what it is like
   { name: 'Hustler', layers: [3], say: 'Many small sales, every single day.' },
   { name: 'Brand Builder', layers: [4], say: 'People buy your name and your stars.' },
   { name: 'Kingmaker', layers: [1, 2], say: 'You make what all the others need.' },
 ]
-const NONE = {}, COLOURS = ['Green', 'Yellow', 'Red', 'Sky blue', 'White', 'Orange', 'Pink', 'Leaf green']
+const NONE = {}
 
 // ---- 1: what -------------------------------------------------------------------------------------------------------------------------------------
 function About({ biz, onClose, take }) { // one business: what it is, the six things it will sell, and behind a tap whom it needs
@@ -116,7 +115,7 @@ export default function Start() {
             {step === 2 && (
               <form id="open" onSubmit={go} className="w-box space-y-4 px-3 py-4">
                 <label className="block"><span className="mb-1.5 block text-sm text-soft">The name of your startup</span><input autoFocus={window.matchMedia('(pointer: fine)').matches} value={name} onChange={(e) => setName(e.target.value)} minLength={2} maxLength={24} required autoComplete="off" className="field !rounded-full px-4" /></label>
-                <fieldset><legend className="mb-1.5 text-sm text-soft">Its colour</legend><div className="-mx-1 grid max-w-sm grid-cols-8">{HUES.map(([c], i) => <label key={c} className="grid aspect-square cursor-pointer place-items-center rounded-full border border-transparent transition-colors has-checked:border-ink has-focus-visible:outline-2 has-focus-visible:outline-go"><input type="radio" name="hue" checked={hue === i} onChange={() => { sound('open'); setHue(i) }} aria-label={COLOURS[i]} className="sr-only" /><i className="size-7 rounded-full" style={{ background: c }} /></label>)}</div></fieldset>
+                <Hues value={hue} onChange={setHue} />
                 {purse >= CAPITAL[1] && <div><p className="mb-1.5 text-sm text-soft">Your own money</p><Seg label="Your own money" value={capital} onChange={setCapital} options={CAPITAL.filter((n) => n <= purse).map((n) => [n, n ? <Money key={n} n={n} /> : 'Nothing'])} />{capital > 0 && <p className="mt-1.5 text-[0.8125rem] text-muted">It is gone if the company fails.</p>}</div>}
                 {error && <p role="alert" className="text-sm text-alert">{error}</p>}
                 {!user && <p className="text-[0.8125rem] text-muted">You can play first and save it with a free account later.</p>}

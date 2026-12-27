@@ -17,6 +17,7 @@ import { Street } from '../Pictures'
 import { Rival } from '../Rivals'
 import { Follow, ending } from '../Startups'
 import Tell from '../Tell'
+import { Owns } from '../Things'
 import { HUES } from '../art/iso'
 import { meOf } from '../art/picture'
 import { many, num, real } from '../format'
@@ -48,6 +49,9 @@ function Cheer({ c, tone }) { // once a day; both get something for it
   return <Btn tone={tone} snd="" className="flex-1" disabled={done} onClick={go}><Icon name="heart" size={18} />{done ? 'Cheered' : 'Cheer'}</Btn>
 }
 
+const Rich = ({ rich }) => rich?.worth > 0 && ( // what the founder has of their own
+  <div className="w-box px-3.5 py-3"><p className="flex items-center justify-between"><span>Net worth<Why term="networth" /></span><Money n={rich.worth} className="font-medium" /></p>{rich.things.length > 0 && <><h2 className="mb-2 mt-2 text-sm text-muted">Owns</h2><Owns things={rich.things.slice(0, 6)} /></>}</div>
+)
 function Startup({ c, s }) { // s: my own, if I have one
   const W = useWorld(), { toast, open } = useOutletContext(), { user } = useAuth(), [tell, setTell] = useState(false), B = BUSINESSES[c.biz], sells = c.game ? Math.min(B.lines.length, c.stage + 1) : c.lines
   const where = c.at?.map((x) => CITY[x].name) || [CITY[c.city].name], more = where.length - 4, trade = user && s && W.seat < 0 && !c.isMine, ready = trade && Math.min(s.stage, c.stage) >= OPEN, deal = trade && dealsOf(s).find((d) => d.id === c.id), knock = trade && knocks(W).find((x) => (signed(x)?.id || x.who.id) === c.id), asked = trade && W.sent.some((x) => x.to === c.id && !x.no), duel = s && !c.isMine && c.biz === s.biz && shares(s).find((x) => (c.at || [c.city]).includes(x.city))
@@ -71,6 +75,7 @@ function Startup({ c, s }) { // s: my own, if I have one
         {c.isMine ? S.seat < 0 && <Btn onClick={() => setTell(true)}><Icon name="share" size={18} />Tell others</Btn> : user && (offer || !c.game) && <div className="flex gap-2">{offer && <Btn className="flex-1 max-[359px]:!px-3" disabled={!knock && asked} data-cta="world_deal" onClick={() => open(knock ? knockOn(knock) : { deal: { who: c } })}><Icon name="shake" size={18} />{!knock ? (asked ? 'Offered' : 'Offer a deal') : knock.terms ? 'See their offer' : 'Shake hands'}</Btn>}{!c.game && <Cheer c={c} tone={offer ? 'quiet' : ''} />}</div>}
         {duel && <ul className="w-box w-list"><Rival s={s} x={duel} name={`Rivals in ${CITY[duel.city].name}`} sub="Your part of the customers" icon="people" /></ul>}
         {c.who && (!c.isMine || c.crew?.length > 0) && <ul className="w-box w-list">{!c.isMine && <Item pic={<Avatar user={c.who} size={44} />} name={called(c.who)} sub={`Founder, @${c.who.username}${c.social.followsViewer ? ', follows you' : ''}`} to={`/u/${c.who.username}`} right={<Follow who={c.who} social={c.social} toast={toast} />} />}{c.crew?.map((p) => <Item key={p.id} pic={<Avatar user={p} size={44} />} name={called(p)} sub={p.job} to={`/u/${p.username}`} right={<Icon name="right" size={18} className="text-muted" />} />)}</ul>}
+        <Rich rich={c.rich} />
         <div className="w-box [&>:first-child]:border-t-0">
           <Fold bare name={STAGES[c.stage].name} right={c.game ? '' : `Stage ${c.stage + 1} of ${STAGES.length}`}>
             <div className="flex gap-1" aria-hidden="true">{STAGES.map((x, i) => <i key={x.name} className="h-2 flex-1 rounded-full bg-white/10" style={i <= c.stage ? { background: HUES[c.hue][0] } : undefined} />)}</div>
@@ -98,6 +103,7 @@ function Nobody({ c, error, retry, plays }) { // no startup here
         <p className="mt-1.5 text-soft">{c.works.job}. One startup at a time.</p>
         <Link to={`/world/s/${c.works.at}`} className="w-btn mt-4 !flex">Visit {c.works.name}</Link>
       </section>
+      <Rich rich={c.rich} />
     </main>
   )
   return (
@@ -109,6 +115,7 @@ function Nobody({ c, error, retry, plays }) { // no startup here
         {who && !me && <Btn className="mt-4 w-full" disabled={asked} data-cta="world_invite" onClick={ask}>{asked ? 'Invited' : `Invite ${name}`}</Btn>}
         {plays && <Link to="/world/india" className="w-btn quiet mt-2 !flex">See who builds in India</Link>}
       </section>
+      <Rich rich={c?.rich} />
     </main>
   )
 }

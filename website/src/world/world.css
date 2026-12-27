@@ -174,6 +174,7 @@ li:last-child > .w-option { border-bottom: 0; }
 .w-pair .w-scene { width: 200%; background: none; } /* wider than their half, so they get big and their pavements touch */
 .w-pair > span { position: absolute; left: calc(50% - 26px); bottom: 12px; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 999px; background: var(--color-gold); color: var(--color-night); }
 
+.w-thing { display: block; width: 100%; object-fit: contain; image-rendering: pixelated; } /* what a founder has bought (Things.jsx) */
 /* the podium of a ranking: three startups as models, wider than their place, so their pavements touch */
 .podium { --mh: calc(var(--sh) - 100px); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 6px; padding: 0 12px; }
 .w-app .w-scene.podium { display: grid; } /* also beside the page, where a scene is a block */

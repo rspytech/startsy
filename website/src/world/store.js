@@ -133,7 +133,7 @@ export function play(...m) {
   const r = watch(() => E.act(s, m))
   if (!r) return null
   move(m)
-  if (['goal', 'stage', 'ask', 'city', 'exit', 'head', 'fire'].includes(m[0])) { nextSync = Math.min(nextSync, Date.now() + 2500); save() }
+  if (['goal', 'stage', 'ask', 'city', 'exit', 'head', 'fire', 'take', 'put', 'buy', 'sell'].includes(m[0])) { nextSync = Math.min(nextSync, Date.now() + 2500); save() }
   if (s.over) finish()
   changed()
   return r

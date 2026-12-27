@@ -5,6 +5,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { useLocation, useNavigate, useOutletContext } from 'react-router-dom'
 import { CITIES } from '../../../../web-backend/src/world/cities.js'
 import { OPEN } from '../../../../web-backend/src/world/deals.js'
+import { thing } from '../../../../web-backend/src/world/life.js'
 import { CALAMITY, FOREVER, isIn, placeName } from '../../../../web-backend/src/world/economy.js'
 import { CITY, around, calm, cityCost, clock, expand, opener, origins, paperDone, shares } from '../../../../web-backend/src/world/engine.js'
 import { BACK, HOUR, PARTNER } from '../../../../web-backend/src/world/numbers.js'
@@ -16,8 +17,9 @@ import { cheer } from '../Pictures'
 import { Rival } from '../Rivals'
 import { byWhom, latest, newsIcon, newsText } from '../Startups'
 import { ago, many, num, pct, real, small } from '../format'
-import { reach, useMap } from '../map'
+import { reach, useMap, useThings } from '../map'
 import { S, play, useWorld } from '../store'
+import { Thing } from '../Things'
 import { Bar, Btn, Buy, Figures, Fold, Icon, Item, Money, Part, Say, Seg, Tile, Why } from '../ui'
 
 const TAX = 1 // the licence without which nobody sells in a second city
@@ -77,6 +79,10 @@ function Here({ s, id }) {
     </ul>
   )
 }
+function Things({ id, see }) { // what founders have bought or given there
+  const list = useThings(id), of = (x) => (x.mine ? 'yours' : x.name || 'a member')
+  return list.length > 0 && <Fold bare name="Homes, cars and more" right={list.length}><ul className="-my-2">{list.map((x, i) => <Item key={i} pic={<Thing id={x.what} hue={x.hue} className="!h-10 !w-14 shrink-0" />} name={thing(x.what).name} sub={x.mine && thing(x.what).kind !== 'gifts' ? 'Yours' : thing(x.what).kind === 'gifts' ? `Given by ${x.mine ? 'you' : x.name || 'a member'}` : `Of ${of(x)}`} onOpen={() => see(x)} />)}</ul></Fold>
+}
 const Yours = ({ s, pick }) => (
   <Fold name="Your cities" right={`${s.at.length} of ${CITIES.length}`}>
     <ul className="-mt-2">{from(s).map((x) => <li key={x.city}><button type="button" onClick={() => pick(x.city)} className="flex min-h-11 w-full items-center gap-3 text-left text-sm hover:text-go"><span className="min-w-0 flex-1"><span className="mb-1.5 flex justify-between gap-3"><span className="truncate">{CITY[x.city].name}{s.franchise?.includes(x.city) && <span className="text-muted">, franchise</span>}</span><span className="tnum shrink-0 text-muted">{small(x.want)} an hour</span></span><Bar k={x.part} thin /></span></button></li>)}</ul>
@@ -107,11 +113,12 @@ export default function India() {
   const place = ({ c, gain }, best) => <Item key={c.id} icon="pin" hue={s.hue} name={c.name} sub={<><span className={suits(s.biz, c.id)[1]}>{suits(s.biz, c.id)[0]}</span>{gain > 0 && <>, <Money n={gain} plus /> an hour</>}</>} onOpen={() => pick(c.id)} right={best && <Btn small className="shrink-0" onClick={() => pick(c.id)}>Look</Btn>} />
   return (
     <>
-      <Living mine={mine} cities={map.cities} home={[...s.at]} news={news[0] && Date.now() - news[0].n < 6e5 ? news[0].city : null} tips={list.map((x) => x.c.id)} picked={picked} onPick={pick} visit hour={clock(s.t).hour} sky={env.now.filter((x) => x.kind === 'calamity' && isIn(x.at, picked)).map((x) => x.what)} />
+      <Living mine={mine} cities={map.cities} home={[...s.at]} news={news[0] && Date.now() - news[0].n < 6e5 ? news[0].city : null} tips={list.map((x) => x.c.id)} picked={picked} find={state?.see} onPick={pick} visit hour={clock(s.t).hour} sky={env.now.filter((x) => x.kind === 'calamity' && isIn(x.at, picked)).map((x) => x.what)} />
       <main className="w-page"><Part does="city">
         {picked ? (
           <City id={picked} biz={s.biz} there={there} here={here} env={env} me={S.id} ranks onClose={() => pick(null)} action={here && <span className="flex shrink-0 items-center gap-1.5 text-[0.8125rem] text-go"><Icon name="tick" size={16} />{picked === s.city ? 'Home' : 'You are here'}</span>}>
             {!here ? <Enter key={picked} s={s} id={picked} there={there} opened={setDone} /> : done?.id === picked ? <Opened x={done} s={s} next={() => { setDone(null); pick(null) }} /> : <Here s={s} id={picked} />}
+            <Things id={picked} see={(x) => { navigate('/world/india', { replace: true, state: { city: picked, see: `${x.id}:${x.what}` } }); lookUp() }} />
           </City>
         ) : (
           <>
