@@ -32,6 +32,20 @@ export const DUTIES = [['Products and new cities', 'product'], ['Channels and ca
 const NAMES = 'Aarav Aditi Akash Ananya Arjun Bhavna Chetan Deepa Devika Farhan Gauri Harsh Imran Isha Jaya Kabir Kavya Lakshmi Manish Meera Mohit Nandini Naveen Neha Nikhil Pooja Pranav Priya Rahul Rekha Ritu Rohan Sahil Sana Sanjay Shreya Simran Sneha Suresh Tanvi Tara Uday Varun Vidya Vikram Yash Zara Zoya'.split(' ')
 export const nameOf = (s, h) => NAMES[s.staff[h][4] % NAMES.length] // who has the job
 export const faceOf = (s, h) => 101 + (s.staff[h]?.[4] ?? h * 13) // how they look (art/iso.js: person)
+export const workerOf = (s, h) => (s.crew[h] ? 'Your co-founder' : s.staff[h] ? nameOf(s, h) : TEAM[h][0])
+// What went wrong in a company that is bankrupt (engine.js: leaks), and what to do better: [what, next time].
+export function lessonOf(s, { id, hour, i }) {
+  const sum = `§${num(hour || 0)} an hour`
+  return {
+    empty: () => [`Places nobody needed cost ${sum}.`, 'build when people leave the line, not before.'],
+    ads: () => [`${chan(i)[0]} cost ${sum} more than it brought.`, 'look at what one customer costs.'],
+    team: () => [`${workerOf(s, i)} cost ${sum} more than they brought.`, 'let a bad hire go early.'],
+    price: () => [`The price was wrong by ${sum}.`, 'try another one and watch the profit.'],
+    loan: () => [`The loan cost ${sum}.`, 'borrow for something that pays it back.'],
+    trouble: () => [`Issues took ${sum}.`, 'fix them while they are small.'],
+    spent: () => [`New things for ${sum} in two days.`, 'keep eight hours of bills in the bank.'],
+  }[id]?.() || ['The bills were higher than the sales.', '']
+}
 export const OFFICES = ['A corner at home', 'A garage', 'A co-working desk', 'A floor of your own', 'An office building', 'A campus', 'Headquarters'] // in the order of OFFICE
 export const paperName = (biz, k) => PAPERS[k].name || BUSINESSES[biz].paper[0]
 export const paperBy = (biz, k) => PAPERS[k].by || BUSINESSES[biz].paper[1]

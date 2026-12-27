@@ -124,6 +124,8 @@ Now `npm run build` must pass and `/world` must load. Look: all pages of the gam
 - **Question** (`Event`): under the text one line of facts "{n}% full · money for {n} hours" (or "you make §X an hour"); each option: what it costs, its effects in words (`effects`), "Works {70}% of the time, else ..." when it needs luck, "Changes nothing" when it has none; the time bar over 90 seconds; afterwards the result with "§X an hour" for as long as it lasts.
 Look: `cash=-2000`, a bankruptcy (`/world-older?email=&seconds=600` while the page is open), an old game. Commit: `feat(web): the game says why it loses money, and why it went bankrupt`.
 
+**Left of step 4 (2026-12-27):** written; lint, build and the two server tests pass; every page and window was also rendered in memory without a crash (guest, founder, co-founder, four stages). Not looked at in a browser: see the line "Look" above.
+
 ## Step 5. Your own money: Life, the richest, and things in the towns
 - **World gets a fourth tab "Life"** (`PARTS['']`, route `life`, new `pages/Life.jsx`, `coach` page `life`, title in the menu). From top to bottom:
   1. Card "Your own money": the sum large, "Net worth §X" (i `networth`), right "Number {place} in India" → Ranks, Richest. Quiet "Take money out" → window: "Yours alone, whatever happens to the company", four rows for `TAKE` (10%, a quarter, half, all) with "§{n}, §{mine} for you" (n = `Math.floor(spare(s) * TAKE[k])`, mine = n × `s.own`), under it "Co-founders get their part too." and "Eight hours of bills stay in the company.", i `dividend`; the sum chosen on the green button "Take §X". Nothing to take: "Eight hours of bills stay in the company. Everything above that can be yours."

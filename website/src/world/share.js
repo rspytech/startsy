@@ -5,7 +5,8 @@ import { CITY, clock } from '../../../web-backend/src/world/engine.js'
 import { ROUNDS, STAGES } from '../../../web-backend/src/world/path.js'
 import { api } from '../lib/api'
 import { pictureOf } from './art/picture'
-import { words } from './format'
+import { many, words } from './format'
+import { lessonOf } from './steps'
 
 const SITE = 'https://www.startsy.in/world/' // a page that exists as a file (scripts/postbuild.mjs): no detour, and chats show its picture
 // Game.jsx leads on: ?open=<business> to opening one, ?s=<username> to a startup
@@ -14,6 +15,7 @@ export const addressOf = (username) => `${SITE}${username ? `?s=${username}` : '
 export function saying(s, what) { // the words of a post; they can be changed before it is posted
   const b = BUSINESSES[s.biz], where = CITY[s.city].name
   if (what === 'raise') { const [sum] = s.rounds.at(-1); return `${s.name} has closed its ${ROUNDS[s.rounds.length - 1]} in startsy world: ${words(sum)} on day ${clock(s.t).day}. Who builds next to me?` }
+  if (what === 'exit' && s.over.how === 'broke') { const [, next] = lessonOf(s, s.over.why?.[0] || {}); return `${s.name} is bankrupt after ${many(s.over.day, 'day')} in startsy world. Lesson learned: ${next || 'the bills have to stay below the sales.'} Starting again.` }
   if (what === 'exit') return s.over.how === 'ipo' ? `${s.name} is on the S Exchange now, in startsy world. It took ${s.over.day} days from the first customer to the bell.` : `I have sold ${s.name} in startsy world for ${words(s.over.value)}. The next one is already in my head.`
   if (what === 'deal') { const d = s.deals.at(-1); return `${s.name} and ${d.name} shook hands in startsy world: ${BUSINESSES[d.biz].gives} ${b.place}. Who makes a deal with me next?` }
   if (what === 'stage') return `${s.name} has reached a new stage in startsy world: ${STAGES[s.stage].name}. ${s.at.length > 1 ? `We are in ${s.at.length} cities now.` : `It all started in ${where}.`}`

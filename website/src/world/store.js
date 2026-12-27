@@ -100,7 +100,7 @@ function catchUp() {
   if (s.over) finish() // bankrupt
   changed()
 }
-const worthTelling = (r) => r?.secs > 300 && E.working(S.game) // what happened while nobody was here
+const worthTelling = (r) => r?.secs > 300 && (E.working(S.game) || S.game.stage + S.game.done.length > 0) // what happened while nobody was here
 function loop() {
   if (document.hidden && Date.now() - hiddenAt > 40_000) return // nobody looks: that is being away, counted when they are back
   catchUp()
