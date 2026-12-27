@@ -221,7 +221,7 @@ with the startsy fund.
 | 10 IPO | Sixth product to level 65, 4.7 stars, S Exchange approval, be worth 5,00,000 crore, then ring the bell |
 
 Measured with simulated players (`scripts/world-pace.mjs`): with three looks of eight minutes a day the Angel round comes after 16 to 40 minutes of
-playing, the IPO stage on day 12 to 14. Whoever buys everything without reading and does nothing about it is bankrupt 25 to 80 minutes after going below zero.
+playing, the IPO stage on day 12 to 14. Whoever buys everything without reading and does nothing about it is bankrupt 40 to 80 minutes after going below zero (longer while they keep serving by hand).
 
 #### The 25 businesses
 

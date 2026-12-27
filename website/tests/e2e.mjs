@@ -721,7 +721,7 @@ for (const screen of Object.keys(screens)) {
     await theirs.getByRole('dialog', { name: `Leave Lace ${tag}?` }).getByRole('button', { name: 'Leave' }).click()
     await theirs.getByRole('dialog', { name: `Back at Sheru ${tag}` }).getByRole('button', { name: 'Go on' }).click()
     await page.evaluate(() => document.querySelector('.w-mid').scrollTo(0, 0)) // news waits for the top of the page
-    await page.getByText(`${name} has left.`).first().waitFor()
+    await page.getByText(`${name} has left.`).first().waitFor({ timeout: 45_000 }) // one message at a time: it waits for its turn
     await fits(theirs)
     await sideDoor(`/world-crew?email=${boss}@example.com&crew=${pal}@example.com&h=1&part=60`) // now the other one has more than the founder
     await page.goto('/world/admin')
