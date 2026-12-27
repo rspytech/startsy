@@ -2,6 +2,7 @@
 // devices, starting over, and what players do for each other. The rules of the game themselves: tests/world-engine.test.mjs.
 import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { io } from "socket.io-client";
 import { startServer } from "./helpers.mjs";
 import { act, around, calm, cityCost, create, mark, shares, step, valueOf, vested } from "../src/world/engine.js";
@@ -598,6 +599,43 @@ test("no moonlighting: a startup of one's own sleeps while one is a co-founder e
   assert.ok(!(await as(boss)("/world/people")).data.list.some((x) => x.id === palId));
   assert.equal((await s.api(`/admin/users/${thirdId}`, { method: "DELETE", token: owner.accessToken, body: { confirm: "builder6@example.com" } })).status, 200);
   assert.equal((await as(boss)("/world/open", { sid: "anywin2" })).data.seat, undefined, "alone again");
+});
+
+test("bankrupt: the company is sold in a hurry and the debts go first; whoever owns a part gets it, and everybody can begin again", async () => {
+  const [boss, pal] = await Promise.all(["founder9@example.com", "builder8@example.com"].map((e) => s.login(e))), open = async (who, sid) => (await as(who)("/world/open", { sid })).data;
+  await door("/world-play?email=founder9@example.com&days=1&biz=cabs&name=Meter Down&cash=-2000000");
+  assert.equal((await as(boss)("/world/job", { id: await idOf(pal), h: 2, share: 25 })).status, 200); assert.equal((await as(pal)("/world/job/answer", { id: (await open(pal, "brokewin1")).asked[0].id, how: "yes" })).status, 200);
+  const B = await live(boss, "brokewin2"), worth = Math.round(valueOf((await B.open()).game));
+  for (let i = 0, r = {}; i < 40 && !r.k === !r.n; i++) { // eight hours below zero, and it is over: an answer that doesn't say how the startup looks
+    if (r.busy) await new Promise((ok) => setTimeout(ok, 500)); else await door("/world-older?email=founder9@example.com&seconds=40");
+    r = await B.do(["tap", 1]);
+  }
+  const mine = await open(boss, "brokewin2"), theirs = await open(pal, "brokewin1"), end = mine.me.exits.at(-1);
+  assert.ok(!mine.game && !theirs.game && end.how === "broke" && end.value > worth * 0.3 && end.value < worth * 0.5 && end.stake < end.value * 0.75, JSON.stringify([worth, end]));
+  assert.ok(mine.me.purse === end.stake && Math.abs(theirs.me.purse * 3 - end.stake) < 4, "three quarters and one quarter of what is left");
+  assert.match((await as(pal)("/notifications")).data.notifications[0].text, /^Meter Down is bankrupt\. After the debts, your part brought you [\d,.]+/);
+  const next = browser(boss, "brokewin4"); await next.open(); assert.equal((await next.start({ name: "Meter Up", capital: 10000 })).data.game.cash, 10000);
+  await as(boss)("/world/over", { how: "erase" });
+});
+
+test("the day the rules change: everybody keeps what they have, whoever worked for a salary is free, and a page from before loses nothing", async () => {
+  const { games, guest } = JSON.parse(readFileSync(new URL("world-v1.json", import.meta.url), "utf8")), [boss, pal, new1] = await Promise.all(["founder8@example.com", "builder2@example.com", "builder7@example.com"].map((e) => s.login(e))); // the third has never played
+  await door("/world-old?email=founder8@example.com&n=1&crew=builder2@example.com");
+  assert.deepEqual((await as(boss)("/world/sync", { sid: "oldpage", v: 1, rev: 5, parts: [[[[1, "tap", 1]], games[1].game.t + 1, "x"]] })).data, { version: VERSION, other: true }, "it is told to load the new one, and nothing else happens");
+  const X = browser(boss, "newpage"), open = await X.open(), was = games[1].game;
+  assert.equal(open.seat, undefined, "alone again");
+  assert.deepEqual([X.s.line, X.s.chan, X.s.stage, X.s.at, X.s.rounds, X.s.me.badges, X.s.papers, X.s.team, X.s.crew], [was.line, was.chan, was.stage, was.at, was.rounds, was.me.badges, was.papers, [0, 0, 0, 0, 0], {}]); assert.ok(X.s.cash >= was.cash);
+  const { cash } = X.s; assert.deepEqual([X.do("head", 0, 1).level, X.do("head", 1, 1).level, X.s.cash], [was.team[0], was.team[1], cash], "startsy finds somebody for both of them, and they go on from where it was");
+  X.wait(1); assert.ok(!(await X.sync()).reset); assert.equal(X.do("head", 2, 1) && X.s.old.length, 0);
+  const free = (await as(pal)("/world/open", { sid: "newpage2" })).data;
+  assert.deepEqual([free.game, free.me.jobs[0].name, free.me.jobs[0].earned], [null, was.name, 50000]); assert.equal(free.me.earned, 50000);
+  assert.match((await as(pal)("/notifications")).data.notifications[0].text, /nobody works for a salary any more\. You are free again/); assert.match((await as(boss)("/notifications")).data.notifications[0].text, /has left .+\. Ask them to be your co-founder\.$/);
+  // begun without an account, before; the account comes only now
+  const { moves, to, was: had } = guest, time = moves.reduce((n, m) => n + m[0] + (m[1] === "away" ? m[2] : 0), 0), G = browser(new1, "newpage3");
+  const r = await G.start({ biz: guest.biz, name: "From before", guest: { seed: guest.seed, parts: [[[...moves, [to - time, "renew", had.cash, had.line, had.chan], [3, "tap", 2]], to + 5, "x"]] } });
+  assert.deepEqual([r.status, G.s.stage, G.s.line, G.s.chan, G.s.rounds.length, G.s.team, G.s.before], [200, had.stage, had.line, had.chan, had.rounds, [0, 0, 0, 0, 0], undefined]);
+  G.do("head", 0, 1); G.wait(1); assert.ok(!(await G.sync()).reset);
+  for (const who of [boss, new1]) await as(who)("/world/over", { how: "erase" });
 });
 
 test("a deleted member leaves the world at once", async () => {
