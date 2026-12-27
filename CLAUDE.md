@@ -5,7 +5,8 @@ The owner is a non-technical founder. Explain everything in plain English.
 This is the **only** working document for the project (founder's decision, 2026-12-07). It replaced every
 earlier handoff, log, plan and README. Two other documents are kept, on the web branches only: the marketing handover,
 `docs/marketing/WEB_APP_FEATURES.md`, and how the game startsy world works, `docs/WORLD.md` (approved 2026-12-25);
-`README.md` is only a short public front page for GitHub that points here. **Keep this file up to date** instead of
+`README.md` is only a short public front page for GitHub that points here. **For now also `docs/PLAN.md`** (web branch, 2026-12-27): what is left to
+build and to test of the harder startsy world, step by step; it is deleted when that is done. **Keep this file up to date** instead of
 writing new docs: update the "Current state" and "Open items" sections whenever something changes, and keep
 it the same on `development-app` and `development-web`. Older detail is in git history (`git log -- docs/`).
 
@@ -101,7 +102,7 @@ As of **2026-12-27** (one server for the app and the website):
 |---|---|---|
 | App `frontend/` | `production-app` @ 15c16a6 (PR #35, 2026-12-21): login first with Dot, calmer type, update popup, saved feed, Search tab with the levels game; version 1.1.0, APK build 20ff9bbc | `development-app`: one small change, **not released**: founder or builder, never both (sign-up and Settings) |
 | Old app server `backend/` | removed from `production-app` (PR #22); Render `startsy` **suspended** 2026-12-16 (Render → startsy → Resume brings it back) | removed |
-| Website `website/` | `production-web` @ 42c9653 (PR #43, 2026-12-27: the last sign-up step says what is missing; #42: a page that breaks no longer takes the whole game down, a lost page file is asked for again three times, own dropdowns in the game and Admin → World, the stage on every page of the game; #41: every screen fits from 320 px to a wide laptop and on a phone held sideways, both versions of the summary email in Admin → Emails; #40: startsy world made anew with simpler screens, competition in a city and real builders, one role per member; #39 the waiting place with Dot's chai stall, a starting server signs nobody out; #38 startsy world, the game, on top of the Community and on `/`; #37 profile reminder emails in Admin → Emails; #34 speed work, Search page with the levels game, level tags, Settings top right; #29 admin controls, feedback, links, Emails page) | `development-web`: also the harder game with its new rules, **unfinished: `/world` does not load there yet** |
+| Website `website/` | `production-web` @ 42c9653 (PR #43, 2026-12-27: the last sign-up step says what is missing; #42: a page that breaks no longer takes the whole game down, a lost page file is asked for again three times, own dropdowns in the game and Admin → World, the stage on every page of the game; #41: every screen fits from 320 px to a wide laptop and on a phone held sideways, both versions of the summary email in Admin → Emails; #40: startsy world made anew with simpler screens, competition in a city and real builders, one role per member; #39 the waiting place with Dot's chai stall, a starting server signs nobody out; #38 startsy world, the game, on top of the Community and on `/`; #37 profile reminder emails in Admin → Emails; #34 speed work, Search page with the levels game, level tags, Settings top right; #29 admin controls, feedback, links, Emails page) | `development-web`: also the harder game with its new rules, rules, server, drawings, tips and words are done and tested; **the screens are missing, so `/world` does not load there yet: `docs/PLAN.md`** |
 | Server `web-backend/` (website and app) | Render `startsy-web` runs b79791a (PR #41: startsy world in the summary email, section 9; #40: the server of the new game, one role per member, a reload no longer signs people out, section 11; #39: startsy world light enough for 100 players at once on the free plan, section 9; #38: startsy world; `GET /app/download`; #37: profile reminders, switched on; #36: `GET /public/pulse`, the totals for the phone widget) | `development-web`: the same |
 | Notification emails | **off** (`EMAIL_NOTIFICATIONS` not set) | built and tested |
 
@@ -724,6 +725,8 @@ labels, purple, uppercase tracked labels or exclamation marks.
 | 2026-12-26 | Simpler screens in the game and in Admin -> World, without losing its essence: clear within 3 seconds, three or four numbers, at most two rows of navigation, one green button, the rest behind a tap |
 | 2026-12-26 | Competition: startups with the same business in a city share its customers, and the better strategy gets more |
 | 2026-12-26 | Founders can hire real builders in the game: all builders with their skills, a monthly salary both agree on, then one startup together. No moonlighting: whoever works in somebody else's startup has no own one until they leave |
+| 2026-12-26 | The clock of the game stays: one real minute is one hour there (asked for twice, taken back twice) |
+| 2026-12-27 | startsy world gets hard: every bill higher, eight hours below zero is bankrupt, with the reasons and a new start; everything open from the first day; hiring is luck, letting go costs; money only from the startsy fund, answered by the founder in Admin -> World; real people join as co-founders for a part both agree on, founders and builders alike; founders can buy each other's companies; an account of one's own, homes, cars, planes, boats, islands and gifts that stand in the cities, the richest list; every achievement can be posted. Current players keep everything except their team, which is let go once |
 | 2026-12-16 | One server for the app and the website (`web-backend/`); the old app server, its admin panel and code removed; old app server suspended the same day; old app database `startsy` kept for now |
 
 ---
@@ -790,6 +793,7 @@ Still open:
 - **"That did not load" on the founder's phone (2026-12-26, 6:58 PM, `/world/ranks`):** not reproduced with the live ranking, the live files, every stage
   of a game and a translated page. Two ways to that screen were found and closed (a page file lost several times, a picture the phone refuses to
   draw). Live since PR #42. If it comes back, the small line under it names the reason: ask for a screenshot.
+- **The town uses more and more memory on the live site** (found 2026-12-27: about 360 MB an hour of open game, the likely reason for the page above): fixed on `development-web` (9291224), goes live with the next release.
 - **One role in the app:** `development-app` has it, the next APK brings it. Until then the live app's second tick gets "Pick one". Sign-up and
   Settings with it were only bundled and read, not looked at on the emulator yet: do that before the APK.
 
