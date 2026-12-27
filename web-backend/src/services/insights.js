@@ -101,6 +101,7 @@ const CTA_LABEL = {
   world_hire: ["startsy world: looked for a real builder", "member"],
   world_job: ["startsy world: offered or took a job", "member"],
   world_leave: ["startsy world: left a job", "member"],
+  world_firm: ["startsy world: offered to buy a company", "member"],
   world_life: ["startsy world: opened Life", "member"],
   world_buy: ["startsy world: bought something", "member"],
   world_take: ["startsy world: took money out", "member"],

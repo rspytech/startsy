@@ -223,7 +223,7 @@ export function rates(s, busy = 1, boosted = true) {
   const net = gross - pay - rent - ads - fee;
   return { W: C.W, star, back, want, come, who, paid, chans, lines, served, lost, rev, cogs, gross, pay, heads, rent, cover, ads, fee, net, tap, worth, goods: C.goods, basket };
 }
-const THEIRS = 0.65; // so much of its profit a company that was bought needs for its own people
+export const THEIRS = 0.65; // so much of its profit a company that was bought needs for its own people
 const FINE = { want: 1, cap: 1, cogs: 1, star: 0 };
 
 const calms = new WeakMap(), lives = new WeakMap();

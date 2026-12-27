@@ -152,6 +152,8 @@ Look: things in Mumbai and Kochi by day and night, on 360 px and 1280 px; a co-f
 - A startup's page: quiet button "Buy this company" when it is in reach (team, smaller than yours). `insights.js`: `world_firm` "Offered to buy a company".
 Commit: `feat(web): founders can buy each other's companies`.
 
+**Left of step 6 (2026-12-27):** written, checked like step 4 (every window of the game rendered in memory). Offers and prices are set with a slider, because the sums are too long to type. Not looked at in a browser, and not played through with two accounts: offer, other price, yes, the letter that opens by itself on both sides.
+
 ## Step 7. Post on startsy, everywhere (`Tell.jsx`, `share.js`, `art/picture.js`, `Layout.jsx` toasts)
 One quiet button "Post on startsy" that opens the existing window with a text people can change. Never by itself; guests get `Account`. `saying(s, what)` gets:
 stage, deal, city, exit as they are · round "The startsy fund is in: §X for Y% of {name}." · cofounder "{friend} is now a co-founder of {name}." · bought "{by} has bought {name} for §X. On to the next one." · broke "{name} is bankrupt after {n} days. Lesson learned: {the 'Next time' line}. Starting again." ·

@@ -20,7 +20,7 @@ const blank = () => ({
   report: null, // what happened while the player was away
   elsewhere: false, old: false, off: false, wall: false, // another window plays; the rules have changed; the server can't be reached; a guest must save now
   crew: null, seat: -1, here: [], last: null, // who runs this startup together (null: one alone), the player's own department (-1: the founder), who is here now, what somebody else has just done
-  own: null, freed: false, // whoever works for somebody: the name of their own startup, which sleeps as long; their job has ended a moment ago
+  own: null, freed: false, firm: null, buyer: '', // whoever works for somebody: the name of their own startup, which sleeps as long; their job has ended a moment ago; a company they have just bought; who has bought theirs
 })
 export const S = Object.defineProperty(blank(), 'id', { get: () => S.crew?.[0].id ?? S.user }) // id: whose startup it is, for the map and the lists
 // parts: moves in batches [[moves, second, mark]]; the first of them is number base + 1. acked: what the server has seen, kept (base): what it has saved
@@ -203,7 +203,12 @@ function take(x, sent) { // what every answer brings
   if (x.asked) { S.asked = x.asked; const one = fresh(x.asked); if (one) tell('asked', one) }
   for (const k of ['sent', 'orders', 'mate', 'fund', 'online', 'day', 'here']) if (x[k] !== undefined) S[k] = x[k]
   news(x.news); hear(x.env)
+  if (S.letters.some(sale)) setTimeout(sold, 0) // once the game stands
   S.off = false; fails = 0
+}
+const sale = (l) => l.kind === 'firm' || l.kind === 'buy' // a company has changed hands: such a letter opens by itself
+function sold() {
+  for (const l of S.letters.filter(sale)) if (S.phase === 'ready' && S.seat < 0 && S.game && !S.game.over && can('mail') && openLetter(l)) { if (l.kind === 'firm') S.firm = l.does[0]; else S.buyer = l.what; changed() }
 }
 let opening = null
 export function open() { // this window plays from now on
@@ -424,6 +429,13 @@ export async function answerDeal(a, how, terms) { // yes gives the letter; chang
   const l = letter && signed(letter, a.who)
   gone()
   return l
+}
+export const askFirm = (id, price) => api('/world/firm', { method: 'POST', body: { id, price } }) // to buy another founder's company (Firms.jsx)
+export async function answerFirm(a, how, price) {
+  const gone = () => { S.asked = S.asked.filter((x) => x.id !== a.id); changed() }
+  await sync() // the server looks at its own copy
+  await api('/world/firm/answer', { method: 'POST', body: { id: a.id, how, ...(price && { price }) } }).catch((e) => { if (e.status === 404 || e.status === 409) gone(); throw e })
+  gone(); nextSync = 0 // the letter is on its way
 }
 export async function nudge(o) { await api('/world/deal/nudge', { method: 'POST', body: { id: o.id } }); S.orders = S.orders.map((x) => (x.id === o.id ? { ...x, told: true } : x)); changed() }
 export const orderNow = (o) => { const me = Math.min(o.most, Math.max(o.me, S.game.tot.taps - o.base)); return { ...o, me, left: Math.max(0, o.of - me - o.they) } } // with what this browser has served since the server last looked

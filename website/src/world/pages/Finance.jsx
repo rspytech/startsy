@@ -3,8 +3,9 @@ import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ROUNDS, STAGES } from '../../../../web-backend/src/world/path.js'
 import { COVER } from '../../../../web-backend/src/world/economy.js'
-import { around, calm, clock, exitValue, live, loanSum, netOf, repFor, valueOf, working } from '../../../../web-backend/src/world/engine.js'
+import { CITY, around, calm, clock, exitValue, live, loanSum, netOf, repFor, valueOf, working } from '../../../../web-backend/src/world/engine.js'
 import { Split, Statement, hourOf } from '../Books'
+import { brings } from '../Firms'
 import { called, part } from '../Crew'
 import { Round } from '../Deck'
 import { cheer, cheering } from '../Pictures'
@@ -57,6 +58,7 @@ function Overview({ s }) {
       <Figures list={[['Profit an hour', `${r.net < 0 ? '−' : '+'}§${num(Math.abs(r.net))}`, 'net', r.net < 0 ? 'text-alert' : 'text-go'], r.net < 0 ? ['Runway', `${small(runwayOf(s, r))} h`, 'runway', 'text-alert'] : ['Margin', pct(r.gross / Math.max(1, r.rev)), 'margin'], [S.seat < 0 ? 'You own' : 'Founder owns', pct(s.own, s.own > 0.1 ? 0 : 1), 'dilution']]} />
       <Days s={s} />
       <Owners s={s} />
+      {s.firms?.length > 0 && <Fold name="Companies you own" right={s.firms.length}><ul className="space-y-2 text-sm">{s.firms.map(([id, name, , city, gross]) => <li key={id} className="flex items-center justify-between gap-3"><span className="truncate text-soft">{name}, {CITY[city].name}</span><span className="shrink-0"><Money n={brings(gross)} plus className="text-go" /> an hour</span></li>)}</ul></Fold>}
       {s.me.exits.length > 0 && S.seat < 0 && <Fold name="Companies you have built" right={s.me.exits.length}><ul className="space-y-2 text-sm">{s.me.exits.map((x, i) => <li key={i} className="flex items-center justify-between gap-3"><span className="truncate text-soft">{x.name}, {ending[x.how] || ending.sold} after {many(x.day, 'day')}</span><Money n={x.value} /></li>)}</ul></Fold>}
     </>
   )

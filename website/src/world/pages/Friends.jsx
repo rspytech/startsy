@@ -1,11 +1,13 @@
 // /world/friends: founders for each other. What has come for you, bringing friends and who is playing right now, and deals between two
 // startups (founder, 2026-12-25: "a way where startups can interact with other startups"; the deals are in ../Deals.jsx).
+import { useState } from 'react'
 import { Link, useNavigate, useOutletContext, useParams } from 'react-router-dom'
 import { useLoad } from '../../components/ui'
 import { useAuth } from '../../lib/auth'
 import { Jobs, jobsIn } from '../Crew'
 import { Offered } from '../Deck'
 import { Dealing, Knock, knocks } from '../Deals'
+import { FirmAsks, Market } from '../Firms'
 import { Bring, Person } from '../Invite'
 import { TownScene, cheer } from '../Pictures'
 import { Row } from '../Startups'
@@ -15,7 +17,7 @@ import { num, pct } from '../format'
 import { nearby, pathOf, useMap } from '../map'
 import { sound } from '../sound'
 import { S, openLetter, useWorld } from '../store'
-import { Btn, Does, Fold, Icon, Item, Note, Say } from '../ui'
+import { Btn, Does, Fold, Icon, Item, Note, Say, Seg } from '../ui'
 
 // ---- what has come for you ----------------------------------------------------------------------------------------------------------------------------
 function said(l) { // [icon, title, text]
@@ -41,7 +43,7 @@ function Letter({ l, s, best }) {
 }
 function Inbox({ s }) { // questions about a job, hands to shake, offers, then everything that brings something
   const W = useWorld(), { toast } = useOutletContext(), jobs = jobsIn(W.asked).length, news = knocks(W), rest = W.letters.filter((l) => !news.includes(l))
-  if (W.letters.length || W.asked.length) return <>{W.asked.filter((a) => a.kind === 'fund').map((a) => <Offered key={a.id} a={a} />)}<Jobs toast={toast} />{news.length + rest.length > 0 && <ul className="w-box w-list">{news.map((x, i) => <Knock key={x.id} x={x} best={!i && !jobs} />)}{rest.map((l, i) => <Letter key={l.id} l={l} s={s} best={!i && !jobs && !news.length} />)}</ul>}</>
+  if (W.letters.length || W.asked.length) return <><FirmAsks list={W.asked} />{W.asked.filter((a) => a.kind === 'fund').map((a) => <Offered key={a.id} a={a} />)}<Jobs toast={toast} />{news.length + rest.length > 0 && <ul className="w-box w-list">{news.map((x, i) => <Knock key={x.id} x={x} best={!i && !jobs} />)}{rest.map((l, i) => <Letter key={l.id} l={l} s={s} best={!i && !jobs && !news.length} />)}</ul>}</>
   return <section className="px-4 py-6 text-center"><Icon name="letter" size={28} className="mx-auto text-muted" /><h1 className="mt-3 font-display text-lg">Nothing new</h1><p className="mt-1 text-soft">Presents, cheers and offers from other founders land here.</p><Link to="/world/friends/friends" className="w-btn mt-4 !inline-flex">Bring a friend</Link></section>
 }
 
@@ -59,11 +61,11 @@ function Circle({ s, me }) {
 }
 
 export default function Friends() {
-  const { game: s, id } = useWorld(), me = useAuth().user?.username, map = useMap(), navigate = useNavigate(), { part } = useParams(), others = nearby(map, s.city, id)
+  const { game: s, id } = useWorld(), me = useAuth().user?.username, map = useMap(), navigate = useNavigate(), { part } = useParams(), others = nearby(map, s.city, id), [buys, setBuys] = useState(false)
   return (
     <>
       <TownScene others={others.map((c) => ({ ...meOf(c), id: c.id }))} onOther={(id) => navigate(pathOf(others.find((c) => c.id === id)))} />
-      <main className="w-page">{S.seat >= 0 || part === 'friends' ? <Circle s={s} me={me} /> : part === 'deals' ? <Dealing s={s} me={me} /> : <Inbox s={s} />}</main>
+      <main className="w-page">{S.seat >= 0 || part === 'friends' ? <Circle s={s} me={me} /> : part === 'deals' ? <><Seg label="What kind of deal" value={buys} onChange={setBuys} options={[[false, 'Partners'], [true, 'Buy a company']]} />{buys ? <Market /> : <Dealing s={s} me={me} />}</> : <Inbox s={s} />}</main>
     </>
   )
 }

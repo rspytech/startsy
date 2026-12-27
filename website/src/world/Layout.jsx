@@ -17,6 +17,7 @@ import Badges from './Badges'
 import { Split, hourOf } from './Books'
 import { Freed, Together, Welcome, called, first as firstOf, outside } from './Crew'
 import { Deal, Shake, knockOn, knocks, signed } from './Deals'
+import { Bought, BuyFirm } from './Firms'
 import Guide from './Guide'
 import { Leaks, Lessons, Rules } from './Money'
 import { AddFriend } from './Invite'
@@ -330,7 +331,7 @@ function Away({ r, open }) { // what happened meanwhile
 }
 const END = { // how a company was over: [title, what stands under it]
   ipo: (s) => [`${s.name} is on the S Exchange`], broke: (s) => [`${s.name} is bankrupt`, 'S Bank closed the account after eight hours below zero.'],
-  fund: (s) => [`${s.name} belongs to the startsy fund now`], bought: (s) => [`${s.name} was sold to another founder`], sold: (s) => [`${s.name} is sold`],
+  fund: (s) => [`${s.name} belongs to the startsy fund now`], bought: (s) => [S.buyer ? `${S.buyer} has bought ${s.name}` : `${s.name} was sold to another founder`], sold: (s) => [`${s.name} is sold`],
 }
 function Sold({ toast }) { // the company is over: sold, bankrupt, or on the S Exchange
   const { game: s, seat, own, user } = useWorld(), o = s.over, navigate = useNavigate(), [tell, setTell] = useState(false), [title, sub] = (END[o.how] || END.sold)(s), broke = o.how === 'broke', theirs = seat >= 0, mine = theirs ? o.pays.reduce((n, [id, sum]) => n + (id === user ? sum : 0), 0) : o.stake
@@ -418,14 +419,14 @@ export default function Layout() {
         {over && !sheet && !tour && !said && !s.drop && s.stage + s.done.length > 0 && !['india', 'ranks', 'life'].includes(page) && <Flash open={open} />}
         {toasts}
         {W.elsewhere ? <Sheet firm title="You are playing somewhere else"><p className="text-soft">Another window or device has your startup open. It can only run in one place at a time.</p><Btn className="w-full" onClick={() => openHere()}>Play here</Btn></Sheet>
-          : s.over ? <Sold toast={toast} /> : W.wall ? <Wall /> : rules ? <Rules onClose={() => play('seen', 'rules')} /> : W.report ? <Away r={W.report} open={open} /> : W.freed ? <Freed onClose={() => { S.freed = false; changed() }} /> : isNew ? <Welcome onClose={() => play('seen', isNew)} />
+          : s.over ? <Sold toast={toast} /> : W.wall ? <Wall /> : rules ? <Rules onClose={() => play('seen', 'rules')} /> : W.report ? <Away r={W.report} open={open} /> : W.firm ? <Bought firm={W.firm} /> : W.freed ? <Freed onClose={() => { S.freed = false; changed() }} /> : isNew ? <Welcome onClose={() => play('seen', isNew)} />
             : tell ? <Tell s={s} what={tell} last={state?.opened ? 'Serve the first customer' : 'Not now'} toast={toast} onClose={() => { close(); if (state?.opened) navigate('/world', { replace: true, state: null }) }} />
               : tour ? <Guide must={must} onClose={() => { close(); changed() }} />
               : stage ? <Party stage={stage} onClose={close} tell={() => setSheet({ tell: 'stage' })} />
                 : is('event') ? <Event onClose={close} /> : is('fix') ? <Fix onClose={close} /> : storm ? <Storm id={storm} onClose={close} />
                   : is('hint') ? <Hint onClose={close} show={show} open={open} /> : is('road') ? <Road onClose={close} show={show} /> : is('hour') ? <Hour onClose={close} /> : is('leaks') ? <Leaks show={show} open={open} onClose={close} />
                     : sheet?.deal ? <Deal key={sheet.deal.a?.id || sheet.deal.who.id} {...sheet.deal} toast={toast} open={open} onClose={close} /> : sheet?.shake ? <Shake key={sheet.shake.id} l={sheet.shake} toast={toast} open={open} serve={() => { close(); show({ spot: 'serve' }) }} onClose={close} />
-                    : is('now') ? <Now onClose={close} open={open} /> : is('menu') ? <Menu onClose={close} open={open} /> : is('badges') ? <Badges onClose={close} />
+                    : sheet?.firm ? <BuyFirm c={sheet.firm} toast={toast} onClose={close} /> : is('now') ? <Now onClose={close} open={open} /> : is('menu') ? <Menu onClose={close} open={open} /> : is('badges') ? <Badges onClose={close} />
                     : is('friend') ? <AddFriend toast={toast} onClose={close} /> : sheet?.tips ? <Tips at={sheet.tips} open={open} onClose={close} /> : null}
       </div>
     )}</Explains>

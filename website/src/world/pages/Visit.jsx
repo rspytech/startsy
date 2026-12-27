@@ -7,7 +7,7 @@ import { api } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 import { BUSINESSES } from '../../../../web-backend/src/world/businesses.js'
 import { OPEN } from '../../../../web-backend/src/world/deals.js'
-import { CITY, clock, dealsOf, shares } from '../../../../web-backend/src/world/engine.js'
+import { CITY, calm, clock, dealsOf, shares } from '../../../../web-backend/src/world/engine.js'
 import { BADGES, STAGES } from '../../../../web-backend/src/world/path.js'
 import { rivalsAt } from '../../../../web-backend/src/world/rivals.js'
 import { called } from '../Crew'
@@ -73,6 +73,7 @@ function Startup({ c, s }) { // s: my own, if I have one
         {!s && <p className="px-1 text-soft">startsy world is a free game. Pick a business and a city, serve your first customer by hand, and build it up to a tower.{!c.game && ` With ${c.name} next door you both get a head start.`}</p>}
         <Figures list={c.game ? [['Worth', `§${num(c.value)}`, 'valuation'], ['Stage', `${c.stage + 1} of ${STAGES.length}`]] : [['Worth', `§${num(c.value)}`, 'valuation'], ['An hour', `§${num(c.net)}`, 'net', c.net < 0 ? 'text-alert' : ''], ['Rating', c.star.toFixed(1), 'rating']]} />
         {c.isMine ? S.seat < 0 && <Btn onClick={() => setTell(true)}><Icon name="share" size={18} />Tell others</Btn> : user && (offer || !c.game) && <div className="flex gap-2">{offer && <Btn className="flex-1 max-[359px]:!px-3" disabled={!knock && asked} data-cta="world_deal" onClick={() => open(knock ? knockOn(knock) : { deal: { who: c } })}><Icon name="shake" size={18} />{!knock ? (asked ? 'Offered' : 'Offer a deal') : knock.terms ? 'See their offer' : 'Shake hands'}</Btn>}{!c.game && <Cheer c={c} tone={offer ? 'quiet' : ''} />}</div>}
+        {trade && !c.game && c.team > 0 && c.gross > 0 && c.gross < calm(s).gross && <Btn tone="quiet" onClick={() => open({ firm: c })}>Buy this company</Btn>}
         {duel && <ul className="w-box w-list"><Rival s={s} x={duel} name={`Rivals in ${CITY[duel.city].name}`} sub="Your part of the customers" icon="people" /></ul>}
         {c.who && (!c.isMine || c.crew?.length > 0) && <ul className="w-box w-list">{!c.isMine && <Item pic={<Avatar user={c.who} size={44} />} name={called(c.who)} sub={`Founder, @${c.who.username}${c.social.followsViewer ? ', follows you' : ''}`} to={`/u/${c.who.username}`} right={<Follow who={c.who} social={c.social} toast={toast} />} />}{c.crew?.map((p) => <Item key={p.id} pic={<Avatar user={p} size={44} />} name={called(p)} sub={p.job} to={`/u/${p.username}`} right={<Icon name="right" size={18} className="text-muted" />} />)}</ul>}
         <Rich rich={c.rich} />
