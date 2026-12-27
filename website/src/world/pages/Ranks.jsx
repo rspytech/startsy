@@ -1,5 +1,5 @@
 // /world/ranks: who is worth the most. ?of=week, city or friends shows another list, &city= another city.
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useOutletContext, useSearchParams } from 'react-router-dom'
 import { Avatar, Spinner, useLoad } from '../../components/ui'
 import { useAuth } from '../../lib/auth'
 import { CITY, valueOf } from '../../../../web-backend/src/world/engine.js'
@@ -30,10 +30,11 @@ function Podium({ list }) { // number one in the middle, as pixel models of what
 }
 const LISTS = [['india', 'All of India'], ['week', 'New this week'], ['city', 'One city'], ['friends', 'Your friends'], ['rich', 'Richest founders']]
 function Richest({ data, me }) { // what the founders themselves have, not their companies. For members only
+  const { open } = useOutletContext()
   if (!data.list.length) return <p className="px-1 text-soft">Nobody yet. The first one gets the whole podium.</p>
   return (
     <>
-      {data.place && <p className="px-1 text-soft">You are number {data.place} of {data.of}.</p>}
+      {data.place && <div className="flex items-center justify-between gap-3 px-1"><p className="text-soft">You are number {data.place} of {data.of}.</p><Btn tone="quiet" small className="shrink-0" onClick={() => open({ tell: { what: 'rich', n: data.place } })}>Post</Btn></div>}
       <ol className="w-box w-list">{data.list.map((x, i) => <Item key={x.id} pic={<><span className={`tnum w-5 shrink-0 text-center font-display ${i ? 'text-muted' : 'text-gold'}`}>{i + 1}</span><Avatar user={x} size={40} /></>} name={x.id === me ? `${x.by}, you` : x.by} sub={x.name || 'Between two startups'} to={`/world/s/${x.username}`} right={<Money n={x.worth} className="shrink-0 text-[0.9375rem] font-medium" />} />)}</ol>
     </>
   )

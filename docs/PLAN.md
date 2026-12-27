@@ -162,6 +162,8 @@ For a thing or a gift `pictureOf` draws 1080 × 1080: dark card, the large pictu
 A real thing for the founder: "each and every achievement or each and everything that they buy, there should be an option for them to post it".
 Commit: `feat(web): every achievement and every purchase can be posted on startsy`.
 
+**Left of step 7 (2026-12-27):** written, checked like step 4, and every text read. Not looked at in a browser: the picture of a thing (`ownPicture` in `art/picture.js`) and the small "Post" on the notices. No post was sent. The richest list has its "Post" on the ranking itself, not on a notice: the browser only knows the place when that list is open.
+
 ## Step 8. Does somebody new understand it?
 Write a throwaway Playwright script (not committed) at 390 × 780: a guest who only ever does what the screen says next (the goal strip, Dot, the green button) for 20 minutes of playing (one real minute is one hour there; the server doesn't check a guest's game before it is saved, so try Playwright's `page.clock` to go faster, else play in real time). Look at the pictures of the first ten minutes in one sheet. Every moment without a clear next step, or longer than about a minute with nothing sensible to do,
 gets fixed with a word or an order, not with more screens. Check first: "First customers" for packaging, skilling, freight and cabs (up to four minutes of waiting measured): if it is long, let Dot say what to save for. Then the leftovers in the cities: (1) the deal window says, when their city isn't yours and the S Tax number is there, "They are at home in {city}. While the deal runs, your branch there costs half.";

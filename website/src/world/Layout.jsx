@@ -236,14 +236,14 @@ function Now({ onClose, open }) { // everything that helps or hurts at the momen
   )
 }
 const TONE = { tick: 'text-go', gift: 'text-gold', close: 'text-alert', alert: 'text-alert', lock: 'text-muted' }
-export function useToasts() { // [say something for some seconds, what is being said, whether anything is]: two at a time, the others wait for their turn
+export function useToasts(post) { // [say something for some seconds, what is being said, whether anything is]: two at a time, the others wait for their turn. post: opens the window that posts it on startsy; what: what there is to post
   const [list, setList] = useState([]), n = useRef(0)
-  return [useCallback((icon, text) => { const id = ++n.current; setList((l) => [...l.slice(0, 2), ...l.slice(2).slice(-3), { id, icon, text }]) }, []),
-    <div key="toasts" className="w-toasts" role="status">{list.slice(0, 2).map((x) => <Toast key={x.id} {...x} onDone={() => setList((l) => l.filter((y) => y.id !== x.id))} />)}</div>, list.length > 0]
+  return [useCallback((icon, text, what) => { const id = ++n.current; setList((l) => [...l.slice(0, 2), ...l.slice(2).slice(-3), { id, icon, text, what }]) }, []),
+    <div key="toasts" className="w-toasts" role="status">{list.slice(0, 2).map((x) => <Toast key={x.id} {...x} post={post} onDone={() => setList((l) => l.filter((y) => y.id !== x.id))} />)}</div>, list.length > 0]
 }
-function Toast({ icon, text, onDone }) {
-  useEffect(() => { const t = setTimeout(onDone, 5200); return () => clearTimeout(t) }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  return <span className="w-toast w-pop"><Icon name={icon} className={TONE[icon] || 'text-soft'} /><span className="min-w-0"><Say>{text}</Say></span></span>
+function Toast({ icon, text, what, post, onDone }) {
+  useEffect(() => { const t = setTimeout(onDone, what ? 9000 : 5200); return () => clearTimeout(t) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  return <span className="w-toast w-pop"><Icon name={icon} className={TONE[icon] || 'text-soft'} /><span className="min-w-0"><Say>{text}</Say></span>{what && post && <button type="button" className="pointer-events-auto -my-2 -mr-2 min-h-11 shrink-0 px-2 font-medium text-go" onClick={() => { sound('open'); onDone(); post(what) }}>Post</button>}</span>
 }
 
 // ---- something has happened ----------------------------------------------------------------------------------------------------------------------
@@ -336,7 +336,7 @@ const END = { // how a company was over: [title, what stands under it]
 function Sold({ toast }) { // the company is over: sold, bankrupt, or on the S Exchange
   const { game: s, seat, own, user } = useWorld(), o = s.over, navigate = useNavigate(), [tell, setTell] = useState(false), [title, sub] = (END[o.how] || END.sold)(s), broke = o.how === 'broke', theirs = seat >= 0, mine = theirs ? o.pays.reduce((n, [id, sum]) => n + (id === user ? sum : 0), 0) : o.stake
   const figures = <Figures list={broke && !theirs ? [['Sold in a hurry', `§${num(o.value)}`], ['Debts', `§${num(Math.max(0, o.debts))}`], ['Yours', `§${num(mine)}`, '', 'text-go']] : [['It brought', `§${num(o.value)}`], ['Yours', `§${num(mine)}`, '', 'text-go']]} />
-  if (tell) return <Tell s={s} what="exit" toast={toast} onClose={() => setTell(false)} />
+  if (tell) return <Tell s={s} what={{ what: 'exit', by: S.buyer }} toast={toast} onClose={() => setTell(false)} />
   const next = () => navigate('/world/new'), save = !user && mine > 0
   return (
     <Sheet firm title={title} sub={sub} picture={!broke && <Model s={s} pay />}>
@@ -363,19 +363,19 @@ function Wall() { // a guest has built something worth keeping
 // ---- all of it together -----------------------------------------------------------------------------------------------------------------------------
 export default function Layout() {
   const W = useWorld(), s = W.game, { pathname, state } = useLocation(), navigate = useNavigate(), [, , page = '', part = ''] = pathname.split('/')
-  const [toast, toasts, said] = useToasts(), [sheet, setSheet] = useState(state?.opened ? { tell: 'opened' } : null), [hint, setHint] = useState(null) // sheet: the name of a window, or { name: what it is about }; hint: { spot, until }, what the goal wants to show
+  const [sheet, setSheet] = useState(state?.opened ? { tell: 'opened' } : null), [toast, toasts, said] = useToasts((what) => setSheet({ tell: what })), [hint, setHint] = useState(null) // sheet: the name of a window, or { name: what it is about }; hint: { spot, until }, what the goal wants to show
   const close = useCallback(() => setSheet(null), []), open = useCallback((what) => { sound('open'); setSheet(typeof what === 'string' ? { [what]: true } : what) }, []), party = useCallback((k) => setSheet({ party: k }), [])
   useEffect(() => on((kind, what) => {
-    if (kind === 'badge') { const b = BADGES.find((x) => x.id === what); sound('claim'); toast(b.icon, `Badge: ${b.name}. Everything is 1% better for good.`) }
+    if (kind === 'badge') { const b = BADGES.find((x) => x.id === what); sound('claim'); toast(b.icon, `Badge: ${b.name}. Everything is 1% better for good.`, { what: 'badge', name: b.name }) }
     if (kind === 'event') sound('event')
     if (kind === 'bad') { sound('event'); toast('alert', issueText(what, S.game.biz).title) }
     if (kind === 'calamity') { const C = CALAMITY[what.what]; sound(C.good ? 'claim' : 'event'); toast(C.good ? 'gift' : 'alert', `${what.title || C.name} in ${placeName(what.at)}. ${what.hits.length ? what.hits.map((h) => change(...h)).join(', ') : 'Your business does not feel it'}.`) }
     if (kind === 'over') toast('tick', `Over: ${lower(what.title || CALAMITY[what.what].name)} in ${placeName(what.at)}.`)
     if (kind === 'goods') toast(what > 0 ? 'alert' : 'tick', `Everything you need costs ${pct(Math.abs(what))} ${what > 0 ? 'more' : 'less'} now.`)
     if (kind === 'bank') toast(what ? 'tick' : 'lock', what ? 'The S Bank lends money again.' : 'The S Bank lends nothing at the moment.')
-    if (kind === 'rival') { const at = CITY[what.city].name; toast(what.first ? 'crown' : 'people', what.first === undefined ? `${what.n > 1 ? `${what.n} startups do` : `${what.name} does`} the same as you in ${at}. You share the customers.` : what.first ? `You get the most customers in ${at} now.` : `${what.name} gets more customers in ${at} than you now.`) }
+    if (kind === 'rival') { const at = CITY[what.city].name; toast(what.first ? 'crown' : 'people', what.first === undefined ? `${what.n > 1 ? `${what.n} startups do` : `${what.name} does`} the same as you in ${at}. You share the customers.` : what.first ? `You get the most customers in ${at} now.` : `${what.name} gets more customers in ${at} than you now.`, what.first ? { what: 'top', city: what.city } : null) }
     if (kind === 'theirs') { sound('no'); toast('lock', `${called(whose(...what))} decides that.`) }
-    if (kind === 'joined') { sound('stage'); toast('people', `${called(what)} is your co-founder now and runs ${lower(DUTIES[what.h][0])}.`) }
+    if (kind === 'joined') { sound('stage'); toast('people', `${called(what)} is your co-founder now and runs ${lower(DUTIES[what.h][0])}.`, { what: 'cofounder', friend: called(what) }) }
     if (kind === 'gone') toast('person', `${called(what)} has left. The job is open again.`)
     if (kind === 'stage') { sound('stage'); party(what) } // somebody else has moved the startup up
     if (kind === 'letter' || kind === 'asked') { const p = signed(what), deal = what.kind === 'deal' && what.who?.biz; sound('letter'); toast(p || deal ? 'shake' : 'letter', p ? `${p.name} has signed. Shake hands, and it starts.` : kind === 'asked' && deal ? `${what.who.name} has an offer for you.` : 'Something has come for you.') }
@@ -419,7 +419,7 @@ export default function Layout() {
         {over && !sheet && !tour && !said && !s.drop && s.stage + s.done.length > 0 && !['india', 'ranks', 'life'].includes(page) && <Flash open={open} />}
         {toasts}
         {W.elsewhere ? <Sheet firm title="You are playing somewhere else"><p className="text-soft">Another window or device has your startup open. It can only run in one place at a time.</p><Btn className="w-full" onClick={() => openHere()}>Play here</Btn></Sheet>
-          : s.over ? <Sold toast={toast} /> : W.wall ? <Wall /> : rules ? <Rules onClose={() => play('seen', 'rules')} /> : W.report ? <Away r={W.report} open={open} /> : W.firm ? <Bought firm={W.firm} /> : W.freed ? <Freed onClose={() => { S.freed = false; changed() }} /> : isNew ? <Welcome onClose={() => play('seen', isNew)} />
+          : s.over ? <Sold toast={toast} /> : W.wall ? <Wall /> : rules ? <Rules onClose={() => play('seen', 'rules')} /> : W.report ? <Away r={W.report} open={open} /> : W.firm ? <Bought firm={W.firm} open={open} /> : W.freed ? <Freed onClose={() => { S.freed = false; changed() }} /> : isNew ? <Welcome onClose={() => play('seen', isNew)} />
             : tell ? <Tell s={s} what={tell} last={state?.opened ? 'Serve the first customer' : 'Not now'} toast={toast} onClose={() => { close(); if (state?.opened) navigate('/world', { replace: true, state: null }) }} />
               : tour ? <Guide must={must} onClose={() => { close(); changed() }} />
               : stage ? <Party stage={stage} onClose={close} tell={() => setSheet({ tell: 'stage' })} />

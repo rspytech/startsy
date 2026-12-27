@@ -89,7 +89,7 @@ function Startup({ c, s }) { // s: my own, if I have one
           {c.exits?.length > 0 && <Fold bare name="Built before" right={c.exits.length}><ul className="space-y-1.5 text-sm">{c.exits.map((x, i) => <li key={i} className="flex items-center justify-between gap-3"><span className="truncate text-soft">{x.name} {ending[x.how] || ending.sold} after {many(x.day, 'day')}</span><Money n={x.value} className="shrink-0" /></li>)}</ul></Fold>}
         </div>
       </main>
-      {tell && <Tell s={s} what={s.stage ? 'stage' : 'opened'} toast={toast} onClose={() => setTell(false)} />}
+      {tell && <Tell s={s} what={c.first ? { what: 'top', city: c.city } : s.stage ? 'stage' : 'opened'} toast={toast} onClose={() => setTell(false)} />}
     </>
   )
 }

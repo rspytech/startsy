@@ -1,21 +1,38 @@
 // startsy world: telling others. A post on startsy with the pixel picture of the startup (founder, 2026-12-25: "he should have an
 // option of posting it in startsy app with a default image of pixel form of his startup"), or the phone's own way of sharing.
 import { BUSINESSES } from '../../../web-backend/src/world/businesses.js'
-import { CITY, clock } from '../../../web-backend/src/world/engine.js'
-import { ROUNDS, STAGES } from '../../../web-backend/src/world/path.js'
+import { CITY } from '../../../web-backend/src/world/engine.js'
+import { thing } from '../../../web-backend/src/world/life.js'
+import { STAGES } from '../../../web-backend/src/world/path.js'
 import { api } from '../lib/api'
 import { pictureOf } from './art/picture'
-import { many, words } from './format'
+import { lower, many, words } from './format'
 import { lessonOf } from './steps'
 
 const SITE = 'https://www.startsy.in/world/' // a page that exists as a file (scripts/postbuild.mjs): no detour, and chats show its picture
 // Game.jsx leads on: ?open=<business> to opening one, ?s=<username> to a startup
 export const invite = (username, biz) => `${SITE}${username ? `?by=${username}${biz ? `&open=${biz}` : ''}` : ''}`
 export const addressOf = (username) => `${SITE}${username ? `?s=${username}` : ''}`
+// what: a word, or { what, ... } with what it is about: a friend, a thing and its city, a company, a badge, a place in a list
+export const kindOf = (what) => what.what || what
 export function saying(s, what) { // the words of a post; they can be changed before it is posted
-  const b = BUSINESSES[s.biz], where = CITY[s.city].name
-  if (what === 'raise') { const [sum] = s.rounds.at(-1); return `${s.name} has closed its ${ROUNDS[s.rounds.length - 1]} in startsy world: ${words(sum)} on day ${clock(s.t).day}. Who builds next to me?` }
+  const b = BUSINESSES[s.biz], where = CITY[s.city].name, x = what.id && thing(what.id), a = x && `${/^[aeiou]/i.test(x.name) ? 'an' : 'a'} ${lower(x.name)}`
+  const about = {
+    raise: () => { const [sum, share] = s.rounds.at(-1); return `The startsy fund is in: ${words(sum)} for ${Math.round(share * 1000) / 10}% of ${s.name}.` },
+    cofounder: () => `${what.friend} is now a co-founder of ${s.name}.`,
+    thing: () => `Mine now: ${a} in ${CITY[what.city].name}, paid with what ${s.name} earned.`,
+    gift: () => `${a[0].toUpperCase()}${a.slice(1)} for ${CITY[what.city].name}, from ${s.name}.`,
+    firm: () => `${s.name} has bought ${what.name}.`,
+    badge: () => `New badge in startsy world: ${what.name}.`,
+    top: () => `${s.name} is number one in ${CITY[what.city].name}.`,
+    rich: () => `Number ${what.n} of the richest founders in startsy world.`,
+    city: () => `${s.name} is in ${CITY[what.city].name} now. That makes ${s.at.length} cities.`,
+  }[kindOf(what)]
+  if (about) return about()
+  const by = what.by
+  what = kindOf(what)
   if (what === 'exit' && s.over.how === 'broke') { const [, next] = lessonOf(s, s.over.why?.[0] || {}); return `${s.name} is bankrupt after ${many(s.over.day, 'day')} in startsy world. Lesson learned: ${next || 'the bills have to stay below the sales.'} Starting again.` }
+  if (what === 'exit' && s.over.how === 'bought') return `${by || 'Another founder'} has bought ${s.name} for ${words(s.over.value)}. On to the next one.`
   if (what === 'exit') return s.over.how === 'ipo' ? `${s.name} is on the S Exchange now, in startsy world. It took ${s.over.day} days from the first customer to the bell.` : `I have sold ${s.name} in startsy world for ${words(s.over.value)}. The next one is already in my head.`
   if (what === 'deal') { const d = s.deals.at(-1); return `${s.name} and ${d.name} shook hands in startsy world: ${BUSINESSES[d.biz].gives} ${b.place}. Who makes a deal with me next?` }
   if (what === 'stage') return `${s.name} has reached a new stage in startsy world: ${STAGES[s.stage].name}. ${s.at.length > 1 ? `We are in ${s.at.length} cities now.` : `It all started in ${where}.`}`

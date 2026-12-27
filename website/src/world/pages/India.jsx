@@ -56,13 +56,14 @@ function Enter({ s, id, there, opened }) {
   )
 }
 function Opened({ x, s, next }) { // what it has changed
+  const { open } = useOutletContext()
   const line = (name, [was, now], show) => <p className="flex items-center justify-between gap-3 text-sm"><span className="text-muted">{name}</span><span className="tnum flex items-center gap-1.5 whitespace-nowrap"><span className="text-muted">{show(was)}</span><Icon name="open" size={14} className="-rotate-90 text-muted" /><span className="font-medium text-go">{show(now)}</span></span></p>
   return (
     <div className="space-y-2.5 border-t border-line px-3 py-3" aria-live="polite">
       <p className="font-display text-gold">City number {s.at.length}. A new team starts there today</p>
       {line('Customers an hour', x.want, (n) => small(n))}
       {line('Net profit an hour', x.net, (n) => <Money n={n} />)}
-      <Btn tone="quiet" className="w-full" onClick={next}>All of India</Btn>
+      <div className="flex gap-2"><Btn tone="quiet" className="flex-1" onClick={next}>All of India</Btn><Btn tone="quiet" className="flex-1" onClick={() => open({ tell: { what: 'city', city: x.id } })}>Post</Btn></div>
     </div>
   )
 }

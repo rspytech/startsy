@@ -65,12 +65,13 @@ function FirmAsk({ a }) { // "buy": somebody wants this company. "sell": the own
   )
 }
 export const FirmAsks = ({ list }) => list.filter((a) => a.kind === 'buy' || a.kind === 'sell').map((a) => <FirmAsk key={a.id} a={a} />)
-export function Bought({ firm: [, , name, , , gross] }) { // the letter has come: it is theirs
+export function Bought({ firm: [, , name, , , gross], open }) { // the letter has come: it is theirs
   const close = () => { S.firm = null; changed() }
   return (
     <Sheet title={`${name} is yours`} icon={<Tile icon="shop" hue={1} size={48} />} sub="Its people stay and go on working." onClose={close}>
       <p className="text-center font-display text-3xl text-go"><Money n={brings(gross)} plus /><span className="block font-sans text-sm text-soft">more profit an hour</span></p>
       <Btn className="w-full" onClick={close}>Go on</Btn>
+      <Btn tone="quiet" className="w-full" onClick={() => { close(); open({ tell: { what: 'firm', name } }) }}><Icon name="share" size={18} />Post on startsy</Btn>
     </Sheet>
   )
 }
