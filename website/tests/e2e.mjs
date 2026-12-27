@@ -34,7 +34,7 @@ function start(cmd, args, opts, ready) {
 
 before(async () => {
   const root = path.resolve('..')
-  await start(process.execPath, ['scripts/test-server.mjs'], { cwd: path.join(root, 'web-backend'), env: { ...process.env, PORT: String(API_PORT), GAME_MIN_MS: '0' } }, /Test server ready/)
+  await start(process.execPath, ['scripts/test-server.mjs'], { cwd: path.join(root, 'web-backend'), env: { ...process.env, PORT: String(API_PORT) } }, /Test server ready/)
   await start('npx', ['vite', '--port', '4173', '--strictPort'], { cwd: process.cwd(), env: { ...process.env, VITE_API_URL: `http://localhost:${API_PORT}` } }, /ready in|Local:/)
   browser = await chromium.launch()
 })

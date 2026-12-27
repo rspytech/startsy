@@ -3,11 +3,11 @@
 import { Router } from "express";
 import { z } from "zod";
 import { WebUser } from "../models/WebUser.js";
-import { nameAllowed } from "../config/game.js";
 import { optionalUser, requireUser } from "../middleware/auth.js";
 import { worldLimit } from "../middleware/limits.js";
 import { body, h, isId, query } from "../middleware/validate.js";
 import { authorCard, cardsById } from "../services/shape.js";
+import { nameAllowed } from "../services/names.js";
 import { blockedEitherWay, blockedIds, followedIds, socialFor } from "../services/social.js";
 import { clean } from "../services/text.js";
 import { BUSINESS_IDS } from "../world/businesses.js";

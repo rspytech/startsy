@@ -21,7 +21,6 @@ import adminUsers from "./admin-users.js";
 import adminEmails from "./admin-emails.js";
 import adminLinks from "./admin-links.js";
 import { adminFeedback } from "./feedback.js";
-import { adminGame } from "./game.js";
 import { adminApp } from "./app-update.js";
 import adminWorld from "./admin-world.js";
 import { Feedback } from "../models/Feedback.js";
@@ -34,7 +33,6 @@ r.use(adminUsers); // /users
 r.use(adminEmails); // /emails
 r.use(adminFeedback); // /feedback
 r.use(adminLinks); // /links
-r.use(adminGame); // /game
 r.use(adminApp); // /app
 r.use(adminWorld); // /world, the owner only
 

@@ -3,12 +3,11 @@
 // Offices, banks and apps have startsy names here, never real ones (founder, 2026-12-25): S Bank, S Tax, S Office, S Exchange, S Pay ...
 import { BUSINESSES } from '../../../web-backend/src/world/businesses.js'
 import { COVER } from '../../../web-backend/src/world/economy.js'
-import { CITY, calm, clock, crowd, fortune, live, netOf, runRate, scales, shares, payable, valueOf } from '../../../web-backend/src/world/engine.js'
+import { CITY, calm, clock, crowd, fortune, live, runRate, scales, shares, payable, valueOf } from '../../../web-backend/src/world/engine.js'
 import { OFFICE } from '../../../web-backend/src/world/numbers.js'
 import { PAPERS } from '../../../web-backend/src/world/path.js'
 import { num, pct, small } from './format'
 
-const day = (s) => s.days.at(-1)?.slice(1) || s.today
 export const cacOf = (r) => (r.paid ? r.ads / r.paid : 0)
 export const ltvOf = (r) => r.basket / (1 - r.back) // what a customer leaves over all their visits
 export const opexOf = (r) => r.pay + r.rent + r.ads
@@ -77,4 +76,3 @@ export const TERMS = {
   payback: ['Payback period', 'How long it takes until a branch has earned what it has cost. This is real time, with the profit it would bring today.', null, 'The shorter, the better. A cheaper way in, or people who love what you sell.'],
 }
 export const nowOf = (key, s) => TERMS[key]?.[2]?.(s, calm(s))
-export const dayNet = (s) => netOf(day(s))
