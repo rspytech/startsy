@@ -2,15 +2,16 @@
 import crypto from "node:crypto";
 import { act, around, create, mark, purseOf, replay, working } from "../../world/engine.js";
 import { VERSION } from "../../world/numbers.js";
+import { buy, sell } from "../../world/life.js";
 import { asBefore, isOld } from "../../world/since.js";
 import { age, came, gameFor, gameOf, touch } from "./games.js";
 import { online, show, tell, today } from "./board.js";
-import { closed, leave, takeIn, workplace } from "./crew.js";
+import { closed, leave, shareOut, takeIn, workplace } from "./crew.js";
 import { dealing } from "./deals.js";
 import { envAt, envFor, note } from "./economy.js";
 import { box, collect, joined, say } from "./letters.js";
 import { split } from "./market.js";
-import { arrive, giftToday, heard, people, several } from "./together.js";
+import { arrive, dated, giftToday, heard, people, several } from "./together.js";
 
 const AHEAD = 5; // seconds a browser's clock may be in front of ours
 const GUEST = 14 * 86400; // how old a startup may be that was begun without an account
@@ -51,6 +52,7 @@ export async function sync(id, { sid, v, rev, parts, since }) {
     const s = copy(d.game), read = new Set();
     const fix = (move) => {
       if (move[0] === "gift") return giftToday(move[1]) ? move : null;
+      if (move[0] === "buy") return dated(move) ? move : null;
       if (move[0] === "env") return known(move[1], id, d.market);
       if (move[0] !== "mail") return move;
       const letter = !read.has(move[1]) && d.letters.find((l) => l.id === move[1]);
@@ -63,6 +65,7 @@ export async function sync(id, { sid, v, rev, parts, since }) {
     if (read.size) d.letters = d.letters.filter((l) => !read.has(l.id));
     for (const [, ...move] of log) heard(d, move);
     if (s.over) { await closed(d); break; }
+    if (Object.keys(s.owed || {}).length) await shareOut(d);
   }
   if (d.game && d.joins.length) { takeIn(d); return { moved: true }; } // somebody real begins here: now that their browser has told everything
   if (!d.game || around(d.game).n >= (d.told?.n ?? Infinity)) d.told = null;
@@ -77,6 +80,15 @@ export async function sync(id, { sid, v, rev, parts, since }) {
 }
 const known = (n, id, market) => { const env = envAt(n, id, market); return env && ["env", env]; }; // a browser says since when it is like this, the server knows what it is like
 
+const lately = (day) => day <= today() && day > today() - 14; // while a startup was played without an account
+export async function life(id, [kind, ...what]) { // for whoever runs no startup at the moment: the others buy and sell in their game, where their own money is
+  const d = await gameFor(id);
+  if (d.game && !d.job) throw say("Do that in your startup.", 409);
+  const me = d.game?.me || d.me, did = kind === "buy" ? buy(me, ...what) : sell(me, ...what);
+  if (!did) throw say(kind === "buy" ? "Your own account doesn't have enough for that." : "That can't be sold.");
+  show(d); touch(d, true);
+  return { me };
+}
 export async function start(id, { sid, biz, name, city, hue, guest, capital = 0 }, by) {
   const d = await gameFor(id), first = !d.openedAt;
   if (d.job) throw say("One job at a time. Leave the startup you work in first.", 409);
@@ -84,7 +96,7 @@ export async function start(id, { sid, biz, name, city, hue, guest, capital = 0 
   if (capital > purseOf(d.me)) throw say("You don't have that much of your own.");
   let s = create({ biz, name, city, hue, seed: guest?.seed ?? crypto.randomInt(2 ** 31), me: copy(d.me), capital });
   if (guest && isOld(guest.parts) && Date.now() < OLD_UNTIL) s.before = 1;
-  const theirs = (move, c) => (move[0] === "env" ? known(move[1], null) : move[0] === "mail" || (move[0] === "gift" && !(move[1] <= today() && move[1] > today() - 14)) ? null : asBefore(move, c));
+  const theirs = (move, c) => (move[0] === "env" ? known(move[1], null) : move[0] === "mail" || (move[0] === "gift" && !lately(move[1])) || (move[0] === "buy" && move[4] !== undefined && !lately(move[4])) ? null : asBefore(move, c));
   if (guest && first) for (const [log, to] of guest.parts) { // begun without an account: what can be played again is theirs, also when the rules have changed in between
     const c = copy(s);
     if (to > GUEST || !replay(c, log, to, theirs, true)) break;

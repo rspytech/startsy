@@ -25,6 +25,8 @@ export const people = (d) => [String(d._id), ...crew(d).map(([, [id]]) => id)];
 export const seatOf = (d, id) => (String(d._id) === String(id) ? -1 : Number(crew(d).find(([, [who]]) => who === String(id))?.[0] ?? NaN));
 export const giftToday = (day) => [today(), today(Date.now() - 600_000)].includes(day); // yesterday's still counts for ten minutes
 
+export const dated = (move) => move[4] === undefined || giftToday(move[4]); // whatever is cheaper this week is cheaper today
+
 export function heard(d, [kind, what, way]) { // what the rest of the world hears of it
   const s = d.game;
   if (kind === "city" && way !== BACK) { tell(d, "city", what); arrived(d, [what]); if (way === PARTNER) guided(d, what).catch(() => {}); }
@@ -76,13 +78,14 @@ function allowed(d, seat, mine, move) { // what this person may do, with what on
   if (kind === "env" || kind === "away" || (seat >= 0 && !may(seat, move))) return null;
   if (LIGHT.includes(kind)) { const n = Math.floor(Math.min(kind === "tap" ? x : move[2], mine.taps)); if (!(n >= 1)) return null; mine.taps -= n; return kind === "tap" ? [kind, n, 1] : [kind, x, n, 1]; }
   if (kind === "gift") return giftToday(x) ? move : null;
+  if (kind === "buy") return dated(move) ? move : null;
   if (kind !== "mail") return move;
   const letter = d.letters.find((l) => l.id === x);
   d.letters = d.letters.filter((l) => l !== letter);
   return letter ? ["mail", letter] : null;
 }
 const Said = z.object({ sid: z.string().max(24), since: z.number().optional(), moves: z.array(z.tuple([z.number().int().min(1), z.string().max(12)]).rest(z.any())).max(80).default([]) }).strict();
-export async function playing(id, said, closed) { // one message of a browser: what its player has done, or only that they are here (since). closed(d): the startup has been sold
+export async function playing(id, said, closed, shareOut) { // one message of a browser: what its player has done, or only that they are here (since). closed(d): the startup has been sold
   const { sid, since, moves } = Said.parse(said);
   await Promise.all([board(), economy()]);
   const me = await gameOf(id), d = me?.job ? await gameOf(me.job.at) : me, seat = d?.game ? seatOf(d, id) : NaN, c = d && tableOf(d), mine = c?.at[id];
@@ -99,6 +102,7 @@ export async function playing(id, said, closed) { // one message of a browser: w
   }
   spread(d, all);
   if (s.over) { await closed(d); return { k: mine.k }; }
+  if (Object.keys(s.owed || {}).length) await shareOut(d);
   if (moves.some(([, kind]) => !LIGHT.includes(kind))) show(d);
   touch(d);
   const more = since === undefined ? {} : { ...(await news(d, me, since)), name: s.name, here: here(d) };

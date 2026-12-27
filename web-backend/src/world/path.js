@@ -71,6 +71,12 @@ export const BADGES = [
   { id: "unicorn", icon: "horn", name: "Unicorn", say: "Be worth §8,500 crore", value: 8500e7 },
   { id: "again", icon: "up", name: "Back on your feet", say: "Reach the Angel round after a bankruptcy", again: 1 },
   { id: "exit", icon: "bell", name: "Exit", say: "Sell a company for §1 crore or more", exits: 1 },
+  { id: "wheels", icon: "scooter", name: "First wheels", say: "Buy something on wheels", thing: ["wheels", 1] },
+  { id: "home", icon: "house", name: "A roof of your own", say: "Buy a home", thing: ["homes", 1] },
+  { id: "pilot", icon: "plane", name: "Up in the air", say: "Buy something that flies", thing: ["air", 1] },
+  { id: "sailor", icon: "flood", name: "Out at sea", say: "Buy a boat", thing: ["sea", 1] },
+  { id: "island", icon: "flag", name: "Off the map", say: "Buy an island", thing: ["isles", 1] },
+  { id: "patron", icon: "heart", name: "Patron", say: "Give something to a city", thing: ["gifts", 1] },
   { id: "serial", icon: "crown", name: "Serial founder", say: "Do it three times", exits: 3 },
 ];
 

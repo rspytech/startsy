@@ -33,7 +33,7 @@ export function ask(d, question) { // a question they have to answer: { id, kind
   touch(d, true);
   emitTo([d._id], "world", {});
 }
-const DAYS = { deal: 2, job: 3, share: 3, fund: 3 };
+const DAYS = { deal: 2, job: 3, share: 3, fund: 3, buy: 3, sell: 3 };
 export const isOpen = (a) => Date.now() - a.at < (DAYS[a.kind] || 0) * DAY && (a.kind !== "job" || a.share > 0); // so long somebody has to answer. A job without a share was offered for a salary, until 2026-12-27
 export async function box(d, since) { // what has come for somebody, and what has happened in the world
   const asked = d.asked.filter(isOpen), who = d.letters.length || asked.length ? await whoIs([...d.letters, ...asked].map((x) => x.from)) : {}, news = newsSince(since || 0).filter((x) => x.id !== String(d._id));

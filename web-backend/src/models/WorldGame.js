@@ -14,6 +14,7 @@ const worldGameSchema = new mongoose.Schema(
     letters: { type: [Any], default: [] }, asked: { type: [Any], default: [] }, // services/world/letters.js
     partners: { type: [Any], default: [] }, sent: { type: [Any], default: [] }, // whom they have had deals with, and what they have offered to whom: services/world/deals.js
     cheered: { type: Any, default: {} }, invited: { type: Any, default: {} }, got: { type: [String], default: [] }, // got: presents from startsy they had
+    rich: { type: Any, default: null }, bid: { type: String, default: null }, // { own, things }: their own account and what they have bought (services/world/board.js), and whose company they would like to buy (firms.js)
     fund: { type: Any, default: null }, // their last question to the startsy fund
     job: { type: Any, default: null }, // { at, h, since }: the founder they work for and the department they run there. Their own startup sleeps as long
     joins: { type: [Any], default: [] }, offers: { type: [Any], default: [] }, // real builders who have said yes and begin in a moment, and whom they have asked: services/world/crew.js

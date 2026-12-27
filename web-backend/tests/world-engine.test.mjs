@@ -13,6 +13,7 @@ import { CHANNELS, DAY, GRACE, HEADS, HOUR, LINES, MONTH, NOTICE, PRICES, SALE, 
 import { BADGES, PAPERS, ROUNDS, STAGES } from "../src/world/path.js";
 import { RIVALS, rivalsAt } from "../src/world/rivals.js";
 import * as D from "../src/world/deals.js";
+import * as L from "../src/world/life.js";
 import * as E from "../src/world/engine.js";
 import { asBefore, isOld, renew } from "../src/world/since.js";
 import { play } from "../scripts/world-pace.mjs";
@@ -492,4 +493,43 @@ test("Dot's tips can be switched off, and then start again from the beginning", 
   assert.equal(E.act(s, ["seen", "quiet"]), null, "once is enough");
   assert.ok(E.act(s, ["seen", "again"]));
   assert.deepEqual(s.seen, []);
+});
+
+test("a founder's own money: a dividend leaves the bills of eight hours in the company, and only a company in the red gets any of it back", () => {
+  const { s } = play({ biz: "kitchen", days: 2 });
+  Object.assign(s, { own: 0.7, crew: { 1: ["mira", s.t, 0.2] }, holders: [["ravi", 0.05]], cash: 0 }); s.cash = E.billsOf(copy(s)) * 108;
+  const { cash } = s, had = E.purseOf(s.me), more = s.today[E.BOOK.more];
+  for (const bad of [["take", 4], ["take", -1], ["take"], ["put"]]) assert.equal(E.act(copy(s), bad), null, JSON.stringify(bad));
+  const { taken, mine } = E.act(s, ["take", 2]);
+  assert.ok(Math.abs(taken / (cash * (50 / 108)) - 1) < 0.01 && s.cash === cash - taken && s.today[E.BOOK.more] === more - taken);
+  assert.deepEqual([mine, E.purseOf(s.me) - had, s.owed], [Math.floor(taken * 0.7), mine, { mira: Math.floor(taken * 0.2), ravi: Math.floor(taken * 0.05) }], "the rest belongs to the fund");
+  E.act(s, ["take", 3]); assert.ok(E.spare(s) <= 1 && s.owed.mira > taken * 0.2 && E.act(copy(s), ["take", 3]) === null);
+  s.cash = -1000; const own = E.purseOf(s.me), back = E.act(s, ["put"]).put;
+  assert.ok(Math.abs(s.cash - Math.min(own - 1000, E.billsOf(s) * 8)) < 2 && E.purseOf(s.me) === own - back);
+  assert.equal(E.act({ ...copy(s), cash: 5 }, ["put"]), null, "nobody buys their way up");
+  assert.equal(E.act(kitchen({ cash: 1e6 }), ["take", 3]), null, "there is no company yet");
+});
+
+test("things to buy: every one has its pictures, boats need a harbour, one is cheaper every week, and they stay after a bankruptcy", () => {
+  const art = new URL("../../website/", import.meta.url), at = JSON.parse(fs.readFileSync(new URL("src/world/art/life.json", art), "utf8"));
+  for (const x of L.LIFE) assert.ok(at[x.id] && fs.existsSync(new URL(`public/world/life/${x.id}.png`, art)) && L.KINDS[x.kind] && x.say.length < 48, x.id);
+  for (const kind of Object.keys(L.KINDS)) { const all = L.LIFE.filter((x) => x.kind === kind).map((x) => x.price); assert.deepEqual(all, [...all].sort((a, b) => a - b), kind); }
+  const weeks = Array.from({ length: 40 }, (_, i) => L.weekly(20815 + 7 * i)); // 20815: a Monday
+  assert.ok(new Set(weeks).size > 12 && L.weekly(20815) === L.weekly(20821) && weeks.every((id) => L.thing(id).kind !== "gifts") && L.costOf(L.thing(weeks[0]), 20815) === L.thing(weeks[0]).price * 0.8 && L.costOf(L.thing(weeks[0])) === L.thing(weeks[0]).price);
+  const s = kitchen({ me: { ...kitchen().me, purse: 2e10 } });
+  for (const bad of [["buy", "sail", "pune", 0], ["buy", "hut", "delhi", 0], ["buy", "yacht", "mumbai", 8], ["buy", "big", "mumbai", 0], ["buy", "tank", "pune", 0], ["buy", "constructor", "pune", 0], ["sell", 0]]) assert.equal(E.act(s, bad), null, JSON.stringify(bad));
+  for (const [id, city] of [["cycle", "pune"], ["sail", "mumbai"], ["villa", "panaji"], ["school", "pune"]]) assert.equal(E.act(s, ["buy", id, city, 3]).paid, L.thing(id).price, id);
+  assert.equal(E.act(s, ["sell", s.me.things.findIndex((x) => x[0] === "school")]), null, "a gift stays");
+  const purse = E.purseOf(s.me); assert.equal(E.act(s, ["sell", 1]).got, 12e7 * 0.7); assert.ok(E.purseOf(s.me) === purse + 12e7 * 0.7 && !s.me.things.some((x) => x[0] === "sail"));
+  run(s, 6); assert.ok(["wheels", "patron"].every((b) => s.me.badges.includes(b)) && !s.me.badges.includes("island"));
+  Object.assign(s, { cash: -1e6, left: { 0: 1 } }); run(s, GRACE + 2); assert.equal(s.over?.how, "broke");
+  const next = E.create({ biz: "kitchen", name: "Again", city: "pune", me: copy(s.me) }); assert.ok(next.me.things.length === s.me.things.length && E.purseOf(next.me) > 1e10 && E.fortune(next) >= E.purseOf(next.me) + L.wealth(next.me));
+});
+
+test("a company that was bought: its profit counts, its people cost their part, and it makes the whole worth more", () => {
+  const { s } = play({ biz: "kitchen", days: 3 }), was = E.calm(s), worth = E.valueOf(s); s.cash = 5e8;
+  E.act(s, ["mail", { does: [["firm", "x", "Meter Up", "cabs", "delhi", was.gross / 2, 1e8]] }]);
+  const r = E.calm(s);
+  assert.ok(Math.abs(r.gross / was.gross - 1.5) < 1e-9 && Math.abs((r.net - was.net) / (was.gross / 2) - 0.35) < 1e-9 && E.valueOf(s) > worth * 1.5 && s.cash === 4e8 && s.today[E.BOOK.capex] >= 1e8);
+  E.act(s, ["mail", { does: [["sold", 9e8, "bought", "y"]] }]); assert.deepEqual([s.over.how, s.over.by, s.over.value], ["bought", "y", 9e8]);
 });

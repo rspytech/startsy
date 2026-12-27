@@ -17,10 +17,11 @@ import { HOW, MOST, PARTS, PRICES, SHOW } from "../world/fund.js";
 import { CAPITAL, HEADS } from "../world/numbers.js";
 import { USES } from "../world/path.js";
 import { onPlay } from "../services/live.js";
-import { board, inWords, isFirst, named, newsSince, online, ranking, theMap, today, town, workers } from "../services/world/board.js";
-import { answer, closed, everybody, leave, offer } from "../services/world/crew.js";
+import { board, inWords, isFirst, named, newsSince, online, ranking, richest, theMap, today, town, workers } from "../services/world/board.js";
+import { answer, closed, everybody, leave, offer, shareOut } from "../services/world/crew.js";
 import * as deals from "../services/world/deals.js";
 import { economy, envFor } from "../services/world/economy.js";
+import { answerFirm, firms, offerFirm } from "../services/world/firms.js";
 import { gameOf } from "../services/world/games.js";
 import { askFund, cheer, invite, isOpen, say, takeFund } from "../services/world/letters.js";
 import { market } from "../services/world/market.js";
@@ -50,7 +51,7 @@ r.post("/world/start", member, body(z.object({
   guest: z.object({ seed: z.number().int().min(0).max(2 ** 31), parts: parts(6) }).strict().optional(),
 }).strict()), run(async (req) => play.start(req.user._id, req.body, req.body.by && (await WebUser.findOne({ username: req.body.by.toLowerCase(), status: "active" }).select("_id").lean())?._id)));
 r.post("/world/name", member, body(z.object({ name }).strict()), run((req) => play.rename(req.user._id, req.body.name)));
-onPlay((id, said) => playing(id, said, closed)); // a startup that several people play: over the live connection
+onPlay((id, said) => playing(id, said, closed, shareOut)); // a startup that several people play: over the live connection
 r.post("/world/over", member, body(z.object({ how: z.enum(["restart", "erase"]) }).strict()), run((req) => play.over(req.user._id, req.body.how)));
 
 // ---- looking around: visitors see the startups, members also who runs them --------------------------------------------------------------------
@@ -105,6 +106,13 @@ r.post("/world/fund/answer", member, body(z.object({ id: z.string().max(20), how
 
 // ---- co-founders: a department, a part of the company, and leaving again --------------------------------------------------------------------------------
 const share = z.number().min(0.1, "At least 0.1%.").max(99, "At most 99%.").transform((x) => Math.round(x * 10) / 1000); // a browser sends percent, 12.5 is an eighth
+// ---- buying somebody else's company, and what founders do with their own money ------------------------------------------------------------------
+const price = z.number().int().min(1).max(1e15);
+r.get("/world/rich", member, run((req) => richest(req.user)));
+r.get("/world/firms", member, run(async (req) => firms(req.user, new Set((await blockedIds(req.user._id)).map(String)))));
+r.post("/world/firm", member, body(z.object({ id: person, price }).strict()), run(async (req) => { await offerFirm(req.user, await friendly(req), req.body.price); }));
+r.post("/world/firm/answer", member, body(z.object({ id: z.string().max(20), how: z.enum(["yes", "no", "price"]), price: price.optional() }).strict().refine((x) => x.how !== "price" || x.price, "Name a price.")), run((req) => answerFirm(req.user, req.body.id, req.body.how, req.body.price)));
+r.post("/world/life", member, body(z.object({ do: z.union([z.tuple([z.literal("buy"), z.string().max(12), city, z.number().int().min(0).max(7)]), z.tuple([z.literal("sell"), z.number().int().min(0).max(99)])]) }).strict()), run((req) => play.life(req.user._id, req.body.do)));
 r.get("/world/people", member, query(z.object({ q: z.string().trim().max(60).default(""), page: z.coerce.number().int().min(0).max(500).default(0) })), run((req) => everybody(req.user, req.q.q, req.q.page)));
 r.post("/world/job", member, body(z.object({ id: person, h: z.number().int().min(0).max(HEADS.length - 1), share }).strict()), run(async (req) => offer(req.user, await friendly(req), req.body.h, req.body.share)));
 r.post("/world/job/answer", member, body(z.object({ id: z.string().max(20), how: z.enum(["yes", "no", "share"]), share: share.optional() }).strict().refine((x) => x.how !== "share" || x.share, "Name a number.")), run((req) => answer(req.user, req.body.id, req.body.how, req.body.share)));

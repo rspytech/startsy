@@ -9,10 +9,11 @@ import { BUSINESSES, FAVOURITE, LAYERS } from "./businesses.js";
 import { CITIES, MINDS } from "./cities.js";
 import { CALAMITY, COVER, EASE, EVERY, ISSUE, ISSUES, NORMAL, goodsFor, hitsOf, isIn, willOf } from "./economy.js";
 import { EVENTS } from "./events.js";
+import { buy, purseOf, sell, thing, wealth } from "./life.js";
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const sum = (a) => a.reduce((n, v) => n + v, 0);
-export { hash };
+export { hash, purseOf };
 const powers = new Map();
 const pow = (g, n) => { let a = powers.get(g); if (!a) powers.set(g, (a = [1])); while (a.length <= n) a.push(a[a.length - 1] * g); return a[n]; };
 export const doubled = (level) => { let m = 1; for (const d of DOUBLE) if (level >= d) m *= 2; return m; };
@@ -27,13 +28,12 @@ const REV = 0, COGS = 1, PAY = 2, RENT = 3, ADS = 4, FEE = 5, CAPEX = 6, MORE = 
 
 export const CITY = Object.fromEntries(CITIES.map((c) => [c.id, c]));
 
-export const purseOf = (me) => me.purse ?? (me.exits || []).reduce((n, x) => n + (x.stake || 0), 0); // what is the founder's own: their part of every company that is over, less what they have spent
 export function create({ biz, name, city, hue = 0, seed = 1, me = {}, capital = 0 }) { // capital: what the founder puts in from their own money
   return {
     v: VERSION, biz, name, city, hue, seed, t: 0, cash: capital, q: 5,
     line: [1, 0, 0, 0, 0, 0], chan: CHANNELS.map(() => 0), off: [], team: HEADS.map(() => 0), staff: {}, left: {}, hired: 0, crew: {}, holders: [], auto: [0, 0], // staff: whoever was hired (meets); left: the level a job starts at when it is open again; crew: departments run by a co-founder: { h: [their id, since, their part of the company] }; holders: who has left and still owns something: [id, part]
     ups: [], papers: [], at: [city], franchise: [], price: 2, office: 0, stage: 0, done: [], rounds: [], asked: null, own: 1, loan: null, // asked: the stage in which the startsy fund was asked last
-    boosts: [], deals: [], heat: 0, coolUntil: 0, moveAt: 0, ev: null, evAt: 150, evs: [], drop: 0, dropAt: 95, tapAt: -1, mendAt: -1, seen: [],
+    boosts: [], deals: [], firms: [], heat: 0, coolUntil: 0, moveAt: 0, ev: null, evAt: 150, evs: [], drop: 0, dropAt: 95, tapAt: -1, mendAt: -1, seen: [],
     env: null, bad: [], badAt: 500, bads: [], had: [], safe: 0, red: 0, // red: the second in which the account went below zero. How things are around it (economy.js), its open issues, insurance
     today: zero(), days: [], month: zero(), months: [],
     tot: { rev: 0, served: 0, taps: 0, events: 0, drops: 0, rushes: 0, visits: 0, cheers: 0, deals: 0, fits: 0, away: 0, spent: 0, play: 0, fixed: 0 }, // play: seconds the player was there
@@ -215,12 +215,15 @@ export function rates(s, busy = 1, boosted = true) {
   let heads = 0;
   for (let h = 0; h < HEADS.length; h++) if (s.team[h]) heads += wageOf(s, h);
   const basket = (rev - cogs) / served, cover = s.safe ? Math.max(0, rev - cogs) * COVER.share : 0; // the insurance
+  const owned = (s.firms || []).reduce((n, f) => n + f[4], 0); // the companies it has bought
+  rev += owned;
   if (fees > 0) rev += fees; // a partner who pays for your help is one more customer, and one you pay sends a bill
   const rent = (upkeep * (1 - STAFF) * saves + OFFICE[s.office].rent) * dear + cover + Math.max(0, -fees);
-  const gross = rev - cogs, pay = (upkeep * STAFF * saves + heads) * dear, fee = s.loan ? s.loan.edi / 24 : 0;
+  const gross = rev - cogs, pay = (upkeep * STAFF * saves + heads) * dear + owned * THEIRS, fee = s.loan ? s.loan.edi / 24 : 0;
   const net = gross - pay - rent - ads - fee;
   return { W: C.W, star, back, want, come, who, paid, chans, lines, served, lost, rev, cogs, gross, pay, heads, rent, cover, ads, fee, net, tap, worth, goods: C.goods, basket };
 }
+const THEIRS = 0.65; // so much of its profit a company that was bought needs for its own people
 const FINE = { want: 1, cap: 1, cogs: 1, star: 0 };
 
 const calms = new WeakMap(), lives = new WeakMap();
@@ -248,6 +251,7 @@ export function priceOf(g) { // g: the gross profit of an hour
   return g * 24 * YEAR * years;
 }
 export function valueOf(s) { const r = calm(s); return priceOf(Math.max(0, r.gross)) * (1 + (r.star - 3) * 0.1) * r.worth; }
+export const fortune = (s) => purseOf(s.me) + wealth(s.me) + s.own * valueOf(s); // everything the founder has: their own account, their things, their part of the company
 export const runRate = (s) => calm(s).rev * 24 * YEAR;
 
 // ---- seconds go by ---------------------------------------------------------------------------------------------------------------
@@ -371,7 +375,8 @@ export function give(s, list) {
     else if (d[0] === "cheer") s.tot.cheers++;
     else if (d[0] === "fund") { cash += d[1]; thin(s, d[2]); } // how the fund paid until 2026-12-27
     else if (d[0] === "round") { const [, sum, part, use, value] = d; cash += sum * FREE; thin(s, part); s.rounds.push([sum, part, value, clock(s.t).day, use, liftOf(sum, value)]); s.boosts.push(["want", 1.5, s.t + 90, "news"]); } // everybody writes about it
-    else if (d[0] === "sold") past(s, { how: "fund", value: d[1], rep: named(s, d[1] * s.own) }, d[1] - owes(s)); // the fund has bought all of it
+    else if (d[0] === "sold") past(s, { how: d[2] || "fund", value: d[1], rep: named(s, d[1] * s.own), ...(d[3] && { by: d[3] }) }, d[1] - owes(s)); // the fund has bought all of it, or another founder
+    else if (d[0] === "firm") { const [, id, name, biz, city, gross, sum] = d; s.firms = [...(s.firms || []), [id, name, biz, city, gross, sum, s.t]]; s.cash -= sum; books(s, CAPEX, sum); } // a company this one has bought
     else if (d[0] === "purse") s.me.purse = purseOf(s.me) + d[1];
     else if (d[0] === "hire") { const [, h, id, part] = d, share = Math.min(part, s.own * 0.99); s.own -= share; s.team[h] ||= s.left?.[h] || 1; s.crew[h] = [id, s.t, share]; delete s.staff[h]; } // a co-founder takes over, and nothing that was learned is lost
     else if (d[0] === "quit") { // whoever leaves keeps what they have earned of their part, the rest goes back to the founder
@@ -453,7 +458,7 @@ const HAVE = {
   tap: (s) => s.tot.taps, line: (s, v) => s.line[v[0]], chan: (s, v) => s.chan[v[0]], head: (s, v) => s.team[v[0]], net: (s) => Math.max(0, calm(s).net), run: runRate, star: (s) => Math.round(calm(s).star * 10) / 10, want: (s) => calm(s).want,
   paper: (s, v) => (paperDone(s, v) ? 1 : 0), round: (s, v) => (s.rounds.length > v || s.asked === s.stage ? 1 : 0), cities: (s) => s.at.length, value: valueOf,
   heads: (s) => sum(s.team), cash: (s) => s.cash, chans: (s) => s.chan.filter((n) => n > 0).length, lines: (s) => s.line.filter((n) => n > 0).length, level: (s) => Math.max(...s.line), events: (s) => s.tot.events, drops: (s) => s.tot.drops, rushes: (s) => s.tot.rushes,
-  papers: (s) => s.papers.filter((p) => p[1] <= s.t).length, streak: (s) => s.me.gift[1], fixed: (s) => s.tot.fixed, visits: (s) => s.tot.visits, cheers: (s) => s.tot.cheers, deals: (s) => s.tot.deals, fits: (s) => s.tot.fits, friends: (s) => s.me.friends, exits: (s) => s.me.exits.filter((x) => x.how !== "broke" && x.value >= 1e7).length, again: (s) => (s.stage > 2 && s.me.exits.some((x) => x.how === "broke") ? 1 : 0),
+  papers: (s) => s.papers.filter((p) => p[1] <= s.t).length, streak: (s) => s.me.gift[1], fixed: (s) => s.tot.fixed, visits: (s) => s.tot.visits, cheers: (s) => s.tot.cheers, deals: (s) => s.tot.deals, fits: (s) => s.tot.fits, friends: (s) => s.me.friends, exits: (s) => s.me.exits.filter((x) => x.how !== "broke" && x.value >= 1e7).length, thing: (s, [kind]) => (s.me.things || []).filter((x) => thing(x[0])?.kind === kind).length, again: (s) => (s.stage > 2 && s.me.exits.some((x) => x.how === "broke") ? 1 : 0),
 };
 export function goalOf(s, g) { // how far a goal is: { kind, v, have, need, done }
   const kind = Object.keys(g).find((k) => HAVE[k]), v = g[kind], have = HAVE[kind](s, v), need = Array.isArray(v) ? v[1] : kind === "paper" || kind === "round" ? 1 : v;
@@ -465,6 +470,9 @@ function earned(s) { // new badges
 
 // ---- the startsy fund and the bank ---------------------------------------------------------------------------------------------------
 export const roundOf = (s) => Math.min(ROUNDS.length - 1, Math.max(s.rounds.length, s.stage - 3)); // which round would be next
+export const billsOf = (s) => { const r = calm(s); return r.pay + r.rent + r.ads + r.fee; }; // an hour
+export const TAKE = [0.1, 0.25, 0.5, 1], KEEP = 8; // the parts of what is left over that can be taken out, and the hours of bills that stay in the company
+export const spare = (s) => (working(s) ? Math.max(0, Math.floor(s.cash - KEEP * billsOf(s))) : 0);
 export const loanSum = (s) => { const b = around(s).bank; return b.open ? Math.floor((Math.max(0, calm(s).net) * b.hours) / 1000) * 1000 : 0; };
 
 // ---- the player does something: null when it can't be done, else what happened -----------------------------------------------------------
@@ -623,6 +631,21 @@ const ACTS = {
     s.had = [...s.had.slice(-29), "e" + id]; touched(s);
     return { eased: id };
   },
+  take(s, k) { // a dividend: everybody who owns a part of the company gets their part. The server passes on what is not the founder's (services/world/crew.js)
+    const n = Math.floor(spare(s) * (TAKE[k] || 0)), mine = Math.floor(n * s.own);
+    if (n < 1) return null;
+    s.cash -= n; books(s, MORE, -n); s.me.purse = purseOf(s.me) + mine;
+    for (const [id, part] of [...Object.values(s.crew).map((c) => [c[0], c[2]]), ...(s.holders || [])]) { const sum = Math.floor(n * part); if (sum) s.owed = { ...s.owed, [id]: (s.owed?.[id] || 0) + sum }; }
+    touched(s);
+    return { taken: n, mine };
+  },
+  put(s) { // the founder's own money, only to save the company: nobody buys their way up
+    const n = Math.min(Math.floor(purseOf(s.me)), Math.ceil(KEEP * billsOf(s) - s.cash));
+    if (s.cash >= 0 || n < 1) return null;
+    s.me.purse = purseOf(s.me) - n; s.cash += n; books(s, MORE, n); touched(s);
+    return { put: n };
+  },
+  buy: (s, ...what) => buy(s.me, ...what), sell: (s, i) => sell(s.me, i), // things for the founder (life.js)
   safe(s, on) { if (!!on === !!s.safe) return null; s.safe = on ? 1 : 0; touched(s); return { safe: s.safe }; },
   auto(s, h, on) { if (!whole(h, 0, 1) || s.team[h] < AUTO_FROM) return null; s.auto[h] = on ? 1 : 0; return { auto: s.auto[h] }; },
   gift(s, day) { // the daily gift. The day is India's real day: the server checks that it is today.
