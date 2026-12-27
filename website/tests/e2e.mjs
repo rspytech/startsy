@@ -757,7 +757,7 @@ for (const screen of Object.keys(screens)) {
   }))
 
   test(`${screen}: startsy world below zero: where the money goes, bankrupt after eight hours, and a new start`, () => withPage(screen, async (page) => {
-    const who = screen === 'phone' ? 'founder1' : 'founder2'
+    const who = screen === 'phone' ? 'founder1' : 'founder0' // nobody whose password another test has changed
     await giveStartup(who, { biz: 'snacks', name: `Chaat ${tag}`, city: 'indore', days: 0.3, cash: -5e8, red: 440 }) // below zero for so many of the 480 seconds that S Bank waits
     await guided(page)
     await uiLogin(page, `${who}@example.com`)
