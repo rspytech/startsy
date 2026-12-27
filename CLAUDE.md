@@ -96,14 +96,14 @@ Repo: **rspytech/startsy** (public: free GitHub Pages needs it). The founder ask
 
 ## 4. Current state (update this section after every release)
 
-As of **2026-12-27** (one server for the app and the website):
+As of **2026-12-28** (one server for the app and the website):
 
 | What | Live | Development |
 |---|---|---|
 | App `frontend/` | `production-app` @ 15c16a6 (PR #35, 2026-12-21): login first with Dot, calmer type, update popup, saved feed, Search tab with the levels game; version 1.1.0, APK build 20ff9bbc | `development-app`: one small change, **not released**: founder or builder, never both (sign-up and Settings) |
 | Old app server `backend/` | removed from `production-app` (PR #22); Render `startsy` **suspended** 2026-12-16 (Render → startsy → Resume brings it back) | removed |
-| Website `website/` | `production-web` @ 42c9653 (PR #43, 2026-12-27: the last sign-up step says what is missing; #42: a page that breaks no longer takes the whole game down, a lost page file is asked for again three times, own dropdowns in the game and Admin → World, the stage on every page of the game; #41: every screen fits from 320 px to a wide laptop and on a phone held sideways, both versions of the summary email in Admin → Emails; #40: startsy world made anew with simpler screens, competition in a city and real builders, one role per member; #39 the waiting place with Dot's chai stall, a starting server signs nobody out; #38 startsy world, the game, on top of the Community and on `/`; #37 profile reminder emails in Admin → Emails; #34 speed work, Search page with the levels game, level tags, Settings top right; #29 admin controls, feedback, links, Emails page) | `development-web`: also the harder game with its new rules, rules, server, drawings, tips and words are done and tested; **the screens are missing, so `/world` does not load there yet: `docs/PLAN.md`** |
-| Server `web-backend/` (website and app) | Render `startsy-web` runs b79791a (PR #41: startsy world in the summary email, section 9; #40: the server of the new game, one role per member, a reload no longer signs people out, section 11; #39: startsy world light enough for 100 players at once on the free plan, section 9; #38: startsy world; `GET /app/download`; #37: profile reminders, switched on; #36: `GET /public/pulse`, the totals for the phone widget) | `development-web`: the same |
+| Website `website/` | `production-web` @ 42c9653 (PR #43, 2026-12-27: the last sign-up step says what is missing; #42: a page that breaks no longer takes the whole game down, a lost page file is asked for again three times, own dropdowns in the game and Admin → World, the stage on every page of the game; #41: every screen fits from 320 px to a wide laptop and on a phone held sideways, both versions of the summary email in Admin → Emails; #40: startsy world made anew with simpler screens, competition in a city and real builders, one role per member; #39 the waiting place with Dot's chai stall, a starting server signs nobody out; #38 startsy world, the game, on top of the Community and on `/`; #37 profile reminder emails in Admin → Emails; #34 speed work, Search page with the levels game, level tags, Settings top right; #29 admin controls, feedback, links, Emails page) | `development-web`, **not released**: the harder startsy world with its new screens, payouts every co-founder agrees to, the old home-page quiz removed (`docs/WORLD.md`; the last full checks are still to be confirmed, `docs/PLAN.md`) |
+| Server `web-backend/` (website and app) | Render `startsy-web` runs b79791a (PR #41: startsy world in the summary email, section 9; #40: the server of the new game, one role per member, a reload no longer signs people out, section 11; #39: startsy world light enough for 100 players at once on the free plan, section 9; #38: startsy world; `GET /app/download`; #37: profile reminders, switched on; #36: `GET /public/pulse`, the totals for the phone widget) | `development-web`, **not released**: the server of the harder game, the summary email and Insights speak of it |
 | Notification emails | **off** (`EMAIL_NOTIFICATIONS` not set) | built and tested |
 
 Release history (all merged at the founder's request: up to #35 and #37 to #43 in the browser, #36 by Claude through GitHub):
@@ -202,14 +202,14 @@ cd website && npm install && VITE_API_URL=http://localhost:5300 npm run dev    #
   `rajaschaudhari9@gmail.com` (admin, test copy only).
 - `DEMO=1` (set for `r1-web-api` in the main checkout's `.claude/launch.json`) adds 40 made-up demo members and 60 days
   of made-up visits, so Admin → Insights has something to show on a PC. The automated tests leave it off.
-- Checks: `npm test` in `web-backend/` (150 tests; each file starts its own server and database, so files may run side by
-  side), `npm run lint` and `npm run test:e2e` in `website/` (50 browser tests, phone 360 px and desktop 1280 px, start their own
+- Checks: `npm test` in `web-backend/` (each file starts its own server and database, so files may run side by
+  side), `npm run lint` and `npm run test:e2e` in `website/` (browser tests, phone 360 px and desktop 1280 px, start their own
   test server; `node --test --test-name-pattern="^phone:" tests/e2e.mjs` runs a part). Lint also fails when a page uses a part it
   never imports (`startsy/jsx-known` in `eslint.config.js`): the build does not notice that, the visitor would.
 - Test server side doors (port 5301): `/code?email=`, `/pushes`, `/forget` (empties the short-term memory: everybody arrives for the
   first time), and for startsy world `/world-play?email=&biz=&city=&days=&who=casual&name=` (gives somebody a startup that has been
   played for so many days), `/world-older?email=&seconds=` (pretends a startup was opened that much earlier; `&gone=1` also that nobody has
-  played it since), `/world-restart` (saves the games and forgets them, like a restart; `?crash=1` without saving).
+  played it since), `/world-crew?email=&crew=&h=&part=` (makes somebody a co-founder of that startup), `/world-restart` (saves the games and forgets them, like a restart; `?crash=1` without saving).
 - A test server that is killed leaves its made-up database behind (`mongo-mem-…` in the temp folder, 300 MB each). The next one
   deletes those whose server is gone. By 2026-12-25 there were 788 of them and the disk was full, hence this rule: keep it.
 - The test server returns the same placeholder URL for every upload, so lists of images need index-based React keys.
@@ -576,8 +576,12 @@ The founder: "should not load even at 100 concurrent users. Its loading really s
   database, unused (`docs/WORLD.md`, last lines). Undoing the release would bring them back.
 - Insights: `world_play` and `world_save` (counted as Join), `world_home`, `world_visit`, `world_open`, `world_guest`, `world_invite`,
   `world_posted`, `world_deal`, `world_hire`, `world_job`, `world_leave`, `world_over`, `world_back`, section "startsy world".
-- Tests: `tests/world-engine.test.mjs`, `tests/world.test.mjs`, six browser tests, each on phone and desktop, and one for
+- Tests: `tests/world-engine.test.mjs`, `tests/world.test.mjs`, browser tests on phone and desktop, and one for
   zooming the map with two fingers. The Android app does not have the game.
+- **The harder game** (founder, 2026-12-27; on `development-web`, not released): bankruptcy, hiring by luck, money only from the startsy
+  fund, co-founders for a part both agree on, buying another founder's company, personal money, homes, cars and more in the cities.
+  With co-founders money is paid out only when all of them agree, only what the company has earned itself, set aside for one real day
+  while they answer; only the highest part removes a co-founder. Rules in full: `docs/WORLD.md`.
 
 ### The startup game (on `/` from 2026-12-20, PR #33, to 2026-12-25, PR #38)
 - **Gone from `/`** (founder, 2026-12-25: "you can skip the quiz on the main page"). Its page is in git history
@@ -727,6 +731,7 @@ labels, purple, uppercase tracked labels or exclamation marks.
 | 2026-12-26 | Founders can hire real builders in the game: all builders with their skills, a monthly salary both agree on, then one startup together. No moonlighting: whoever works in somebody else's startup has no own one until they leave |
 | 2026-12-26 | The clock of the game stays: one real minute is one hour there (asked for twice, taken back twice) |
 | 2026-12-27 | startsy world gets hard: every bill higher, eight hours below zero is bankrupt, with the reasons and a new start; everything open from the first day; hiring is luck, letting go costs; money only from the startsy fund, answered by the founder in Admin -> World; real people join as co-founders for a part both agree on, founders and builders alike; founders can buy each other's companies; an account of one's own, homes, cars, planes, boats, islands and gifts that stand in the cities, the richest list; every achievement can be posted. Current players keep everything except their team, which is let go once |
+| 2026-12-27 | startsy world payouts: the founder or any co-founder asks, every co-founder has to agree, paid by each one's part, only from what the company has earned, the sum set aside for one real day; only whoever has the highest part removes a co-founder. A player's own money is theirs to use as they like, also in somebody else's startup (not built yet) |
 | 2026-12-16 | One server for the app and the website (`web-backend/`); the old app server, its admin panel and code removed; old app server suspended the same day; old app database `startsy` kept for now |
 
 ---
@@ -780,6 +785,10 @@ Still open:
   (rspy → Database Access → Edit → Edit Password) and update Render and the local `.env`; (2) the Startsy cluster
   (Startsy's Org) and the old cluster both still hold a copy: delete them once you're happy (ask the old cluster's
   owner for that one). Free-tier clusters pause after 30 days with no connections (the live server keeps it active).
+
+- **The harder startsy world is built on `development-web` and not released** (2026-12-28). Before a release: the final full checks and
+  the founder's "Release"; a release also changes the server. Not checked on a real phone. After it: use of a player's own money in
+  other players' startups (decided, section 10); running bought companies with a few choices was suggested, not decided.
 
 - **The new startsy world is live since 2026-12-26 (PR #40):**
   - Everybody started fresh; the records of the first version (PR #38 and #39) stay in the database.
