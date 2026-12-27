@@ -268,7 +268,7 @@ async function player(u, n) {
       () => tap("cheer", () => post("/world/cheer", { id: String(any(users.slice(0, OLD || 1))._id) })),
       () => tap("the Community", () => get("/home")),
       () => tap("a rival", () => get(`/world/market?city=${g.s.city}`)),
-      () => tap("builders to hire", () => get("/world/builders?q=&page=0")),
+      ...(shared ? [] : [() => tap("whom to ask for a deal", () => get("/world/partners"))]), // a co-founder is not shown this
     ])();
   }
   clearInterval(clock); clearInterval(saving); clearTimeout(soon);
