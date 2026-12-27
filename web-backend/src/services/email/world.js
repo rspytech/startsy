@@ -8,10 +8,10 @@ import { isOpen } from "../world/letters.js";
 
 // What is new in the game, for those who play. Everybody reads each of them once: `at` is the day it was released.
 const NEWS = [
-  { at: "2026-12-27", title: "Find a co-founder", text: "Invite a real person from startsy, agree on their part of the company and run it together.", path: "/world/admin/hire/" },
-  { at: "2026-12-27", title: "The startsy fund", text: "Show your numbers, ask for money for a part of your company, and a real person answers.", path: "/world/finance/" },
-  { at: "2026-12-27", title: "Money of your own", text: "Pay out what your company earns and buy homes, cars and boats that stand in the cities.", path: "/world/life/" },
-  { at: "2026-12-27", title: "Buy another company", text: "Offer for another founder's startup. Part of its profit joins yours.", path: "/world/friends/deals/" },
+  { at: "2026-12-28", title: "Find a co-founder", text: "Invite a real person from startsy, agree on their part of the company and run it together.", path: "/world/admin/hire/" },
+  { at: "2026-12-28", title: "The startsy fund", text: "Show your numbers, ask for money for a part of your company, and a real person answers.", path: "/world/finance/" },
+  { at: "2026-12-28", title: "Money of your own", text: "Pay out what your company earns and buy homes, cars and boats that stand in the cities.", path: "/world/life/" },
+  { at: "2026-12-28", title: "Buy another company", text: "Offer for another founder's startup. Part of its profit joins yours.", path: "/world/friends/deals/" },
   { at: "2026-12-26", title: "Competition in every city", text: "Startups in the same business share a city's customers. The better price, quality and marketing get more of them.", path: "/world/marketing/customers/" },
 ];
 
