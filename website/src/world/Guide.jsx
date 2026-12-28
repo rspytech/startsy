@@ -15,7 +15,7 @@ import { Btn, Icon } from './ui'
 const stepsOf = ({ game: s, seat, crew }) => { // [the place, its name, what it is for]
   const own = seat < 0
   return [
-    ['.w-money', own ? 'Your money' : `The money of ${s.name}`, 'Green: the company earns. Red: it loses money, and after eight hours below zero it is bankrupt. Tap here to see where it goes.'],
+    ['.w-money', own ? 'Your money' : `The money of ${s.name}`, 'Green: the company earns. Red: it loses money, and too far below zero it is bankrupt. Tap here to see where it goes.'],
     ['.w-next', 'The next goal', own ? 'I always show you the next step here. Lost? Look at this line.' : 'You all work on the same goal. I always show the next step here.'],
     ['.w-dock', 'Five pages', own ? `People leave the line? Make more under ${BUSINESSES[s.biz].kind}. Places stay empty? Bring people with Marketing. Finance counts the money, Admin is your team.` : `You decide about ${lower(DUTIES[seat][0])}. Everywhere else you see what ${firstOf(crew[0])} and the others do.`],
     ['.w-tabs', 'Parts of a page', 'Your town, all the startups in India, who is ahead, and what you buy for yourself.'],

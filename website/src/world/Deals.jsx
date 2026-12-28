@@ -52,8 +52,8 @@ function Half({ title, value: [way, size], sum, say, changed, fixed, onChange })
     </section>
   )
 }
-const Side = ({ name, x, right }) => ( // the share is against what they earn anyway: that is what makes a deal fair between a stall and a tower
-  <p className={`whitespace-nowrap ${right ? 'text-right' : ''}`}><span className="tnum block text-[0.8125rem] text-muted">{name}, {x.k < 0 ? '−' : '+'}{pct(Math.abs(x.k))}</span><Money n={x.hour} plus className={`text-lg font-medium leading-tight ${x.hour < 0 ? 'text-alert' : ''}`} /></p>
+const Side = ({ name, x, days, right }) => ( // the share is against what they earn anyway: that is what makes a deal fair between a stall and a tower
+  <p className={`whitespace-nowrap ${right ? 'text-right' : ''}`}><span className="tnum block text-[0.8125rem] text-muted">{name}, {x.k < 0 ? '−' : '+'}{pct(Math.abs(x.k))}</span><Money n={x.hour * days * 24} plus className={`text-lg font-medium leading-tight ${x.hour < 0 ? 'text-alert' : ''}`} /><span className="block text-[0.8125rem] text-muted">in all</span></p>
 )
 // The startups run by the game answer at once, and like this.
 const HELLO = ['So, what do you bring us?', 'Sit down. Chai first, then business.', 'I have five minutes. Convince me.']
@@ -105,7 +105,7 @@ export function Deal({ who, a, toast, open, onClose }) { // who: the other start
       )}
       {over ? <Btn className="w-full" onClick={onClose}>Got it</Btn> : (
         <div className="w-sum">
-          <div className="flex items-end justify-between gap-3"><Side name="You" x={w[0]} /><p className={`pb-0.5 text-center text-sm font-medium ${tone}`}>{word}<Why term="goodwill" /></p><Side name="They" x={w[1]} right /></div>
+          <div className="flex items-end justify-between gap-3"><Side name="You" x={w[0]} days={terms.days} /><p className={`pb-0.5 text-center text-sm font-medium ${tone}`}>{word}<Why term="goodwill" /></p><Side name="They" x={w[1]} days={terms.days} right /></div>
           <div className="my-3 flex items-center gap-3"><div className="flex-1"><Level k={v === 'lose' ? 0 : v === 'cheat' ? 1 : w[0].k / (w[0].k + w[1].k)} colour={colour} /></div>{v !== 'fair' && !fixed && <Btn tone="quiet" className="tiny !px-3.5" snd="" onClick={even}>Make it fair</Btn>}</div>
           {wrong && <p role="alert" className="mb-3 text-sm text-alert">{wrong}</p>}
           <div className="flex gap-2">{a && <Btn tone="quiet" disabled={busy} onClick={() => act(async () => { await answerDeal(a, 'no'); onClose() })}>Not now</Btn>}<Btn className="flex-1" snd="" disabled={busy} data-cta={signs ? 'world_sign' : 'world_deal'} onClick={go}>{signs ? (a ? 'Sign it' : 'Agree') : a ? 'Send it back' : who.game ? 'Offer this' : 'Send the offer'}</Btn></div>
@@ -123,7 +123,7 @@ export function Shake({ l, toast, open, serve, onClose }) { // the deal begins w
   return (
     <Sheet title={done ? `${p.name} is your partner` : `${cap(BUSINESSES[p.biz].gives)} ${BUSINESSES[s.biz].place}`} sub={done ? `For ${real(p.days * DAY)}` : p.game ? 'Shake hands, and it starts' : `${them.by || p.name} has signed too. Shake hands, and it starts`} onClose={onClose}
       picture={<div className="w-pair">{[s, them].map((x, i) => <div key={i}><Model s={x} height={low + 8} low={low} pay={done} /></div>)}<span className={done ? 'w-pop' : 'w-hop'} key={done}><Icon name={done ? 'heart' : 'shake'} size={26} /></span></div>}>
-      <Hits list={p.does} fee={p.fee} />
+      <Hits list={p.does} fee={p.fee * p.days * 24} />
       {!done ? <Btn className="w-full" snd="" data-cta="world_shake" onClick={shake}>Shake hands</Btn> : (
         <>
           {order && <div className="w-box gold px-3.5 py-3"><p className="font-display">A big order on top</p><p className="mt-0.5 text-sm text-soft"><Say>{`Serve ${order.of} people together by this time tomorrow, and you both get §${num(worthOf(s, order.pays))}.`}</Say></p></div>}
@@ -165,7 +165,7 @@ export function Dealing({ s, me }) {
         <ul className="w-box w-list" aria-label="Your deals">{running.map((d) => { const o = W.orders.find((x) => x.id === d.id); return (
           <li key={d.id} className="space-y-3 border-line py-3 [&+&]:border-t">
             <Link to={pathOf(d)} className="flex items-center gap-3"><Tile biz={d.biz} hue={d.hue} dark={d.game} /><span className="min-w-0 flex-1"><span className="block truncate font-display leading-tight">{d.name}</span><span className="tnum mt-0.5 block text-[0.8125rem] text-muted">{real(d.to - s.t)} left</span></span><Icon name="right" size={18} className="text-muted" /></Link>
-            <Hits list={d.does} fee={d.fee} />
+            <Hits list={d.does} fee={(d.fee * (d.to - s.t)) / 60} />
             {o && <Order o={o} s={s} toast={toast} />}
           </li>
         ) })}</ul>

@@ -10,6 +10,7 @@ import { CITY, matchOf, purseOf } from '../../../../web-backend/src/world/engine
 import { CAPITAL } from '../../../../web-backend/src/world/numbers.js'
 import City, { Cities, suits } from '../City'
 import { Jobs } from '../Crew'
+import { StakeAsks } from '../Stake'
 import Living from '../Living'
 import { Back, useToasts } from '../Layout'
 import { DotFace, Model, Street } from '../Pictures'
@@ -109,7 +110,7 @@ export default function Start() {
               {biz && <Link to={step === 2 ? `/world/new/${biz}` : `/world/new${query}`} className="w-btn quiet small">Change</Link>}
               {!biz && status === 'out' && <Link to="/login" state={{ from: '/world' }} className="w-btn quiet small">Log in</Link>}
             </header>
-            {step === 0 && <Jobs toast={toast} />}
+            {step === 0 && <><Jobs toast={toast} /><StakeAsks /></>}
             {step === 0 && <What pick={(b) => { setHue(0); navigate(`/world/new/${b}${query}`) }} />}
             {step === 1 && <Where biz={biz} home={home} picked={picked} pick={setPicked} map={map} env={data?.env} />}
             {step === 2 && (

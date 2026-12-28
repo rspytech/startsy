@@ -8,6 +8,7 @@ import { Split, Statement, hourOf } from '../Books'
 import { brings } from '../Firms'
 import { called, part } from '../Crew'
 import { Round } from '../Deck'
+import { Owners, former } from '../Stake'
 import { cheer, cheering } from '../Pictures'
 import { Vault } from '../art/rooms'
 import { many, num, pct, small } from '../format'
@@ -44,11 +45,6 @@ export function Days({ s }) { // net profit of the last two weeks
       <p className="mt-1.5 flex justify-between text-[0.75rem] text-muted"><span>Day {days[0][0]}</span><span>Day {days.at(-1)[0]}</span></p>
     </section>
   )
-}
-function Owners({ s }) { // everybody who owns a part; what is left to 100% belongs to the startsy fund
-  const crew = Object.entries(s.crew).map(([h, c]) => [S.crew?.find((p) => p.h === Number(h)), c[2]]), former = (s.holders || []).reduce((n, x) => n + x[1], 0), fund = 1 - s.own - former - crew.reduce((n, x) => n + x[1], 0)
-  const rows = [[S.seat < 0 ? 'You' : called(S.crew[0]), s.own], ...crew.map(([p, x]) => [p ? called(p) : 'A co-founder', x]), ['Former co-founders', former], ['The startsy fund', fund]].filter(([, x]) => x >= 0.0005)
-  return rows.length > 1 && <Fold name="Who owns it" right={rows.length}><ul className="space-y-2 text-sm">{rows.map(([name, x], i) => <li key={i} className="flex items-center justify-between gap-3"><span className="truncate text-soft">{name}</span><span className="tnum">{part(x)}</span></li>)}</ul></Fold>
 }
 function Overview({ s }) {
   const r = calm(s)
@@ -101,7 +97,7 @@ function Insurance({ s, onClose }) {
 }
 const going = (s) => { const ipo = s.stage === STAGES.length - 1 && s.done.length === STAGES[s.stage].goals.length, value = exitValue(s, ipo), left = Math.max(0, value - owes(s)); return { ipo, value, left } } // left: for everybody who owns a part
 function Exit({ s, onClose }) {
-  const navigate = useNavigate(), { ipo, value, left } = going(s), rep = repFor(left * s.own), others = [...Object.entries(s.crew).map(([h, c]) => [called(S.crew.find((p) => p.h === Number(h)) || { name: 'A co-founder' }), c[2]]), ...((s.holders || []).length ? [['Former co-founders', s.holders.reduce((n, x) => n + x[1], 0)]] : [])]
+  const navigate = useNavigate(), { ipo, value, left } = going(s), rep = repFor(left * s.own), others = [...Object.entries(s.crew).map(([h, c]) => [called(S.crew.find((p) => p.h === Number(h)) || { name: 'A co-founder' }), c[2]]), ...former(s).map((x) => [x.name, x.x])]
   return (
     <Sheet title={ipo ? `Take ${s.name} public?` : `Sell ${s.name}?`} icon={<Tile icon="bell" hue={1} />} onClose={onClose}>
       <Figures list={[['It brings', `§${num(value)}`, ipo ? 'ipo' : 'exit'], ...(s.loan ? [['Loan', `−§${num(s.loan.owe)}`]] : []), ['Yours', `§${num(left * s.own)}`, '', 'text-go']]} />

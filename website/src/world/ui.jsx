@@ -41,7 +41,7 @@ export const Figures = ({ list }) => ( // three or four numbers side by side: [n
 export const Note = ({ text }) => <span className="mt-2.5 block whitespace-pre-line border-t border-line pt-2.5 text-ink">“{text}”<span className="mt-1 block text-[0.8125rem] text-muted">The startsy team</span></span> // what the fund has written about its answer
 export const Tag = ({ good = true, children }) => <span className={`w-tag ${good ? '' : 'bad'}`}><span><Say>{children}</Say></span></span> // what something brings, or takes
 export const Does = ({ list, s }) => <span className="flex flex-wrap gap-1.5">{(list || []).map((d) => [effect(d, s), good(d)]).filter(([t]) => t).map(([t, ok]) => <Tag key={t} good={ok}>{t}</Tag>)}</span> // of a surprise, a letter, a deal
-export const Hits = ({ list, fee = 0 }) => <span className="flex flex-wrap gap-1.5">{list.map((h, i) => <Tag key={i} good={helps(h)}>{change(...h)}</Tag>)}{fee !== 0 && <Tag good={fee > 0}>{`${fee > 0 ? '+' : '−'}§${num(Math.abs(fee))} an hour`}</Tag>}</span> // of an issue, a calamity, a deal
+export const Hits = ({ list, fee = 0 }) => <span className="flex flex-wrap gap-1.5">{list.map((h, i) => <Tag key={i} good={helps(h)}>{change(...h)}</Tag>)}{fee !== 0 && <Tag good={fee > 0}>{`${fee > 0 ? '+' : '−'}§${num(Math.abs(fee))} in all`}</Tag>}</span> // of an issue, a calamity, a deal. fee: over its whole time
 export const Level = ({ k, colour }) => ( // a point between two ends, 0 to 1; in the green middle both sides are right
   <span className="relative block h-2 overflow-x-clip rounded-full bg-white/10" aria-hidden="true">
     <i className="absolute inset-y-0 left-[40%] w-1/5 bg-go/40" />

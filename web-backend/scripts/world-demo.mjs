@@ -5,14 +5,16 @@ import { BUSINESS_IDS } from "../src/world/businesses.js";
 import { CITIES } from "../src/world/cities.js";
 import { board, show, tell } from "../src/services/world/board.js";
 import { gameFor, touch } from "../src/services/world/games.js";
+import { brinkOf } from "../src/world/engine.js";
 import { play } from "./world-pace.mjs";
 
-export async function giveStartup(email, { biz = "kitchen", name = "Kadak Corner", city = "pune", days = 1, who = "casual", hue = 0, seed = 3, cash, red } = {}) {
+export async function giveStartup(email, { biz = "kitchen", name = "Kadak Corner", city = "pune", days = 1, who = "casual", hue = 0, seed = 3, cash, red, purse } = {}) {
   await board();
   const user = await WebUser.findOne({ email }).lean(), { s } = play({ biz, city, days, who, seed }), d = await gameFor(user._id);
-  Object.assign(s, { name, hue, ...(cash && { cash: Number(cash) }), ...(red && { red: s.t - Number(red) }) });
+  Object.assign(s, { name, hue, ...(cash && { cash: Number(cash) }), ...(purse && { me: { ...s.me, purse: Number(purse) } }) });
+  if (red) { s.team = s.team.map((n) => n + 10); s.cash = 0; s.cash = -Math.round(brinkOf(structuredClone(s)) * red); } // losing money, and so far on the way to bankruptcy (0 to 1)
   const from = Date.now() - s.t * 1000;
-  Object.assign(d, { game: s, fund: null, openedAt: new Date(from), rev: d.rev + 1, seenAt: new Date(), sid: null, came: [...new Set(Array.from({ length: Math.ceil(days) }, (_, i) => new Date(from + i * 864e5 + 5.5 * 36e5).toISOString().slice(0, 10)))] });
+  Object.assign(d, { game: structuredClone(s), fund: null, openedAt: new Date(from), rev: d.rev + 1, seenAt: new Date(), sid: null, came: [...new Set(Array.from({ length: Math.ceil(days) }, (_, i) => new Date(from + i * 864e5 + 5.5 * 36e5).toISOString().slice(0, 10)))] });
   show(d);
   touch(d, true);
   return d;

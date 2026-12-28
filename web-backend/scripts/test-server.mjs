@@ -93,12 +93,13 @@ const door = async (req, res) => {
   if (url.pathname === "/run-away") return res.end(JSON.stringify(await runAwayOnce(new Date(url.searchParams.get("now") || Date.now())).catch((e) => ({ error: e.message }))));
   if (url.pathname === "/run-profile") return res.end(JSON.stringify(await runProfileOnce(new Date(url.searchParams.get("now") || Date.now())).catch((e) => ({ error: e.message }))));
   // startsy world: /world-restart saves the games and empties the memory, as a new server would find them (?crash=1: without saving),
-  // /world-older?email=&seconds= pretends a startup was opened that much earlier (and with gone=1 that nobody has played it since), /world-play?email=&biz=&city=&days=&who=&name=&hue=&cash=&red= (seconds below zero already)
+  // /world-older?email=&seconds= pretends a startup was opened that much earlier (and with gone=1 that nobody has played it since), /world-play?email=&biz=&city=&days=&who=&name=&hue=&cash=&purse=&red= (purse: their own account; red: 0 to 1, how far on the way to bankruptcy)
   // gives somebody a startup that has been played for so many days (scripts/world-demo.mjs), /world-crew?email=&crew=&h=&part= makes somebody a co-founder there (h: 0 to 4, part: percent), /world-old?email=&n=&crew= one from before the rules changed (tests/world-v1.json), with somebody in it who works for a salary.
   const mine = async () => gameFor((await WebUser.findOne({ email: url.searchParams.get("email") }).lean())._id);
   if (url.pathname === "/world-restart") { await forgetGames(url.searchParams.get("crash") !== "1"); forgetBoard(); forgetEconomy(); return res.end("{}"); }
   if (url.pathname === "/world-older") { const d = await mine(), ms = Number(url.searchParams.get("seconds")) * 1000; d.openedAt = new Date(+d.openedAt - ms); if (d.told) d.told.at -= ms; if (d.pay) d.pay.at -= ms; if (url.searchParams.get("gone")) { d.seenAt = new Date(d.seenAt - ms); show(d); } touch(d, true); return res.end("{}"); }
   if (url.pathname === "/world-play") { const { email, days, hue, ...rest } = Object.fromEntries(url.searchParams), d = await giveStartup(email, { ...rest, days: Number(days || 1), hue: Number(hue || 0) }); return res.end(JSON.stringify({ stage: d.game.stage, t: d.game.t })); }
+  if (url.pathname === "/world-purse") { const d = await mine(), me = d.game?.me || d.me; me.purse = Number(url.searchParams.get("sum")); show(d); touch(d, true); return res.end("{}"); } // so much is on their own account
   if (url.pathname === "/world-crew") { // asked and answered as in the game
     await economy();
     const [me, pal] = await Promise.all(["email", "crew"].map((k) => WebUser.findOne({ email: url.searchParams.get(k) }).lean()));

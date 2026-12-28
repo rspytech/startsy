@@ -28,7 +28,7 @@ export const TOPICS = [ // tips: [the stage it is good to know from, what Dot sa
   { id: 'money', icon: 'bank', name: 'Money', tips: [
     [0, 'A badge is yours for good. It makes everything 1% better, also in your next startup.'],
     [0, 'Keep the bills of eight hours in the bank before you buy anything big.'],
-    [1, 'Below zero for eight hours, and S Bank closes the company. Act on the first red number.'],
+    [1, 'Too far below zero, a tenth of its worth, and S Bank closes the company. Act on the first red number.'],
     [1, 'An Operations executive runs the shop for two hours while you are away, in a better office up to 14.'],
     [1, 'Your own account is yours for good, whatever happens to the company.'],
     [2, 'Money you take out is safe, but it can no longer make the company grow.'],

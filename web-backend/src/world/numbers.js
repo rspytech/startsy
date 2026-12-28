@@ -6,7 +6,7 @@
 
 export const HOUR = 60, DAY = 24 * HOUR, OPENS = 8 * HOUR; // in seconds of play; a new startup opens its doors at 8 in the morning
 export const MONTH = 30, YEAR = 360; // in days: a month is twelve real hours
-export const VERSION = 3; // raise it when a number or a rule changes: a page with older rules is asked to load again
+export const VERSION = 4; // raise it when a number or a rule changes: a page with older rules is asked to load again
 export const HARDER = 2; // the version that let every team go once (since.js): only a startup from before it is changed
 export const hash = (a, b = 0, c = 0) => { // 0 to 1, always the same for the same three numbers
   let h = Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263) + Math.imul(c | 0, 1274126177);
@@ -32,7 +32,8 @@ export const SERVING = [0.3, 0.4, 0.5, 0.56, 0.6, 0.62], STANDS = 0.1, WASTE = 5
 export const SPREAD = 0.015; // every city more makes all of that so much dearer: somebody has to keep it together
 export const STAFF = 0.6; // so much of the upkeep is salaries, the rest is rent and power
 export const RESALE = 0.3; // what comes back when a part of a product is sold again
-export const GRACE = 8 * HOUR; // so long S Bank waits when the account is below zero; then the company is sold for SALE of what it was worth
+export const BRINK = 0.1; // so far below zero S Bank lets a company go, as a part of what it is worth; then it is sold for SALE of that
+export const SPENDS = 0.5; // the part of the profit that executives who buy by themselves may spend
 export const SALE = 0.4, HURRY = 0.7; // HURRY: what is paid for a company whose account is below zero, when its founder sells it before the bank does
 export const CAPITAL = [0, 1e4, 1e5, 1e6]; // so much of their own money founders can put into a new startup
 

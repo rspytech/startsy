@@ -4,7 +4,7 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { startServer } from "./helpers.mjs";
 
-const PORT = 5330;
+const PORT = 5470;
 let s;
 before(async () => { s = await startServer({ port: PORT, env: { EMAIL_NOTIFICATIONS: "on", CODE_LIMITS: "on" } }); });
 after(() => s?.stop());

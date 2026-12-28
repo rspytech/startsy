@@ -4,7 +4,7 @@
 // ("yes keep it for 1 real world day"): out of the cash, where bills or a department head could spend it, and back in if it isn't paid.
 // shortcut: nothing watches the clock; a request that is too old ends as soon as somebody of the startup plays.
 import crypto from "node:crypto";
-import { payable } from "../../world/engine.js";
+import { partOf as owned, payable } from "../../world/engine.js";
 import { num } from "../../world/money.js";
 import { emitTo } from "../live.js";
 import { closed, shareOut, workplace } from "./crew.js";
@@ -15,7 +15,7 @@ import { people, present, put, several, spread } from "./together.js";
 
 const LASTS = 864e5; // a real day
 const bills = (n) => `${num(n)} S bills`;
-const partOf = (d, id) => (id === String(d._id) ? d.game.own : Object.values(d.game.crew).find((c) => c[0] === id)?.[2] || 0);
+const partOf = (d, id) => (id === String(d._id) ? d.game.own : owned(d.game, id));
 const tell = (id, text) => { note(id, "world_team", null, text); emitTo([id], "world", { say: text }); }; // where they play, and among their notices
 
 export async function endPay(d, text, but) { // the request is over. text: what everybody reads, but whoever ended it

@@ -23,10 +23,11 @@ import * as deals from "../services/world/deals.js";
 import { economy, envFor } from "../services/world/economy.js";
 import { answerFirm, firms, offerFirm } from "../services/world/firms.js";
 import { gameOf } from "../services/world/games.js";
-import { askFund, cheer, invite, isOpen, say, takeFund } from "../services/world/letters.js";
+import { askBack, askFund, cheer, invite, isOpen, say, takeFund } from "../services/world/letters.js";
 import { market } from "../services/world/market.js";
 import { answerPay, askPay, lapse } from "../services/world/payouts.js";
 import * as play from "../services/world/play.js";
+import { answerStake, offerStake } from "../services/world/stakes.js";
 import { playing } from "../services/world/together.js";
 
 const r = Router();
@@ -121,8 +122,10 @@ r.post("/world/life", member, body(z.object({ do: z.union([z.tuple([z.literal("b
 r.get("/world/people", member, query(z.object({ q: z.string().trim().max(60).default(""), page: z.coerce.number().int().min(0).max(500).default(0) })), run((req) => everybody(req.user, req.q.q, req.q.page)));
 r.post("/world/job", member, body(z.object({ id: person, h: z.number().int().min(0).max(HEADS.length - 1), share }).strict()), run(async (req) => offer(req.user, await friendly(req), req.body.h, req.body.share)));
 r.post("/world/job/answer", member, body(z.object({ id: z.string().max(20), how: z.enum(["yes", "no", "share"]), share: share.optional() }).strict().refine((x) => x.how !== "share" || x.share, "Name a number.")), run((req) => answer(req.user, req.body.id, req.body.how, req.body.share)));
-r.post("/world/job/end", member, body(z.object({ id: person.optional() }).strict()), run(async (req) => { // without an id: I leave; with one: somebody else has to
-  if (req.body.id) return part(req.user, req.body.id);
+r.post("/world/stake", member, body(z.object({ id: person.optional(), ...typedIn }).strict()), run(async (req) => (req.body.id ? offerStake(req.user, await friendly(req), req.body) : { fund: await askBack(req.user, req.body) }))); // buying back a part of the company: a co-founder's, or without an id the startsy fund's
+r.post("/world/stake/answer", member, body(z.object({ id: z.string().max(20), how: z.enum(["yes", "no", "offer"]), sum: typedIn.sum.optional(), part: typedIn.part.optional() }).strict().refine((x) => x.how !== "offer" || (x.sum && x.part), "Name the money and the part.")), run((req) => answerStake(req.user, req.body.id, req.body.how, req.body)));
+r.post("/world/job/end", member, body(z.object({ id: person.optional(), price: z.number().int().min(0).max(1e18).optional() }).strict()), run(async (req) => { // without an id: I leave; with one: somebody else has to
+  if (req.body.id) return part(req.user, req.body.id, req.body.price);
   if (!(await gameOf(req.user._id))?.job) throw say("That job is over already.", 404);
   return leave(req.user._id);
 }));
