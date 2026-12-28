@@ -1,7 +1,7 @@
 // /world/friends: founders for each other. What has come for you, bringing friends and who is playing right now, and deals between two
 // startups (founder, 2026-12-25: "a way where startups can interact with other startups"; the deals are in ../Deals.jsx).
 import { useState } from 'react'
-import { Link, useNavigate, useOutletContext, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useOutletContext, useParams } from 'react-router-dom'
 import { PayAsked } from '../Payout'
 import { useLoad } from '../../components/ui'
 import { useAuth } from '../../lib/auth'
@@ -65,7 +65,7 @@ function Circle({ s, me }) {
 }
 
 export default function Friends() {
-  const { game: s, id } = useWorld(), me = useAuth().user?.username, map = useMap(), navigate = useNavigate(), { part } = useParams(), others = nearby(map, s.city, id), [buys, setBuys] = useState(false)
+  const { game: s, id } = useWorld(), me = useAuth().user?.username, map = useMap(), navigate = useNavigate(), { part } = useParams(), others = nearby(map, s.city, id), [buys, setBuys] = useState(!!useLocation().state?.buy)
   return (
     <>
       <TownScene others={others.map((c) => ({ ...meOf(c), id: c.id }))} onOther={(id) => navigate(pathOf(others.find((c) => c.id === id)))} />
