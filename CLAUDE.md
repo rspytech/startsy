@@ -87,7 +87,7 @@ As of **2026-12-28**. What exactly is live: `git log -1 origin/production-web`, 
 
 | What | Live | Only on a development branch |
 |---|---|---|
-| Website and server | PR #47 (2026-12-28): results in one sum, executives with a budget, bankrupt by how far below zero, buying back parts of the company | Built 2026-12-28, waits for the founder's OK: "Buy a company" on the Finance page |
+| Website and server | PR #48 (2026-12-28): "Buy a company" on the Finance page | Built 2026-12-28, waits for the founder's OK: several companies for one founder with a Switch button, every company with what it costs, notes in the talk about a price |
 | Android app | version 1.1.0 (PR #35, 2026-12-21, APK build 20ff9bbc) | founder or builder, never both, at sign-up and in Settings. Look at it on the emulator before the next APK; until then the app's second tick gets "Pick one" |
 
 Releases so far (the full list with descriptions: the closed pull requests on GitHub):
@@ -101,7 +101,7 @@ Releases so far (the full list with descriptions: the closed pull requests on Gi
 | Dec 21 | Speed work, Search and the levels game (#34), app 1.1.0 (#35) |
 | Dec 24 to 25 | Phone widget totals (#36), profile reminders (#37), startsy world (#38), 100 players on the free plan (#39) |
 | Dec 26 to 27 | startsy world made anew (#40), every screen size (#41), broken pages (#42), the last sign-up step (#43) |
-| Dec 28 | The harder startsy world, the shorter sign-up (#44); clearer funding with counter offers, the revenue of cities, how hard decisions are (#46); results in one sum, buying back parts, bankrupt by how far below zero (#47) |
+| Dec 28 | The harder startsy world, the shorter sign-up (#44); clearer funding with counter offers, the revenue of cities, how hard decisions are (#46); results in one sum, buying back parts, bankrupt by how far below zero (#47); "Buy a company" on the Finance page (#48) |
 
 Rollback tags are only on the founder's PC: `git tag -l 'pre-*'`.
 
@@ -147,7 +147,7 @@ cd website && npm install && VITE_API_URL=http://localhost:5300 npm run dev    #
 - Test server side doors (port 5301): `/code?email=`, `/pushes`, `/forget` (empties the short-term memory: everybody arrives for the
   first time), and for startsy world `/world-play?email=&biz=&city=&days=&who=casual&name=` (gives somebody a startup that has been
   played for so many days), `/world-older?email=&seconds=` (pretends a startup was opened that much earlier; `&gone=1` also that nobody has
-  played it since), `/world-crew?email=&crew=&h=&part=` (makes somebody a co-founder of that startup), `/world-purse?email=&sum=` (so much on their own account), `/world-restart` (saves the games and forgets them, like a restart; `?crash=1` without saving).
+  played it since), `/world-crew?email=&crew=&h=&part=` (makes somebody a co-founder of that startup), `/world-purse?email=&sum=` (so much on their own account), `/world-outside?email=&sum=` (so much of the bank was not earned), `/world-restart` (saves the games and forgets them, like a restart; `?crash=1` without saving).
 - A test server that is killed leaves its made-up database behind (`mongo-mem-…` in the temp folder, 300 MB each). The next one
   deletes those whose server is gone. By 2026-12-25 there were 788 of them and the disk was full, hence this rule: keep it.
 - The test server returns the same placeholder URL for every upload, so lists of images need index-based React keys.
@@ -324,8 +324,24 @@ Startups with the same business in the same city share its customers, and the be
 
 #### Buying companies
 
-Finance -> "Buy a company" (the list is in Friends -> Deals). A founder can offer for another founder's company (0.5 to 3 times its worth). The owner says yes, no or names another price. The buyer
-keeps their own startup; the bought one adds part of its profit to theirs, and its founder starts a new one with the money.
+Finance -> "Buy a company" (the list is in Friends -> Deals) shows every company there is, with what it is worth and what is missing to buy it.
+
+- **From another founder:** an offer of 0.5 to 3 times its worth, with a note if one likes. The owner says yes, no, or replies with another price or only a few words, and so
+  back and forth; both sides see the talk so far. Only money the company has earned itself pays for it (founder, 2026-12-28), else two friends could turn the fund's money into their own.
+- **From the game** (the 52 startups it runs): a fixed price, theirs at once, also with money of the fund. `startupOf` in `rivals.js` makes a real startup of it that is worth at most that much. Everybody else
+  still sees the game's own one.
+- **What one gets:** products, team, cities and stage, an empty bank and no loan. The seller is paid for what was in the bank and starts a new one. It belongs to those who
+  own the company that paid, each with the same part.
+
+**Several companies.** A founder has up to six and plays one at a time: Admin -> "Your other companies" -> Switch. Each has its own bank, bills and team, and its profit stays in it
+(it replaces the 35% that went to the buyer before; who bought before keeps that). Money comes out as from any company ("Take money out"). One's own money, name and badges come along.
+- One that waits goes on like any startup while its founder is away. **With co-founders they play on in it** while the founder runs another one; a payout still needs the founder's yes.
+- Switching has to wait while the startsy fund reads a request or a letter that changes the company is not opened yet.
+- On the map and in the rankings stands the company a founder plays; net worth counts all of them.
+- **Money nobody has earned stays with the companies** (founder, 2026-12-28). A company bought with money of the fund, a loan or money put in remembers how much (`lent`). When it is sold, that
+  much goes back into the bank of the company that paid, still as not earned; with no company left, to the startsy fund. What lies in a sold company's own bank and was not earned
+  goes to the startsy fund too (`afterLent` in `engine.js`). The sale screen says so.
+- Selling a company that was bought makes the name bigger only by what it has grown since.
 
 #### What happens to you
 
@@ -394,10 +410,10 @@ keeps their own startup; the bought one adds part of its profit to theirs, and i
 | Where | What |
 |---|---|
 | `web-backend/src/world/` | The rules, plain JavaScript without a database: `numbers.js` every number, `businesses.js` the 25, `path.js` stages, papers, rounds and badges, `fund.js` what a request to the startsy fund shows and is worth, `deals.js`, `life.js` what money of one's own buys, `money.js`, `since.js` brings a game from before the new rules up to date (delete it in February 2027), `cities.js`, `economy.js` commodities, calamities, issues, banks and how things are at a moment, `events.js` surprises, `rivals.js` the game's own startups, `engine.js` what a second and a move do |
-| `web-backend/src/services/world/` | What needs the database: `games.js` records in memory, `play.js` opening, saving and starting over, `board.js` what is public, `market.js` who shares a city with whom, `crew.js` job offers, beginning and leaving, `together.js` one startup played by several, `letters.js` cheers, deals, invitations, presents and the fund, `firms.js` buying companies, `stakes.js` buying back parts, `payouts.js` paying out together, `deals.js` deals between startups, `economy.js` the owner's log |
+| `web-backend/src/services/world/` | What needs the database: `games.js` records in memory, `play.js` opening, saving and starting over, `board.js` what is public, `market.js` who shares a city with whom, `crew.js` job offers, beginning and leaving, `together.js` one startup played by several, `letters.js` cheers, deals, invitations, presents and the fund, `firms.js` buying companies, `garage.js` several companies and switching, `stakes.js` buying back parts, `payouts.js` paying out together, `deals.js` deals between startups, `economy.js` the owner's log |
 | `web-backend/src/routes/world.js`, `admin-world.js` | The addresses |
-| `web-backend/src/models/WorldGame.js` | One record per member: the startup (`game`), what stays (`me`), letters, deals, the job they have (`job`), offers made |
-| `website/src/world/` | The web app: `store.js` the game in the browser, `Layout.jsx` the frame and everything that opens over a page, `pages/`, `Crew.jsx` co-founders, `Deals.jsx` deals and buying companies, `Deck.jsx` the slides, `Stake.jsx` who owns it and buying back, `Money.jsx` where the money goes, `Payout.jsx`, `pages/Life.jsx`, `Rivals.jsx` competition, `City.jsx` a city, `Books.jsx` the books, `ui.jsx`, `world.css`, `terms.js` the words behind the small i, `steps.js` goals in words, `coach.js` Dot's tips, `art/` every picture, drawn in code (`art/life.js` the things to buy; their pictures are drawn again with `node scripts/life-art.mjs` from `website/scripts/life-art/`) |
+| `web-backend/src/models/WorldGame.js` | One record per member: the startup (`game`), what stays (`me`), letters, deals, the job they have (`job`), offers made, the companies that wait (`garage`). A company that its co-founders play without the founder has a record of its own with `boss`, the founder's id: it is no member and is left out of every count |
+| `website/src/world/` | The web app: `store.js` the game in the browser, `Layout.jsx` the frame and everything that opens over a page, `pages/`, `Crew.jsx` co-founders, `Deals.jsx` deals, `Firms.jsx` buying companies and switching, `Deck.jsx` the slides, `Stake.jsx` who owns it and buying back, `Money.jsx` where the money goes, `Payout.jsx`, `pages/Life.jsx`, `Rivals.jsx` competition, `City.jsx` a city, `Books.jsx` the books, `ui.jsx`, `world.css`, `terms.js` the words behind the small i, `steps.js` goals in words, `coach.js` Dot's tips, `art/` every picture, drawn in code (`art/life.js` the things to buy; their pictures are drawn again with `node scripts/life-art.mjs` from `website/scripts/life-art/`) |
 | `website/src/world/light.jsx`, `light.css` | The parts other pages of startsy use (Home, profiles, front page, waiting place). They never load the rules, which are three times as big |
 | `website/src/pages/admin/World*.jsx`, `Fund.jsx` | The control room |
 
@@ -432,7 +448,7 @@ keeps their own startup; the bought one adds part of its profit to theirs, and i
 #### Addresses
 
 Members: `POST /world/open`, `/sync`, `/start`, `/name`, `/over`, `/cheer`, `/invite`, `/deal`, `/deal/answer`, `/deal/nudge`, `/fund`,
-`/fund/answer`, `/firm`, `/firm/answer`, `/life`, `/job`, `/job/answer`, `/job/end`, `/pay`, `/pay/answer`, `/stake`, `/stake/answer`; `GET /world/invite`,
+`/fund/answer`, `/firm`, `/firm/answer`, `/switch`, `/life`, `/job`, `/job/answer`, `/job/end`, `/pay`, `/pay/answer`, `/stake`, `/stake/answer`; `GET /world/invite`,
 `/partners`, `/deal/:id`, `/firms`, `/people`, `/rich`, `/market?city=`, `/card`. Without an account: `GET /world/map`, `/ranks`,
 `/town?city=`, `/s/:username`, `/now`. Owner: `GET /admin/world`, `/admin/world/startup/:id`, `/admin/world/fund`; `POST /admin/world/change`,
 `/admin/world/change/:line/end`, `/admin/world/present`, `/admin/world/fund/:id`. The website sends every call to `/world…` through `POST
@@ -451,8 +467,8 @@ when each stage starts and how long they wait with nothing to buy. Run it after 
 
 #### Left out for now
 
-Shares in other players' startups other than a co-founder's part, one's own money in somebody else's company (decided, section 13), running
-bought companies, speed and pause, the Android app. The records of the first version (`World`, `WorldPlayer`, `WorldStartup`, `WorldJob`, `WorldOffer`,
+Shares in other players' startups other than a co-founder's part, one's own money in somebody else's company (decided, section 13), opening
+a second company of one's own without buying one, speed and pause, the Android app. The records of the first version (`World`, `WorldPlayer`, `WorldStartup`, `WorldJob`, `WorldOffer`,
 `WorldTalk`, `WorldLine`) stay in the database, unused.
 
 ---
@@ -645,6 +661,7 @@ labels, purple, uppercase tracked labels or exclamation marks.
 | 2026-12-28 | One document (this file) with everything about startsy and startsy world, and the README; sign-up for founders and builders asks only what other members need |
 | 2026-12-28 | startsy world: messages only at the top of a page; the owner sets how hard the decisions are; every city shows its revenue, and one can grow in it; asking for funding is three plain questions with the real sums, the founder types the money and the part, and both sides can make counter offers |
 | 2026-12-28 | startsy world: every result as one clear sum; executives keep a reserve; bankrupt by a part of the worth instead of after eight hours (the founder left the number to Claude: 20% was named first, then 10%, because with 20% nobody careless went under for hours); a founder can buy back parts from the fund and co-founders; whoever has the highest part removes a co-founder only by buying them out with their own money |
+| 2026-12-28 | startsy world: a founder owns and runs several companies and switches between them in Admin, also when one has co-founders, who play on; a bought company starts with an empty bank and no loan, its profit stays in its own bank and can be paid out; every company shows with what it costs; offers carry notes and both sides can reply; money that was not earned can't become one's own by buying a company and selling it |
 | 2026-12-16 | One server for the app and the website (`web-backend/`); the old app server, its admin panel and code removed; old app server suspended the same day; old app database `startsy` kept for now |
 
 ---
@@ -681,7 +698,7 @@ Still open:
 within three days; Render, Billing (5 GB of traffic a month are free).
 
 **Next, decided 2026-12-27:** a player's own money is theirs to use as they like, also in somebody else's startup, for a part both agree on. Suggested, not decided: gifts and
-investments only after a few days of play; running a bought company with a few simple choices.
+investments only after a few days of play.
 
 **Not checked:** the game on a real phone; photo upload, keyboard and notifications in a real APK; a Lighthouse score.
 

@@ -272,7 +272,7 @@ export const QUEUE = 6;
 const books = (s, k, v) => { s.today[k] += v; };
 // How much of the cash the company has not earned: money from the fund, a loan, the founder's own, levels sold back. Only what it has earned is ever paid out
 // (payable). Whatever is spent uses this up first. A startup from before this was counted: what its rounds have put in the bank, and an open loan.
-const outsideOf = (s) => s.outside ?? Math.max(0, Math.min(s.cash, s.rounds.reduce((n, r) => n + r[0] * FREE, 0) + (s.loan?.owe || 0)));
+export const outsideOf = (s) => s.outside ?? Math.max(0, Math.min(s.cash, s.rounds.reduce((n, r) => n + r[0] * FREE, 0) + (s.loan?.owe || 0)));
 const goes = (s, n) => { s.outside = Math.max(0, outsideOf(s) - n); s.cash -= n; };
 const comes = (s, n) => { const had = outsideOf(s); s.cash += n; s.outside = Math.max(0, Math.min(s.cash, had + n)); };
 function earn(s, r, hours) { // the sales of so much time
@@ -299,10 +299,18 @@ export function leaks(s) {
   return out.sort((a, b) => b.hour - a.hour);
 }
 const back = (s) => { const n = s.held || 0; s.held = 0; s.cash += n; books(s, MORE, n); return n; }; // what was set aside for a payout
-function past(s, over, left) { // a company that is over. left: what is paid out for all of its shares: everybody gets their part, and the founder's goes into their purse
+// A company that was bought with money nobody had earned (outsideOf the one that paid) carries that sum with it: s.lent = { n, to: which company paid, name }. When it is
+// sold, so much goes back there first, still as money nobody has earned. Else the startsy fund's money would be somebody's own after buying a company and selling it.
+// What lies in its own bank and was not earned (less what is still to be paid back of a loan) goes to the startsy fund, as `bank`: else selling the company would be a way around payable.
+export const afterLent = (s, all) => {
+  const bank = Math.max(0, Math.min(Math.round(all), Math.round(Math.min(s.cash, outsideOf(s)) - (s.loan?.owe || 0)))), back = Math.max(0, Math.min(Math.round(all - bank), s.lent?.n || 0));
+  return { bank, back, left: all - bank - back };
+};
+function past(s, over, all) { // a company that is over. all: what is paid out for all of its shares: everybody gets their part, and the founder's goes into their purse
+  const { bank, back: lent, left } = afterLent(s, all);
   const part = (x) => Math.max(0, Math.round(left * x)), stake = part(s.own), { day } = clock(s.t);
   if (s.held) back(s);
-  s.over = { ...over, stake, day, pays: [...Object.values(s.crew).map((c) => [c[0], part(c[2])]), ...(s.holders || []).map(([id, x]) => [id, part(x)])].filter((x) => x[1]) };
+  s.over = { ...over, ...(lent && { back: lent }), ...(bank && { bank }), stake, day, pays: [...Object.values(s.crew).map((c) => [c[0], part(c[2])]), ...(s.holders || []).map(([id, x]) => [id, part(x)])].filter((x) => x[1]) };
   s.me.purse = purseOf(s.me) + stake;
   s.me.exits.push({ name: s.name, biz: s.biz, how: over.how, value: over.value, stake, day });
   earned(s);
@@ -415,8 +423,9 @@ export function give(s, list) {
     else if (d[0] === "cheer") s.tot.cheers++;
     else if (d[0] === "fund") { lent += d[1]; thin(s, d[2]); } // how the fund paid until 2026-12-27
     else if (d[0] === "round") { const [, sum, part, use, value] = d; lent += sum * FREE; thin(s, part); s.rounds.push([sum, part, value, clock(s.t).day, use, liftOf(sum, value)]); s.boosts.push(["want", 1.5, s.t + 90, "news"]); } // everybody writes about it
-    else if (d[0] === "sold") past(s, { how: d[2] || "fund", value: d[1], rep: named(s, d[1] * s.own), ...(d[3] && { by: d[3] }) }, d[1] - owes(s)); // the fund has bought all of it, or another founder
-    else if (d[0] === "firm") { const [, id, name, biz, city, gross, sum] = d; s.firms = [...(s.firms || []), [id, name, biz, city, gross, sum, s.t]]; goes(s, sum); books(s, CAPEX, sum); } // a company this one has bought
+    else if (d[0] === "sold") past(s, { how: d[2] || "fund", value: d[1], rep: named(s, grew(s, d[1])), ...(d[3] && { by: d[3] }) }, d[1] - owes(s)); // the fund has bought all of it, or another founder
+    else if (d[0] === "firm") { const [, id, name, biz, city, gross, sum, lent = sum] = d; s.firms = [...(s.firms || []), [id, name, biz, city, gross, sum, s.t]]; s.outside = Math.max(0, Math.min(s.cash - sum, outsideOf(s) - lent)); s.cash -= sum; books(s, CAPEX, sum); } // a company this one has bought. lent: how much of the price was not earned, as the server saw it when they agreed
+    else if (d[0] === "back") lent += d[1]; // one that was bought with money nobody had earned has been sold
     else if (d[0] === "stake") { // a part changes hands, paid from somebody's own account: [, whose it was (null: the startsy fund), how much of the company, for how much, who has bought it (nothing: the founder)]. The server passes the money on (owed)
       const [, id, part, price, buyer] = d, old = id && s.holders?.find((x) => x[0] === id), rest = id ? part - Math.min(part, old?.[1] || 0) : 0, h = id && crewOf(s, id);
       if (old) { old[1] -= part - rest; s.holders = s.holders.filter((x) => x[1] > 1e-9); }
@@ -443,6 +452,7 @@ export function give(s, list) {
 
 const thin = (s, part) => { s.own *= 1 - part; for (const c of Object.values(s.crew)) { c[2] *= 1 - part; if (c[4]) c[4] *= 1 - part; } for (const x of s.holders || []) x[1] *= 1 - part; }; // new shares are made: everybody's part gets smaller
 export const empty = (s, h, level = afterSwap(s.team[h])) => { s.left = { ...s.left, [h]: level }; s.team[h] = 0; delete s.staff[h]; if (h < 2) s.auto[h] = 0; }; // the job is open again, and whoever comes next finds some notes
+const grew = (s, value) => Math.max(0, value - (s.paid || 0)) * s.own; // paid: what a company was bought for. Only what was made of it since is the founder's work, else two friends could sell one back and forth and be famous
 const named = (s, stake) => { const rep = repFor(stake); s.me.rep += rep; return rep; };
 
 // ---- what can be bought: for the pages, the department heads and the simulated players -------------------------------------------------
@@ -762,7 +772,7 @@ const ACTS = {
     const ipo = way === "ipo";
     if (ipo ? s.stage < STAGES.length - 1 || s.done.length < STAGES[s.stage].goals.length : !working(s)) return null;
     const value = exitValue(s, ipo), left = value - owes(s);
-    past(s, { how: ipo ? "ipo" : "sold", value, rep: named(s, Math.max(0, left) * s.own) }, left);
+    past(s, { how: ipo ? "ipo" : "sold", value, rep: named(s, Math.min(Math.max(0, afterLent(s, left).left) * s.own, grew(s, value))) }, left);
     return s.over;
   },
 };

@@ -33,6 +33,7 @@ function said(l) { // [icon, title, text]
   if (l.kind === 'present') return ['gift', 'A present from startsy', l.what]
   if (l.kind === 'part') return ['safe', `${l.what} paid you`]
   if (l.kind === 'firm') return ['shop', `${l.does[0]?.[2] || l.what} is yours now`]
+  if (l.kind === 'back') return ['bank', 'Back from a company you sold', 'Not earned, so it stays in the company.']
   if (l.kind === 'stake') return ['shake', `${them} sells you a part of ${S.game.name}`]
   if (l.what === 'back') return ['bank', 'The startsy fund sells you a part']
   if (l.kind === 'buy') return ['shake', `${S.game.name} was sold to ${l.what}`]
@@ -69,7 +70,7 @@ export default function Friends() {
   return (
     <>
       <TownScene others={others.map((c) => ({ ...meOf(c), id: c.id }))} onOther={(id) => navigate(pathOf(others.find((c) => c.id === id)))} />
-      <main className="w-page">{S.seat >= 0 && <><PayAsked green /><StakeAsks /></>}{S.seat >= 0 || part === 'friends' ? <Circle s={s} me={me} /> : part === 'deals' ? <><Seg label="What kind of deal" value={buys} onChange={setBuys} options={[[false, 'Partners'], [true, 'Buy a company']]} />{buys ? <Market /> : <Dealing s={s} me={me} />}</> : <Inbox s={s} />}</main>
+      <main className="w-page">{S.seat >= 0 && <><PayAsked green /><StakeAsks /></>}{S.seat >= 0 || part === 'friends' ? <Circle s={s} me={me} /> : part === 'deals' ? <><Seg label="What kind of deal" value={buys} onChange={setBuys} options={[[false, 'Partners'], [true, 'Buy a company']]} />{buys ? <Market key={s.name} /> : <Dealing s={s} me={me} />}</> : <Inbox s={s} />}</main>
     </>
   )
 }

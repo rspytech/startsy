@@ -8,14 +8,16 @@ import { S, mine } from './store'
 
 const subs = new Set()
 let made = null, asked = 0
+const rivals = () => rivalsAt(S.day).filter((r) => r.id !== S.game?.from && !S.garage.some((x) => x.from === r.id)) // without those they have bought
 function build(x) { // { cities: { id: { n, top: [cards, the most valuable first], same: { business: how many share the customers } } }, players, online, news }
   const cities = Object.fromEntries(Object.entries(x?.cities || {}).map(([id, c]) => [id, { n: c.n, top: [...c.top], same: { ...c.same } }]))
-  for (const r of rivalsAt(S.day)) { const c = (cities[r.city] ||= { n: 0, top: [], same: {} }); c.n++; c.top.push(r); if (counts(r.stage)) c.same[r.biz] = (c.same[r.biz] || 0) + 1 }
+  for (const r of rivals()) { const c = (cities[r.city] ||= { n: 0, top: [], same: {} }); c.n++; c.top.push(r); if (counts(r.stage)) c.same[r.biz] = (c.same[r.biz] || 0) + 1 }
   for (const c of Object.values(cities)) { c.top.sort((a, b) => b.value - a.value); if (!x) c.same = null } // before the server has answered nobody knows who else is there
   made = { cities, players: x?.players || 0, online: x?.online || 0, news: x?.news || [], real: !!x }
   subs.forEach((f) => f())
 }
 const look = () => { if (Date.now() - asked < 60_000) return; asked = Date.now(); api('/world/map', S.user ? {} : { auth: false }).then(build, () => { asked = Date.now() - 45_000 }) }
+export const lookAgain = () => { asked = 0; Object.keys(towns).forEach((id) => delete towns[id]); build(null); look() } // the player runs another company now
 const subscribe = (f) => (subs.add(f), () => subs.delete(f))
 export function useMap() {
   if (!made) build(null)
@@ -34,7 +36,7 @@ const enter = (id) => {
 export function useTown(id) {
   const map = useMap(), known = useSyncExternalStore(subscribe, () => towns[id]?.list), s = S.game
   useEffect(() => enter(id), [id])
-  const own = rivalsAt(S.day).find((r) => r.city === id), list = [...(known ? [...known, ...(own ? [own] : [])] : map.cities[id]?.top || [])].filter((c) => c.id !== S.id)
+  const own = rivals().find((r) => r.city === id), list = [...(known ? [...known, ...(own ? [own] : [])] : map.cities[id]?.top || [])].filter((c) => c.id !== S.id)
   if (s && !s.over && s.at.includes(id)) list.push({ id: S.id || 'me', name: s.name, biz: s.biz, hue: s.hue, stage: s.stage, value: valueOf(s), mine: true, branch: s.city !== id }) // a branch is smaller than the house it comes from
   return list.sort((a, b) => b.value - a.value)
 }

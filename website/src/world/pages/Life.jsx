@@ -19,8 +19,8 @@ function Place() { // among the richest: members only
   return data?.place ? <button type="button" className="text-right text-sm text-soft hover:text-go" onClick={() => { sound('open'); navigate('/world/ranks?of=rich') }}>Number {data.place}<span className="block text-[0.8125rem] text-muted">in India</span></button> : null
 }
 export default function Life() {
-  const { game: s, day, seat, user, pay } = useWorld(), map = useMap(), navigate = useNavigate(), [kind, setKind] = useState('wheels'), [take, setTake] = useState(false), [open, setOpen] = useState(null), me = mine(), purse = purseOf(me), things = me.things || [], week = thing(weekly(day))
-  const worth = seat < 0 ? fortune(s) : purse + wealth(me) + (s.crew[seat] ? s.crew[seat][2] * valueOf(s) : 0), others = nearby(map, s.city, S.id)
+  const { game: s, day, seat, user, pay, garage } = useWorld(), map = useMap(), navigate = useNavigate(), [kind, setKind] = useState('wheels'), [take, setTake] = useState(false), [open, setOpen] = useState(null), me = mine(), purse = purseOf(me), things = me.things || [], week = thing(weekly(day))
+  const worth = seat < 0 ? fortune(s) + garage.reduce((n, x) => n + x.value * x.own, 0) : purse + wealth(me) + (s.crew[seat] ? s.crew[seat][2] * valueOf(s) : 0), others = nearby(map, s.city, S.id)
   const look = (x) => { sound('open'); setOpen(x) }
   return (
     <>

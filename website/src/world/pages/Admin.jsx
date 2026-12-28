@@ -13,6 +13,7 @@ import { num, pct, real } from '../format'
 import { OFFICES, TEAM, chan, faceOf, nameOf, paperBy, paperName, paperWhat, upDoes } from '../steps'
 import { sound } from '../sound'
 import { S, can, play, useWorld } from '../store'
+import { useSwitch } from '../Firms'
 import { Bar, Btn, Buy, Figures, Fold, Icon, Item, Money, Part, Scene, Sheet, Switch, Tag, Tile, Why } from '../ui'
 
 function Room() {
@@ -105,12 +106,21 @@ function Place({ s }) {
     </Part>
   )
 }
+// ---- several companies (founder, 2026-12-28: "a button of switching the company") --------------------------------------------------------------------
+function Mine() {
+  const { garage } = useWorld(), { toast } = useOutletContext(), [busy, go] = useSwitch(toast)
+  return S.seat < 0 && garage.length > 0 && (
+    <section><h1 className="mb-2 px-1 font-display text-lg">Your other companies</h1>
+      <ul className="w-box w-list">{garage.map((x) => <Item key={x.id} pic={<Tile biz={x.biz} hue={x.hue} />} name={x.name} sub={<>Worth <Money n={x.value} />{x.crew && <span className="block">Your co-founders play on</span>}</>} right={<Btn small tone="quiet" className="shrink-0" disabled={busy} data-cta="world_switch" aria-label={`Switch to ${x.name}`} onClick={() => go(x)}>Switch</Btn>} />)}</ul>
+    </section>
+  )
+}
 export default function Admin() {
   const s = useWorld().game, { part } = useParams()
   return (
     <>
       <Room />
-      <main className="w-page">{part === 'licences' ? <Licences s={s} /> : part === 'office' ? <Place s={s} /> : part === 'hire' && S.seat < 0 ? <Hiring s={s} /> : <Team s={s} />}</main>
+      <main className="w-page">{part === 'licences' ? <Licences s={s} /> : part === 'office' ? <Place s={s} /> : part === 'hire' && S.seat < 0 ? <Hiring s={s} /> : <><Mine /><Team s={s} /></>}</main>
     </>
   )
 }

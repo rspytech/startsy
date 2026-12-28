@@ -15,16 +15,17 @@ import { age, played } from "./games.js";
 export const today = (at = Date.now()) => Math.floor((at + 5.5 * 36e5) / 864e5); // India's day, as a number
 const DAY = 864e5, sum = (a) => a.reduce((n, v) => n + v, 0);
 const cards = new Map(); // member's id -> card
+export const sides = new Map(); // the same for companies that only their co-founders play at the moment (garage.js): not on the map and in no ranking
 const riches = new Map(); // member's id -> { own: on their own account, things: what they have bought }, also of whoever runs no startup at the moment
 const lists = memo(15_000);
 let loading = null;
 
-export const board = () => (loading ||= WorldGame.find({ $or: [{ card: { $ne: null } }, { rich: { $ne: null } }] }).select("card rich").lean().then((rows) => {
-  for (const { _id, card, rich } of rows) { const id = String(_id); if (card && !cards.has(id)) cards.set(id, card); if (rich && !riches.has(id)) riches.set(id, rich); }
-  for (const { card } of rows) if (card && !kings.has(card.city)) kings.set(card.city, firstIn(card.city));
+export const board = () => (loading ||= WorldGame.find({ $or: [{ card: { $ne: null } }, { rich: { $ne: null } }] }).select("card rich boss").lean().then((rows) => {
+  for (const { _id, card, rich, boss } of rows) { const id = String(_id); if (boss) { if (card && !sides.has(id)) sides.set(id, card); continue; } if (card && !cards.has(id)) cards.set(id, card); if (rich && !riches.has(id)) riches.set(id, rich); }
+  for (const { card, boss } of rows) if (card && !boss && !kings.has(card.city)) kings.set(card.city, firstIn(card.city));
   return cards;
 }).catch((e) => { loading = null; throw e; }));
-export const forgetBoard = () => { cards.clear(); riches.clear(); lists.clear(); towns.clear(); kings.clear(); loading = null; };
+export const forgetBoard = () => { cards.clear(); sides.clear(); riches.clear(); lists.clear(); towns.clear(); kings.clear(); loading = null; };
 
 // Whom a startup has a contract with, the signed ones it hasn't opened yet included, and for how many more it has room.
 export const partnersOf = (d) => [...dealsOf({ deals: d.game.deals, t: age(d) }), ...d.letters.flatMap((l) => l.does.filter(([what]) => what === "contract").map((x) => x[1]))].map((c) => c.id);
@@ -37,14 +38,17 @@ const cardOf = (d) => {
     price: s.price, ads: Math.round((100 * r.ads) / Math.max(1, r.gross)) / 100, serve: Math.round((100 * r.served) / r.want) / 100, seen: +d.seenAt || Date.now(), // what the others in a city are compared with (market.js)
     team: sum(s.team), lines: s.line.filter((n) => n > 0).length, rounds: s.rounds.length, own: Math.round(s.own * 100), badges: [...s.me.badges], rep: s.me.rep, exits: s.me.exits.slice(-5), jobs: (s.me.jobs || []).slice(-5), crew: Object.entries(s.crew).map(([h, [id, , part]]) => [Number(h), id, Math.round((part || 0) * 1000) / 1000]), firms: (s.firms || []).slice(-5).map((f) => f.slice(1, 4)),
     needs: needsOf(s), free: room(d), taps: s.tot.taps, // for deals.js: "ads" or "team", places for more deals, people served by hand
+    ...(s.from && { from: s.from }), // it was run by the game before
     day: clock(s.t).day, opened: +d.openedAt, // jobs: where its founder has worked before; crew: their co-founders
   };
 };
 // The same startup for the owner of startsy only (Admin -> World): never part of a card.
 const booksOf = (s) => { const r = calm(s); return { rev: Math.round(r.rev), spend: Math.round(r.rev - r.net), cash: Math.round(s.cash), loan: Math.round(s.loan?.owe || 0), bad: s.bad.map((b) => b.k), play: s.tot.play }; };
 export function show(d) { // after every change of a game; the board is loaded by then
+  if (d.boss) { const c = d.game && !d.game.over ? { ...cardOf(d), boss: String(d.boss) } : null; Object.assign(d, { card: c, books: c && booksOf(d.game) }); if (c) sides.set(String(d._id), c); else sides.delete(String(d._id)); return; }
   const id = String(d._id), me = d.game?.me || d.me || {}, things = me.things || [], had = riches.get(id)?.things.length || 0;
-  d.rich = purseOf(me) || things.length ? { own: purseOf(me), things } : null;
+  const firms = (d.garage || []).reduce((n, x) => n + (x.at ? 0 : x.value * x.own), 0); // their part of the companies that wait
+  d.rich = purseOf(me) || things.length || firms ? { own: purseOf(me), things, ...(firms && { firms }) } : null;
   if (d.rich) riches.set(id, d.rich); else riches.delete(id);
   if (things.length !== had) towns.clear();
   if (d.game && !d.game.over && !d.job) { if (!cards.has(id)) lists.clear(); d.card = cardOf(d); d.books = booksOf(d.game); cards.set(id, d.card); crown(id, d.card); } else { d.card = d.books = null; cards.delete(id); lists.clear(); towns.clear(); }
@@ -70,7 +74,8 @@ function crown(id, c) {
   told.set(old, today());
   Notification.create({ userId: old, type: "world_crown", actorId: id, text: `${c.name} has overtaken ${was.name}: it is number one in ${CITY[c.city].name} now.` }).catch(() => {});
 }
-export const workers = () => new Map([...cards].flatMap(([at, c]) => c.crew.map(([h, id]) => [id, { at, h, c }]))); // who works in whose startup: member's id -> the founder's id, the department, the card
+export const cardOn = (id) => cards.get(String(id)) || sides.get(String(id));
+export const workers = () => new Map([...cards, ...[...sides.values()].map((c) => [c.boss, c])].flatMap(([at, c]) => c.crew.map(([h, id]) => [id, { at, h, c }]))); // who works in whose startup: member's id -> the founder's id, the department, the card
 export const isFirst = (id) => { const c = cards.get(String(id)); return !!c && firstIn(c.city) === String(id); };
 
 // ---- what has just happened in the world -----------------------------------------------------------------------------------------------
@@ -123,8 +128,8 @@ async function thingsIn(city, me) { // things: in the picture, more: only in the
 const fortunes = () => lists.get("rich", async () => {
   await board();
   const all = new Map(), add = (id, n) => all.set(id, (all.get(id) || 0) + n);
-  for (const [id, x] of riches) add(id, x.own + wealth(x));
-  for (const [id, c] of cards) { add(id, (c.value * c.own) / 100); for (const [, x, part] of c.crew) add(x, c.value * (part || 0)); }
+  for (const [id, x] of riches) add(id, x.own + (x.firms || 0) + wealth(x));
+  for (const [id, c] of [...cards, ...[...sides.values()].map((c) => [c.boss, c])]) { add(id, (c.value * c.own) / 100); for (const [, x, part] of c.crew) add(x, c.value * (part || 0)); }
   return [...all].filter(([, n]) => n >= 1).sort((a, b) => b[1] - a[1]);
 });
 export const richOf = async (id) => { // one person: { worth, things: [[what, city, hue], the dearest first] }

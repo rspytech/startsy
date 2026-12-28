@@ -39,6 +39,8 @@ export async function box(d, since) { // what has come for somebody, and what ha
   const asked = d.asked.filter(isOpen), who = d.letters.length || asked.length ? await whoIs([...d.letters, ...asked].map((x) => x.from)) : {}, news = newsSince(since || 0).filter((x) => x.id !== String(d._id));
   return { letters: d.letters.map((l) => ({ ...l, who: who[l.from] || null })), asked: asked.map((a) => ({ ...a, who: who[a.from] || null })), ...(news.length && { news }) };
 }
+export const coOf = (d) => d.game.seed % 99991; // which of a founder's companies a question is about: they may have switched to another one since (garage.js)
+export const isAbout = (a, d) => !!d?.game && (a.co === undefined || a.co === coOf(d));
 export const running = async (id) => { const d = await gameOf(id); if (!d?.game || d.game.over || d.job) throw say("That startup isn't there any more.", 404); return d; };
 
 // ---- cheering: once a day for each startup ------------------------------------------------------------------------------------------------

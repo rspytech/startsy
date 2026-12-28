@@ -11,6 +11,7 @@ import { CAPITAL } from '../../../../web-backend/src/world/numbers.js'
 import City, { Cities, suits } from '../City'
 import { Jobs } from '../Crew'
 import { StakeAsks } from '../Stake'
+import { useSwitch } from '../Firms'
 import Living from '../Living'
 import { Back, useToasts } from '../Layout'
 import { DotFace, Model, Street } from '../Pictures'
@@ -77,7 +78,7 @@ function Where({ biz, home, picked, pick, map, env }) {
 
 export default function Start() {
   const W = useWorld(), { user, status } = useAuth(), { business } = useParams(), [params] = useSearchParams(), navigate = useNavigate(), map = useMap(), { data } = useLoad('/world/now')
-  const biz = BUSINESSES[business] ? business : null, city = CITY[params.get('city')] ? params.get('city') : null, step = !biz ? 0 : !city ? 1 : 2, mid = useRef(null), [toast, toasts] = useToasts()
+  const biz = BUSINESSES[business] ? business : null, city = CITY[params.get('city')] ? params.get('city') : null, step = !biz ? 0 : !city ? 1 : 2, mid = useRef(null), [toast, toasts] = useToasts(), [going, goOn] = useSwitch(toast)
   const home = user && CITIES.find((c) => new RegExp(`\\b${c.name}\\b`, 'i').test(`${user.city} ${user.college}`))?.id // people write "VJTI Mumbai"
   const [picked, setPicked] = useState(null), [name, setName] = useState(''), [hue, setHue] = useState(0), [turn, setTurn] = useState(0), [busy, setBusy] = useState(false), [error, setError] = useState(''), [mine] = useState(kept), friend = by(), rep = W.me.rep || 0, [capital, setCapital] = useState(0), purse = user ? purseOf(own()) : 0
   useEffect(() => { mid.current?.scrollTo(0, 0); mid.current?.querySelector('.w-page')?.scrollTo(0, 0) }, [step])
@@ -110,7 +111,7 @@ export default function Start() {
               {biz && <Link to={step === 2 ? `/world/new/${biz}` : `/world/new${query}`} className="w-btn quiet small">Change</Link>}
               {!biz && status === 'out' && <Link to="/login" state={{ from: '/world' }} className="w-btn quiet small">Log in</Link>}
             </header>
-            {step === 0 && <><Jobs toast={toast} /><StakeAsks /></>}
+            {step === 0 && <><Jobs toast={toast} /><StakeAsks />{W.garage.length > 0 && <ul className="w-box w-list">{W.garage.map((x) => <Item key={x.id} pic={<Tile biz={x.biz} hue={x.hue} />} name={x.name} sub="Your company" right={<Btn small className="shrink-0" disabled={going} onClick={() => goOn(x)}>Go on</Btn>} />)}</ul>}</>}
             {step === 0 && <What pick={(b) => { setHue(0); navigate(`/world/new/${b}${query}`) }} />}
             {step === 1 && <Where biz={biz} home={home} picked={picked} pick={setPicked} map={map} env={data?.env} />}
             {step === 2 && (
