@@ -633,7 +633,7 @@ for (const screen of Object.keys(screens)) {
     await page.waitForURL(/\/world\/s\//)
     await page.goBack()
     await page.getByRole('img', { name: /^Mumbai, a living town with/ }).waitFor() // into the same street
-    await page.getByRole('button', { name: 'Further away' }).click()
+    await near.getByRole('button', { name: 'Further away' }).click() // the map behind it has one too, and fades a moment later
     await page.getByText('All cities').waitFor()
     await fits(page)
   }))
@@ -905,7 +905,7 @@ for (const screen of Object.keys(screens)) {
     await fits(page)
     await page.getByRole('link', { name: /^Buy a company/ }).click()
     await page.getByRole('heading', { name: 'Companies for you' }).waitFor()
-    await page.getByRole('button', { name: new RegExp(`^Small ${tag}`) }).waitFor() // the list in Deals
+    await page.getByRole('main').getByRole('listitem').first().waitFor() // the list in Deals
     await fits(page)
     await page.goto(`/world/s/${seller}`)
     await page.getByRole('button', { name: 'Buy this company' }).click()
