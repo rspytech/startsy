@@ -4,7 +4,7 @@
 // joins somebody has no startup of their own as long. One they had before sleeps until they leave. Nobody works for a salary any more: builders who did before that day are free again.
 import { WebUser } from "../../models/WebUser.js";
 import { DAY, HEADS, HOUR } from "../../world/numbers.js";
-import { calm, leader, purseOf, repFor, repOf, sellable, valueOf, vested } from "../../world/engine.js";
+import { calm, fairOf, leader, purseOf, repFor, repOf, sellable, vested } from "../../world/engine.js";
 import { num } from "../../world/money.js";
 import { emitTo } from "../live.js";
 import { authorCard } from "../shape.js";
@@ -134,7 +134,7 @@ const LEFT = { // [what the founder hears, what the other one hears]. part: what
   broke: (who, name, part) => [null, `${name} is bankrupt${part && `. After the debts, your part brought you ${part}`}. You are free again.`],
 };
 const bills = (n) => `${num(n)} S bills`;
-export const buyOut = (s, id) => Math.round(valueOf(s) * sellable(s, id)); // what a co-founder has to be paid before they can be sent away
+export const buyOut = (s, id) => Math.round(fairOf(s) * sellable(s, id)); // what a co-founder has to be paid before they can be sent away
 export async function part(me, id, agreed = 0) { // somebody has to go: only whoever owns the most decides that, never about the founder, and only by buying them out with their own money. agreed: the price they have seen
   const d = await workplace(await gameFor(me._id)), them = await gameOf(id);
   if (!d.game || (!them?.job && bossOf(d) !== String(id)) || (them.job && them.job.at !== String(d._id))) throw say("That job is over already.", 404);

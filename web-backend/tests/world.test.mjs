@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { io } from "socket.io-client";
 import { startServer } from "./helpers.mjs";
-import { act, around, calm, cityCost, create, mark, partOf, purseOf, sellable, shares, step, valueOf, vested, payable } from "../src/world/engine.js";
+import { act, around, calm, cityCost, create, mark, partOf, purseOf, sellable, shares, step, fairOf, valueOf, vested, payable } from "../src/world/engine.js";
 import { costOf, thing } from "../src/world/life.js";
 import { DAY, MONTH, VERSION, VESTING } from "../src/world/numbers.js";
 
@@ -502,7 +502,7 @@ const idOf = async (who) => (await as(who)("/me")).data.user.id;
 const sendOff = async (who, mail, id) => { // whoever owns the most parts with a co-founder: with enough on their own account, for the price they see
   await door(`/world-purse?email=${mail}&sum=1e15`);
   const { game } = (await as(who)("/world/open", { sid: "sendoffwin" })).data;
-  return as(who)("/world/job/end", { id, price: Math.round(valueOf(game) * sellable(game, id)) });
+  return as(who)("/world/job/end", { id, price: Math.round(fairOf(game) * sellable(game, id)) });
 };
 
 test("a co-founder: a part of the company, whatever number both agree on, and then both run the same startup", async () => {
@@ -860,6 +860,41 @@ test("money nobody has earned stays with the companies: buying one with it and s
   await door("/world-outside?email=founder8@example.com&sum=900000000"); const offer = (await as(pal)("/world/open", { sid: "palwin01" })).data.asked.find((x) => x.kind === "buy");
   assert.equal((await as(pal)("/world/firm/answer", { id: offer.id, how: "yes" })).status, 409); assert.ok((await as(pal)("/world/open", { sid: "palwin01" })).data.game, "it is still theirs");
   for (const x of [who, pal]) await as(x)("/world/over", { how: "erase" });
+});
+
+test("co-founders have to agree before a company is bought or sold, on both sides", async () => {
+  const [boss, pal, other, mate] = await Promise.all(["founder3@example.com", "builder3@example.com", "founder4@example.com", "builder4@example.com"].map((e) => s.login(e))), otherId = await idOf(other);
+  const open = async (who, sid) => (await as(who)("/world/open", { sid })).data, reply = (who, id, how, price) => as(who)("/world/firm/answer", { id, how, ...(price && { price }) }), votes = async (who, sid) => (await open(who, sid)).asked.filter((x) => x.kind === "vote");
+  await door("/world-play?email=founder3@example.com&days=4&biz=kitchen&name=Vote Pan&cash=9000000000"); await door("/world-outside?email=founder3@example.com&sum=0"); await door("/world-play?email=founder4@example.com&days=1&biz=cabs&name=Vote Cab");
+  await door("/world-crew?email=founder3@example.com&crew=builder3@example.com&h=1&part=20"); await door("/world-crew?email=founder4@example.com&crew=builder4@example.com&h=1&part=10");
+  await open(boss, "votewin1"); await open(pal, "votewin2"); await open(other, "votewin3"); await open(mate, "votewin4");
+  // one that is run by the game
+  const list = async () => (await as(boss)("/world/firms")).data.list, game = (await list()).find((x) => x.game && x.stage === 2 && x.biz !== "kitchen"), buy = () => as(boss)("/world/firm", { id: game.id, price: game.value });
+  assert.equal((await buy()).data.waits, true); assert.match((await buy()).data.error, /One at a time/); let now = await open(boss, "votewin1"); assert.ok(!now.garage.length && !now.letters.length);
+  let [v] = await votes(pal, "votewin2"); assert.ok(v.buys && v.name === game.name && v.price === game.value); assert.equal((await votes(mate, "votewin4")).length, 0);
+  assert.equal((await reply(mate, v.id, "yes")).status, 404, "nobody else's vote"); assert.equal((await reply(pal, v.id, "no")).status, 200); now = await open(boss, "votewin1"); assert.ok(!now.garage.length && !now.asked.length);
+  assert.equal((await buy()).data.waits, true); [v] = await votes(pal, "votewin2"); await reply(boss, (await open(boss, "votewin1")).asked[0].id, "no"); assert.equal((await votes(pal, "votewin2")).length, 0, "taken back"); assert.equal((await reply(pal, v.id, "yes")).status, 404);
+  await buy(); [v] = await votes(pal, "votewin2"); assert.equal((await reply(pal, v.id, "yes")).status, 200); now = await open(boss, "votewin1"); assert.deepEqual([now.garage.length, now.letters.filter((l) => l.kind === "firm").length], [1, 1]);
+  // another founder's: everybody of both companies
+  const row = (await list()).find((x) => x.id === otherId), bid = async () => { assert.equal((await as(boss)("/world/firm", { id: otherId, price: row.value })).status, 200); return (await open(other, "votewin3")).asked.find((x) => x.kind === "buy"); };
+  let ask = await bid(); assert.equal((await reply(other, ask.id, "yes")).data.waits, true); assert.equal((await open(other, "votewin3")).game.name, "Vote Cab");
+  [v] = await votes(mate, "votewin4"); assert.ok(!v.buys && v.gets > 0 && v.gets < row.value); assert.equal((await reply(mate, v.id, "no")).status, 200); assert.ok((await open(other, "votewin3")).game); assert.equal((await votes(pal, "votewin2")).length, 0, "nobody is asked any more");
+  ask = await bid(); await reply(other, ask.id, "yes"); assert.equal((await reply(other, ask.id, "yes")).data.waits, true); const [m, p] = [await votes(mate, "votewin4"), await votes(pal, "votewin2")]; assert.deepEqual([m.length, p.length], [1, 1], "asked once");
+  assert.equal((await reply(pal, p[0].id, "yes")).status, 200); assert.ok((await open(other, "votewin3")).game, "one is missing"); assert.equal((await reply(mate, m[0].id, "yes")).status, 200);
+  now = await open(other, "votewin3"); assert.ok(!now.game && now.me.exits.at(-1).how === "bought"); now = await open(boss, "votewin1"); assert.ok(now.garage.some((x) => x.name === "Vote Cab")); assert.ok(!(await open(mate, "votewin4")).crew);
+  for (const x of [boss, other]) await as(x)("/world/over", { how: "erase" });
+});
+
+test("pausing marketing makes nobody cheaper: neither a company nor the part of a co-founder", async () => {
+  const [boss, pal, buyer] = await Promise.all(["founder3@example.com", "builder3@example.com", "founder4@example.com"].map((e) => s.login(e))), [bossId, palId] = await Promise.all([boss, pal].map(idOf)), year = 12 * 30 * 24 * 3600;
+  await door("/world-play?email=founder3@example.com&days=3&biz=kitchen&name=Quiet Pan"); await door("/world-play?email=founder4@example.com&days=1&biz=cabs&name=Any Cab");
+  const Q = browser(boss, "quietwn1"); await Q.open(); await door("/world-older?email=founder3@example.com&seconds=70"); Q.wait(31); assert.ok(!(await Q.sync()).reset); const was = valueOf(Q.s), seen = async () => (await as(buyer)("/world/firms")).data.list.find((x) => x.id === bossId).value, full = await seen();
+  Q.s.chan.forEach((n, j) => n && Q.do("pause", j)); Q.wait(31); assert.ok(!(await Q.sync()).reset); assert.ok(valueOf(Q.s) < was * 0.5, `${valueOf(Q.s)} of ${was}`); assert.ok(await seen() >= full * 0.99, "a buyer sees what it was worth");
+  assert.match((await as(buyer)("/world/firm", { id: bossId, price: Math.ceil(valueOf(Q.s) * 0.6) })).data.error, /Name a price between|it can spend/);
+  await door("/world-crew?email=founder3@example.com&crew=builder3@example.com&h=1&part=20"); await as(boss)("/world/open", { sid: "quietwn1" }); await door(`/world-older?email=founder3@example.com&seconds=${year / 60}`);
+  const { game } = (await as(boss)("/world/open", { sid: "quietwn1" })).data, low = Math.round(valueOf(game) * sellable(game, palId)); await door("/world-purse?email=founder3@example.com&sum=1000000000000000");
+  assert.equal((await as(boss)("/world/job/end", { id: palId, price: low })).status, 409, "that is not enough"); assert.equal((await as(boss)("/world/job/end", { id: palId, price: Math.round(fairOf(game) * sellable(game, palId)) })).status, 200);
+  for (const x of [boss, buyer]) await as(x)("/world/over", { how: "erase" });
 });
 
 test("a deleted member leaves the world at once", async () => {

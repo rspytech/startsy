@@ -650,3 +650,11 @@ test("a part of the company changes hands: from the fund, from somebody who has 
   const c = kitchen({ own: 0.4, crew: { 0: ["mira", 0, 0.35], 1: ["ravi", 0, 0.1] }, t: year }); assert.equal(E.leader(c), -1); assert.ok(E.act(c, ["mail", { does: [["stake", "ravi", 0.1, 50, "mira"]] }]));
   near(E.partOf(c, "mira"), 0.45); assert.deepEqual([E.leader(c), c.owed], [0, { ravi: 50 }]);
 });
+test("what others pay goes by the highest worth of the last days, until it is three days old and has been played for an hour", () => {
+  const s = E.create({ biz: "kitchen", name: "Pan", city: "surat" }); Object.assign(s, { line: [30, 20, 0, 0, 0, 0], chan: [10, 5, 0, 0, 0, 0, 0, 0], team: [5, 5, 0, 0, 0], cash: 1e12, stage: 2 });
+  const go = (n) => { for (let i = 0; i < n; i++) E.step(s); }; go(30);
+  const was = E.valueOf(s); assert.ok(Math.abs(E.fairOf(s) / was - 1) < 0.01);
+  E.act(s, ["pause", 0]); E.act(s, ["pause", 1]); const low = E.valueOf(s); assert.ok(low < was * 0.7, `${low} of ${was}`); go(60); assert.ok(E.fairOf(s) >= was * 0.99);
+  E.act(s, ["away", 4 * 86400]); go(60); assert.ok(E.fairOf(s) >= was * 0.99, "being away is not enough");
+  go(3700); assert.ok(E.fairOf(s) < was * 0.9, "it really is worth less now"); assert.ok(s.top.length < 20);
+});

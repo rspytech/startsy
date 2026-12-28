@@ -438,8 +438,9 @@ export async function answerDeal(a, how, terms) { // yes gives the letter; chang
 }
 export async function askFirm(id, price, note) { // to buy a company (Firms.jsx). One that is run by the game is theirs at once: the letter comes with the next answer
   await sync() // the server looks at its own copy
-  await api('/world/firm', { method: 'POST', body: { id, price, ...(note && { note }) } })
+  const r = await api('/world/firm', { method: 'POST', body: { id, price, ...(note && { note }) } })
   if (id.startsWith('game-')) await afresh()
+  return r // waits: their co-founders have to agree first
 }
 export async function switchTo(id) { // another company of the same founder (web-backend/src/services/world/garage.js)
   for (let i = 0; busy && i < 100; i++) await new Promise((r) => setTimeout(r, 50))
@@ -452,8 +453,9 @@ export async function switchTo(id) { // another company of the same founder (web
 export async function answerFirm(a, how, price, note) {
   const gone = () => { S.asked = S.asked.filter((x) => x.id !== a.id); changed() }
   await sync() // the server looks at its own copy
-  await api('/world/firm/answer', { method: 'POST', body: { id: a.id, how, ...(price && { price }), ...(note && { note }) } }).catch((e) => { if (e.status === 404 || e.status === 409) gone(); throw e })
-  gone(); nextSync = 0 // the letter is on its way
+  const r = await api('/world/firm/answer', { method: 'POST', body: { id: a.id, how, ...(price && { price }), ...(note && { note }) } }).catch((e) => { if (e.status === 404 || e.status === 409) gone(); throw e })
+  if (r.waits || a.kind === 'game' || a.kind === 'vote') await afresh(); else { gone(); nextSync = 0 } // the letter is on its way. waits: their co-founders have to agree first
+  return r
 }
 // Buying back a part of the company (Stake.jsx). Without an id it is the startsy fund's
 export async function askBack(id, terms) { await sync(); const { fund } = await api('/world/stake', { method: 'POST', body: { ...(id && { id }), ...terms } }); if (fund) S.fund = fund; changed() }

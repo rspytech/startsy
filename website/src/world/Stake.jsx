@@ -2,7 +2,7 @@
 // out other investors or cofounders equity (applies when he leaves too)"). The rules are in web-backend/src/services/world/stakes.js.
 import { useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
-import { fundPart, purseOf, sellable, valueOf } from '../../../web-backend/src/world/engine.js'
+import { fairOf, fundPart, purseOf, sellable } from '../../../web-backend/src/world/engine.js'
 import { priceOfPart } from '../../../web-backend/src/world/fund.js'
 import { called, part } from './Crew'
 import { Terms, read, typed } from './Deck'
@@ -30,7 +30,7 @@ export function Owners({ s }) { // everybody who owns a part; what is left to 10
   )
 }
 function BuyBack({ s, from, onClose }) {
-  const { toast } = useOutletContext(), value = valueOf(s), has = sellable(s, from.id), mine = Math.floor(purseOf(s.me)), [terms, setTerms] = useState(() => { const all = Math.round(has * 1000) / 1000; return typed(priceOfPart(value, all), all) }), [state, setState] = useState({}), { sum, part: percent, ok } = read(terms), dear = ok && sum > mine, most = ok && percent / 100 > has + LEAST
+  const { toast } = useOutletContext(), value = fairOf(s), has = sellable(s, from.id), mine = Math.floor(purseOf(s.me)), [terms, setTerms] = useState(() => { const all = Math.round(has * 1000) / 1000; return typed(priceOfPart(value, all), all) }), [state, setState] = useState({}), { sum, part: percent, ok } = read(terms), dear = ok && sum > mine, most = ok && percent / 100 > has + LEAST
   const send = async () => { setState({ busy: true }); try { await askBack(from.id, { sum, part: percent }); sound('claim'); toast('send', `Your offer is with ${from.fund ? 'the startsy fund' : from.name}.`); onClose() } catch (e) { setState({ error: e.message }) } }
   return (
     <Sheet title={`Buy back from ${from.fund ? 'the startsy fund' : from.name}`} onClose={onClose}>
@@ -43,7 +43,7 @@ function BuyBack({ s, from, onClose }) {
   )
 }
 function Ask({ a }) { // "stake": the founder wants to buy the player's part. "stakeback": the player is the founder, and the other one names other numbers
-  const s = useWorld().game, { toast } = useOutletContext(), [mine, setMine] = useState(null), [busy, setBusy] = useState(false), sells = a.kind === 'stake', them = a.who || {}, by = them.by || (sells ? 'The founder' : 'The owner'), name = sells ? them.name || 'the company' : s.name, value = sells ? a.value : valueOf(s), { sum, part: percent, ok } = mine ? read(mine) : {}, poor = !sells && a.sum > purseOf(s.me)
+  const s = useWorld().game, { toast } = useOutletContext(), [mine, setMine] = useState(null), [busy, setBusy] = useState(false), sells = a.kind === 'stake', them = a.who || {}, by = them.by || (sells ? 'The founder' : 'The owner'), name = sells ? them.name || 'the company' : s.name, value = sells ? a.value : fairOf(s), { sum, part: percent, ok } = mine ? read(mine) : {}, poor = !sells && a.sum > purseOf(s.me)
   const say = async (how) => { setBusy(true); try { await answerStake(a, how, how === 'offer' ? { sum, part: percent } : undefined); if (how === 'yes') { sound('stage'); cheer(); toast('shake', sells ? `Sold. §${num(a.sum)} goes to your own account.` : `${part(a.part)} of ${name} is yours again.`) } else toast('tick', how === 'no' ? 'You said no.' : 'Your offer is on its way.') } catch (e) { toast('close', e.message); setBusy(false) } }
   return (
     <section className="w-box space-y-3 px-3.5 py-3.5">

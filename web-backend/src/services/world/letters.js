@@ -6,7 +6,7 @@ import { Notification } from "../../models/Notification.js";
 import { Setting } from "../../models/Setting.js";
 import { WebUser } from "../../models/WebUser.js";
 import { ADMIN_EMAILS } from "../../config/admins.js";
-import { fundPart, paperDone, purseOf, valueOf } from "../../world/engine.js";
+import { fairOf, fundPart, paperDone, purseOf, valueOf } from "../../world/engine.js";
 import { hows, priceOfPart, slide } from "../../world/fund.js";
 import { num } from "../../world/money.js";
 import { ROUNDS } from "../../world/path.js";
@@ -33,7 +33,7 @@ export function ask(d, question) { // a question they have to answer: { id, kind
   touch(d, true);
   emitTo([d._id], "world", {});
 }
-const DAYS = { deal: 2, job: 3, share: 3, fund: 3, buy: 3, sell: 3, stake: 3, stakeback: 3, pay: 1 };
+const DAYS = { deal: 2, job: 3, share: 3, fund: 3, buy: 3, sell: 3, game: 3, vote: 3, stake: 3, stakeback: 3, pay: 1 };
 export const isOpen = (a) => Date.now() - a.at < (DAYS[a.kind] || 0) * DAY && (a.kind !== "job" || a.share > 0); // so long somebody has to answer. A job without a share was offered for a salary, until 2026-12-27
 export async function box(d, since) { // what has come for somebody, and what has happened in the world
   const asked = d.asked.filter(isOpen), who = d.letters.length || asked.length ? await whoIs([...d.letters, ...asked].map((x) => x.from)) : {}, news = newsSince(since || 0).filter((x) => x.id !== String(d._id));
@@ -125,7 +125,7 @@ export async function askBack(me, { sum, part }) { // the founder would like to 
   if (f?.status === "no" && f.buy && Date.now() - f.answered < DAY) throw say("The fund has just said no. Ask again tomorrow.");
   if (own > has) throw say(`The startsy fund owns ${Math.round(has * 1000) / 10}% of your company.`);
   canPay(s, sum);
-  d.fund = { status: "open", buy: true, at: Date.now(), sum, part: own, talk: said(null, FOUNDER, { sum, part: own }), value: Math.round(valueOf(s)), name: s.name, biz: s.biz, city: s.city, stage: s.stage, own: Math.round(s.own * 100) };
+  d.fund = { status: "open", buy: true, at: Date.now(), sum, part: own, talk: said(null, FOUNDER, { sum, part: own }), value: Math.round(fairOf(s)), name: s.name, biz: s.biz, city: s.city, stage: s.stage, own: Math.round(s.own * 100) };
   touch(d, true);
   await toOwner(me, `${s.name} would like to buy back ${Math.round(own * 1000) / 10}% from the startsy fund for ${num(sum)} S bills`);
   return d.fund;
@@ -160,7 +160,7 @@ export async function takeFund(me, id, how, { sum, part, note: words = "" } = {}
   d.asked = d.asked.filter((x) => x !== a);
   if (how === "offer") {
     const s = d.game, f = d.fund, show = f.show?.map((x) => (hows(s, x.what).includes(x.how) ? slide(s, x.what, x.how) : x)); // the numbers of today, not of the day it began
-    d.fund = { ...f, status: "open", at: Date.now(), sum, part, note: words, talk: said({ talk: a.talk || f.talk }, FOUNDER, { sum, part, note: words }), ...(show && { show }), value: Math.round(valueOf(s)), stage: s.stage };
+    d.fund = { ...f, status: "open", at: Date.now(), sum, part, note: words, talk: said({ talk: a.talk || f.talk }, FOUNDER, { sum, part, note: words }), ...(show && { show }), value: Math.round((f.buy ? fairOf : valueOf)(s)), stage: s.stage };
     touch(d, true);
     await toOwner(me, `${s.name} answers the startsy fund: ${num(sum)} S bills for ${Math.round(part * 1000) / 10}%`);
     return { fund: d.fund };
