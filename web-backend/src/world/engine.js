@@ -261,6 +261,14 @@ export function priceOf(g) { // g: the gross profit of an hour
   return g * 24 * YEAR * years;
 }
 export function valueOf(s) { const r = calm(s); return priceOf(Math.max(0, r.gross)) * (1 + (r.star - 3) * 0.1) * r.worth; }
+// What others pay for it, or for a part of it, goes by the highest worth of the last three real days that somebody also played for an hour in: how things stand
+// at one moment changes with a single tap. s.top = [[second, seconds played, worth], ...], the highest first.
+const RECENT = 3 * 86400, PLAYED = 3600, APART = 6 * 3600;
+function peak(s) {
+  const now = Math.round(valueOf(s)), top = (s.top || []).filter(([t, play, worth]) => worth > now && (s.t - t < RECENT || s.tot.play - play < PLAYED));
+  s.top = top.length && s.t - top[top.length - 1][0] < APART ? top : [...top, [s.t, s.tot.play, now]];
+}
+export const fairOf = (s) => Math.max(valueOf(s), ...(s.top || []).map((x) => x[2]));
 export const fortune = (s) => purseOf(s.me) + wealth(s.me) + s.own * valueOf(s); // everything the founder has: their own account, their things, their part of the company
 export const runRate = (s) => calm(s).rev * 24 * YEAR;
 
@@ -343,6 +351,7 @@ export function step(s) {
   if (!s.drop && s.t >= s.dropAt && working(s)) { s.drop = s.t + 16; s.dropAt = s.t + 100 + Math.floor(hash(s.seed, s.t, 7) * 80); }
   if (s.t % 3 === 0) for (let h = 0; h < 2; h++) if (s.auto[h]) buyFor(s, h);
   if (s.t % 5 === 0) earned(s);
+  if (s.t % 30 === 0) peak(s);
   if ((s.t + OPENS) % DAY === 0) close(s, clock(s.t).day - 1);
   if (s.cash >= 0) s.red = 0; else { s.red ||= Math.max(1, Math.round(valueOf(s))); if (-s.cash >= brinkOf(s)) broke(s); }
   return s;
@@ -751,6 +760,7 @@ const ACTS = {
   visit(s) { s.tot.visits++; return { visits: s.tot.visits }; },
   away(s, secs) { // the player was gone for so many seconds
     if (!whole(secs, 1, 1e8)) return null;
+    peak(s);
     const O = OFFICE[s.office], counted = s.team[0] ? Math.min(secs, O.hours * 3600) : 0; // nobody in operations: the doors stay closed until the player is back
     s.drop = 0; s.ev = null; s.heat = 0; s.boosts = s.boosts.filter((b) => b[2] > s.t + secs); // what lasts longer than that goes on
     touched(s);

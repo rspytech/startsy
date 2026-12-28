@@ -15,7 +15,7 @@ import { isOpen, letterFor, post, say } from "./letters.js";
 import { people, present, put, several, spread } from "./together.js";
 
 export const ROOM = 5; // so many can wait. shortcut: each is about 5 KB in the record of its owner; with more, all of them in records of their own
-const ABOUT = ["buy", "deal", "share", "fund", "stakeback"]; // questions about the company, not about the person
+const ABOUT = ["buy", "game", "deal", "share", "fund", "stakeback"]; // questions about the company, not about the person
 const CHANGES = ["sold", "firm", "stake", "round", "contract"]; // what a letter does to the very company it was written for
 const row = (s, value) => ({ name: s.name, biz: s.biz, city: s.city, hue: s.hue, stage: s.stage, value: Math.round(value), own: s.own });
 const free = (d) => { let id; do id = crypto.randomBytes(4).toString("hex"); while (d.garage.some((x) => x.id === id)); return id; };

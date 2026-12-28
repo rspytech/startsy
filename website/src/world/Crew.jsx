@@ -3,7 +3,7 @@
 // services/world/crew.js (who works where) and together.js (how several people play one startup).
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useOutletContext } from 'react-router-dom'
-import { CITY, leader, purseOf, sellable, valueOf, vested } from '../../../web-backend/src/world/engine.js'
+import { CITY, fairOf, leader, purseOf, sellable, valueOf, vested } from '../../../web-backend/src/world/engine.js'
 import { HEADS } from '../../../web-backend/src/world/numbers.js'
 import RoleTag from '../components/RoleTag'
 import { Avatar, Spinner } from '../components/ui'
@@ -137,12 +137,13 @@ export function Together() { // on the picture: who else is here, and for some s
   )
 }
 function Apart({ s, p, onClose }) { // p: the co-founder the founder parts with; without: the player leaves
-  const { toast } = useOutletContext(), { seat, crew, own } = useWorld(), [busy, setBusy] = useState(false), good = vested(s, p ? p.h : seat), has = part(good), price = p ? Math.round(valueOf(s) * sellable(s, p.id)) : 0, lacks = p ? price - Math.floor(purseOf(seat < 0 ? s.me : S.me)) : 0, to = seat < 0 ? 'you' : first(crew[0]) // whoever sends somebody away pays for what they have earned
+  const { toast } = useOutletContext(), { seat, crew, own } = useWorld(), [busy, setBusy] = useState(false), good = vested(s, p ? p.h : seat), has = part(good), price = p ? Math.round(fairOf(s) * sellable(s, p.id)) : 0, lacks = p ? price - Math.floor(purseOf(seat < 0 ? s.me : S.me)) : 0, to = seat < 0 ? 'you' : first(crew[0]) // whoever sends somebody away pays for what they have earned
   const go = async () => { setBusy(true); try { await endJob(p?.id, price) } catch (e) { toast('close', e.message) } onClose() } // the frame says who has gone, and leads on
   return (
     <Sheet title={p ? `Part ways with ${first(p)}?` : `Leave ${s.name}?`} onClose={onClose}>
       <p className="text-soft">{p ? price ? `You buy the ${part(sellable(s, p.id))} they have earned, from your own account. The rest goes back to ${to}.` : `Their part goes back to ${to}.` : `${good ? `You keep the ${has} you have earned, the rest` : 'Your part'} goes back to ${first(crew[0])}. ${own ? 'Your own startup wakes up again.' : 'Then you can open a startup of your own.'}`}</p>
       {price > 0 && <Figures list={[['You pay', `§${num(price)}`], ['Your account', `§${num(price - lacks)}`, '', lacks > 0 ? 'text-alert' : '']]} />}
+      {price > 0 && fairOf(s) > valueOf(s) * 1.05 && <p className="text-sm text-muted">Counted at the highest worth of the last days.</p>}
       {lacks > 0 && <p className="text-sm text-alert"><Say>{`§${num(lacks)} is missing on your own account. Until then they stay.`}</Say></p>}
       <Btn tone="red" className="w-full" disabled={busy || lacks > 0} data-cta="world_leave" onClick={go}>{p ? 'Part ways' : 'Leave'}</Btn>
       <Btn tone="quiet" className="w-full" onClick={onClose}>Stay together</Btn>

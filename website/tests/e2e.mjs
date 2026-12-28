@@ -732,6 +732,40 @@ for (const screen of Object.keys(screens)) {
     await other.close()
   }))
 
+  test(`${screen}: startsy world: a co-founder has to agree before the founder buys a company`, () => withPage(screen, async (page) => {
+    const [boss, pal] = screen === 'phone' ? ['founder6', 'builder5'] : ['founder7', 'builder7']
+    await giveStartup(boss, { biz: 'kitchen', name: `Vote ${tag}`, days: 3, cash: 9e9 })
+    await sideDoor(`/world-crew?email=${boss}@example.com&crew=${pal}@example.com&h=1&part=10`)
+    await guided(page)
+    await uiLogin(page, `${boss}@example.com`)
+    const other = await secondPerson(screen, `${pal}@example.com`), theirs = other.page, vote = theirs.getByRole('region', { name: 'Your vote' })
+    await guided(theirs)
+    await theirs.goto('/world/friends')
+    await theirs.getByRole('dialog', { name: `You are a co-founder of Vote ${tag}` }).getByRole('button', { name: 'Start' }).click()
+    await theirs.waitForURL(`${WEB}/world/marketing`)
+    await page.goto('/world/finance')
+    await page.getByRole('link', { name: /Buy a company/ }).or(page.getByRole('button', { name: /Buy a company/ })).first().click()
+    const ask = async () => {
+      await page.getByRole('listitem').filter({ hasText: 'You can buy it now' }).getByRole('button').first().click()
+      await page.getByRole('dialog', { name: /^Buy / }).getByRole('button', { name: /^Ask to buy for/ }).click()
+      await page.getByText('Waiting for every co-founder to say yes. They have three days.').waitFor()
+      await theirs.goto('/world/friends')
+      await vote.getByText(/pays, and you own the same part of it/).waitFor()
+    }
+    await ask()
+    await fits(page)
+    await fits(theirs)
+    await vote.getByRole('button', { name: 'No', exact: true }).click()
+    await vote.waitFor({ state: 'detached' })
+    await page.getByText('Waiting for every co-founder to say yes. They have three days.').waitFor({ state: 'detached' })
+    await ask()
+    await vote.getByRole('button', { name: 'Yes', exact: true }).click()
+    await page.getByRole('dialog', { name: / is yours$/ }).waitFor({ timeout: 45_000 })
+    assert.deepEqual(other.errors, [], "no errors in the co-founder's console")
+    await apiCall(await apiLogin(`${pal}@example.com`), '/world/job/end', {}) // other tests need them free
+    await other.close()
+  }))
+
   test(`${screen}: startsy world: a founder offers the startsy fund their own money for a part of the company`, () => withPage(screen, async (page) => {
     const who = screen === 'phone' ? 'builder3' : 'builder4'
     await giveStartup(who, { biz: 'payments', name: `Billi ${tag}`, city: 'surat', days: 3, purse: 5e7 })

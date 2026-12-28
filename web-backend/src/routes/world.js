@@ -119,7 +119,7 @@ const price = z.number().int().min(1).max(1e15);
 r.get("/world/rich", member, run((req) => richest(req.user)));
 r.get("/world/firms", member, run(async (req) => firms(req.user, new Set((await blockedIds(req.user._id)).map(String)))));
 const words = text(300, "The note").optional();
-r.post("/world/firm", member, body(z.object({ id: startup, price, note: words }).strict()), run(async (req) => { await offerFirm(req.user, await friendly(req), req.body.price, req.body.note); }));
+r.post("/world/firm", member, body(z.object({ id: startup, price, note: words }).strict()), run(async (req) => offerFirm(req.user, await friendly(req), req.body.price, req.body.note)));
 r.post("/world/firm/answer", member, body(z.object({ id: z.string().max(20), how: z.enum(["yes", "no", "price"]), price: price.optional(), note: words }).strict().refine((x) => x.how !== "price" || x.price, "Name a price.")), run((req) => answerFirm(req.user, req.body.id, req.body.how, req.body.price, req.body.note)));
 r.post("/world/life", member, body(z.object({ do: z.union([z.tuple([z.literal("buy"), z.string().max(12), city, z.number().int().min(0).max(7)]), z.tuple([z.literal("sell"), z.number().int().min(0).max(99)])]) }).strict()), run((req) => play.life(req.user._id, req.body.do)));
 r.get("/world/people", member, query(z.object({ q: z.string().trim().max(60).default(""), page: z.coerce.number().int().min(0).max(500).default(0) })), run((req) => everybody(req.user, req.q.q, req.q.page)));

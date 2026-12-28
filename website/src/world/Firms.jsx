@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useNavigate, useOutletContext } from 'react-router-dom'
 import { Spinner, useLoad } from '../components/ui'
-import { afterLent, THEIRS, owes, valueOf } from '../../../web-backend/src/world/engine.js'
+import { afterLent, THEIRS, fairOf, owes } from '../../../web-backend/src/world/engine.js'
 import { Account } from './Crew'
 import { NoteField, Talk } from './Deck'
 import { cheer } from './Pictures'
@@ -28,16 +28,16 @@ export function useSwitch(toast) { // [busy, go]: to another company of one's ow
 }
 
 export function BuyFirm({ c, toast, onClose }) { // c: a startup from the list, or from its own page
-  const { data } = useLoad('/world/firms'), least = c.game ? c.value : Math.ceil(c.value * LEAST), [price, setPrice] = useState(c.value), [note, setNote] = useState(''), [busy, setBusy] = useState(false), can = data && (c.game ? data.can : data.earned), short = data ? least - can : 0, dear = data && price > can, waits = !c.game && data?.waits
-  const go = async () => { setBusy(true); try { await askFirm(c.id, price, note.trim()); sound('claim'); if (!c.game) toast('shake', `${c.name}: your offer is on its way.`); onClose() } catch (e) { toast('close', e.message); setBusy(false) } }
+  const { data } = useLoad('/world/firms'), team = Object.keys(useWorld().game?.crew || {}).length > 0, worth = data?.list.find((x) => x.id === c.id)?.value ?? c.value, least = c.game ? worth : Math.ceil(worth * LEAST), [named, setPrice] = useState(0), price = named || worth, [note, setNote] = useState(''), [busy, setBusy] = useState(false), can = data && (c.game ? data.can : data.earned), short = data ? least - can : 0, dear = data && price > can, waits = !c.game && data?.waits
+  const go = async () => { setBusy(true); try { const r = await askFirm(c.id, price, note.trim()); sound('claim'); if (r?.waits) toast('send', 'Asked. Your co-founders have three days to answer.'); else if (!c.game) toast('shake', `${c.name}: your offer is on its way.`); onClose() } catch (e) { toast('close', e.message); setBusy(false) } }
   return (
     <Sheet title={`Buy ${c.name}`} icon={<Tile biz={c.biz} hue={c.hue} size={48} />} sub={byWhom(c)} onClose={onClose}>
-      <Figures list={[c.game ? ['Its price', `§${num(c.value)}`] : ['Worth today', `§${num(c.value)}`, 'acquisition'], ...(c.game ? [] : [['From', `§${num(least)}`]]), ['You can pay', data ? `§${num(can)}` : '…', '', short > 0 ? 'text-alert' : '']]} />
+      <Figures list={[c.game ? ['Its price', `§${num(worth)}`] : ['Worth', `§${num(worth)}`, 'acquisition'], ...(c.game ? [] : [['From', `§${num(least)}`]]), ['You can pay', data ? `§${num(can)}` : '…', '', short > 0 ? 'text-alert' : '']]} />
       {short > 0 ? <p className="text-soft">Your company needs {c.game ? '' : 'to earn '}<Money n={short} className="font-medium text-ink" /> more{c.game ? ' in the bank' : ''} to buy it.</p>
         : data?.full ? <p className="text-soft">{data.full}</p> : waits ? <p className="text-soft">One offer at a time. The last one is not answered yet.</p> : <>
-          {!c.game && <><Price label="Your offer" worth={c.value} value={price} onChange={setPrice} /><NoteField value={note} onChange={setNote} /></>}
-          <Btn className="w-full" snd="" disabled={busy || !data || dear} data-cta="world_firm" onClick={go}><span>{dear ? 'More than you can pay' : <>{c.game ? 'Buy for ' : 'Offer '}<Money n={price} /></>}</span></Btn>
-          <p className="text-[0.8125rem] text-muted">{c.game ? 'It is yours at once, with its products and its team.' : `${first(c)} can say yes, no, or write back with another price.`}</p>
+          {!c.game && <><Price label="Your offer" worth={worth} value={price} onChange={setPrice} /><NoteField value={note} onChange={setNote} /></>}
+          <Btn className="w-full" snd="" disabled={busy || !data || dear} data-cta="world_firm" onClick={go}><span>{dear ? 'More than you can pay' : <>{c.game ? (team ? 'Ask to buy for ' : 'Buy for ') : 'Offer '}<Money n={price} /></>}</span></Btn>
+          <p className="text-[0.8125rem] text-muted">{c.game && team ? 'Your co-founders have to agree. Then it is yours.' : c.game ? 'It is yours at once, with its products and its team.' : `${first(c)} can say yes, no, or write back with another price.`}</p>
         </>}
       {!c.game && data?.can > can && <p className="text-[0.8125rem] text-muted">Only money your company has earned buys another founder's company. Fund money and loans don't count.</p>}
     </Sheet>
@@ -60,23 +60,50 @@ export function Market() { // Friends, Deals, "Buy a company": every company the
 }
 
 function FirmAsk({ a }) { // "buy": somebody wants this company. "sell": the owner of another one names a price
-  const s = useWorld().game, { toast } = useOutletContext(), [sure, setSure] = useState(false), [other, setOther] = useState(false), [busy, setBusy] = useState(false), sells = a.kind === 'buy', them = a.who || {}, worth = sells ? valueOf(s) : them.value || a.price, [price, setPrice] = useState(a.price), [note, setNote] = useState(''), last = a.talk?.at(-1), names = sells ? [them.by || 'The buyer', 'You'] : ['You', them.by || 'The owner']
-  const say = async (how, sum, words) => { setBusy(true); setSure(false); setOther(false); try { await answerFirm(a, how, sum, words); if (how === 'yes') { sound('stage'); cheer() } else toast('tick', how === 'no' ? 'You said no.' : 'Your answer is on its way.') } catch (e) { toast('close', e.message); setBusy(false) } }
+  const s = useWorld().game, { toast } = useOutletContext(), team = Object.keys(s.crew).length > 0, [sure, setSure] = useState(false), [other, setOther] = useState(false), [busy, setBusy] = useState(false), sells = a.kind === 'buy', them = a.who || {}, worth = a.worth || (sells ? fairOf(s) : them.value || a.price), [price, setPrice] = useState(a.price), [note, setNote] = useState(''), last = a.talk?.at(-1), names = sells ? [them.by || 'The buyer', 'You'] : ['You', them.by || 'The owner']
+  const say = async (how, sum, words) => { setBusy(true); setSure(false); setOther(false); try { const r = await answerFirm(a, how, sum, words); if (r?.waits) { toast('send', 'Every co-founder has to agree now.'); setBusy(false) } else if (how === 'yes') { sound('stage'); cheer() } else toast('tick', how === 'no' ? 'You said no.' : 'Your answer is on its way.') } catch (e) { toast('close', e.message); setBusy(false) } }
+  if (a.yes) return <Waits title={`${sells ? 'Selling' : 'Buying'} ${sells ? s.name : them.name || 'the company'} for §${num(a.price)}`} busy={busy} say={say} />
   const yours = sells ? Math.max(0, afterLent(s, a.price - owes(s)).left) * s.own : 0
   return (
     <section className="w-box space-y-3 px-3.5 py-3.5">
       <h1 className="font-display text-lg leading-tight"><Say>{sells ? `${them.by || 'A founder'} wants to buy ${s.name} for §${num(a.price)}` : `${them.by || 'The founder'} asks for §${num(a.price)} for ${them.name || 'the company'}`}</Say><Why term="acquisition" /></h1>
-      <p className="text-soft"><Say>{sells ? `Worth §${num(worth)} today. §${num(yours)} would be yours.${Object.keys(s.crew).length ? ' Your co-founders get their part too.' : ''}` : `You offered §${num(a.was)}. It becomes a second company of yours.`}</Say></p>
+      <p className="text-soft"><Say>{sells ? `Worth §${num(worth)}. §${num(yours)} would be yours.${team ? ' Your co-founders get their part too, and have to agree.' : ''}` : `You offered §${num(a.was)}. It becomes another company of yours${team ? ', once your co-founders agree' : ''}.`}</Say></p>
       {last?.[2] && <p><Note text={last[2]} from={them.by || 'They'} /></p>}
       <Talk list={a.talk?.map(([who, sum, words]) => [who, sum, 0, words])} me={sells ? 1 : 0} names={names} />
       <Btn className="w-full" snd="" disabled={busy} onClick={() => (sells ? setSure(true) : say('yes'))}><span>{sells ? 'Sell for ' : 'Pay '}<Money n={a.price} /></span></Btn>
       <div className="flex gap-2"><Btn tone="quiet" className="flex-1" disabled={busy} onClick={() => setOther(true)}>Reply</Btn><Btn tone="quiet" className="flex-1" disabled={busy} onClick={() => say('no')}>No</Btn></div>
-      {sure && <Sheet title={`Sell ${s.name}?`} sub="The company is gone, the money is yours." onClose={() => setSure(false)}><Btn tone="red" className="w-full" onClick={() => say('yes')}><span>Sell for <Money n={a.price} /></span></Btn><Btn tone="quiet" className="w-full" onClick={() => setSure(false)}>Keep it</Btn></Sheet>}
+      {sure && <Sheet title={`Sell ${s.name}?`} sub={team ? 'Your co-founders are asked first.' : 'The company is gone, the money is yours.'} onClose={() => setSure(false)}><Btn tone="red" className="w-full" onClick={() => say('yes')}><span>Sell for <Money n={a.price} /></span></Btn><Btn tone="quiet" className="w-full" onClick={() => setSure(false)}>Keep it</Btn></Sheet>}
       {other && <Sheet title={`Reply to ${them.by || 'them'}`} sub={`On the table: §${num(a.price)}`} onClose={() => setOther(false)}><Price label="Your price" worth={worth} value={price} onChange={setPrice} /><NoteField value={note} onChange={setNote} /><Btn className="w-full" disabled={price === a.price && !note.trim()} onClick={() => say('price', price, note.trim())}><span>{price === a.price ? 'Send the note' : <>{sells ? 'Ask for ' : 'Offer '}<Money n={price} /></>}</span></Btn></Sheet>}
     </section>
   )
 }
-export const FirmAsks = ({ list }) => list.filter((a) => a.kind === 'buy' || a.kind === 'sell').map((a) => <FirmAsk key={a.id} a={a} />)
+function Waits({ title, busy, say }) { // the founders have agreed, the co-founders are asked
+  return (
+    <section className="w-box space-y-3 px-3.5 py-3.5">
+      <h1 className="font-display text-lg leading-tight"><Say>{title}</Say><Why term="acquisition" /></h1>
+      <p className="text-soft">Waiting for every co-founder to say yes. They have three days.</p>
+      <div className="flex gap-2"><Btn tone="quiet" className="flex-1" disabled={busy} onClick={() => say('yes')}>Ask again</Btn><Btn tone="quiet" className="flex-1" disabled={busy} onClick={() => say('no')}>Call it off</Btn></div>
+    </section>
+  )
+}
+function Game({ a }) { // a startup of the game this founder would like to buy
+  const { toast } = useOutletContext(), [busy, setBusy] = useState(false)
+  const say = async (how) => { setBusy(true); try { const r = await answerFirm(a, how); toast(how === 'no' ? 'tick' : 'send', how === 'no' ? 'Called off.' : r?.waits ? 'Every co-founder has to agree now.' : `${a.name} is yours.`) } catch (e) { toast('close', e.message) } setBusy(false) }
+  return <Waits title={`Buying ${a.name} for §${num(a.price)}`} busy={busy} say={say} />
+}
+function Vote({ a }) { // for a co-founder: the founder would like to buy a company, or sell this one
+  const { toast } = useOutletContext(), [busy, setBusy] = useState(false)
+  const say = async (how) => { setBusy(true); try { await answerFirm(a, how); sound(how === 'yes' ? 'claim' : 'no'); toast('tick', how === 'yes' ? 'You said yes.' : 'You said no.') } catch (e) { toast('close', e.message); setBusy(false) } }
+  return (
+    <section className="w-box space-y-3 px-3.5 py-3.5" aria-label="Your vote">
+      <h1 className="font-display text-lg leading-tight"><Say>{a.buys ? `Buy ${a.name} for §${num(a.price)}?` : `Sell ${a.name} for §${num(a.price)}?`}</Say><Why term="acquisition" /></h1>
+      <p className="text-soft"><Say>{a.buys ? `${a.firm} pays, and you own the same part of it.` : `Your part brings you §${num(a.gets)}.`}</Say> Every co-founder has to agree.</p>
+      <div className="flex gap-2"><Btn className="flex-1" snd="" disabled={busy} onClick={() => say('yes')}>Yes</Btn><Btn tone="quiet" className="flex-1" snd="" disabled={busy} onClick={() => say('no')}>No</Btn></div>
+    </section>
+  )
+}
+const KINDS = { buy: FirmAsk, sell: FirmAsk, game: Game, vote: Vote }
+export const FirmAsks = ({ list }) => list.filter((a) => KINDS[a.kind]).map((a) => { const Card = KINDS[a.kind]; return <Card key={a.id} a={a} /> })
 export function Bought({ firm: [, , name, , , gross], open, toast }) { // the letter has come: it is theirs
   const { garage } = useWorld(), [busy, go] = useSwitch(toast), it = garage.findLast((x) => x.name === name), close = () => { S.firm = null; changed() }
   return (
