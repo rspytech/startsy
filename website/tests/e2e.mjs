@@ -900,6 +900,13 @@ for (const screen of Object.keys(screens)) {
     await guided(theirs)
     await theirs.goto('/world/friends')
     await theirs.getByRole('main').waitFor()
+    await page.goto('/world/finance')
+    await page.getByRole('link', { name: /^Buy a company/ }).waitFor()
+    await fits(page)
+    await page.getByRole('link', { name: /^Buy a company/ }).click()
+    await page.getByRole('heading', { name: 'Companies for you' }).waitFor()
+    await page.getByRole('button', { name: new RegExp(`^Small ${tag}`) }).waitFor() // the list in Deals
+    await fits(page)
     await page.goto(`/world/s/${seller}`)
     await page.getByRole('button', { name: 'Buy this company' }).click()
     const offer = page.getByRole('dialog', { name: `Buy Small ${tag}` })
