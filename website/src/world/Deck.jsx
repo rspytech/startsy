@@ -49,10 +49,10 @@ export function Terms({ terms, onChange, value }) { // value: what the company i
     </div>
   )
 }
-export const Talk = ({ list, me }) => list?.length > 1 && ( // what both sides have named so far. me: 0 the founder, 1 the fund
-  <Fold bare name="The talk so far" right={list.length}><ol className="space-y-2 text-sm">{list.map(([who, sum, part, words], i) => <li key={i}><span className="flex justify-between gap-3"><span className="text-muted">{who === me ? 'You' : who ? 'The startsy fund' : 'The founder'}</span><span className="tnum"><Say>{`§${num(sum)} for ${share(part)}`}</Say></span></span>{words && <span className="mt-0.5 block whitespace-pre-line text-soft">“{words}”</span>}</li>)}</ol></Fold>
+export const Talk = ({ list, me, names = ['The founder', 'The startsy fund'] }) => list?.length > 1 && ( // what both sides have named so far. me: 0 the founder, 1 the fund. Without a part it is about a whole company (Firms.jsx)
+  <Fold bare name="The talk so far" right={list.length}><ol className="space-y-2 text-sm">{list.map(([who, sum, part, words], i) => <li key={i}><span className="flex justify-between gap-3"><span className="text-muted">{who === me ? 'You' : names[who]}</span><span className="tnum"><Say>{`§${num(sum)}${part ? ` for ${share(part)}` : ''}`}</Say></span></span>{words && <span className="mt-0.5 block whitespace-pre-line text-soft">“{words}”</span>}</li>)}</ol></Fold>
 )
-const NoteField = ({ value, onChange }) => <textarea value={value} onChange={(e) => onChange(e.target.value.slice(0, 300))} rows={2} aria-label="A note, if you like" placeholder="A note, if you like" className="field resize-none !rounded-2xl text-sm" />
+export const NoteField = ({ value, onChange }) => <textarea value={value} onChange={(e) => onChange(e.target.value.slice(0, 300))} rows={2} aria-label="A note, if you like" placeholder="A note, if you like" className="field resize-none !rounded-2xl text-sm" />
 
 function Request({ s }) { // for how much, what for, what to show: the money first, and where every part of it goes (founder, 2026-12-28: "be more clear while asking for funding")
   const { toast } = useOutletContext(), [show, setShow] = useState([['rev', 'number']]), [terms, setTerms] = useState(() => typed(priceOfPart(valueOf(s), 0.1), 0.1)), [own, setOwn] = useState(false), [sure, setSure] = useState(false), [use, setUse] = useState(2), [note, setNote] = useState(''), [busy, setBusy] = useState(false), [error, setError] = useState('')

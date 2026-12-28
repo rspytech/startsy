@@ -8,6 +8,7 @@ import { rivalsAt } from "../../world/rivals.js";
 import { board, named, takesPart, today } from "./board.js";
 import { moment } from "./economy.js";
 import { touch } from "./games.js";
+import { bossOf } from "./together.js";
 
 const byGame = () => rivalsAt(today()).map((r) => [r.id, { ...r, at: [r.city], price: 2, star: 3 + r.stage * 0.2, ads: 0.06, serve: 0.9, seen: Infinity }]);
 const told = new Map(); // who heard today that somebody came next door or took the lead: once a day is enough
@@ -16,14 +17,14 @@ const plays = (c, biz) => c.biz === biz && takesPart(c);
 
 function neighbours(all, id, me) { // whoever does the same in one of my cities, the strongest first: { city: [{ id, c, force }] }
   const out = {};
-  for (const [x, c] of [...all, ...byGame()]) if (x !== id && plays(c, me.biz)) for (const city of c.at) if (me.at.includes(city)) (out[city] ||= []).push({ id: x, c, force: pull(c, city) * counts(c.stage) });
+  for (const [x, c] of [...all, ...byGame()]) if (x !== id && x !== me.from && plays(c, me.biz)) for (const city of c.at) if (me.at.includes(city)) (out[city] ||= []).push({ id: x, c, force: pull(c, city) * counts(c.stage) });
   for (const list of Object.values(out)) list.sort((a, b) => b.force - a.force);
   return out;
 }
 function hears(id, d, text) {
   if (id.startsWith("game-") || told.get(id) === today()) return;
   told.set(id, today());
-  Notification.create({ userId: id, type: "world_rival", actorId: d._id, text }).catch(() => {});
+  Notification.create({ userId: id, type: "world_rival", actorId: bossOf(d), text }).catch(() => {});
 }
 
 export async function split(d) { // looks again how the cities of this startup are split; only what makes a difference is written down

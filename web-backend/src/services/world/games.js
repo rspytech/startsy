@@ -19,7 +19,7 @@ export function keepGame(id, x) { // a record just read from the database
   if (kept.has(id)) return kept.get(id); // what is in memory is never older
   if (!x) return null;
   const game = x.game ? JSON.parse(x.game) : null, joins = game?.v < HARDER ? x.joins.map(([h, who]) => [h, who, 0]) : x.joins; // before, the third was a salary. workplace() in crew.js lets them go
-  const d = { ...x, sent: x.sent || [], joins, game: game && renew(game), saved: x.rev, dirty: false, now: false, savedAt: Date.now(), usedAt: Date.now() };
+  const d = { ...x, sent: x.sent || [], garage: x.garage || [], joins, game: game && renew(game), saved: x.rev, dirty: false, now: false, savedAt: Date.now(), usedAt: Date.now() };
   kept.set(id, d);
   timer ||= setInterval(look, LOOK_EVERY).unref();
   return d;
@@ -57,6 +57,7 @@ async function save(d) {
   const { _id, saved, dirty, now, savedAt, usedAt, sid, told, game, createdAt, updatedAt, ...rest } = d, { n, rev } = d; // eslint-disable-line no-unused-vars
   d.dirty = false; d.now = false; d.savedAt = Date.now();
   try {
+    if (d.gone) { await WorldGame.deleteOne({ _id }); return forgetGame(_id); } // garage.js
     await WorldGame.updateOne({ _id, n: { $lt: n } }, { $set: { ...rest, game: game && JSON.stringify(game) } }, { upsert: true });
     d.saved = Math.max(d.saved, rev);
   } catch (e) {

@@ -13,9 +13,10 @@ import { wordsOf } from "../text.js";
 import { board, show, tell, workers } from "./board.js";
 import { gameFor, gameOf, touch } from "./games.js";
 import { economy } from "./economy.js";
-import { ask, called, isOpen, letterFor, note, post, running, say } from "./letters.js";
+import { branches, close, ends, takeOver, unpaid } from "./garage.js";
+import { ask, called, coOf, isAbout, isOpen, letterFor, note, post, running, say } from "./letters.js";
 import { endPay, lapse } from "./payouts.js";
-import { people, present, put, seatOf, several, spread } from "./together.js";
+import { bossOf, people, present, put, seatOf, several, spread } from "./together.js";
 
 const PAGE = 20, REAL_DAY = 864e5;
 const percent = (x) => `${Math.round(x * 1000) / 10}%`, field = (h) => HEADS[h].field;
@@ -55,7 +56,7 @@ export async function offer(me, other, h, share) {
   if (d.offers.filter((o) => Date.now() - o.at < REAL_DAY).length >= 10) throw say("Ten invitations a day is the limit.");
   d.offers.push({ to: String(other), at: Date.now() });
   touch(d);
-  ask(them, { kind: "job", from: me._id, h, share });
+  ask(them, { kind: "job", from: me._id, h, share, co: coOf(d) });
   note(other, "world_job", me._id, `${called(me)} wants you as a co-founder of ${s.name} in startsy world: ${percent(share)} of the company, and you run ${field(h)}.`);
 }
 
@@ -72,13 +73,13 @@ export async function answer(me, id, how, share) { // how: yes, no, or share: wh
   const staff = m?.game && (several(m) || m.joins.length);
   if (m === mine && (m.job || staff)) throw say(m.job ? "One job at a time. Leave the one you have first." : "People work for you. Let them go first."); // the question stays open
   const why = !m ? "They aren't here any more." : m.job ? "They work for somebody else now." : staff ? "People work for them now. They can't come."
-    : !d?.game || d.game.over || d.job ? "That startup isn't there any more." : taken(d, a.h) ? "Somebody else runs that now." : null;
+    : !isAbout(a, d) || d.game.over || d.job ? "That startup isn't there any more." : taken(d, a.h) ? "Somebody else runs that now." : null;
   if (why) { done(); throw say(why, 409); }
   if (how === "share" && share === a.share) throw say("That is the number on the table. Say yes, or name another one.");
   if (!owns(d, how === "share" ? share : a.share)) throw say(a.kind === "job" ? `The founder owns ${percent(d.game.own)}. Ask for less than that.` : `You own ${percent(d.game.own)} yourself. Offer less than that.`);
   done();
   if (how === "share") {
-    ask(them, { kind: a.kind === "job" ? "share" : "job", from: me._id, h: a.h, share, was: a.share });
+    ask(them, { kind: a.kind === "job" ? "share" : "job", from: me._id, h: a.h, share, was: a.share, co: coOf(d) });
     note(a.from, "world_job", me._id, a.kind === "job" ? `${called(me)} would join ${d.game.name} as a co-founder for ${percent(share)}. You offered ${percent(a.share)}.` : `${d.game.name} offers you ${percent(share)}. You asked for ${percent(a.share)}.`);
     return;
   }
@@ -136,7 +137,7 @@ const bills = (n) => `${num(n)} S bills`;
 export const buyOut = (s, id) => Math.round(valueOf(s) * sellable(s, id)); // what a co-founder has to be paid before they can be sent away
 export async function part(me, id, agreed = 0) { // somebody has to go: only whoever owns the most decides that, never about the founder, and only by buying them out with their own money. agreed: the price they have seen
   const d = await workplace(await gameFor(me._id)), them = await gameOf(id);
-  if (!d.game || (!them?.job && String(d._id) !== String(id)) || (them.job && them.job.at !== String(d._id))) throw say("That job is over already.", 404);
+  if (!d.game || (!them?.job && bossOf(d) !== String(id)) || (them.job && them.job.at !== String(d._id))) throw say("That job is over already.", 404);
   if (!them.job || String(me._id) === String(id)) throw say("The startup belongs to its founder.", 403);
   if (seatOf(d, me._id) !== leader(d.game)) throw say("Only whoever owns the biggest part can decide that.", 403);
   await endPay(d, OFF);
@@ -170,16 +171,21 @@ export async function leave(id, how = "left", by, bought) { // somebody's job en
   } else { if (d) d.joins = d.joins.filter((j) => j[1] !== String(id)); ended(m); }
   if (d) touch(d, true);
   const who = called(await WebUser.findById(id).select("name username").lean()), [toFounder = null, toThem] = LEFT[how](who, name, part, bought);
-  if (by && String(by._id) !== String(d._id)) note(d._id, "world_team", by._id, `${called(by)} owns the most of ${name}, has bought the part of ${who} and parted ways with them. The job is open again.`);
-  if (toFounder && d) note(d._id, "world_team", id, toFounder);
-  if (toThem) note(id, "world_team", d?._id || null, toThem);
+  if (by && String(by._id) !== bossOf(d)) note(bossOf(d), "world_team", by._id, `${called(by)} owns the most of ${name}, has bought the part of ${who} and parted ways with them. The job is open again.`);
+  if (toFounder && d) note(bossOf(d), "world_team", id, toFounder);
+  if (toThem) note(id, "world_team", d ? bossOf(d) : null, toThem);
   emitTo([id], "world", {});
 }
 export async function closed(d) { // the startup is over, sold or bankrupt: everybody who worked there is free and gets their part, and what the founder is known for stays
-  const { over, name, biz, city } = d.game, crew = people(d).slice(1), gross = Math.round(calm(d.game).gross), by = over.how === "bought" && (await gameOf(over.by));
+  const { over, name, biz, city } = d.game, crew = people(d).slice(1), gaps = Object.keys(d.game.crew), by = over.how === "bought" && (await gameOf(over.by));
   for (const id of crew.concat(d.joins.map((j) => j[1]))) await leave(id, over.how === "broke" ? "broke" : "sold");
   for (const id of new Set(over.pays.map(([id]) => id))) if (!crew.includes(id)) await payOut(id, paid(d, id), name);
-  if (by?.game && !by.job) post(by, letterFor("firm", d._id, name, [["firm", String(d._id), name, biz, city, gross, over.value]])); // another founder has bought it: it is theirs, and theirs to pay
+  if (by?.game) { const l = letterFor("firm", d._id, name, [["firm", String(d._id), name, biz, city, 0, over.value]]); takeOver(by, d.game, { openedAt: d.openedAt, paid: over.value, due: l.id, gaps }); post(by, l); } // another founder has bought it: it is theirs to run, and theirs to pay
+  unpaid(d);
+  if (d.boss) { // its founder plays another one, and hears of it there
+    if (await ends(d, over)) { if (over.stake) await payOut(String(d.boss), over.stake, name, true); note(d.boss, "world_team", null, `${name} ${over.how === "broke" ? "is bankrupt" : "is over"}${over.stake ? `. Your part of it brought you ${bills(over.stake)}` : ""}.`); }
+    d.me = d.game.me; return close(d);
+  }
   tell(d, "exit", over);
   Object.assign(d, { me: d.game.me, game: null, joins: [], ...(d.fund?.status === "open" && { fund: { ...d.fund, status: "gone" } }) });
   show(d); touch(d, true);
@@ -201,6 +207,8 @@ export async function apart(id, other) { // blocked: these two don't work togeth
   if (!d) return;
   await Promise.all([board(), economy()]);
   for (const [x, y] of other ? [[d, String(other)], [await gameOf(other), String(id)]] : []) if (x) { x.asked = x.asked.filter((a) => a.from !== y); x.sent = x.sent.filter((o) => o.to !== y); touch(x, true); }
-  if (d.job && (!other || d.job.at === String(other))) await leave(id);
+  const at = d.job && (await gameOf(d.job.at));
+  if (d.job && (!other || !at || bossOf(at) === String(other))) await leave(id);
+  for (const y of await branches(d)) for (const x of people(y).slice(1)) if (!other || x === String(other)) await leave(x, other ? "left" : "over");
   if (d.game) for (const x of people(d).slice(1).concat(d.joins.map((j) => j[1]))) if (!other || x === String(other)) await leave(x, other ? "left" : "over");
 }

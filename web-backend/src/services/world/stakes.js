@@ -8,7 +8,7 @@ import { emitTo } from "../live.js";
 import { show } from "./board.js";
 import { shareOut } from "./crew.js";
 import { gameFor, gameOf, touch } from "./games.js";
-import { ask, called, isOpen, letterFor, note, post, running, say } from "./letters.js";
+import { ask, called, coOf, isAbout, isOpen, letterFor, note, post, running, say } from "./letters.js";
 import { present, put, several, spread } from "./together.js";
 
 const bills = (n) => `${num(n)} S bills`, percent = (x) => `${Math.round(x * 1000) / 10}%`;
@@ -25,7 +25,7 @@ export async function offerStake(me, id, { sum, part }) { // id: whose part it i
   const d = await running(me._id), m = await gameFor(id), own = exact(d.game, id, part);
   affords(d, sum);
   if ([...m.asked.filter((a) => a.kind === "stake" && a.from === String(me._id)), ...d.asked.filter((a) => a.kind === "stakeback" && a.from === id)].some(isOpen)) throw say("You two are talking about it already. One offer at a time.");
-  ask(m, { kind: "stake", from: me._id, sum, part: own, value: Math.round(valueOf(d.game)) });
+  ask(m, { kind: "stake", from: me._id, sum, part: own, value: Math.round(valueOf(d.game)), co: coOf(d) });
   note(id, "world_deal", me._id, `${called(me)} offers you ${bills(sum)} for ${percent(own)} of ${d.game.name}. Answer in startsy world.`);
 }
 export async function answerStake(me, id, how, { sum, part } = {}) { // how: yes, no, or offer: other numbers. A question "stake" is for whoever owns the part, "stakeback" for the founder
@@ -33,14 +33,14 @@ export async function answerStake(me, id, how, { sum, part } = {}) { // how: yes
   if (!a) throw say("That offer isn't open any more.", 404);
   const sells = a.kind === "stake", d = sells ? await gameOf(a.from) : mine, owner = sells ? String(me._id) : a.from;
   const done = () => { mine.asked = mine.asked.filter((x) => x !== a); touch(mine, true); }, off = (why) => { done(); throw say(why, 409); };
-  if (!d?.game || d.game.over || d.job) off("That startup isn't there any more.");
+  if (!isAbout(a, d) || d.game.over || d.job) off("That startup isn't there any more.");
   const { name } = d.game;
   if (how === "no") { done(); note(a.from, "world_deal", me._id, sells ? `${called(me)} keeps their part of ${name}` : `${called(me)} doesn't want to pay ${bills(a.sum)} for your part of ${name}`); return {}; }
   if (how === "offer") {
     const own = exact(d.game, owner, part);
     if (sum === a.sum && Math.abs(own - a.part) < 1e-9) throw say("Those are the numbers on the table. Say yes, or name others.");
     if (!sells) affords(d, sum);
-    done(); ask(await gameFor(a.from), { kind: sells ? "stakeback" : "stake", from: me._id, sum, part: own, was: [a.sum, a.part], value: Math.round(valueOf(d.game)) });
+    done(); ask(await gameFor(a.from), { kind: sells ? "stakeback" : "stake", from: me._id, sum, part: own, was: [a.sum, a.part], value: Math.round(valueOf(d.game)), co: coOf(d) });
     note(a.from, "world_deal", me._id, `${called(me)} ${sells ? "wants" : "offers you"} ${bills(sum)} for ${percent(own)} of ${name}. ${sells ? "You offered" : "You asked for"} ${bills(a.sum)} for ${percent(a.part)}.`);
     return {};
   }

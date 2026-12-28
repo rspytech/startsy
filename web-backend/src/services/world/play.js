@@ -10,9 +10,10 @@ import { online, show, tell, today } from "./board.js";
 import { closed, leave, shareOut, takeIn, workplace } from "./crew.js";
 import { dealing } from "./deals.js";
 import { envAt, envFor, note } from "./economy.js";
+import { branches, parked } from "./garage.js";
 import { box, collect, joined, say } from "./letters.js";
 import { split } from "./market.js";
-import { arrive, dated, giftToday, heard, people, several } from "./together.js";
+import { arrive, dated, giftToday, heard, people, present, several } from "./together.js";
 
 const AHEAD = 5; // seconds a browser's clock may be in front of ours
 const GUEST = 14 * 86400; // how old a startup may be that was begun without an account
@@ -26,14 +27,14 @@ async function answer(d, full, since) {
   const deals = await dealing(d), more = await box(d, since), env = d.game && envFor(d._id, d.market), newer = env && env.n > around(d.game).n;
   if (newer) d.told ||= { n: env.n, at: Date.now() };
   return {
-    version: VERSION, rev: d.rev, kept: d.saved, age: d.game ? age(d) : 0, name: d.game?.name, ...deals, ...more, ...(newer && { env }), ...(full && { game: d.game }),
+    version: VERSION, rev: d.rev, kept: d.saved, age: d.game ? age(d) : 0, name: d.game?.name, ...deals, ...more, ...(newer && { env }), ...(full && { game: d.game }), ...((full || d.garage.length) && { garage: parked(d) }),
   };
 }
 
 export async function open(id, sid) { // this device plays from now on
   const me = await gameOf(id);
   if (!me) return { version: VERSION, day: today(), game: null, me: {}, letters: [], asked: [], online: online() };
-  const d = await workplace(me), about = () => ({ version: VERSION, day: today(), me: me.game ? me.game.me : me.me, ...(d !== me && { own: me.game?.name || null }), fund: d.fund, pay: d.pay, online: online() });
+  const d = await workplace(me), about = () => ({ version: VERSION, day: today(), me: me.game ? me.game.me : me.me, ...(d !== me && { own: me.game?.name || null }), fund: d.fund, pay: d.pay, garage: parked(me), online: online() });
   const ids = (d.game?.holders || []).map((x) => x[0]), who = ids.length ? await cardsById(ids) : null, owners = ids.map((x) => who.get(x)).filter(Boolean).map((u) => ({ id: String(u._id || u.id), name: u.name || u.username, username: u.username })); // former co-founders who still own a part
   if (several(d)) return { ...(await arrive(d, me, sid)), ...about(), owners };
   d.sid = sid; d.told = null;
@@ -127,9 +128,10 @@ export async function over(id, how) { // restart: the startup goes, what the fou
   if (d.job) throw say("Leave the startup you work in first.", 409);
   if (d.game && !d.game.over && working(d.game)) { act(d.game, ["exit", "sold"]); await closed(d); } // somebody else may own a part of it
   if (d.game) for (const x of people(d).slice(1).concat(d.joins.map((j) => j[1]))) await leave(x, "over");
+  if (how === "erase") for (const x of await branches(d)) { present(x); act(x.game, ["exit", "sold"]); await closed(x); }
   const me = d.game?.me || d.me;
   Object.assign(d, { me: how === "erase" ? { friends: me.friends || 0 } : me, game: null, asked: [], letters: [], sent: [], partners: d.partners.map((p) => ({ ...p, order: null })), market: [], rev: d.rev + 1, sid: null });
-  if (how === "erase") Object.assign(d, { partners: [], fund: null });
+  if (how === "erase") Object.assign(d, { partners: [], fund: null, garage: [] });
   show(d);
   touch(d, true);
 }

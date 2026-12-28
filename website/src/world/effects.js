@@ -12,7 +12,7 @@ export function effect(d, s) {
   if (d[0] === 'purse') return `+§${num(d[1])} to your own account`
   if (d[0] === 'stake') return `${Math.round(d[2] * 1000) / 10}% of the company for §${num(d[3])}`
   if (d[0] === 'sold') return `+§${num(d[1])}, shared by everybody who owns a part`
-  if (d[0] === 'firm') return `+§${num(d[5] * 0.35)} an hour, after its own people are paid`
+  if (d[0] === 'firm') return !d[5] ? 'A company of your own to run' : `+§${num(d[5] * 0.35)} an hour, after its own people are paid`
   if (d[0] === 'boost') return `${change(d[1], d[2])} for ${real(d[3])}`
   if (d[0] === 'friend') return '5% better at everything, for good'
   return ''

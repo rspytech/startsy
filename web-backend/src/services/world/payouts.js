@@ -10,12 +10,13 @@ import { emitTo } from "../live.js";
 import { closed, shareOut, workplace } from "./crew.js";
 import { show } from "./board.js";
 import { gameFor, gameOf, touch } from "./games.js";
+import { branches } from "./garage.js";
 import { ask, called, note, say } from "./letters.js";
-import { people, present, put, several, spread } from "./together.js";
+import { bossOf, people, present, put, several, spread } from "./together.js";
 
 const LASTS = 864e5; // a real day
 const bills = (n) => `${num(n)} S bills`;
-const partOf = (d, id) => (id === String(d._id) ? d.game.own : owned(d.game, id));
+const partOf = (d, id) => (id === bossOf(d) ? d.game.own : owned(d.game, id));
 const tell = (id, text) => { note(id, "world_team", null, text); emitTo([id], "world", { say: text }); }; // where they play, and among their notices
 
 export async function endPay(d, text, but) { // the request is over. text: what everybody reads, but whoever ended it
@@ -31,8 +32,8 @@ export async function endPay(d, text, but) { // the request is over. text: what 
   }
 }
 export const lapse = async (d) => { if (d.pay && Date.now() - d.pay.at > LASTS) await endPay(d, `Nobody answered in time. ${bills(d.pay.sum)} are back in ${d.game.name}.`); };
-async function now(id) { // the startup somebody plays, as it is at this second
-  const d = await workplace(await gameFor(id));
+async function now(id, pay) { // the startup somebody plays, as it is at this second; or, for a founder, the one of theirs in which this payout was asked for
+  const mine = await gameFor(id), d = (!mine.job && mine.pay?.id !== pay && (await branches(mine)).find((x) => pay && x.pay?.id === pay)) || (await workplace(mine));
   if (!d.game || d.game.over) throw say("There is no startup here.", 404);
   await lapse(d);
   if (several(d)) { present(d); spread(d); }
@@ -59,7 +60,7 @@ export async function askPay(me, asked) {
   emitTo([own], "world", {});
 }
 export async function answerPay(me, id, how) { // yes, or no; whoever has asked takes it back with a no
-  const own = String(me._id), mine = await gameFor(own), d = await now(own), p = d.pay;
+  const own = String(me._id), mine = await gameFor(own), d = await now(own, id), p = d.pay;
   if (p?.id !== id) { mine.asked = mine.asked.filter((a) => a.id !== id); touch(mine, true); throw say("That payout isn't open any more.", 404); }
   if (how === "no") return endPay(d, p.by === own ? `${called(me)} took the payout back. ${bills(p.sum)} are in ${d.game.name} again.` : `${called(me)} said no. ${bills(p.sum)} are back in ${d.game.name}.`, own);
   if (!p.yes.includes(own)) p.yes.push(own);
@@ -68,8 +69,9 @@ export async function answerPay(me, id, how) { // yes, or no; whoever has asked 
   const all = people(d);
   if (!all.every((x) => p.yes.includes(x))) return emitTo(all, "world", {});
   const r = put(d, null, 0, ["take", p.sum]);
-  const { name, owed } = d.game, got = all.map((x) => [x, x === String(d._id) ? r.mine : owed?.[x] || 0]), ends = endPay(d);
+  const { name, owed } = d.game, got = all.map((x) => [x, x === bossOf(d) ? r.mine : owed?.[x] || 0]), ends = endPay(d);
   spread(d, all); show(d);
+  if (d.boss) { d.game.me.purse -= r.mine; d.game.owed = { ...d.game.owed, [bossOf(d)]: r.mine }; } // the founder's money is where they are
   await shareOut(d);
   await ends;
   for (const [x, n] of got) tell(x, `${bills(n)} from ${name} ${n === 1 ? "is" : "are"} on your own account.`);

@@ -16,7 +16,7 @@ import Badges from './Badges'
 import { Split, hourOf } from './Books'
 import { Freed, Together, Welcome, called, first as firstOf, outside } from './Crew'
 import { Deal, Shake, knockOn, knocks, signed } from './Deals'
-import { Bought, BuyFirm } from './Firms'
+import { Bought, BuyFirm, useSwitch } from './Firms'
 import Guide from './Guide'
 import { Leaks, Lessons, Rules } from './Money'
 import { AddFriend } from './Invite'
@@ -349,10 +349,11 @@ const END = { // how a company was over: [title, what stands under it]
   fund: (s) => [`${s.name} belongs to the startsy fund now`], bought: (s) => [S.buyer ? `${S.buyer} has bought ${s.name}` : `${s.name} was sold to another founder`], sold: (s) => [`${s.name} is sold`],
 }
 function Sold({ toast }) { // the company is over: sold, bankrupt, or on the S Exchange
-  const { game: s, seat, own, user } = useWorld(), o = s.over, navigate = useNavigate(), [tell, setTell] = useState(false), [title, sub] = (END[o.how] || END.sold)(s), broke = o.how === 'broke', theirs = seat >= 0, mine = theirs ? o.pays.reduce((n, [id, sum]) => n + (id === user ? sum : 0), 0) : o.stake
+  const [busy, go] = useSwitch(toast)
+  const { game: s, seat, own, user, garage } = useWorld(), o = s.over, navigate = useNavigate(), [tell, setTell] = useState(false), [title, sub] = (END[o.how] || END.sold)(s), broke = o.how === 'broke', theirs = seat >= 0, mine = theirs ? o.pays.reduce((n, [id, sum]) => n + (id === user ? sum : 0), 0) : o.stake
   const figures = <Figures list={broke && !theirs ? [['Sold in a hurry', `§${num(o.value)}`], ['Debts', `§${num(Math.max(0, o.debts))}`], ['Yours', `§${num(mine)}`, '', 'text-go']] : [['It brought', `§${num(o.value)}`], ['Yours', `§${num(mine)}`, '', 'text-go']]} />
   if (tell) return <Tell s={s} what={{ what: 'exit', by: S.buyer }} toast={toast} onClose={() => setTell(false)} />
-  const next = () => navigate('/world/new'), save = !user && mine > 0
+  const other = !theirs && garage[0], next = () => navigate('/world/new'), save = !user && mine > 0
   return (
     <Sheet firm title={title} sub={sub} picture={!broke && <Model s={s} pay />}>
       {broke && <p className="text-soft">It was worth <Money n={o.worth} className="text-ink" /> after {many(o.day, 'day')}.</p>}
@@ -360,7 +361,7 @@ function Sold({ toast }) { // the company is over: sold, bankrupt, or on the S E
       {broke ? <Lessons s={s} /> : <p className="text-soft">Built in {many(o.day, 'day')}.{o.rep > 0 && !theirs && <> People remember your name: <b className="font-medium text-ink">+{num(o.rep)} reputation</b><Why term="reputation" /></>}</p>}
       {theirs ? <Btn className="w-full" onClick={goHome}>{own ? `Back to ${own}` : 'Open your own'}</Btn>
         : save ? <><p className="text-soft">Your <Money n={mine} className="text-ink" /> are waiting for you.</p><Link to="/signup?play=1" data-cta="world_save" className="w-btn !flex">Make a free account</Link><Btn tone="quiet" className="w-full" onClick={next}>Start again without one</Btn></>
-          : <><Btn className="w-full" onClick={next}>Start another business</Btn><Btn tone="quiet" className="w-full" onClick={() => setTell(true)}><Icon name="share" size={18} />Post on startsy</Btn></>}
+          : <>{other && <Btn className="w-full" disabled={busy} onClick={() => go(other)}>Go on with {other.name}</Btn>}<Btn tone={other ? 'quiet' : ''} className="w-full" onClick={next}>Start another business</Btn><Btn tone="quiet" className="w-full" onClick={() => setTell(true)}><Icon name="share" size={18} />Post on startsy</Btn></>}
     </Sheet>
   )
 }
@@ -439,7 +440,7 @@ export default function Layout() {
         {over && !down && !sheet && !tour && !said && !s.drop && s.stage + s.done.length > 0 && !['india', 'ranks', 'life'].includes(page) && <Flash open={open} />}
         {toasts}
         {W.elsewhere ? <Sheet firm title="You are playing somewhere else"><p className="text-soft">Another window or device has your startup open. It can only run in one place at a time.</p><Btn className="w-full" onClick={() => openHere()}>Play here</Btn></Sheet>
-          : s.over ? <Sold toast={toast} /> : W.wall ? <Wall /> : rules ? <Rules onClose={() => play('seen', 'rules')} /> : W.report ? <Away r={W.report} open={open} /> : W.firm ? <Bought firm={W.firm} open={open} /> : W.freed ? <Freed onClose={() => { S.freed = false; changed() }} /> : isNew ? <Welcome onClose={() => play('seen', isNew)} />
+          : s.over ? <Sold toast={toast} /> : W.wall ? <Wall /> : rules ? <Rules onClose={() => play('seen', 'rules')} /> : W.report ? <Away r={W.report} open={open} /> : W.firm ? <Bought firm={W.firm} open={open} toast={toast} /> : W.freed ? <Freed onClose={() => { S.freed = false; changed() }} /> : isNew ? <Welcome onClose={() => play('seen', isNew)} />
             : tell ? <Tell s={s} what={tell} last={state?.opened ? 'Serve the first customer' : 'Not now'} toast={toast} onClose={() => { close(); if (state?.opened) navigate('/world', { replace: true, state: null }) }} />
               : tour ? <Guide must={must} onClose={() => { close(); changed() }} />
               : stage ? <Party stage={stage} onClose={close} tell={() => setSheet({ tell: 'stage' })} />

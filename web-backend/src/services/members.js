@@ -29,7 +29,8 @@ import mongoose from "mongoose";
 import { hide } from "./world/board.js";
 import { apart } from "./world/crew.js";
 import { over } from "./world/play.js";
-import { forgetGame } from "./world/games.js";
+import { branches, close } from "./world/garage.js";
+import { forgetGame, gameOf } from "./world/games.js";
 import { WorldGame } from "../models/WorldGame.js";
 
 async function passOnHq(startup, userId) {
@@ -65,6 +66,8 @@ export async function deleteMember(user) {
   // startsy world: their game goes, and what the first version of the game (until December 2026) kept about them.
   await over(id, "erase").catch((e) => { if (!e.say) throw e; }); // a company that runs is sold, so that its co-founders get their part. Whoever works for somebody else has none
   await apart(id);
+  const world = await gameOf(id);
+  if (world) for (const x of await branches(world)) close(x); // left when they worked for somebody else
   hide(id);
   forgetGame(id);
   const old = (name, match) => mongoose.connection.collection(name).deleteMany(match);

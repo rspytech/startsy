@@ -47,15 +47,15 @@ export function Days({ s }) { // net profit of the last two weeks
   )
 }
 function Overview({ s }) {
-  const r = calm(s)
+  const r = calm(s), old = (s.firms || []).filter((f) => f[4] > 0) // bought before one could run them: a part of their profit comes in
   return (
     <>
       <section className="px-1" data-spot="value"><h1 className="text-sm text-muted">{S.seat < 0 ? 'Your' : 'The'} company is worth<Why term="valuation" /></h1><p className="tnum mt-0.5 font-display text-3xl leading-tight"><Money n={valueOf(s)} /></p></section>
       <Figures list={[['Profit an hour', `${r.net < 0 ? '−' : '+'}§${num(Math.abs(r.net))}`, 'net', r.net < 0 ? 'text-alert' : 'text-go'], r.net < 0 ? ['Runway', `${small(runwayOf(s, r))} h`, 'runway', 'text-alert'] : ['Margin', pct(r.gross / Math.max(1, r.rev)), 'margin'], [S.seat < 0 ? 'You own' : 'Founder owns', pct(s.own, s.own > 0.1 ? 0 : 1), 'dilution']]} />
       <Days s={s} />
       <Owners s={s} />
-      {s.firms?.length > 0 && <Fold name="Companies you own" right={s.firms.length}><ul className="space-y-2 text-sm">{s.firms.map(([id, name, , city, gross]) => <li key={id} className="flex items-center justify-between gap-3"><span className="truncate text-soft">{name}, {CITY[city].name}</span><span className="shrink-0"><Money n={brings(gross)} plus className="text-go" /> an hour</span></li>)}</ul></Fold>}
-      {S.seat < 0 && <ul className="w-box w-list"><Item icon="shop" hue={s.hue} name="Buy a company" sub="A part of its profit joins yours" to="/world/friends/deals" state={{ buy: true }} right={<Icon name="right" size={18} className="text-muted" />} /></ul>}
+      {old.length > 0 && <Fold name="Companies that pay you" right={old.length}><ul className="space-y-2 text-sm">{old.map(([id, name, , city, gross]) => <li key={id} className="flex items-center justify-between gap-3"><span className="truncate text-soft">{name}, {CITY[city].name}</span><span className="shrink-0"><Money n={brings(gross)} plus className="text-go" /> an hour</span></li>)}</ul></Fold>}
+      {S.seat < 0 && <ul className="w-box w-list"><Item icon="shop" hue={s.hue} name="Buy a company" sub="Every company in India, and what it costs" to="/world/friends/deals" state={{ buy: true }} right={<Icon name="right" size={18} className="text-muted" />} /></ul>}
       {s.me.exits.length > 0 && S.seat < 0 && <Fold name="Companies you have built" right={s.me.exits.length}><ul className="space-y-2 text-sm">{s.me.exits.map((x, i) => <li key={i} className="flex items-center justify-between gap-3"><span className="truncate text-soft">{x.name}, {ending[x.how] || ending.sold} after {many(x.day, 'day')}</span><Money n={x.value} /></li>)}</ul></Fold>}
     </>
   )

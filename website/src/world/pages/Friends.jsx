@@ -69,7 +69,7 @@ export default function Friends() {
   return (
     <>
       <TownScene others={others.map((c) => ({ ...meOf(c), id: c.id }))} onOther={(id) => navigate(pathOf(others.find((c) => c.id === id)))} />
-      <main className="w-page">{S.seat >= 0 && <><PayAsked green /><StakeAsks /></>}{S.seat >= 0 || part === 'friends' ? <Circle s={s} me={me} /> : part === 'deals' ? <><Seg label="What kind of deal" value={buys} onChange={setBuys} options={[[false, 'Partners'], [true, 'Buy a company']]} />{buys ? <Market /> : <Dealing s={s} me={me} />}</> : <Inbox s={s} />}</main>
+      <main className="w-page">{S.seat >= 0 && <><PayAsked green /><StakeAsks /></>}{S.seat >= 0 || part === 'friends' ? <Circle s={s} me={me} /> : part === 'deals' ? <><Seg label="What kind of deal" value={buys} onChange={setBuys} options={[[false, 'Partners'], [true, 'Buy a company']]} />{buys ? <Market key={s.name} /> : <Dealing s={s} me={me} />}</> : <Inbox s={s} />}</main>
     </>
   )
 }

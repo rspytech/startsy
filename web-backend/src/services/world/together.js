@@ -21,8 +21,10 @@ const tables = new WeakMap(); // record -> { n: things that have happened, out: 
 const tableOf = (d) => tables.get(d) || tables.set(d, { n: 0, out: [], at: {} }).get(d);
 const crew = (d) => Object.entries(d.game?.crew || {});
 export const several = (d) => crew(d).length > 0;
-export const people = (d) => [String(d._id), ...crew(d).map(([, [id]]) => id)];
-export const seatOf = (d, id) => (String(d._id) === String(id) ? -1 : Number(crew(d).find(([, [who]]) => who === String(id))?.[0] ?? NaN));
+export const bossOf = (d) => String(d.boss || d._id); // whose company it is, also when it is in a record of its own (garage.js)
+export const people = (d) => [bossOf(d), ...crew(d).map(([, [id]]) => id)];
+const players = (d) => people(d).slice(d.boss ? 1 : 0); // and who has it open: not a founder who plays another one
+export const seatOf = (d, id) => (bossOf(d) === String(id) ? -1 : Number(crew(d).find(([, [who]]) => who === String(id))?.[0] ?? NaN));
 export const giftToday = (day) => [today(), today(Date.now() - 600_000)].includes(day); // yesterday's still counts for ten minutes
 
 export const dated = (move) => move[4] === undefined || giftToday(move[4]); // whatever is cheaper this week is cheaper today
@@ -47,9 +49,9 @@ export function present(d) { // the time goes by until now, and what has changed
   if (env.n > around(s).n) put(d, null, 0, ["env", env]);
   return r;
 }
-export function spread(d, to = people(d)) { // everybody who plays it hears what has happened
+export function spread(d, to = players(d)) { // everybody who plays it hears what has happened
   const c = tableOf(d);
-  if (c.out.length) emitTo(to, "crew", { log: c.out });
+  if (c.out.length) emitTo(d.boss ? to.filter((id) => id !== bossOf(d)) : to, "crew", { log: c.out });
   c.out = [];
 }
 const here = (d) => people(d).filter((id) => Date.now() - (tableOf(d).at[id]?.seen || 0) < HERE);
@@ -58,10 +60,10 @@ export async function arrive(d, me, sid) { // somebody opens a startup that seve
   const id = String(me._id), c = tableOf(d), was = c.at[id], r = present(d), more = await news(d, me, Date.now() - 12 * 36e5), who = await cardsById(people(d));
   c.at[id] = { sid, k: was?.sid === sid ? was.k : 0, seen: Date.now(), taps: TAPS, t: d.game.t };
   spread(d);
-  emitTo(people(d).filter((x) => x !== id), "crew", { log: [], here: here(d) }); // the others see at once who has come
+  emitTo(players(d).filter((x) => x !== id), "crew", { log: [], here: here(d) }); // the others see at once who has come
   return {
     ...more, n: c.n, k: c.at[id].k, seat: seatOf(d, id), game: structuredClone(d.game), age: age(d), here: here(d), ...(r && { report: r }), // no wait from here to the answer: what comes next must be number n + 1
-    crew: [[-1, String(d._id)], ...crew(d).map(([h, [x]]) => [Number(h), x])].map(([h, x]) => ({ h, ...authorCard(who.get(x)) })),
+    crew: [[-1, bossOf(d)], ...crew(d).map(([h, [x]]) => [Number(h), x])].map(([h, x]) => ({ h, ...authorCard(who.get(x)) })),
   };
 }
 async function news(d, me, since) { // what a browser asks for now and then: letters, questions, what has happened in the world

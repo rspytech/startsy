@@ -294,7 +294,7 @@ export async function buildInsights({ days = 30, now = new Date(), from: pickedF
     feature("Group chats started", Chat, { type: "group" }),
     feature("HQs set up", Startup, { ownerId: { $nin: adminIds } }),
     feature("HQ work shipped", Submission, { status: "approved" }, "updatedAt"),
-    feature("startsy world: new players", WorldGame, { _id: { $nin: adminIds }, openedAt: { $ne: null } }),
+    feature("startsy world: new players", WorldGame, { _id: { $nin: adminIds }, openedAt: { $ne: null }, boss: null }),
     feature("Reports", Report, {}),
   ]);
   for (const f of features) f.perActiveMember = activeMembers ? Math.round((f.n / activeMembers) * 10) / 10 : null;
