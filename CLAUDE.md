@@ -87,7 +87,7 @@ As of **2026-12-28**. What exactly is live: `git log -1 origin/production-web`, 
 
 | What | Live | Only on a development branch |
 |---|---|---|
-| Website and server | PR #46 (2026-12-28): asking the startsy fund with typed numbers and counter offers from both sides, the revenue of every city and growing in it, how hard decisions are, messages only at the top of a page | Built 2026-12-28, waits for the founder's OK: results in one sum, executives with a budget, bankrupt by how far below zero, buying back parts of the company |
+| Website and server | PR #47 (2026-12-28): results in one sum, executives with a budget, bankrupt by how far below zero, buying back parts of the company | nothing |
 | Android app | version 1.1.0 (PR #35, 2026-12-21, APK build 20ff9bbc) | founder or builder, never both, at sign-up and in Settings. Look at it on the emulator before the next APK; until then the app's second tick gets "Pick one" |
 
 Releases so far (the full list with descriptions: the closed pull requests on GitHub):
@@ -101,7 +101,7 @@ Releases so far (the full list with descriptions: the closed pull requests on Gi
 | Dec 21 | Speed work, Search and the levels game (#34), app 1.1.0 (#35) |
 | Dec 24 to 25 | Phone widget totals (#36), profile reminders (#37), startsy world (#38), 100 players on the free plan (#39) |
 | Dec 26 to 27 | startsy world made anew (#40), every screen size (#41), broken pages (#42), the last sign-up step (#43) |
-| Dec 28 | The harder startsy world, the shorter sign-up (#44); clearer funding with counter offers, the revenue of cities, how hard decisions are (#46) |
+| Dec 28 | The harder startsy world, the shorter sign-up (#44); clearer funding with counter offers, the revenue of cities, how hard decisions are (#46); results in one sum, buying back parts, bankrupt by how far below zero (#47) |
 
 Rollback tags are only on the founder's PC: `git tag -l 'pre-*'`.
 
