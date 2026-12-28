@@ -99,6 +99,7 @@ const door = async (req, res) => {
   if (url.pathname === "/world-restart") { await forgetGames(url.searchParams.get("crash") !== "1"); forgetBoard(); forgetEconomy(); return res.end("{}"); }
   if (url.pathname === "/world-older") { const d = await mine(), ms = Number(url.searchParams.get("seconds")) * 1000; d.openedAt = new Date(+d.openedAt - ms); if (d.told) d.told.at -= ms; if (d.pay) d.pay.at -= ms; if (url.searchParams.get("gone")) { d.seenAt = new Date(d.seenAt - ms); show(d); } touch(d, true); return res.end("{}"); }
   if (url.pathname === "/world-play") { const { email, days, hue, ...rest } = Object.fromEntries(url.searchParams), d = await giveStartup(email, { ...rest, days: Number(days || 1), hue: Number(hue || 0) }); return res.end(JSON.stringify({ stage: d.game.stage, t: d.game.t })); }
+  if (url.pathname === "/world-outside") { const d = await mine(); d.game.outside = Math.min(d.game.cash, Number(url.searchParams.get("sum"))); touch(d, true); return res.end("{}"); } // so much of what is in the bank was not earned
   if (url.pathname === "/world-purse") { const d = await mine(), me = d.game?.me || d.me; me.purse = Number(url.searchParams.get("sum")); show(d); touch(d, true); return res.end("{}"); } // so much is on their own account
   if (url.pathname === "/world-crew") { // asked and answered as in the game
     await economy();

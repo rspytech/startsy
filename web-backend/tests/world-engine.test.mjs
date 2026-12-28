@@ -474,6 +474,10 @@ test("ringing the bell: the startup ends, what the founder is known for stays an
   assert.ok(E.calm(next).gross > E.calm(plain).gross);
   assert.equal(E.act(kitchen({ stage: 2 }), ["exit", "sold"]), null, "nobody buys an idea");
   const sale = (more) => E.act(mid({ cash: 0, ...more }), ["exit", "sold"]).stake; assert.ok(sale() > 0 && Math.abs(sale({ red: 5, cash: 0 }) / sale() - 0.7) < 0.001 && sale({ loan: { sum: 1e6, owe: 1e6, edi: 1 } }) === sale() - 1e6, "whoever has to sell gets less, and debts are paid first");
+  // money nobody has earned is nobody's own after a sale either, whoever buys; a loan is not taken off twice; what was earned is theirs
+  for (const end of [["exit", "sold"], ["mail", { does: [["sold", 5e6, "bought", "abc"]] }]]) { const over = (more) => { const x = mid(more); E.act(x, end); return x.over; };
+    const none = over({ cash: 0, outside: 0 }).stake; assert.equal(over({ cash: 9e8, outside: 9e8 }).stake, none); assert.equal(over({ cash: 9e8, outside: 9e8 }).bank, 9e8); assert.equal(over({ cash: 9e8, outside: 4e8 }).stake, none + 5e8);
+    assert.equal(over({ cash: 1e6, outside: 1e6, loan: { sum: 1e6, owe: 1e6, edi: 1 } }).stake, over({ cash: 0, outside: 0, loan: null }).stake); }
   assert.ok(HOUR * 24 === DAY);
 });
 

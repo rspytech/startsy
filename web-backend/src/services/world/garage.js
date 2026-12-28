@@ -5,14 +5,14 @@
 // What the founder has themselves (`me`: their money, name and badges) is always with the one they play.
 import crypto from "node:crypto";
 import mongoose from "mongoose";
-import { create, empty, purseOf, valueOf, vested } from "../../world/engine.js";
+import { create, empty, give, outsideOf, purseOf, valueOf, vested } from "../../world/engine.js";
 import { renew } from "../../world/since.js";
 import { emitTo } from "../live.js";
 import { show, sides } from "./board.js";
 import { takeIn } from "./crew.js";
 import { gameFor, gameOf, touch } from "./games.js";
-import { isOpen, say } from "./letters.js";
-import { people, present, several, spread } from "./together.js";
+import { isOpen, letterFor, post, say } from "./letters.js";
+import { people, present, put, several, spread } from "./together.js";
 
 export const ROOM = 5; // so many can wait. shortcut: each is about 5 KB in the record of its owner; with more, all of them in records of their own
 const ABOUT = ["buy", "deal", "share", "fund", "stakeback"]; // questions about the company, not about the person
@@ -31,10 +31,21 @@ export function takeOver(by, sold, { openedAt, paid, due, from, gaps = [] }) {
   let own = game.own;
   for (const [h, [id, , part]] of Object.entries(game.crew)) { const has = vested(game, h), old = holders.find((x) => x[0] === id); own += part - has; if (old) old[1] += has; else if (has) holders.push([id, has]); }
   for (const k of ["crew", "loan", "red", "cash", "outside", "deals", "ev", "firms", "boosts", "asked"]) s[k] = fresh[k];
-  for (const k of ["held", "owed", "from", "before"]) delete s[k];
-  Object.assign(s, { own, holders, paid, me: {}, ...(from && { from }) });
+  for (const k of ["held", "owed", "from", "before", "lent"]) delete s[k];
+  const lent = Math.round(from ? Math.min(paid, outsideOf(game)) : Math.min(paid, Math.max(0, paid - game.cash + outsideOf(game)))); // money of the fund or the bank (another founder is paid with earned money, unless that was spent since they agreed): it stays with the companies (engine.js, afterLent)
+  Object.assign(s, { own, holders, paid, me: {}, ...(lent && { lent: { n: lent, to: game.seed, name: game.name } }), ...(from && { from }) });
   by.garage = [...by.garage, { ...row(s, valueOf({ ...s, me: game.me })), id: free(by), game: JSON.stringify(s), openedAt, due, ...(from && { from }) }];
   show(by); touch(by, true);
+  return lent;
+}
+export async function giveBack(id, { back, lent }) { // a company that was bought has been sold: what nobody had earned goes to the one that paid, or to another one of theirs. With none left the startsy fund has it back
+  const m = back && (await gameOf(id));
+  if (!m) return;
+  const does = [["back", back]], sides = await branches(m), read = m.garage.filter((x) => x.game).map((x) => [x, JSON.parse(x.game)]), running = m.game && !m.game.over && !m.job, its = (g) => g.seed === lent.to;
+  const side = sides.find((r) => its(r.game)), wait = read.find(([, g]) => its(g)) || (!running && read[0]);
+  if (running && (its(m.game) || (!side && !wait))) post(m, letterFor("back", null, lent.name, does)); // their browser may be ahead: a letter
+  else if (side || (!wait && sides[0])) { const r = side || sides[0]; put(r, null, 0, ["mail", { does }]); spread(r); touch(r, true); }
+  else if (wait) { const [x, g] = wait; give(g, does); x.game = JSON.stringify(g); touch(m, true); }
 }
 export function unpaid(d) { // the company that should have paid is over: what it has bought and not paid for yet is off
   const due = d.letters.filter((l) => l.kind === "firm").map((l) => l.id);

@@ -13,7 +13,7 @@ import { wordsOf } from "../text.js";
 import { board, show, tell, workers } from "./board.js";
 import { gameFor, gameOf, touch } from "./games.js";
 import { economy } from "./economy.js";
-import { branches, close, ends, takeOver, unpaid } from "./garage.js";
+import { branches, close, ends, giveBack, takeOver, unpaid } from "./garage.js";
 import { ask, called, coOf, isAbout, isOpen, letterFor, note, post, running, say } from "./letters.js";
 import { endPay, lapse } from "./payouts.js";
 import { bossOf, people, present, put, seatOf, several, spread } from "./together.js";
@@ -177,18 +177,19 @@ export async function leave(id, how = "left", by, bought) { // somebody's job en
   emitTo([id], "world", {});
 }
 export async function closed(d) { // the startup is over, sold or bankrupt: everybody who worked there is free and gets their part, and what the founder is known for stays
-  const { over, name, biz, city } = d.game, crew = people(d).slice(1), gaps = Object.keys(d.game.crew), by = over.how === "bought" && (await gameOf(over.by));
+  const { over, name, biz, city, lent } = d.game, crew = people(d).slice(1), gaps = Object.keys(d.game.crew), by = over.how === "bought" && (await gameOf(over.by));
   for (const id of crew.concat(d.joins.map((j) => j[1]))) await leave(id, over.how === "broke" ? "broke" : "sold");
   for (const id of new Set(over.pays.map(([id]) => id))) if (!crew.includes(id)) await payOut(id, paid(d, id), name);
-  if (by?.game) { const l = letterFor("firm", d._id, name, [["firm", String(d._id), name, biz, city, 0, over.value]]); takeOver(by, d.game, { openedAt: d.openedAt, paid: over.value, due: l.id, gaps }); post(by, l); } // another founder has bought it: it is theirs to run, and theirs to pay
+  if (by?.game) { const l = letterFor("firm", d._id, name, [["firm", String(d._id), name, biz, city, 0, over.value]]); l.does[0].push(takeOver(by, d.game, { openedAt: d.openedAt, paid: over.value, due: l.id, gaps })); post(by, l); } // another founder has bought it: it is theirs to run, and theirs to pay
   unpaid(d);
   if (d.boss) { // its founder plays another one, and hears of it there
     if (await ends(d, over)) { if (over.stake) await payOut(String(d.boss), over.stake, name, true); note(d.boss, "world_team", null, `${name} ${over.how === "broke" ? "is bankrupt" : "is over"}${over.stake ? `. Your part of it brought you ${bills(over.stake)}` : ""}.`); }
-    d.me = d.game.me; return close(d);
+    const boss = d.boss; d.me = d.game.me; close(d); return giveBack(boss, { back: over.back, lent });
   }
   tell(d, "exit", over);
   Object.assign(d, { me: d.game.me, game: null, joins: [], ...(d.fund?.status === "open" && { fund: { ...d.fund, status: "gone" } }) });
   show(d); touch(d, true);
+  await giveBack(d._id, { back: over.back, lent });
 }
 export async function shareOut(d) { // a dividend: what belongs to the others who own a part of the company
   const { owed, name } = d.game;

@@ -362,7 +362,7 @@ test("the fund says no, and why; or it has another idea, up to buying the whole 
   assert.deepEqual((await open()).letters.find((l) => l.kind === "fund" && l.what === "yes").does[0].slice(0, 3), ["round", 550000, 0.08], "the last numbers count");
   const all = await offered(90000000, 100), taken = (await as(b)("/world/fund/answer", { id: all.id, how: "yes" })).data.letter;
   assert.deepEqual(taken.does, [["sold", 90000000]]);
-  const B = browser(b, "phone2"); await B.open(); const money = B.s.cash; B.do("mail", taken); assert.ok(B.s.over.how === "fund" && Math.abs(B.s.over.stake - 90000000 - money) < 2);
+  const B = browser(b, "phone2"); await B.open(); const money = B.s.cash - B.s.outside; B.do("mail", taken); assert.ok(B.s.over.how === "fund" && Math.abs(B.s.over.stake - 90000000 - money) < 2);
   const { stake } = B.s.over; assert.ok(!(await B.sync()).reset); const { me } = await B.open(); assert.ok(me.purse === stake && me.exits.at(-1).how === "fund");
   // and their own money can go into the next one
   const next = (await B.start({ biz: "cabs", name: "Second Company", capital: 10000 })).data.game; assert.deepEqual([next.cash, next.me.purse], [10000, me.purse - 10000]);
@@ -773,7 +773,7 @@ test("a founder buys another one's company: too little, too much, another price,
   const B = browser(big, "firmwin1"), T = browser(tiny, "firmwin2"); await T.open(); await B.open();
   const { list, can, waits } = (await as(big)("/world/firms")).data, row = list.find((x) => x.id === tinyId), offer = (who, id, price, note) => as(who)("/world/firm", { id, price, ...(note && { note }) }), reply = (who, id, how, price, note) => as(who)("/world/firm/answer", { id, how, ...(price && { price }), ...(note && { note }) });
   assert.ok(Math.abs(row.least - row.value / 2) < 2 && row.by && can > 8e9 && waits === null && !list.some((x) => x.id === bigId));
-  const poor = (await as(tiny)("/world/firms")).data, far = poor.list.find((x) => x.id === bigId); assert.ok(far.least > poor.can, "a company they can't pay shows too, with what it costs"); assert.match((await offer(tiny, bigId, far.value)).data.error, /to spend/); assert.match((await offer(big, bigId, 1e6)).data.error, /yours already/);
+  const poor = (await as(tiny)("/world/firms")).data, far = poor.list.find((x) => x.id === bigId); assert.ok(far.least > poor.can, "a company they can't pay shows too, with what it costs"); assert.match((await offer(tiny, bigId, far.value)).data.error, /it can spend/); assert.match((await offer(big, bigId, 1e6)).data.error, /yours already/);
   const worth = row.value; for (const wrong of [Math.floor(worth * 0.4), Math.ceil(worth * 3.2)]) { const r = await offer(big, tinyId, wrong); assert.match(String(r.data.error), /Name a price between/, JSON.stringify([worth, wrong, r])); }
   assert.equal((await offer(big, tinyId, worth, "Your cabs, my kitchens.")).status, 200); assert.match((await offer(big, tinyId, worth)).data.error, /One offer at a time/);
   let ask = (await T.open()).asked.find((x) => x.kind === "buy"); assert.deepEqual([ask.price, ask.who.name], [worth, "Big Pan"]); assert.deepEqual(ask.talk, [[0, worth, "Your cabs, my kitchens."]]);
@@ -833,6 +833,33 @@ test("a founder goes to another company, and the co-founders play on in the one 
   // away again, and the co-founder leaves meanwhile
   now = await swap(now.garage[0].id); assert.equal((await as(pal)("/world/job/end", {})).status, 200); assert.ok(!(await open(pal, "gowin2")).seat); now = await swap(now.garage[0].id); assert.ok(now.game.name === "Two Pots" && !now.crew);
   await as(boss)("/world/over", { how: "erase" }); await as(pal)("/world/over", { how: "erase" });
+});
+
+test("money nobody has earned stays with the companies: buying one with it and selling that one makes nobody rich", async () => {
+  const who = await s.login("founder8@example.com"), W = browser(who, "lentwin1"), swap = async (name) => { const { garage } = await W.open(); assert.equal((await as(who)("/world/switch", { id: garage.find((x) => x.name === name).id })).status, 200); return W.open(); };
+  const buy = async () => { const c = (await as(who)("/world/firms")).data.list.find((x) => x.game && x.stage === 2 && x.biz !== "kitchen"); assert.equal((await as(who)("/world/firm", { id: c.id, price: c.value })).status, 200); return c; };
+  const fresh = async (outside) => { await door("/world-play?email=founder8@example.com&days=3&biz=cabs&name=Payer&cash=900000000"); await W.open(); await door(`/world-outside?email=founder8@example.com&sum=${outside}`); await W.open(); };
+  for (const lent of [9e8, 0]) { // all of it from the fund, then all of it earned
+    await fresh(lent); const c = await buy(), l = (await W.open()).letters.find((x) => x.kind === "firm"), free = payable(W.s), cost = l.does[0][6]; assert.equal(l.does[0][7], lent ? cost : 0);
+    W.do("mail", l); assert.ok(!(await W.sync()).reset); if (lent) assert.ok(payable(W.s) <= free, "nothing became free by buying");
+    await swap(c.name); const purse = purseOf(W.s.me), { own } = W.s, worth = valueOf(W.s); assert.equal(W.s.lent?.n || 0, lent ? cost : 0);
+    const end = W.do("exit", "sold"); assert.equal(end.back || 0, lent ? Math.min(cost, end.back) : 0); await W.sync();
+    let now = await W.open(); const got = purseOf(now.me) - purse;
+    if (lent) assert.ok(end.back > 0 && got <= Math.max(0, worth + 1000 - end.back) * own + 1, `${got} of ${worth}`); else assert.ok(got > worth * own * 0.9, "what was earned is theirs");
+    now = await swap("Payer"); if (lent) { assert.ok(W.s.cash > 9e8 - cost + end.back - 1e6 && payable(W.s) <= free + 1e6, "it is in the bank of the one that paid, and still nobody's own"); assert.ok(!now.letters.some((x) => x.kind === "back")); }
+    await as(who)("/world/over", { how: "erase" });
+  }
+  // a crafted browser: more money of the fund comes in between buying and opening the letter
+  await fresh(0); await buy(); await W.open(); const l = W.s && (await W.open()).letters.find((x) => x.kind === "firm"); await door("/world-outside?email=founder8@example.com&sum=500000000"); await W.open(); W.do("mail", l); assert.ok(W.s.outside > 4.9e8, "that money is still not earned"); 
+  await as(who)("/world/over", { how: "erase" });
+  // another founder is paid with earned money only: not with the fund's, not when they agreed before and it was spent since
+  const pal = await s.login("founder9@example.com"), palId = (await as(pal)("/me")).data.user.id; await door("/world-play?email=founder9@example.com&days=2&biz=pets&name=Pal&cash=1000"); await fresh(9e8);
+  const see = async () => (await as(who)("/world/firms")).data, seen = await see(), row = seen.list.find((x) => x.id === palId), bid = () => as(who)("/world/firm", { id: palId, price: row.least });
+  assert.ok(seen.can > row.least && seen.earned < row.least, JSON.stringify([seen.can, seen.earned, row.least])); assert.match((await bid()).data.error, /Only earned money/);
+  await door("/world-outside?email=founder8@example.com&sum=0"); assert.ok((await see()).earned >= row.least); assert.equal((await bid()).status, 200);
+  await door("/world-outside?email=founder8@example.com&sum=900000000"); const offer = (await as(pal)("/world/open", { sid: "palwin01" })).data.asked.find((x) => x.kind === "buy");
+  assert.equal((await as(pal)("/world/firm/answer", { id: offer.id, how: "yes" })).status, 409); assert.ok((await as(pal)("/world/open", { sid: "palwin01" })).data.game, "it is still theirs");
+  for (const x of [who, pal]) await as(x)("/world/over", { how: "erase" });
 });
 
 test("a deleted member leaves the world at once", async () => {

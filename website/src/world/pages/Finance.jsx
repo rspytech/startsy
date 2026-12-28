@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ROUNDS, STAGES } from '../../../../web-backend/src/world/path.js'
 import { COVER } from '../../../../web-backend/src/world/economy.js'
-import { CITY, around, calm, clock, exitValue, live, loanSum, netOf, owes, repFor, valueOf, working } from '../../../../web-backend/src/world/engine.js'
+import { afterLent, CITY, around, calm, clock, exitValue, live, loanSum, netOf, owes, repFor, valueOf, working } from '../../../../web-backend/src/world/engine.js'
 import { Split, Statement, hourOf } from '../Books'
 import { brings } from '../Firms'
 import { called, part } from '../Crew'
@@ -96,13 +96,15 @@ function Insurance({ s, onClose }) {
     </Sheet>
   )
 }
-const going = (s) => { const ipo = s.stage === STAGES.length - 1 && s.done.length === STAGES[s.stage].goals.length, value = exitValue(s, ipo), left = Math.max(0, value - owes(s)); return { ipo, value, left } } // left: for everybody who owns a part
+const going = (s) => { const ipo = s.stage === STAGES.length - 1 && s.done.length === STAGES[s.stage].goals.length, value = exitValue(s, ipo), all = value - owes(s), { bank, back, left } = afterLent(s, all); return { ipo, value, bank, back, left: Math.max(0, left) } } // left: for everybody who owns a part
 function Exit({ s, onClose }) {
-  const navigate = useNavigate(), { ipo, value, left } = going(s), rep = repFor(left * s.own), others = [...Object.entries(s.crew).map(([h, c]) => [called(S.crew.find((p) => p.h === Number(h)) || { name: 'A co-founder' }), c[2]]), ...former(s).map((x) => [x.name, x.x])]
+  const navigate = useNavigate(), { ipo, value, bank, back, left } = going(s), rep = repFor(left * s.own), others = [...Object.entries(s.crew).map(([h, c]) => [called(S.crew.find((p) => p.h === Number(h)) || { name: 'A co-founder' }), c[2]]), ...former(s).map((x) => [x.name, x.x])]
   return (
     <Sheet title={ipo ? `Take ${s.name} public?` : `Sell ${s.name}?`} icon={<Tile icon="bell" hue={1} />} onClose={onClose}>
       <Figures list={[['It brings', `§${num(value)}`, ipo ? 'ipo' : 'exit'], ...(s.loan ? [['Loan', `−§${num(s.loan.owe)}`]] : []), ['Yours', `§${num(left * s.own)}`, '', 'text-go']]} />
       {others.length > 0 && <ul className="space-y-2 text-sm">{others.map(([name, x]) => <li key={name} className="flex justify-between gap-3"><span className="text-soft">{name}, {part(x)}</span><Money n={left * x} /></li>)}</ul>}
+      {bank > 0 && <p className="text-soft"><Say>{`§${num(bank)} in the bank were not earned, so they go back to the startsy fund.`}</Say></p>}
+      {back > 0 && <p className="text-soft"><Say>{`§${num(back)} go back to ${S.garage.some((x) => x.name === s.lent.name) ? s.lent.name : S.garage.length ? 'your other company' : 'the startsy fund'}. ${s.name} was bought with money that was not earned, so nobody can keep it.`}</Say></p>}
       <p className="text-soft">This startup ends here. Your own account, badges and friends stay{rep > 0 && <>, and your name grows by {num(rep)}<Why term="reputation" /></>}.</p>
       <Btn tone={ipo ? 'gold' : 'red'} className="w-full" snd="" onClick={() => { if (play('exit', ipo ? 'ipo' : 'sold')) { sound('stage'); navigate('/world') } }}>{ipo ? 'Ring the bell' : 'Sell it'}</Btn>
       <Btn tone="quiet" className="w-full" onClick={onClose}>Keep building</Btn>
