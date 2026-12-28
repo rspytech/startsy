@@ -87,7 +87,7 @@ As of **2026-12-28**. What exactly is live: `git log -1 origin/production-web`, 
 
 | What | Live | Only on a development branch |
 |---|---|---|
-| Website and server | PR #47 (2026-12-28): results in one sum, executives with a budget, bankrupt by how far below zero, buying back parts of the company | nothing |
+| Website and server | PR #47 (2026-12-28): results in one sum, executives with a budget, bankrupt by how far below zero, buying back parts of the company | Built 2026-12-28, waits for the founder's OK: "Buy a company" on the Finance page |
 | Android app | version 1.1.0 (PR #35, 2026-12-21, APK build 20ff9bbc) | founder or builder, never both, at sign-up and in Settings. Look at it on the emulator before the next APK; until then the app's second tick gets "Pick one" |
 
 Releases so far (the full list with descriptions: the closed pull requests on GitHub):
@@ -324,7 +324,7 @@ Startups with the same business in the same city share its customers, and the be
 
 #### Buying companies
 
-A founder can offer for another founder's company (0.5 to 3 times its worth). The owner says yes, no or names another price. The buyer
+Finance -> "Buy a company" (the list is in Friends -> Deals). A founder can offer for another founder's company (0.5 to 3 times its worth). The owner says yes, no or names another price. The buyer
 keeps their own startup; the bought one adds part of its profit to theirs, and its founder starts a new one with the money.
 
 #### What happens to you
