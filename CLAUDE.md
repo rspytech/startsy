@@ -87,7 +87,7 @@ As of **2026-12-29**. What exactly is live: `git log -1 origin/production-web`, 
 
 | What | Live | Only on a development branch |
 |---|---|---|
-| Website and server | PR #50 (2026-12-28): co-founders agree before a company is bought, or sold to another founder; prices go by the highest worth of the last days | startsy world: cancelling an offer for a company and making another one |
+| Website and server | PR #51 (2026-12-29): an offer for a company can be cancelled, and another one made | nothing |
 | Android app | version 1.1.0 (PR #35, 2026-12-21, APK build 20ff9bbc) | founder or builder, never both, at sign-up and in Settings. Look at it on the emulator before the next APK; until then the app's second tick gets "Pick one" |
 
 Releases so far (the full list with descriptions: the closed pull requests on GitHub):
@@ -102,6 +102,7 @@ Releases so far (the full list with descriptions: the closed pull requests on Gi
 | Dec 24 to 25 | Phone widget totals (#36), profile reminders (#37), startsy world (#38), 100 players on the free plan (#39) |
 | Dec 26 to 27 | startsy world made anew (#40), every screen size (#41), broken pages (#42), the last sign-up step (#43) |
 | Dec 28 | The harder startsy world, the shorter sign-up (#44); clearer funding with counter offers, the revenue of cities, how hard decisions are (#46); results in one sum, buying back parts, bankrupt by how far below zero (#47); "Buy a company" on the Finance page (#48); several companies for one founder, notes in offers, money that was not earned stays with the companies (#49); co-founders agree before a company is bought or sold to another founder (#50) |
+| Dec 29 | An offer for a company can be cancelled, and another one made (#51) |
 
 Rollback tags are only on the founder's PC: `git tag -l 'pre-*'`.
 
