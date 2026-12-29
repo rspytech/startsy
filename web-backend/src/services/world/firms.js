@@ -4,6 +4,7 @@
 import { act, afterLent, calm, fairOf, outsideOf, owes, partOf, valueOf } from "../../world/engine.js";
 import { num } from "../../world/money.js";
 import { rivalsAt, startupOf } from "../../world/rivals.js";
+import { Notification } from "../../models/Notification.js";
 import { emitTo } from "../live.js";
 import { board, named, show, today, whoIs } from "./board.js";
 import { closed } from "./crew.js";
@@ -62,6 +63,16 @@ export async function offerFirm(me, other, price, words = "") { // other: the id
   d.bid = String(t._id); touch(d, true);
   ask(t, { kind: "buy", from: me._id, price, gross: grossOf(t), talk: [[BUYER, price, words]], worth: Math.round(fairOf(t.game)), co: coOf(t) });
   note(t._id, "world_deal", me._id, `${called(me)} would like to buy ${t.game.name} for ${bills(price)}${quoted(words)}`);
+}
+export async function takeBack(me) { // whoever offered changes their mind, as long as the company isn't theirs yet, and can make another offer (founder, 2026-12-29)
+  const d = await running(me._id), a = await waiting(d);
+  if (!a) throw say("That offer isn't open any more.", 404);
+  const t = await gameOf(d.bid);
+  await end(a.kind === "buy" ? t : d, a);
+  // an owner who hasn't seen the offer yet doesn't hear of it at all, so offering and taking back again and again fills nobody's notices
+  const { deletedCount } = await Notification.deleteMany({ userId: t._id, actorId: me._id, type: "world_deal", read: false, createdAt: { $gte: new Date(a.at) } });
+  if (deletedCount) emitTo([t._id], "notification", {}); else note(t._id, "world_deal", me._id, `${called(me)} took back their offer for ${isAbout(a, t) ? t.game.name : "your company"}`);
+  emitTo([t._id], "world", {});
 }
 // Buying a company and selling one to another founder needs a yes from every co-founder, on both sides, as a payout does (founder, 2026-12-28). It begins when the two founders
 // agree: their question stays open meanwhile (a.yes: who has agreed, a.votes: who was asked), and every co-founder gets a question "vote" about it. The last yes settles it, one no ends it.

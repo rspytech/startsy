@@ -11,13 +11,14 @@ import { byWhom } from './Startups'
 import { num } from './format'
 import { lookAgain } from './map'
 import { sound } from './sound'
-import { S, answerFirm, askFirm, changed, switchTo, useWorld } from './store'
+import { S, answerFirm, askFirm, changed, switchTo, takeBack, useWorld } from './store'
 import { Btn, Figures, Icon, Item, Money, Note, Say, Sheet, Tile, Why } from './ui'
 
 const YOURS = 1 - THEIRS, LEAST = 0.5, MOST = 3
 const first = (c) => (c.by || 'They').split(' ')[0]
 const round = (n) => { const k = 10 ** Math.max(0, Math.floor(Math.log10(n)) - 2); return Math.max(1, Math.round(n / k) * k) } // 1,23,456 is 1,23,000: nobody offers to the last S bill
 export const brings = (gross) => gross * YOURS // of its profit, the rest is for its own people
+const useFirms = (on = true) => { const { bids } = useWorld(); return useLoad(on ? '/world/firms' : [], [on, bids]) } // looked at again after every offer
 function Price({ worth, value, onChange, label }) {
   return <label className="block"><span className="flex items-baseline justify-between gap-3"><span className="text-sm text-soft">{label}</span><Money n={value} className="font-display text-xl" /></span><input type="range" min={LEAST} max={MOST} step="0.01" value={value / worth} onChange={(e) => onChange(Math.min(Math.floor(worth * MOST), Math.max(Math.ceil(worth * LEAST), round(worth * Number(e.target.value)))))} aria-label={label} aria-valuetext={`${num(value)} S bills`} className="mt-1 h-11 w-full accent-[#00de62]" /></label>
 }
@@ -27,14 +28,24 @@ export function useSwitch(toast) { // [busy, go]: to another company of one's ow
   return [busy, async (x) => { setBusy(true); try { await switchTo(x.id); S.firm = null; lookAgain(); sound('stage'); navigate('/world'); toast('shop', `You run ${x.name} now.`) } catch (e) { toast('close', e.message) } setBusy(false) }]
 }
 
+function Bid({ list, waits: w, toast }) { // the offer that is still open, and taking it back to make another one
+  const [busy, setBusy] = useState(false), name = list.find((x) => x.id === w.id)?.name || 'a company'
+  const back = async () => { setBusy(true); try { await takeBack(); toast('tick', 'Offer cancelled. You can make another one.') } catch (e) { toast('close', e.message) } setBusy(false) }
+  return (
+    <>
+      <p className="text-soft"><Say>{w.mine ? `${name} costs §${num(w.price)}, says its owner. Answer in your inbox, or cancel.` : `You offered §${num(w.price)} for ${name}. They have three days.`}</Say></p>
+      <Btn tone="quiet" className="w-full" disabled={busy} onClick={back}>Cancel offer</Btn>
+    </>
+  )
+}
 export function BuyFirm({ c, toast, onClose }) { // c: a startup from the list, or from its own page
-  const { data } = useLoad('/world/firms'), team = Object.keys(useWorld().game?.crew || {}).length > 0, worth = data?.list.find((x) => x.id === c.id)?.value ?? c.value, least = c.game ? worth : Math.ceil(worth * LEAST), [named, setPrice] = useState(0), price = named || worth, [note, setNote] = useState(''), [busy, setBusy] = useState(false), can = data && (c.game ? data.can : data.earned), short = data ? least - can : 0, dear = data && price > can, waits = !c.game && data?.waits
+  const { data } = useFirms(), team = Object.keys(useWorld().game?.crew || {}).length > 0, worth = data?.list.find((x) => x.id === c.id)?.value ?? c.value, least = c.game ? worth : Math.ceil(worth * LEAST), [named, setPrice] = useState(0), price = named || worth, [note, setNote] = useState(''), [busy, setBusy] = useState(false), can = data && (c.game ? data.can : data.earned), short = data ? least - can : 0, dear = data && price > can, waits = !c.game && data?.waits
   const go = async () => { setBusy(true); try { const r = await askFirm(c.id, price, note.trim()); sound('claim'); if (r?.waits) toast('send', 'Asked. Your co-founders have three days to answer.'); else if (!c.game) toast('shake', `${c.name}: your offer is on its way.`); onClose() } catch (e) { toast('close', e.message); setBusy(false) } }
   return (
     <Sheet title={`Buy ${c.name}`} icon={<Tile biz={c.biz} hue={c.hue} size={48} />} sub={byWhom(c)} onClose={onClose}>
       <Figures list={[c.game ? ['Its price', `§${num(worth)}`] : ['Worth', `§${num(worth)}`, 'acquisition'], ...(c.game ? [] : [['From', `§${num(least)}`]]), ['You can pay', data ? `§${num(can)}` : '…', '', short > 0 ? 'text-alert' : '']]} />
       {short > 0 ? <p className="text-soft">Your company needs {c.game ? '' : 'to earn '}<Money n={short} className="font-medium text-ink" /> more{c.game ? ' in the bank' : ''} to buy it.</p>
-        : data?.full ? <p className="text-soft">{data.full}</p> : waits ? <p className="text-soft">One offer at a time. The last one is not answered yet.</p> : <>
+        : data?.full ? <p className="text-soft">{data.full}</p> : waits ? <Bid list={data.list} waits={waits} toast={toast} /> : <>
           {!c.game && <><Price label="Your offer" worth={worth} value={price} onChange={setPrice} /><NoteField value={note} onChange={setNote} /></>}
           <Btn className="w-full" snd="" disabled={busy || !data || dear} data-cta="world_firm" onClick={go}><span>{dear ? 'More than you can pay' : <>{c.game ? (team ? 'Ask to buy for ' : 'Buy for ') : 'Offer '}<Money n={price} /></>}</span></Btn>
           <p className="text-[0.8125rem] text-muted">{c.game && team ? 'Your co-founders have to agree. Then it is yours.' : c.game ? 'It is yours at once, with its products and its team.' : `${first(c)} can say yes, no, or write back with another price.`}</p>
@@ -45,13 +56,13 @@ export function BuyFirm({ c, toast, onClose }) { // c: a startup from the list, 
 }
 const SHOWN = 12
 export function Market() { // Friends, Deals, "Buy a company": every company there is, those they can pay first
-  const { open } = useOutletContext(), { user, asked } = useWorld(), { data, error, retry } = useLoad(user ? '/world/firms' : []), [all, setAll] = useState(false), w = data?.waits, theirs = w && (data.list.find((x) => x.id === w.id)?.name || 'a company')
+  const { open, toast } = useOutletContext(), { user, asked } = useWorld(), { data, error, retry } = useFirms(!!user), [all, setAll] = useState(false), w = data?.waits
   if (!user) return <Account>Make a free account first, then you can buy companies. Your startup comes along.</Account>
   if (!data) return error ? <div className="px-1 text-soft">{error.message}<Btn tone="quiet" small className="mt-3 !flex" onClick={retry}>Try again</Btn></div> : <div className="grid place-items-center py-8"><Spinner aside /></div>
   return (
     <>
       <FirmAsks list={asked} />
-      {w && !w.mine && <p className="w-box px-3.5 py-3 text-soft"><Say>{`You offered §${num(w.price)} for ${theirs}. They have three days.`}</Say></p>}
+      {w && !w.mine && <section className="w-box space-y-3 px-3.5 py-3.5" aria-label="Your offer"><Bid list={data.list} waits={w} toast={toast} /></section>}
       <header className="flex items-baseline justify-between gap-3 px-1"><h1 className="font-display text-lg leading-tight">All companies<Why term="acquisition" /></h1><span className="text-[0.8125rem] text-muted">You can pay <Money n={data.can} className="text-soft" /></span></header>
       <ul className="w-box w-list">{(all ? data.list : data.list.slice(0, SHOWN)).map((c) => { const short = c.least - (c.game ? data.can : data.earned); return <Item key={c.id} pic={<Tile biz={c.biz} hue={c.hue} />} dark={short > 0} name={c.name} sub={<>{byWhom(c)}<span className={`block ${short > 0 ? '' : 'text-go'}`}>{short > 0 ? <>You need {c.game ? '' : 'to earn '}<Money n={short} /> more</> : c.game ? 'You can buy it now' : <>Offers from <Money n={c.least} /></>}</span></>} onOpen={() => open({ firm: c })} right={<Money n={c.value} className="shrink-0 text-[0.9375rem] font-medium" />} /> })}</ul>
       {!all && data.list.length > SHOWN && <Btn tone="quiet" className="w-full" onClick={() => setAll(true)}>Show all {data.list.length}</Btn>}

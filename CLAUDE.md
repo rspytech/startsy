@@ -83,11 +83,11 @@ Repo **rspytech/startsy** (public: free GitHub Pages needs it). Four branches, n
 
 ## 4. Current state
 
-As of **2026-12-28**. What exactly is live: `git log -1 origin/production-web`, `git log -1 origin/production-app`, and `/web/v1/health` for the server.
+As of **2026-12-29**. What exactly is live: `git log -1 origin/production-web`, `git log -1 origin/production-app`, and `/web/v1/health` for the server.
 
 | What | Live | Only on a development branch |
 |---|---|---|
-| Website and server | PR #50 (2026-12-28): co-founders agree before a company is bought, or sold to another founder; prices go by the highest worth of the last days | nothing |
+| Website and server | PR #50 (2026-12-28): co-founders agree before a company is bought, or sold to another founder; prices go by the highest worth of the last days | startsy world: cancelling an offer for a company and making another one |
 | Android app | version 1.1.0 (PR #35, 2026-12-21, APK build 20ff9bbc) | founder or builder, never both, at sign-up and in Settings. Look at it on the emulator before the next APK; until then the app's second tick gets "Pick one" |
 
 Releases so far (the full list with descriptions: the closed pull requests on GitHub):
@@ -327,7 +327,7 @@ Startups with the same business in the same city share its customers, and the be
 Finance -> "Buy a company" (the list is in Friends -> Deals) shows every company there is, with what it is worth and what is missing to buy it.
 
 - **From another founder:** an offer of 0.5 to 3 times its worth, with a note if one likes. The owner says yes, no, or replies with another price or only a few words, and so
-  back and forth; both sides see the talk so far. Only money the company has earned itself pays for it (founder, 2026-12-28), else two friends could turn the fund's money into their own.
+  back and forth; both sides see the talk so far. One offer at a time: the buyer can cancel it until the company is theirs, and make another one (`takeBack` in `firms.js`). Only money the company has earned itself pays for it (founder, 2026-12-28), else two friends could turn the fund's money into their own.
 - **From the game** (the 52 startups it runs): a fixed price, theirs at once, also with money of the fund. `startupOf` in `rivals.js` makes a real startup of it that is worth at most that much. Everybody else
   still sees the game's own one.
 - **The worth that counts** for these prices, for removing a co-founder and for buying back a part is the highest of the last three real days, kept until it has also been played for an hour
@@ -452,7 +452,7 @@ Finance -> "Buy a company" (the list is in Friends -> Deals) shows every company
 #### Addresses
 
 Members: `POST /world/open`, `/sync`, `/start`, `/name`, `/over`, `/cheer`, `/invite`, `/deal`, `/deal/answer`, `/deal/nudge`, `/fund`,
-`/fund/answer`, `/firm`, `/firm/answer`, `/switch`, `/life`, `/job`, `/job/answer`, `/job/end`, `/pay`, `/pay/answer`, `/stake`, `/stake/answer`; `GET /world/invite`,
+`/fund/answer`, `/firm`, `/firm/answer`, `/firm/back`, `/switch`, `/life`, `/job`, `/job/answer`, `/job/end`, `/pay`, `/pay/answer`, `/stake`, `/stake/answer`; `GET /world/invite`,
 `/partners`, `/deal/:id`, `/firms`, `/people`, `/rich`, `/market?city=`, `/card`. Without an account: `GET /world/map`, `/ranks`,
 `/town?city=`, `/s/:username`, `/now`. Owner: `GET /admin/world`, `/admin/world/startup/:id`, `/admin/world/fund`; `POST /admin/world/change`,
 `/admin/world/change/:line/end`, `/admin/world/present`, `/admin/world/fund/:id`. The website sends every call to `/world…` through `POST
@@ -667,6 +667,7 @@ labels, purple, uppercase tracked labels or exclamation marks.
 | 2026-12-28 | startsy world: every result as one clear sum; executives keep a reserve; bankrupt by a part of the worth instead of after eight hours (the founder left the number to Claude: 20% was named first, then 10%, because with 20% nobody careless went under for hours); a founder can buy back parts from the fund and co-founders; whoever has the highest part removes a co-founder only by buying them out with their own money |
 | 2026-12-28 | startsy world: a founder owns and runs several companies and switches between them in Admin, also when one has co-founders, who play on; a bought company starts with an empty bank and no loan, its profit stays in its own bank and can be paid out; every company shows with what it costs; offers carry notes and both sides can reply; money that was not earned can't become one's own by buying a company and selling it |
 | 2026-12-28 | startsy world: every co-founder has to agree before a company is bought, or sold to another founder; prices go by the highest worth of the last days |
+| 2026-12-29 | startsy world: whoever offered to buy a company can cancel the offer and make another one |
 | 2026-12-16 | One server for the app and the website (`web-backend/`); the old app server, its admin panel and code removed; old app server suspended the same day; old app database `startsy` kept for now |
 
 ---
