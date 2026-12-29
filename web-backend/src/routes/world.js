@@ -21,7 +21,7 @@ import { board, cardOn, inWords, isFirst, named, newsSince, online, ranking, ric
 import { answer, closed, everybody, leave, offer, part } from "../services/world/crew.js";
 import * as deals from "../services/world/deals.js";
 import { economy, envFor } from "../services/world/economy.js";
-import { answerFirm, firms, offerFirm } from "../services/world/firms.js";
+import { answerFirm, firms, offerFirm, takeBack } from "../services/world/firms.js";
 import { gameOf } from "../services/world/games.js";
 import { swap } from "../services/world/garage.js";
 import { askBack, askFund, cheer, invite, isOpen, say, takeFund } from "../services/world/letters.js";
@@ -121,6 +121,7 @@ r.get("/world/firms", member, run(async (req) => firms(req.user, new Set((await 
 const words = text(300, "The note").optional();
 r.post("/world/firm", member, body(z.object({ id: startup, price, note: words }).strict()), run(async (req) => offerFirm(req.user, await friendly(req), req.body.price, req.body.note)));
 r.post("/world/firm/answer", member, body(z.object({ id: z.string().max(20), how: z.enum(["yes", "no", "price"]), price: price.optional(), note: words }).strict().refine((x) => x.how !== "price" || x.price, "Name a price.")), run((req) => answerFirm(req.user, req.body.id, req.body.how, req.body.price, req.body.note)));
+r.post("/world/firm/back", member, run((req) => takeBack(req.user)));
 r.post("/world/life", member, body(z.object({ do: z.union([z.tuple([z.literal("buy"), z.string().max(12), city, z.number().int().min(0).max(7)]), z.tuple([z.literal("sell"), z.number().int().min(0).max(99)])]) }).strict()), run((req) => play.life(req.user._id, req.body.do)));
 r.get("/world/people", member, query(z.object({ q: z.string().trim().max(60).default(""), page: z.coerce.number().int().min(0).max(500).default(0) })), run((req) => everybody(req.user, req.q.q, req.q.page)));
 r.post("/world/job", member, body(z.object({ id: person, h: z.number().int().min(0).max(HEADS.length - 1), share }).strict()), run(async (req) => offer(req.user, await friendly(req), req.body.h, req.body.share)));

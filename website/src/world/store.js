@@ -20,7 +20,7 @@ const blank = () => ({
   report: null, // what happened while the player was away
   elsewhere: false, old: false, off: false, wall: false, // another window plays; the rules have changed; the server can't be reached; a guest must save now
   crew: null, seat: -1, here: [], last: null, // who runs this startup together (null: one alone), the player's own department (-1: the founder), who is here now, what somebody else has just done
-  own: null, freed: false, firm: null, buyer: '', // whoever works for somebody: the name of their own startup, which sleeps as long; their job has ended a moment ago; a company they have just bought; who has bought theirs
+  own: null, freed: false, firm: null, bids: 0, buyer: '', // whoever works for somebody: the name of their own startup, which sleeps as long; their job has ended a moment ago; a company they have just bought; who has bought theirs
 })
 export const S = Object.defineProperty(blank(), 'id', { get: () => S.crew?.[0].id ?? S.user }) // id: whose startup it is, for the map and the lists
 // parts: moves in batches [[moves, second, mark]]; the first of them is number base + 1. acked: what the server has seen, kept (base): what it has saved
@@ -439,8 +439,13 @@ export async function answerDeal(a, how, terms) { // yes gives the letter; chang
 export async function askFirm(id, price, note) { // to buy a company (Firms.jsx). One that is run by the game is theirs at once: the letter comes with the next answer
   await sync() // the server looks at its own copy
   const r = await api('/world/firm', { method: 'POST', body: { id, price, ...(note && { note }) } })
+  S.bids++; changed() // the list shows it
   if (id.startsWith('game-')) await afresh()
   return r // waits: their co-founders have to agree first
+}
+export async function takeBack() { // the offer for a company nobody has said yes to yet, or for which the co-founders are asked
+  await api('/world/firm/back', { method: 'POST', body: {} }).catch((e) => { S.bids++; changed(); throw e })
+  S.asked = S.asked.filter((x) => x.kind !== 'sell'); S.bids++; changed()
 }
 export async function switchTo(id) { // another company of the same founder (web-backend/src/services/world/garage.js)
   for (let i = 0; busy && i < 100; i++) await new Promise((r) => setTimeout(r, 50))
