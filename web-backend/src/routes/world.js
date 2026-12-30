@@ -118,10 +118,10 @@ const share = z.number().min(0.1, "At least 0.1%.").max(99, "At most 99%.").tran
 const price = z.number().int().min(1).max(1e15);
 r.get("/world/rich", member, run((req) => richest(req.user)));
 r.get("/world/firms", member, run(async (req) => firms(req.user, new Set((await blockedIds(req.user._id)).map(String)))));
-r.post("/world/firm", member, body(z.object({ id: startup, price, note: words }).strict()), run(async (req) => offerFirm(req.user, await friendly(req), req.body.price, req.body.note)));
+r.post("/world/firm", member, body(z.object({ id: startup, price, note: words, own: z.boolean().optional() }).strict()), run(async (req) => offerFirm(req.user, await friendly(req), req.body.price, req.body.note, req.body.own))); // own: with their own money
 r.post("/world/firm/answer", member, body(z.object({ id: z.string().max(20), how: z.enum(["yes", "no", "price"]), price: price.optional(), note: words }).strict().refine((x) => x.how !== "price" || x.price, "Name a price.")), run((req) => answerFirm(req.user, req.body.id, req.body.how, req.body.price, req.body.note)));
 r.post("/world/firm/back", member, run((req) => takeBack(req.user)));
-r.post("/world/life", member, body(z.object({ do: z.union([z.tuple([z.literal("buy"), z.string().max(12), city, z.number().int().min(0).max(7)]), z.tuple([z.literal("sell"), z.number().int().min(0).max(99)])]) }).strict()), run((req) => play.life(req.user._id, req.body.do)));
+r.post("/world/life", member, body(z.object({ do: z.union([z.tuple([z.literal("buy"), z.string().max(12), city, z.number().int().min(0).max(7)]), z.tuple([z.literal("sell"), z.number().int().min(0).max(199)]), z.tuple([z.literal("send"), z.number().int().min(0).max(199), z.string().regex(/^[0-9a-f]{24}$/)])]) }).strict()), run((req) => play.life(req.user._id, req.body.do)));
 r.get("/world/people", member, query(z.object({ q: z.string().trim().max(60).default(""), page: z.coerce.number().int().min(0).max(500).default(0) })), run((req) => everybody(req.user, req.q.q, req.q.page)));
 r.post("/world/job", member, body(z.object({ id: person, h: z.number().int().min(0).max(HEADS.length - 1), share }).strict()), run(async (req) => offer(req.user, await friendly(req), req.body.h, req.body.share)));
 r.post("/world/job/answer", member, body(z.object({ id: z.string().max(20), how: z.enum(["yes", "no", "share"]), share: share.optional() }).strict().refine((x) => x.how !== "share" || x.share, "Name a number.")), run((req) => answer(req.user, req.body.id, req.body.how, req.body.share)));

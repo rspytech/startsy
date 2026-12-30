@@ -7,6 +7,7 @@ import crypto from "node:crypto";
 import mongoose from "mongoose";
 import { create, empty, give, outsideOf, purseOf, valueOf, vested } from "../../world/engine.js";
 import { renew } from "../../world/since.js";
+import { sale } from "../../world/tax.js";
 import { emitTo } from "../live.js";
 import { show, sides } from "./board.js";
 import { takeIn } from "./crew.js";
@@ -25,14 +26,16 @@ export const isTheirs = (d, id) => d.game?.from === id || d.garage.some((x) => x
 
 // A company that was bought begins with its new owner: the products, the team, the cities and the stage stay. Whoever sold it was paid for what was in the bank, and
 // their debts are settled. It belongs to those who own the company that has paid, each with the same part. due: the letter that pays for it; gaps: the departments its co-founders ran, who are free now.
-export function takeOver(by, sold, { openedAt, paid, due, from, gaps = [] }) {
+export function takeOver(by, sold, { openedAt, paid, due, from, gaps = [], mine = false }) {
   const { game } = by, s = { ...structuredClone(sold), over: null }, fresh = create({ biz: s.biz, name: s.name, city: s.city }), holders = (game.holders || []).map((x) => [...x]);
   for (const h of gaps) empty(s, h);
-  let own = game.own;
-  for (const [h, [id, , part]] of Object.entries(game.crew)) { const has = vested(game, h), old = holders.find((x) => x[0] === id); own += part - has; if (old) old[1] += has; else if (has) holders.push([id, has]); }
+  let own = mine ? 1 : game.own; // mine: the founder has paid it themselves, so all of it is theirs
+  if (mine) holders.length = 0;
+  for (const [h, [id, , part]] of Object.entries(mine ? {} : game.crew)) { const has = vested(game, h), old = holders.find((x) => x[0] === id); own += part - has; if (old) old[1] += has; else if (has) holders.push([id, has]); }
   for (const k of ["crew", "loan", "red", "cash", "outside", "deals", "ev", "firms", "boosts", "asked"]) s[k] = fresh[k];
-  for (const k of ["held", "owed", "from", "before", "lent"]) delete s[k];
-  const lent = Math.round(from ? Math.min(paid, outsideOf(game)) : Math.min(paid, Math.max(0, paid - game.cash + outsideOf(game)))); // money of the fund or the bank (another founder is paid with earned money, unless that was spent since they agreed): it stays with the companies (engine.js, afterLent)
+  for (const k of ["held", "owed", "parts", "gave", "from", "before", "lent"]) delete s[k];
+  s.tot = { ...s.tot, tax: 0 }; // whoever sold it has paid that
+  const lent = mine ? 0 : Math.round(from ? Math.min(paid, outsideOf(game)) : Math.min(paid, Math.max(0, paid - game.cash + outsideOf(game)))); // money of the fund or the bank (another founder is paid with earned money, unless that was spent since they agreed): it stays with the companies (engine.js, afterLent)
   Object.assign(s, { own, holders, paid, me: {}, ...(lent && { lent: { n: lent, to: game.seed, name: game.name } }), ...(from && { from }) });
   by.garage = [...by.garage, { ...row(s, valueOf({ ...s, me: game.me })), id: free(by), game: JSON.stringify(s), openedAt, due, ...(from && { from }) }];
   show(by); touch(by, true);
@@ -48,6 +51,7 @@ export async function giveBack(id, { back, lent }) { // a company that was bough
   else if (wait) { const [x, g] = wait; give(g, does); x.game = JSON.stringify(g); touch(m, true); }
 }
 export function unpaid(d) { // the company that should have paid is over: what it has bought and not paid for yet is off
+  for (const l of d.letters) if (l.kind === "firm" && l.does[0][8]) { sale(d.game.me, -l.does[0][6], 0); d.letters = d.letters.filter((x) => x !== l); } // the founder pays for this one themselves
   const due = d.letters.filter((l) => l.kind === "firm").map((l) => l.id);
   if (due.length) Object.assign(d, { letters: d.letters.filter((l) => l.kind !== "firm"), garage: d.garage.filter((x) => !due.includes(x.due)) });
 }
@@ -74,7 +78,7 @@ export async function swap(id, which) { // another company from now on
     const shared = several(d), kept = { ...row(d.game, valueOf(d.game)), id: free(d), asked: about, fund: d.fund, sent: d.sent, ...(d.game.from && { from: d.game.from }) };
     if (shared) {
       present(d); spread(d);
-      Object.assign(seat, { boss: String(d._id), game: { ...d.game, me: { ...structuredClone(me), purse: 0, things: [], exits: [] } }, openedAt: d.openedAt, market: d.market, links: d.links, pay: d.pay, seenAt: d.seenAt, rev: 1 });
+      Object.assign(seat, { boss: String(d._id), game: { ...d.game, me: { ...structuredClone(me), purse: 0, tax: 0, income: 0, things: [], exits: [] } }, openedAt: d.openedAt, market: d.market, links: d.links, pay: d.pay, seenAt: d.seenAt, rev: 1 });
       move(crew, seat._id); show(seat); touch(seat, true);
       rest.push({ ...kept, at: String(seat._id), rep: me.rep });
     } else rest.push({ ...kept, game: JSON.stringify({ ...d.game, me: {} }), openedAt: d.openedAt, market: d.market, links: d.links });
@@ -84,7 +88,7 @@ export async function swap(id, which) { // another company from now on
     present(there); spread(there);
     if (there.game.over) { d.garage = d.garage.filter((y) => y !== x); touch(d, true); throw say("That company is over.", 409); }
     from = there; move(theirs, d._id);
-    me.rep = (me.rep || 0) + there.game.me.rep - x.rep; me.purse = purseOf(me) + purseOf(there.game.me); me.badges = [...new Set([...(me.badges || []), ...there.game.me.badges])];
+    me.rep = (me.rep || 0) + there.game.me.rep - x.rep; me.purse = purseOf(me) + purseOf(there.game.me); me.tax = (me.tax || 0) + (there.game.me.tax || 0); me.badges = [...new Set([...(me.badges || []), ...there.game.me.badges])];
   }
   const game = there ? there.game : renew(JSON.parse(x.game));
   game.me = me;

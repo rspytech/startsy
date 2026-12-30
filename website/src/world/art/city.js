@@ -4,12 +4,14 @@
 // every town lies an airfield. It is far bigger than the screen and gets dragged around. How it stays light on a small phone: the ground is
 // one small pattern laid again and again, houses are built a few at a time and the ones in sight first, and only what is on the screen is
 // copied, moves and is thought about.
-import { BILL, COW, DOG, HEART, T, isDark, noise, person, rgb, toner } from './iso'
+// Two fingers come closer. The town itself is drawn in its own pixels, which get bigger; what founders own has far finer pictures (art/life.js)
+// that are laid over it, each cut where a house stands in front of it, so they get sharper the closer one is.
+import { BILL, COW, DOG, HEART, T, isDark, lutOf, noise, person, rgb, toner } from './iso'
 import { pixels } from './icons'
 import { fits, widthOf } from './font'
 import { Houses, TALL, WIDE, ride, street } from './town'
 import { dotRows } from './dot'
-import { AT, picture, tint } from './life'
+import { AT, dress, picture } from './life'
 import { thing } from '../../../../web-backend/src/world/life.js'
 
 const WORLD = [1088, 736], MID = 330 // its size in its own pixels, and how far down the middle crossing is
@@ -21,51 +23,82 @@ const ROADS = [-32, -24, -16, -8, 0, 8, 16, 24, 32]
 const PAINT = [['#4583ad', '#2f5d7e'], ['#e4605e', '#a03c3f'], ['#d4d4d4', '#8a8f8f'], ['#3a3f3f', '#232727'], ['#e08a3c', '#9a5b2e']]
 // What founders own (founder, 2026-12-27: "if I'm buying a mansion in Rajkot, when you zoom in into Rajkot, you should be able to find the mansion"):
 const LOTS = 4.8, UNIT = 1 / 16 // a home or a gift fills a whole block; the pictures count in sixteenths of a tile
-const DRIVE = { flat: [66, 9, 23, 37, 51, 65], villa: [66, 9, 23, 37, 51, 65], penthouse: [67, 9, 23, 37, 51, 65], house: [62, 55, 69], mansion: [62, 10, 23, 56, 69] } // where cars fit in front of a home: how far down, then one after the other
+const DRIVE = { flat: [66, 9, 23, 37, 51, 65], villa: [66, 9, 23, 37, 51, 65], penthouse: [67, 9, 23, 37, 51, 65], house: [62, 55, 69], mansion: [62, 10, 23, 56, 69], ...Object.fromEntries(['tree', 'farm', 'tea', 'haveli', 'fort'].map((id) => [id, [66, 9, 23, 37, 51, 65]])) } // where cars fit in front of a home: how far down, then one after the other
+const FLIES = ['balloon', 'glider', 'airship'], SHORT = 42 // what drifts over the roofs; a car with a longer picture than that needs a parking place
+const NEAR = 4.4, FAR_OFF = 0.9, USUAL = 1.6 // how big one of its pixels is on the screen (CSS): at most, at least, at first
 const PIERS = [-16, -8, 0, 8, 16], BAYS = [0, 1, 2, 3, 4].flatMap((k) => [[0.75 + 0.82 * k, 3.75], [0.75 + 0.82 * k, 1.35]])
 const wrap = (v) => v - Math.round(v / 8) * 8
 const line = (v) => { const k = Math.round(v / 8) * 8; return v < k ? k - 1.25 : k + 1.25 } // the nearest pavement
 const corner = (a, s) => { const k = Math.floor(a / 8) * 8, list = LINES.map((v) => v + k); return s > 0 ? list.find((v) => v > a + 0.01) : list.reverse().find((v) => v < a - 0.01) } // the next one on the way
 
-const NONE = []
+const NONE = [], nameOf = (what) => (AT[what][5] ? `${what}-1` : what)
+const sheetOf = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c }
+const MARK = ['ggggggg', '.ggggg.', '..ggg..', '...g...'].map((r) => [...r].map((v) => (v === 'g' ? T.go : null)))
 
 export class City extends Houses {
-  // w, h: so much of it fits on the screen. seed: which town; size: "M" metro, "C" city, "T" town; sea: it lies by the sea; the rest: see set()
-  constructor(w, h, { seed = 1, size = 'C', sea = false, ...now }) {
-    super(w, h)
-    Object.assign(this, { w, h, W: Math.max(WORLD[0], w), H: Math.max(WORLD[1], h), seed, size, sea, spots: {}, walkers: [], goods: [], left: 0, top: 0, many: Math.min(60, 16 + Math.round((w * h) / 3500)) })
-    this.ox = this.W / 2; this.oy = MID + ((this.H - WORLD[1]) >> 1); this.base = null
-    this.look(this.ox, this.oy - 16)
+  // Wd, Hd: the screen it is shown on, in the screen's own points, dpr of them to a CSS pixel. seed: which town; size: "M" metro, "C" city, "T" town; sea: it lies by the sea; the rest: see set()
+  constructor(Wd, Hd, dpr, { seed = 1, size = 'C', sea = false, ...now }) {
+    super(1, 1)
+    Object.assign(this, { Wd, Hd, dpr, W: Math.max(WORLD[0], Math.ceil(Wd / (FAR_OFF * dpr)) + 4), H: Math.max(WORLD[1], Math.ceil(Hd / (FAR_OFF * dpr)) + 4), seed, size, sea, pics: {}, sprites: [], count: 0, spots: {}, walkers: [], goods: [], left: 0, top: 0 })
+    this.ox = Math.round(this.W / 2); this.oy = MID + ((this.H - WORLD[1]) >> 1); this.base = null; this.eye = [this.ox, this.oy - 16]
+    this.fit(USUAL)
     this.set(now)
     this.come(true)
+  }
+  fit(want) { // so close: one pixel of the town is that many CSS pixels wide
+    this.want = Math.max(FAR_OFF, Math.min(NEAR, want))
+    const k = this.want * this.dpr, was = this.k
+    this.k = this.dpr < 2 ? Math.max(1, Math.round(k)) : k // on a coarse screen every pixel is equally big, or the names look uneven
+    if (was !== this.k) {
+      const w = Math.ceil(this.Wd / this.k) + 1, h = Math.ceil(this.Hd / this.k) + 1
+      Object.assign(this, { w, h, unit: this.k / this.dpr, buf: new Uint32Array(w * h), front: new Uint32Array(w * h), paper: sheetOf(w, h), glass: sheetOf(w, h), many: Math.min(60, 16 + Math.round((w * h) / 3500)) })
+      this.img = new ImageData(new Uint8ClampedArray(this.buf.buffer), w, h); this.over = new ImageData(new Uint8ClampedArray(this.front.buffer), w, h)
+    }
+    this.look(...this.eye)
+  }
+  get least() { return this.want < FAR_OFF * 1.01 }
+  zoom(by, x = this.Wd / this.dpr / 2, y = this.Hd / this.dpr / 2) { // closer or further away; what is at this place of the screen (CSS pixels) stays there. false: it doesn't go any further
+    if (by < 1 && this.least) return false
+    const { unit, eye } = this, dx = x - this.Wd / this.dpr / 2, dy = y - this.Hd / this.dpr / 2, at = [eye[0] + dx / unit, eye[1] + dy / unit]
+    this.aim = this.speed = this.goal = this.sought = null
+    this.fit(this.want * by); this.look(at[0] - dx / this.unit, at[1] - dy / this.unit); this.moved = true
+    return true
   }
   // cards: the startups, the most valuable first: [{ id, name, tier, hue, icon, mine }]; things: what founders own here, the dearest first: [{ what, hue, id }]. Only a new
   // list, a festival or another light builds it again, behind the picture.
   set({ hour, cards, things = NONE, festival = false }) {
-    if (things.length && !this.sheet) picture('city').then((x) => { this.sheet = x; this.things = null }, () => {}) // without its pictures the town is still a town
+    const need = [...new Set(things.filter((o) => AT[o.what]).map((o) => nameOf(o.what)))].filter((n) => this.pics[n] === undefined)
+    if (need.length && !this.waits) { this.waits = true; Promise.all(need.map((n) => picture(n).then((x) => { this.pics[n] = x }, () => { this.pics[n] = null }))).then(() => { this.waits = false; this.things = null }) } // without its pictures the town is still a town
     if (cards === this.cards && things === this.things && festival === this.festival && isDark(hour) === this.lampLit && Math.abs(hour - this.hour) < 3) return
     Object.assign(this, { hour, cards, things, festival, lampLit: isDark(hour), afloat: things.some((o) => ['sea', 'isles'].includes(thing(o.what)?.kind)) }) // afloat: there is something to see out there
     this.plan()
   }
   look(X, Y) { // so that this place is in the middle, but never beyond the edge, nor so far out that only water is in sight
-    const { w, h, left, top } = this, out = this.sea && !this.afloat ? ((X - this.ox) / 16 + (Y - this.oy) / 8) / 2 - (14 + w / 64 + h / 32) : 0, held = (v, size, all) => Math.max(size / 2, Math.min(all - size / 2, v))
+    const { w, h, left, top } = this, wide = this.Wd / this.k, high = this.Hd / this.k, out = this.sea && !this.afloat ? ((X - this.ox) / 16 + (Y - this.oy) / 8) / 2 - (14 + w / 64 + h / 32) : 0, held = (v, size, all) => Math.max(size / 2, Math.min(all - 2 - size / 2, v))
     if (out > 0) { X -= out * 16; Y -= out * 8 }
-    this.eye = [held(X, w, this.W), held(Y, h, this.H)]
-    this.left = Math.round(this.eye[0] - w / 2); this.top = Math.round(this.eye[1] - h / 2)
+    this.eye = [held(X, wide, this.W), held(Y, high, this.H)]
+    const L = this.eye[0] - wide / 2, U = this.eye[1] - high / 2
+    this.left = Math.floor(L); this.top = Math.floor(U)
+    this.slip = [Math.round((this.left - L) * this.k), Math.round((this.top - U) * this.k)] // the first pixel is only partly in sight
     if (left !== this.left || top !== this.top) this.moved = true
   }
-  drag(dx, dy) { this.aim = this.speed = this.sought = null; this.look(this.eye[0] - dx, this.eye[1] - dy) } // under a finger
+  drag(dx, dy) { this.aim = this.speed = this.goal = this.sought = null; this.look(this.eye[0] - dx, this.eye[1] - dy) } // under a finger
   throw(vx, vy) { if (Math.hypot(vx, vy) > 60) this.speed = [vx, vy] } // in pixels a second: it glides on for a moment
-  find(id) { const to = this.homes[id]; if (to) { this.speed = null; this.aim = to; this.sought = id } return !!to } // go there. sought: until somebody drags, also when the town is built again and it stands somewhere else
+  find(id) { // go there, and so close that a thing fills the picture. sought: until somebody drags, also when the town is built again and it stands somewhere else
+    const to = this.homes[id]
+    if (to) { this.speed = null; this.aim = to; this.sought = id; if (to[2]) this.goal = Math.max(USUAL, Math.min(2.8, (this.Wd / to[2]) * 0.6 / this.dpr, (this.Hd / to[3]) * 0.66 / this.dpr)) }
+    return !!to
+  }
   glide(dt) {
+    if (this.goal) { const to = dt ? this.want * (this.goal / this.want) ** Math.min(1, dt * 6) : this.goal, there = Math.abs(this.goal / to - 1) < 0.01; this.fit(there ? this.goal : to); if (there) this.goal = null }
     const { aim, speed, eye } = this
     if (aim) { const k = dt ? Math.min(1, dt * 7) : 1; if (Math.hypot(aim[0] - eye[0], aim[1] - eye[1]) < 1.5) this.aim = null; const { left, top } = this; this.look(eye[0] + (aim[0] - eye[0]) * k, eye[1] + (aim[1] - eye[1]) * k); if (left === this.left && top === this.top && dt > 0.01) this.aim = null }
     if (speed) { const k = 0.02 ** dt; this.look(eye[0] - speed[0] * dt, eye[1] - speed[1] * dt); this.speed = dt && Math.hypot(...speed) > 12 ? [speed[0] * k, speed[1] * k] : null }
   }
-  get hurry() { return !!(this.next || this.aim || this.speed) } // light.jsx: draw it as often as the screen can show it
+  get hurry() { return !!(this.next || this.aim || this.speed || this.goal) } // light.jsx: draw it as often as the screen can show it
   sees(x, y, wide = 26) { const X = this.ox + (x - y) * 16 - this.left, Y = this.oy + (x + y) * 8 - this.top; return X > -wide && Y > -4 && X < this.w + wide && Y < this.h + 40 }
   hit(a, b) { // whose building or thing is at this place of the screen, or right beside it
-    for (const r of [0, 4, 8]) for (const [x, y] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = Math.round(this.left + a + x * r), Y = Math.round(this.top + b + y * r), who = X >= 0 && Y >= 0 && X < this.W && Y < this.H && this.ids[Y * this.W + X]; if (who) return this.all[who - 1] }
+    for (const r of [0, 4, 8]) for (const [x, y] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = Math.floor(this.eye[0] - this.Wd / this.k / 2 + a + x * r), Y = Math.floor(this.eye[1] - this.Hd / this.k / 2 + b + y * r), who = X >= 0 && Y >= 0 && X < this.W && Y < this.H && this.ids[Y * this.W + X]; if (who) return this.all[who - 1] }
     return null
   }
 
@@ -74,7 +107,7 @@ export class City extends Houses {
     if (!c) return
     if (this.live) {
       const x = X - this.left, y = Y - this.top
-      if (x >= 0 && y >= 0 && x < this.w && y < this.h && d >= this.deep[Y * this.W + X]) this.buf[y * this.w + x] = typeof c === 'number' ? c : rgb(c)
+      if (x >= 0 && y >= 0 && x < this.w && y < this.h && d >= this.deep[Y * this.W + X]) (d > 9e5 || this.ids[Y * this.W + X] > this.count ? this.front : this.buf)[y * this.w + x] = typeof c === 'number' ? c : rgb(c) // in front of a finer picture: laid over it
     } else if (X >= 0 && Y >= 0 && X < this.W && Y < this.H) { // whatever is further to the front stays, so houses can come in any order
       const i = Y * this.W + X, to = this.next, e = Math.fround(d) // as exact as the list keeps it
       if (e >= to.deep[i]) { to.base[i] = to.tone(c); to.deep[i] = e; to.ids[i] = this.who }
@@ -83,6 +116,7 @@ export class City extends Houses {
   begin() { // only what is on the screen
     const { base, buf, W, w, h, left, top } = this
     for (let y = 0; y < h; y++) { const a = (top + y) * W + left; buf.set(base.subarray(a, a + w), y * w) }
+    this.front.fill(0)
     this.live = true
   }
   work(ms) { // some more houses, for so many thousandths of a second
@@ -94,16 +128,30 @@ export class City extends Houses {
   }
   take(to) { // the old picture is painted over next time
     if (this.base && this.base !== to.base) { this.spare = { base: this.base, deep: this.deep, ids: this.ids }; if (to.homes.me && !this.homes.me) this.aim = to.homes.me } // your new branch: have a look
-    const { base, deep, ids, doors, masts, homes, all, sky } = to
+    const { base, deep, ids, doors, masts, homes, all, sky, sprites, count } = to
     if (homes[this.sought]) this.aim = homes[this.sought]
-    Object.assign(this, { base, deep, ids, doors, masts, homes, all, sky })
+    Object.assign(this, { base, deep, ids, doors, masts, homes, all, sky, sprites, count })
   }
+  show(g) { // the town, what founders own, who walks in front of it, what flies
+    const { k, w, h, slip: [sx, sy] } = this, lay = (sheet, img) => { sheet.getContext('2d').putImageData(img, 0, 0); g.imageSmoothingEnabled = false; g.drawImage(sheet, sx, sy, w * k, h * k) }
+    const draw = ({ sheet, wide, high, q }, X, Y) => {
+      const x = Math.round(sx + (X - this.left) * k), y = Math.round(sy + (Y - this.top) * k)
+      if (!sheet || x > this.Wd || y > this.Hd || x + wide * k < 0 || y + high * k < 0) return
+      g.imageSmoothingEnabled = k / q < (this.dpr < 2 ? 1.8 : 1.15); g.imageSmoothingQuality = 'medium'
+      g.drawImage(sheet, x, y, Math.round(wide * k), Math.round(high * k))
+    }
+    lay(this.paper, this.img)
+    for (const o of this.sprites) draw(o, o.x, o.y)
+    lay(this.glass, this.over)
+    this.sky.forEach((o, n) => { const [X, Y] = this.drift(n); draw(o, X - o.wide / 2, Y - o.high) })
+  }
+  drift(n, t = this.now || 0) { return [this.ox + [-150, 190, 40, -330][n] + 90 * Math.sin(t / 47 + n * 2), this.oy + [-30, 60, 170, 110][n] - 70 + 12 * Math.sin(t / 19 + n) + 3 * Math.sin(t / 3 + n)] } // over the roofs
 
   // ---- who stands where -----------------------------------------------------------------------------------------------------------------------------
   plan() {
     const { W, H, ox, oy, seed, size, sea, cards } = this, r = (a, b = 0, c = 0) => noise(seed + a * 131, b, c)
-    const { base, deep, ids } = this.spare || { base: new Uint32Array(W * H), deep: new Float32Array(W * H), ids: new Uint8Array(W * H) }, first = !this.base
-    const to = this.next = { tone: toner(this.hour), base, deep: deep.fill(-1e9), ids: ids.fill(0), doors: [], masts: [], homes: {}, todo: [], all: [...cards], sky: [], last: [] }
+    const { base, deep, ids } = this.spare || { base: new Uint32Array(W * H), deep: new Float32Array(W * H), ids: new Uint16Array(W * H) }, first = !this.base
+    const to = this.next = { tone: toner(this.hour), base, deep: deep.fill(-1e9), ids: ids.fill(0), doors: [], masts: [], homes: {}, todo: [], all: [...cards], sky: [], sprites: [], count: cards.length, lut: lutOf(this.hour), last: [] }
     this.spare = null
     this.ground(to)
     if (first) this.take(to) // the first time everybody may watch
@@ -135,7 +183,7 @@ export class City extends Houses {
     })
     const start = to.homes.me || to.homes[cards[0]?.id]
     if (first && start) this.look(...start)
-    if (this.sheet) this.theirs(to, { lots, settle, hides, seen, over, up, signs })
+    if (this.things.length) this.theirs(to, { lots, settle, hides, seen, over, up, signs })
     // homes and gardens fill the rest: low ones in front
     for (const b of blocks) {
       const s = b.i + b.j, x = 8 * b.i, y = 8 * b.j, q = r(1, b.i, b.j), empty = !b.taken.length, out = b.far > 3.4
@@ -159,34 +207,44 @@ export class City extends Houses {
     to.todo.unshift(...to.last) // what stands on something else comes when that is there
   }
   theirs(to, { lots, settle, hides, seen, over, up, signs }) { // homes and gifts on free blocks, cars in front of the homes, planes on the airfield, boats and islands on the water, balloons over the town
-    const { W, H, sea, things } = this, of = (kinds) => things.filter((o) => AT[o.what] && kinds.includes(thing(o.what)?.kind)), bays = {}, over2 = []
-    const add = (o, x, y, d, list = to.todo) => { to.all.push(o); list.push({ is: 'thing', ...o, x, y, d, who: to.all.length }); const [X, Y] = this.at(x, y); to.homes[`${o.id}:${o.what}`] ??= [X, Y - 12] }
-    for (const o of of(['homes', 'gifts'])) {
-      const h = AT[o.what][5] - 39, inner = (q) => { const [X, Y] = this.at((q.x0 + q.x1) / 2, (q.y0 + q.y1) / 2); return [X - 50, Y - 30, X + 50, Y + 12] }
+    const { W, H, sea, things } = this, of = (kinds, ...ids) => things.filter((o) => AT[o.what] && this.pics[nameOf(o.what)] && (ids.includes(o.what) || (kinds.includes(thing(o.what)?.kind) && o.what !== 'rocket'))), bays = {}, over2 = [], size = (what) => { const [w, h, ax, ay, q] = AT[what]; return [w / q, h / q, ax / q, ay / q] }
+    const put = (o, x, y, d = x + y) => { // its picture lies over the town; when all houses stand it is cut to what they leave free
+      const [w, h, ax, ay] = size(o.what), [X, Y] = this.at(x, y), it = { ...o, x: X - ax, y: Y - ay, wide: w, high: h, q: AT[o.what][4], d }
+      to.all.push(o); it.who = to.all.length; to.sprites.push(it); to.todo.push({ is: 'dressed', it, x, y }); to.last.push({ is: 'cut', it })
+      to.homes[`${o.id}:${o.what}`] ??= [X - ax + w / 2, Y - ay + h / 2, w, h]
+    }
+    for (const o of of(['homes', 'gifts', 'places', 'marks'], 'rocket')) {
+      const h = size(o.what)[3] - 39, inner = (q) => { const [X, Y] = this.at((q.x0 + q.x1) / 2, (q.y0 + q.y1) / 2); return [X - 50, Y - 30, X + 50, Y + 12] }
       const q = settle(lots, [0], LOTS, LOTS, (b, x) => !b.taken.length && !hides(x, h) && !up.some((p) => p.d > x.x1 + x.y1 && over(p.at, inner(x)))) || settle(lots, [0], LOTS, LOTS, (b) => !b.taken.length)
       if (!q) break
       const x = (q.x0 + q.x1) / 2, y = (q.y0 + q.y1) / 2, D = q.x1 + q.y1
-      add(o, x, y, x + y); up.push({ d: D, at: seen(q, h) }); signs.push({ d: D, at: inner(q) })
+      put(o, x, y); up.push({ d: D, at: seen(q, h) }); signs.push({ d: D, at: inner(q) })
       const [down, ...row] = DRIVE[o.what] || [0]
       for (const r of row) (bays[o.id] ||= []).push([q.x0 + r * UNIT, q.y0 + down * UNIT, x + y])
     }
-    for (const o of of(['wheels'])) { const at = bays[o.id]?.shift(); if (at) add(o, at[0], at[1], Math.max(at[2] + 0.01, at[0] + at[1]), to.last); else over2.push(o) }
+    for (const o of of(['wheels'])) { const at = size(o.what)[0] < SHORT && bays[o.id]?.shift(); if (at) put(o, at[0], at[1], Math.max(at[2] + 0.01, at[0] + at[1])); else over2.push(o) }
     for (let n = 0; n < over2.length; n += BAYS.length) { // whoever has no home here parks beside everybody else
-      const q = settle(lots, [0], LOTS, LOTS, (b) => !b.taken.length)
+      const q = settle(lots, [0], LOTS, LOTS, (b, x) => !b.taken.length && !up.some((p) => p.d > x.x1 + x.y1 && over(p.at, seen(x, 0)))) || settle(lots, [0], LOTS, LOTS, (b) => !b.taken.length)
       if (!q) break
-      to.todo.push({ is: 'parking', ...q }); over2.slice(n, n + BAYS.length).forEach((o, k) => add(o, q.x0 + BAYS[k][0], q.y0 + BAYS[k][1], undefined, to.last))
+      to.todo.push({ is: 'parking', ...q }); over2.slice(n, n + BAYS.length).forEach((o, k) => put(o, q.x0 + BAYS[k][0], q.y0 + BAYS[k][1]))
     }
     let x = -2
-    for (const o of of(['air'])) if (o.what === 'balloon') { if (to.sky.length < 4) to.sky.push(this.cut(o, to)) } else { const w = AT[o.what][2] * 0.53 * UNIT; if (x + w < FIELD[2]) { add(o, x + w / 2, FIELD[1] + 2.35, undefined, to.last); x += w + 0.15 } }
-    if (!sea) return
+    for (const o of of(['air'])) if (FLIES.includes(o.what)) {
+      if (to.sky.length > 3) continue
+      const [wide, high] = size(o.what), it = { ...o, wide, high, q: AT[o.what][4] }, n = to.sky.push(it) - 1
+      to.todo.push({ is: 'dressed', it, x: 0, y: 0 }); to.homes[`${o.id}:${o.what}`] ??= { get 0() { return it.at()[0] }, get 1() { return it.at()[1] }, 2: wide, 3: high }
+      it.at = () => { const [X, Y] = this.drift(n); return [X, Y - high / 2] }
+    } else { const w = size(o.what)[0] * 0.53 * UNIT; if (x + w < FIELD[2]) { put(o, x + w / 2, FIELD[1] + 2.35); x += w + 0.15 } }
+    if (!sea) return void to.sprites.sort((a, b) => a.d - b.d)
     const taken = [], spots = []
     for (let a = 19.5; a < 60; a += 0.5) for (let b = -40; b < 50; b += 0.5) { const [X, Y] = this.at(a, b); if (X > 0 && X < W && Y > 0 && Y < H) spots.push([a, b, X, Y]) }
     for (const o of of(['sea', 'isles'])) { // each where there is still water: boats near the piers, islands far out
-      const [, , w, h, ax, ay] = AT[o.what], isle = thing(o.what).kind === 'isles', l = w * (isle ? 0.25 : 0.38) * UNIT, m = w * (isle ? 0.25 : 0.13) * UNIT, rank = ([a, b]) => (isle ? -a - 0.2 * b : (a - 21) ** 2 + 0.4 * (b - 4) ** 2)
+      const [w, h, ax, ay] = size(o.what), isle = thing(o.what).kind === 'isles', l = w * (isle ? 0.25 : 0.38) * UNIT, m = w * (isle ? 0.25 : 0.13) * UNIT, rank = ([a, b]) => (isle ? -a - 0.2 * b : (a - 21) ** 2 + 0.4 * (b - 4) ** 2)
       const fits = ([a, b, X, Y]) => a - l > WATER + 0.6 && X - ax > 4 && X - ax + w < W - 4 && Y - ay > 4 && Y - ay + h < H - 4 && PIERS.every((p) => a - l > 22.8 || Math.abs(b - p) > m + 0.5) && taken.every((t) => Math.abs(a - t[0]) > l + t[2] + 0.7 || Math.abs(b - t[1]) > m + t[3] + 0.7)
       const at = spots.filter(fits).sort((p, q) => rank(p) - rank(q))[0]
-      if (at) { taken.push([at[0], at[1], l, m]); add(o, at[0], at[1], undefined, to.last) }
+      if (at) { taken.push([at[0], at[1], l, m]); put(o, at[0], at[1]) }
     }
+    to.sprites.sort((a, b) => a.d - b.d) // who stands in front comes last
   }
   ground({ base, tone }) { // a road every eight tiles is the same picture every 256 x 64 pixels, each time half of it to the side
     const { W, H, ox, oy, sea, lampLit } = this, sheet = new Uint32Array(256 * 64)
@@ -228,18 +286,20 @@ export class City extends Houses {
     for (let i = 0; i < 9; i++) for (let j = 0; j < 4 - (i >> 2); j++) this.px(X + 1 + i, Y - 23 + j + (i >> 2), i % 4 < 2 ? '#e08a3c' : '#f4f1e8', d) // the windsock
   }
   parking({ x0, y0, x1, y1 }) { this.flat(x0, y0, x1, y1, 0, (p, q) => (p < 0.12 || q < 0.12 || p > LOTS - 0.12 || q > LOTS - 0.12 ? T.curb : Math.abs((p - 0.34) % 0.82) < 0.05 && Math.abs(q - 2.55) > 0.35 ? T.mid : Math.abs(q - 2.55) < 0.04 ? T.mid : T.road)) }
-  thing({ what, hue, x, y, d = x + y }) { // one of the small pictures (art/life.js), its shadow on whatever is there
-    const [sx, sy, w, h, ax, ay] = AT[what], [X, Y] = this.at(x, y), { data, width } = this.sheet, { W, H, next: to } = this
-    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-      const p = ((sy + j) * width + sx + i) * 4, a = data[p + 3], u = X - ax + i, v = Y - ay + j, n = v * W + u
-      if (a > 252) this.px(u, v, tint(data, p, hue, this.lampLit), d)
-      else if (a && u >= 0 && v >= 0 && u < W && v < H && d >= to.deep[n]) { const c = to.base[n], k = 1 - a / 255; to.base[n] = (0xff000000 | (((c >> 16) & 255) * k << 16) | (((c >> 8) & 255) * k << 8) | ((c & 255) * k)) >>> 0 }
-    }
+  dressed({ it }) { // in the colour its owner picked and in the light of the hour
+    const p = this.pics[nameOf(it.what)], img = dress(p, it.hue, this.lampLit, this.next.lut, !it.who)
+    it.sheet = sheetOf(p.width, p.height); it.sheet.getContext('2d').putImageData(img, 0, 0)
+    if (it.who) it.img = img
   }
-  cut({ what, hue }, to) { // a balloon moves, so its colours are worked out once
-    const [sx, sy, w, h] = AT[what], { data, width } = this.sheet, rows = []
-    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const p = ((sy + j) * width + sx + i) * 4; if (data[p + 3] > 252) rows.push([i - (w >> 1), j - h, to.tone(tint(data, p, hue, this.lampLit))]) }
-    return rows
+  cut({ it }) { // the houses in front of it take their part away; the rest belongs to it: whoever walks by is in front of it or behind
+    const { x, y, wide, high, q, d, who, img } = it, { W, H, next: to } = this, { width, height } = img, all = new Uint32Array(img.data.buffer), e = Math.fround(d)
+    for (let v = Math.max(0, Math.floor(y)); v < Math.min(H, y + high); v++) for (let u = Math.max(0, Math.floor(x)); u < Math.min(W, x + wide); u++) {
+      const n = v * W + u, a0 = Math.max(0, Math.round((u - x) * q)), a1 = Math.min(width, Math.round((u + 1 - x) * q)), b0 = Math.max(0, Math.round((v - y) * q)), b1 = Math.min(height, Math.round((v + 1 - y) * q)), gone = to.ids[n] <= to.count && to.deep[n] > e
+      let full = 0
+      for (let b = b0; b < b1; b++) for (let a = a0; a < a1; a++) if (gone) all[b * width + a] = 0; else if (all[b * width + a] >>> 24 === 255) full++
+      if (!gone && full * 2 >= (a1 - a0) * (b1 - b0) && full && e >= to.deep[n]) { to.deep[n] = e; to.ids[n] = who }
+    }
+    it.sheet.getContext('2d').putImageData(img, 0, 0); it.img = null
   }
   pier({ y }) { this.box(SAND + 0.3, y - 0.3, 22.4, y + 0.3, 0, 4, (i, k) => (k < 3 ? (i % 14 < 2 ? '#5f381d' : null) : '#7a5230'), '#5f381d', (p) => (Math.floor(p * 16) % 4 ? '#8a6038' : '#6d4a2b'), null) }
 
@@ -283,7 +343,7 @@ export class City extends Houses {
     this.come(this.moved); this.moved = false // while the picture moves they may be anywhere
   }
   frame(g, t, dt, { rain = false, happy = false } = {}) { // t: seconds; dt 0: motion is switched off
-    this.work(8)
+    this.work(8); this.now = t
     this.glide(dt)
     this.begin()
     if (dt) this.move(dt)
@@ -305,10 +365,8 @@ export class City extends Houses {
     if (door) at(door[0] + door[1], () => this.stamp(dotRows({ arms: happy ? 'up' : 'down', eyes: happy ? 'happy' : 'n', blink: Math.floor(t * 5) % 17 === 0, look: Math.floor(t / 2) % 3 === 0 ? 1 : 0 }), ...door, jump))
     list.sort((a, b) => a[0] - b[0]).forEach((x) => x[1]())
     for (const c of this.goods) if (c.t > 0) this.stamp(BILL, c.x + c.s * c.t, c.y, Math.round(14 + 52 * c.t - 38 * c.t * c.t), { d: 1e6 })
-    this.sky.forEach((rows, k) => { // balloons drift over the roofs
-      const X = Math.round(this.ox + [-150, 190, 40, -330][k] + 90 * Math.sin(t / 47 + k * 2)), Y = Math.round(this.oy + [-30, 60, 170, 110][k] - 70 + 12 * Math.sin(t / 19 + k) + 3 * Math.sin(t / 3 + k))
-      if (X > this.left - 40 && X < this.left + this.w + 40 && Y > this.top && Y < this.top + this.h + 70) for (const [a, b, c] of rows) this.px(X + a, Y + b, c, 5e5)
-    })
+    const to = this.homes[this.sought] // this one they are looking for
+    if (to?.[2]) this.put(MARK, Math.round(to[0]) - 3, Math.round(to[1] - to[3] / 2) - 7 - Math.round(1.5 + 1.5 * Math.sin(t * 4)), 1e6)
     if (Math.floor(t * 2) % 2) for (const [X, Y, d] of this.masts) for (let i = 0; i < 4; i++) this.px(X + (i & 1), Y + (i >> 1), T.alert, d)
     if (rain) for (let i = 0; i < this.w / 5; i++) { const X = this.left + Math.floor(noise(i, 1) * this.w), Y = this.top + Math.floor((noise(i, 2) * this.h + t * 170) % this.h); for (let k = 0; k < 4; k++) this.px(X - (k >> 1), Y + k, '#5f8ba6', 1e6) }
     this.show(g)

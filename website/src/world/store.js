@@ -33,11 +33,11 @@ export const useWorld = () => { useSyncExternalStore(subscribe, () => tick); ret
 export const on = (f) => (ears.add(f), () => ears.delete(f))
 export const tell = (kind, what) => ears.forEach((f) => f(kind, what))
 export const mine = () => (S.seat < 0 && S.game && !S.game.over ? S.game.me : S.me) // what is the player's own, also of a co-founder: their account, their things, what they are known for
-export async function life(...what) { // ('buy', id, city, colour) or ('sell', which one): in the game, or at the server for whoever runs no startup at the moment. Resolves to { paid } or { got }, or null
-  if (S.game && S.seat < 0 && !S.game.over) return play(...what, ...(what[0] === 'buy' ? [S.day] : []))
+export async function life(...what) { // ('buy', id, city, colour), ('sell', which one) or ('send', which one, to whom): in the game, or at the server for whoever runs no startup at the moment. Resolves to { paid }, { got } or { sent }, or null
+  if (S.game && S.seat < 0 && !S.game.over) return play(...what, ...(what[0] === 'sell' ? [] : [S.day]))
   const had = E.purseOf(S.me), { me } = await api('/world/life', { method: 'POST', body: { do: what } })
   S.me = me; changed()
-  return { [what[0] === 'buy' ? 'paid' : 'got']: Math.abs(E.purseOf(me) - had) }
+  return { [{ buy: 'paid', sell: 'got', send: 'sent' }[what[0]]]: Math.abs(E.purseOf(me) - had) }
 }
 export const guest = () => S.phase === 'ready' && !S.user
 
@@ -133,7 +133,7 @@ export function play(...m) {
   const r = watch(() => E.act(s, m))
   if (!r) return null
   move(m)
-  if (['goal', 'stage', 'ask', 'city', 'exit', 'head', 'fire', 'take', 'put', 'buy', 'sell'].includes(m[0])) { nextSync = Math.min(nextSync, Date.now() + 2500); save() }
+  if (['goal', 'stage', 'ask', 'city', 'exit', 'head', 'fire', 'take', 'put', 'buy', 'sell', 'send'].includes(m[0])) { nextSync = Math.min(nextSync, Date.now() + 2500); save() }
   if (s.over) finish()
   changed()
   return r
@@ -437,9 +437,9 @@ export async function answerDeal(a, how, rate, note) { // yes gives the letter; 
 }
 export async function repriceDeal(x, who, rate, note) { const r = await api('/world/deal/price', { method: 'POST', body: { c: x.c, rate, ...(note && { note }) } }); if (r.done) nextSync = 0; else offered(who, { buys: x.buys, rate, c: x.c }); changed(); return r }
 export async function endDeal(x) { const { to } = await api('/world/deal/end', { method: 'POST', body: { c: x.c } }); nextSync = 0; changed(); return { now: to <= Date.now() + 6e4 } }
-export async function askFirm(id, price, note) { // to buy a company (Firms.jsx). One that is run by the game is theirs at once: the letter comes with the next answer
+export async function askFirm(id, price, note, own) { // to buy a company (Firms.jsx). own: with the player's own money. One that is run by the game is theirs at once: the letter comes with the next answer
   await sync() // the server looks at its own copy
-  const r = await api('/world/firm', { method: 'POST', body: { id, price, ...(note && { note }) } })
+  const r = await api('/world/firm', { method: 'POST', body: { id, price, ...(note && { note }), ...(own && { own }) } })
   S.bids++; changed() // the list shows it
   if (id.startsWith('game-')) await afresh()
   return r // waits: their co-founders have to agree first

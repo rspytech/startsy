@@ -37,6 +37,8 @@ export const TOPICS = [ // tips: [the stage it is good to know from, what Dot sa
     [3, 'A real person at the startsy fund answers every request. Show the numbers you are proud of.'],
     [3, 'The fund keeps its part of your company for good. Ask only for what you need.'],
     [4, 'With the startsy certificate your company counts as worth 15% more.'],
+    [4, 'Get the startsy certificate with the S Tax number: no company tax for six months.'],
+    [2, 'The first 12 lakh you take out are free of income tax. After that it comes in steps.'],
     [4, 'You can sell the company any day. Below zero it brings much less.'],
   ] },
   { id: 'team', icon: 'person', name: 'Team', tips: [

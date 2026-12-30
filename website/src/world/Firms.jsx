@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useNavigate, useOutletContext } from 'react-router-dom'
 import { Spinner, useLoad } from '../components/ui'
 import { afterLent, THEIRS, fairOf, owes } from '../../../web-backend/src/world/engine.js'
+import { gainTax } from '../../../web-backend/src/world/tax.js'
 import { Account } from './Crew'
 import { NoteField, Talk } from './Deck'
 import { cheer } from './Pictures'
@@ -12,7 +13,7 @@ import { num } from './format'
 import { lookAgain } from './map'
 import { sound } from './sound'
 import { S, answerFirm, askFirm, changed, switchTo, takeBack, useWorld } from './store'
-import { Btn, Figures, Icon, Item, Money, Note, Say, Sheet, Tile, Why } from './ui'
+import { Btn, Figures, Icon, Item, Money, Note, Say, Seg, Sheet, Tile, Why } from './ui'
 
 const YOURS = 1 - THEIRS, LEAST = 0.5, MOST = 3
 const first = (c) => (c.by || 'They').split(' ')[0]
@@ -39,18 +40,19 @@ function Bid({ list, waits: w, toast }) { // the offer that is still open, and t
   )
 }
 export function BuyFirm({ c, toast, onClose }) { // c: a startup from the list, or from its own page
-  const { data } = useFirms(), team = Object.keys(useWorld().game?.crew || {}).length > 0, worth = data?.list.find((x) => x.id === c.id)?.value ?? c.value, least = c.game ? worth : Math.ceil(worth * LEAST), [named, setPrice] = useState(0), price = named || worth, [note, setNote] = useState(''), [busy, setBusy] = useState(false), can = data && (c.game ? data.can : data.earned), short = data ? least - can : 0, dear = data && price > can, waits = !c.game && data?.waits
-  const go = async () => { setBusy(true); try { const r = await askFirm(c.id, price, note.trim()); sound('claim'); if (r?.waits) toast('send', 'Asked. Your co-founders have three days to answer.'); else if (!c.game) toast('shake', `${c.name}: your offer is on its way.`); onClose() } catch (e) { toast('close', e.message); setBusy(false) } }
+  const { data } = useFirms(), team = Object.keys(useWorld().game?.crew || {}).length > 0, worth = data?.list.find((x) => x.id === c.id)?.value ?? c.value, least = c.game ? worth : Math.ceil(worth * LEAST), [named, setPrice] = useState(0), price = named || worth, [note, setNote] = useState(''), [busy, setBusy] = useState(false), firm = data && (c.game ? data.can : data.earned), [whose, setWhose] = useState(null), own = whose ?? !!(data && firm < least && data.mine >= least), can = own ? data.mine : firm, short = data ? least - can : 0, dear = data && price > can, waits = !c.game && data?.waits
+  const go = async () => { setBusy(true); try { const r = await askFirm(c.id, price, note.trim(), own); sound('claim'); if (r?.waits) toast('send', 'Asked. Your co-founders have three days to answer.'); else if (!c.game) toast('shake', `${c.name}: your offer is on its way.`); onClose() } catch (e) { toast('close', e.message); setBusy(false) } }
   return (
     <Sheet title={`Buy ${c.name}`} icon={<Tile biz={c.biz} hue={c.hue} size={48} />} sub={byWhom(c)} onClose={onClose}>
+      {data && !data.full && !waits && <Seg className="w-full" label="Whose money" value={own} onChange={setWhose} options={[[false, 'Company money'], [true, 'My own money']]} />}
       <Figures list={[c.game ? ['Its price', `§${num(worth)}`] : ['Worth', `§${num(worth)}`, 'acquisition'], ...(c.game ? [] : [['From', `§${num(least)}`]]), ['You can pay', data ? `§${num(can)}` : '…', '', short > 0 ? 'text-alert' : '']]} />
-      {short > 0 ? <p className="text-soft">Your company needs {c.game ? '' : 'to earn '}<Money n={short} className="font-medium text-ink" /> more{c.game ? ' in the bank' : ''} to buy it.</p>
+      {short > 0 ? <p className="text-soft">{own ? <>You need <Money n={short} className="font-medium text-ink" /> more on your own account.</> : <>Your company needs {c.game ? '' : 'to earn '}<Money n={short} className="font-medium text-ink" /> more{c.game ? ' in the bank' : ''} to buy it.</>}</p>
         : data?.full ? <p className="text-soft">{data.full}</p> : waits ? <Bid list={data.list} waits={waits} toast={toast} /> : <>
           {!c.game && <><Price label="Your offer" worth={worth} value={price} onChange={setPrice} /><NoteField value={note} onChange={setNote} /></>}
-          <Btn className="w-full" snd="" disabled={busy || !data || dear} data-cta="world_firm" onClick={go}><span>{dear ? 'More than you can pay' : <>{c.game ? (team ? 'Ask to buy for ' : 'Buy for ') : 'Offer '}<Money n={price} /></>}</span></Btn>
-          <p className="text-[0.8125rem] text-muted">{c.game && team ? 'Your co-founders have to agree. Then it is yours.' : c.game ? 'It is yours at once, with its products and its team.' : `${first(c)} can say yes, no, or write back with another price.`}</p>
+          <Btn className="w-full" snd="" disabled={busy || !data || dear} data-cta="world_firm" onClick={go}><span>{dear ? 'More than you can pay' : <>{c.game ? (team && !own ? 'Ask to buy for ' : 'Buy for ') : 'Offer '}<Money n={price} /></>}</span></Btn>
+          <p className="text-[0.8125rem] text-muted">{c.game && team && !own ? 'Your co-founders have to agree. Then it is yours.' : c.game ? `It is yours${own ? ' alone' : ''} at once, with its products and its team.` : `${first(c)} can say yes, no, or write back with another price.${own ? ' Then it is yours alone.' : ''}`}</p>
         </>}
-      {!c.game && data?.can > can && <p className="text-[0.8125rem] text-muted">Only money your company has earned buys another founder's company. Fund money and loans don't count.</p>}
+      {!c.game && !own && data?.can > can && <p className="text-[0.8125rem] text-muted">Only money your company has earned, or your own, buys another founder's company. Fund money and loans don't count.</p>}
     </Sheet>
   )
 }
@@ -63,8 +65,8 @@ export function Market() { // Friends, Deals, "Buy a company": every company the
     <>
       <FirmAsks list={asked} />
       {w && !w.mine && <section className="w-box space-y-3 px-3.5 py-3.5" aria-label="Your offer"><Bid list={data.list} waits={w} toast={toast} /></section>}
-      <header className="flex items-baseline justify-between gap-3 px-1"><h1 className="font-display text-lg leading-tight">All companies<Why term="acquisition" /></h1><span className="text-[0.8125rem] text-muted">You can pay <Money n={data.can} className="text-soft" /></span></header>
-      <ul className="w-box w-list">{(all ? data.list : data.list.slice(0, SHOWN)).map((c) => { const short = c.least - (c.game ? data.can : data.earned); return <Item key={c.id} pic={<Tile biz={c.biz} hue={c.hue} />} dark={short > 0} name={c.name} sub={<>{byWhom(c)}<span className={`block ${short > 0 ? '' : 'text-go'}`}>{short > 0 ? <>You need {c.game ? '' : 'to earn '}<Money n={short} /> more</> : c.game ? 'You can buy it now' : <>Offers from <Money n={c.least} /></>}</span></>} onOpen={() => open({ firm: c })} right={<Money n={c.value} className="shrink-0 text-[0.9375rem] font-medium" />} /> })}</ul>
+      <header className="flex items-baseline justify-between gap-3 px-1"><h1 className="font-display text-lg leading-tight">All companies<Why term="acquisition" /></h1><span className="text-[0.8125rem] text-muted">You can pay <Money n={Math.max(data.can, data.mine)} className="text-soft" /></span></header>
+      <ul className="w-box w-list">{(all ? data.list : data.list.slice(0, SHOWN)).map((c) => { const short = c.least - Math.max(data.mine, c.game ? data.can : data.earned); return <Item key={c.id} pic={<Tile biz={c.biz} hue={c.hue} />} dark={short > 0} name={c.name} sub={<>{byWhom(c)}<span className={`block ${short > 0 ? '' : 'text-go'}`}>{short > 0 ? <>You need {c.game ? '' : 'to earn '}<Money n={short} /> more</> : c.game ? 'You can buy it now' : <>Offers from <Money n={c.least} /></>}</span></>} onOpen={() => open({ firm: c })} right={<Money n={c.value} className="shrink-0 text-[0.9375rem] font-medium" />} /> })}</ul>
       {!all && data.list.length > SHOWN && <Btn tone="quiet" className="w-full" onClick={() => setAll(true)}>Show all {data.list.length}</Btn>}
     </>
   )
@@ -74,11 +76,11 @@ function FirmAsk({ a }) { // "buy": somebody wants this company. "sell": the own
   const s = useWorld().game, { toast } = useOutletContext(), team = Object.keys(s.crew).length > 0, [sure, setSure] = useState(false), [other, setOther] = useState(false), [busy, setBusy] = useState(false), sells = a.kind === 'buy', them = a.who || {}, worth = a.worth || (sells ? fairOf(s) : them.value || a.price), [price, setPrice] = useState(a.price), [note, setNote] = useState(''), last = a.talk?.at(-1), names = sells ? [them.by || 'The buyer', 'You'] : ['You', them.by || 'The owner']
   const say = async (how, sum, words) => { setBusy(true); setSure(false); setOther(false); try { const r = await answerFirm(a, how, sum, words); if (r?.waits) { toast('send', 'Every co-founder has to agree now.'); setBusy(false) } else if (how === 'yes') { sound('stage'); cheer() } else toast('tick', how === 'no' ? 'You said no.' : 'Your answer is on its way.') } catch (e) { toast('close', e.message); setBusy(false) } }
   if (a.yes) return <Waits title={`${sells ? 'Selling' : 'Buying'} ${sells ? s.name : them.name || 'the company'} for §${num(a.price)}`} busy={busy} say={say} />
-  const yours = sells ? Math.max(0, afterLent(s, a.price - owes(s)).left) * s.own : 0
+  const part = sells ? Math.max(0, afterLent(s, a.price - owes(s)).left) * s.own : 0, yours = part - gainTax(part - (s.paid || 0) * s.own)
   return (
     <section className="w-box space-y-3 px-3.5 py-3.5">
       <h1 className="font-display text-lg leading-tight"><Say>{sells ? `${them.by || 'A founder'} wants to buy ${s.name} for §${num(a.price)}` : `${them.by || 'The founder'} asks for §${num(a.price)} for ${them.name || 'the company'}`}</Say><Why term="acquisition" /></h1>
-      <p className="text-soft"><Say>{sells ? `Worth §${num(worth)}. §${num(yours)} would be yours.${team ? ' Your co-founders get their part too, and have to agree.' : ''}` : `You offered §${num(a.was)}. It becomes another company of yours${team ? ', once your co-founders agree' : ''}.`}</Say></p>
+      <p className="text-soft"><Say>{sells ? `Worth §${num(worth)}. §${num(yours)} would be yours after tax.${team ? ' Your co-founders get their part too, and have to agree.' : ''}` : `You offered §${num(a.was)}. It becomes another company of yours${a.own ? ' alone, paid with your own money' : team ? ', once your co-founders agree' : ''}.`}</Say></p>
       {last?.[2] && <p><Note text={last[2]} from={them.by || 'They'} /></p>}
       <Talk list={a.talk?.map(([who, sum, words]) => [who, sum, 0, words])} me={sells ? 1 : 0} names={names} />
       <Btn className="w-full" snd="" disabled={busy} onClick={() => (sells ? setSure(true) : say('yes'))}><span>{sells ? 'Sell for ' : 'Pay '}<Money n={a.price} /></span></Btn>

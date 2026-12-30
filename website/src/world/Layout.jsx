@@ -351,7 +351,7 @@ const END = { // how a company was over: [title, what stands under it]
 function Sold({ toast }) { // the company is over: sold, bankrupt, or on the S Exchange
   const [busy, go] = useSwitch(toast)
   const { game: s, seat, own, user, garage } = useWorld(), o = s.over, navigate = useNavigate(), [tell, setTell] = useState(false), [title, sub] = (END[o.how] || END.sold)(s), broke = o.how === 'broke', theirs = seat >= 0, mine = theirs ? o.pays.reduce((n, [id, sum]) => n + (id === user ? sum : 0), 0) : o.stake
-  const figures = <Figures list={broke && !theirs ? [['Sold in a hurry', `§${num(o.value)}`], ['Debts', `§${num(Math.max(0, o.debts))}`], ['Yours', `§${num(mine)}`, '', 'text-go']] : [['It brought', `§${num(o.value)}`], ...(o.back ? [['Not earned', `−§${num(o.back)}`]] : []), ['Yours', `§${num(mine)}`, '', 'text-go']]} />
+  const figures = <Figures list={broke && !theirs ? [['Sold in a hurry', `§${num(o.value)}`], ['Debts', `§${num(Math.max(0, o.debts))}`], ['Yours', `§${num(mine)}`, '', 'text-go']] : [['It brought', `§${num(o.value)}`], ...(o.back ? [['Not earned', `−§${num(o.back)}`]] : []), ...(o.tax && !theirs ? [['Tax', `−§${num(o.tax)}`, 'gainstax']] : []), ['Yours', `§${num(mine)}`, '', 'text-go']]} />
   if (tell) return <Tell s={s} what={{ what: 'exit', by: S.buyer }} toast={toast} onClose={() => setTell(false)} />
   const other = !theirs && garage[0], next = () => navigate('/world/new'), save = !user && mine > 0
   return (
@@ -424,7 +424,7 @@ export default function Layout() {
   if (W.phase === 'old' || W.old) return <Frame><Card icon="gift" title="The game has something new" text="Load the page again to get it. Your startup is safe."><Btn onClick={() => window.location.reload()}>Load it</Btn></Card></Frame>
   if (W.phase === 'none') return <Navigate to="/world/new" replace state={state} />
   if (!s) return <Frame><Card icon="city" title="Opening your town" text="The shutters go up in a moment."><Stuck /></Card></Frame>
-  const scene = !page && !s.stage && !s.done.length ? 'new' : { india: 'map', '': 'town', ranks: 'town', life: 'town', friends: 'town', settings: 'list', s: 'town' }[page], over = page !== 's' && page !== 'settings'
+  const scene = !page && !s.stage && !s.done.length ? 'new' : { india: 'map', '': 'town', ranks: 'town', life: 'map', friends: 'town', settings: 'list', s: 'town' }[page], over = page !== 's' && page !== 'settings'
   const { tell, party: stage, storm } = sheet || {}, is = (name) => sheet?.[name]
   return (
     <Explains>{() => (

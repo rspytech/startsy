@@ -31,6 +31,8 @@ function said(l) { // [icon, title, text]
   if (l.kind === 'guide') return ['pin', `${l.who?.name || them} is in your city now`, 'You opened the door for them.']
   if (l.kind === 'friend') return ['people', l.what === 'host' ? `${them} is here because of you` : `${them} brought you here`]
   if (l.kind === 'present') return ['gift', 'A present from startsy', l.what]
+  if (l.kind === 'thing') return ['gift', `${them} gave you a present`]
+  if (l.kind === 'return') return ['gift', `${l.what} is back`, 'Your present could not be delivered.']
   if (l.kind === 'part') return ['safe', `${l.what} paid you`]
   if (l.kind === 'firm') return ['shop', `${l.does[0]?.[2] || l.what} is yours now`]
   if (l.kind === 'back') return ['bank', 'Back from a company you sold', 'Not earned, so it stays in the company.']
@@ -42,8 +44,8 @@ function said(l) { // [icon, title, text]
   return l.what === 'late' ? ['bank', 'Nobody answered in time', 'A small present instead.'] : ['bank', 'The startsy fund is in', l.does[0]?.[0] === 'round' && `§${num(l.does[0][1])} for ${pct(l.does[0][2])}`]
 }
 function Letter({ l, s, best }) {
-  const { toast, open } = useOutletContext(), [icon, title, text] = said(l), gains = effects(l.does, s)
-  const take = () => { if (!openLetter(l)) return toast('close', l.does[0]?.[0] === 'stake' ? 'There is not enough on your own account.' : 'That did not work. Load the page again.'); sound('claim'); cheer(); if (l.does[0]?.[0] === 'round') open({ tell: 'raise' }); else if (gains.length) toast('gift', gains.join(', ')) }
+  const { toast, open } = useOutletContext(), navigate = useNavigate(), [icon, title, text] = said(l), gains = effects(l.does, s)
+  const take = () => { if (!openLetter(l)) return toast('close', l.does[0]?.[0] === 'stake' ? 'There is not enough on your own account.' : 'That did not work. Load the page again.'); sound('claim'); cheer(); if (l.does[0]?.[0] === 'thing') navigate('/world/life', { state: { see: `${l.does[0][1][1]}:${l.does[0][1][0]}` } }); else if (l.does[0]?.[0] === 'round') open({ tell: 'raise' }); else if (gains.length) toast('gift', gains.join(', ')) }
   return <Item icon={icon} hue={l.kind === 'present' ? 1 : s.hue} name={title} sub={<>{text && <span className="mb-1.5 block"><Say>{text}</Say></span>}<Does list={l.does} s={s} />{l.note && <Note text={l.note} />}</>} right={<Btn small tone={best ? '' : 'quiet'} className="shrink-0" snd="" onClick={take}>{gains.length ? 'Take it' : 'Got it'}</Btn>} />
 }
 function Inbox({ s }) { // questions about a job, hands to shake, offers, then everything that brings something

@@ -6,6 +6,7 @@ import { WebUser } from "../../models/WebUser.js";
 import { DAY, HEADS, HOUR } from "../../world/numbers.js";
 import { calm, fairOf, leader, purseOf, repFor, repOf, sellable, vested } from "../../world/engine.js";
 import { num } from "../../world/money.js";
+import { gainTax, paidOut, sale } from "../../world/tax.js";
 import { emitTo } from "../live.js";
 import { authorCard } from "../shape.js";
 import { blockedIds, followedIds } from "../social.js";
@@ -114,12 +115,12 @@ export async function workplace(me) { // the startup somebody plays: the one the
   return me;
 }
 
-const paid = (d, id) => (d.game?.over?.pays || []).reduce((n, [x, sum]) => n + (x === String(id) ? sum : 0), 0); // what their part of a company that is over was worth
+const paid = (d, id, i = 1) => (d.game?.over?.pays || []).reduce((n, x) => n + (x[0] === String(id) ? x[i] || 0 : 0), 0); // what their part of a company that is over was worth, after tax. i = 2: the tax
 function ended(m, d, h) { // free again: what they have earned makes their name bigger (all their salaries together, so leaving and coming back gains nothing), and their own startup goes on exactly where it fell asleep
   const { name, biz, crew } = d?.game || {}, c = crew?.[h], me = m.game?.me || m.me;
   if (c) {
     const earned = Math.round(c[3] || 0), before = me.earned || 0, sum = paid(d, m._id), rep = repOf(before + earned) - repOf(before) + repFor(sum), part = d.game.over ? c[2] : vested(d.game, h); // c[3]: the salary of a job from before
-    Object.assign(me, { earned: before + earned, rep: (me.rep || 0) + rep, purse: purseOf(me) + sum, jobs: [...(me.jobs || []).slice(-4), { name, biz, h, days: Math.floor((d.game.t - c[1]) / (24 * HOUR)) + 1, earned: earned + sum, rep, ...(part && { part }) }] });
+    Object.assign(me, { earned: before + earned, rep: (me.rep || 0) + rep, purse: purseOf(me) + sum, tax: (me.tax || 0) + paid(d, m._id, 2), jobs: [...(me.jobs || []).slice(-4), { name, biz, h, days: Math.floor((d.game.t - c[1]) / (24 * HOUR)) + 1, earned: earned + sum, rep, ...(part && { part }) }] });
   }
   m.job = null;
   if (m.game) Object.assign(m, { openedAt: new Date(Date.now() - m.game.t * 1000), rev: m.rev + 1, sid: null, told: null });
@@ -127,7 +128,7 @@ function ended(m, d, h) { // free again: what they have earned makes their name 
 }
 const LEFT = { // [what the founder hears, what the other one hears]. part: what they keep of the company, or what it brought them
   left: (who, name, part) => [`${who} has left ${name}${part && ` and keeps ${part} of it`}. The job is open again.`],
-  out: (who, name, part, paid) => [null, `${name} goes on without you.${paid ? ` Your part of it was bought for ${bills(paid)}, on your own account now.` : ""}`],
+  out: (who, name, part, paid) => [null, `${name} goes on without you.${paid ? ` Your part of it was bought for ${bills(paid - gainTax(paid))} after tax, on your own account now.` : ""}`],
   over: (who, name) => [null, `${name} is closed. You are free again.`],
   sold: (who, name, part) => [null, `${name} has been sold${part && `, and your part of it brought you ${part}`}. You are free again.`],
   rules: (who, name) => [`New rules in startsy world: nobody works for a salary any more, so ${who} has left ${name}. Ask them to be your co-founder.`, `New rules in startsy world: nobody works for a salary any more. You are free again, and what you have earned at ${name} counts for your name.`],
@@ -179,11 +180,11 @@ export async function leave(id, how = "left", by, bought) { // somebody's job en
 export async function closed(d) { // the startup is over, sold or bankrupt: everybody who worked there is free and gets their part, and what the founder is known for stays
   const { over, name, biz, city, lent } = d.game, crew = people(d).slice(1), gaps = Object.keys(d.game.crew), by = over.how === "bought" && (await gameOf(over.by));
   for (const id of crew.concat(d.joins.map((j) => j[1]))) await leave(id, over.how === "broke" ? "broke" : "sold");
-  for (const id of new Set(over.pays.map(([id]) => id))) if (!crew.includes(id)) await payOut(id, paid(d, id), name);
-  if (by?.game) { const l = letterFor("firm", d._id, name, [["firm", String(d._id), name, biz, city, 0, over.value]]); l.does[0].push(takeOver(by, d.game, { openedAt: d.openedAt, paid: over.value, due: l.id, gaps })); post(by, l); } // another founder has bought it: it is theirs to run, and theirs to pay
+  for (const id of new Set(over.pays.map(([id]) => id))) if (!crew.includes(id)) await payOut(id, ["purse", paid(d, id), paid(d, id, 2)], name);
+  if (by?.game) { const l = letterFor("firm", d._id, name, [["firm", String(d._id), name, biz, city, 0, over.value]]); l.does[0].push(takeOver(by, d.game, { openedAt: d.openedAt, paid: over.value, due: l.id, gaps, mine: over.own })); if (over.own) l.does[0].push(1); post(by, l); } // another founder has bought it: it is theirs to run, and theirs to pay
   unpaid(d);
   if (d.boss) { // its founder plays another one, and hears of it there
-    if (await ends(d, over)) { if (over.stake) await payOut(String(d.boss), over.stake, name, true); note(d.boss, "world_team", null, `${name} ${over.how === "broke" ? "is bankrupt" : "is over"}${over.stake ? `. Your part of it brought you ${bills(over.stake)}` : ""}.`); }
+    if (await ends(d, over)) { if (over.stake) await payOut(String(d.boss), ["purse", over.stake, over.tax || 0], name, true); note(d.boss, "world_team", null, `${name} ${over.how === "broke" ? "is bankrupt" : "is over"}${over.stake ? `. Your part of it brought you ${bills(over.stake)}` : ""}.`); }
     const boss = d.boss; d.me = d.game.me; close(d); return giveBack(boss, { back: over.back, lent });
   }
   tell(d, "exit", over);
@@ -191,17 +192,19 @@ export async function closed(d) { // the startup is over, sold or bankrupt: ever
   show(d); touch(d, true);
   await giveBack(d._id, { back: over.back, lent });
 }
-export async function shareOut(d) { // a dividend: what belongs to the others who own a part of the company
-  const { owed, name } = d.game;
-  d.game.owed = {};
-  for (const [id, sum] of Object.entries(owed || {})) await payOut(id, sum, name, true);
+export async function shareOut(d) { // a dividend: what belongs to the others who own a part of the company; and what was paid for parts of it. Each with its own tax (tax.js)
+  const { owed, parts, name } = d.game;
+  Object.assign(d.game, { owed: {}, parts: {} });
+  for (const [id, sum] of Object.entries(owed || {})) await payOut(id, ["paid", sum], name, true);
+  for (const [id, sum] of Object.entries(parts || {})) await payOut(id, ["purse", sum - gainTax(sum), gainTax(sum)], name, true);
 }
-async function payOut(id, sum, name, quiet) { // somebody who had left before still owned a part of it
+export const owing = (s) => Object.keys(s.owed || {}).length + Object.keys(s.parts || {}).length > 0;
+async function payOut(id, does, name, quiet) { // somebody who had left before still owned a part of it
   const m = await gameOf(id);
   if (!m) return;
-  const old = quiet && m.letters.find((l) => l.kind === "part" && l.what === name); // many small dividends are one letter
-  if (old) { old.does[0][1] += sum; touch(m, true); } else if (m.game && !m.job) post(m, letterFor("part", null, name, [["purse", sum]])); else { const me = m.game?.me || m.me; me.purse = purseOf(me) + sum; show(m); touch(m, true); } // whoever plays at the moment has the newer copy of their own money
-  if (!quiet) note(id, "world_team", null, `${name} is over. The part you still had of it brought you ${bills(sum)}.`);
+  const old = quiet && m.letters.find((l) => l.kind === "part" && l.what === name && l.does[0][0] === does[0]); // many small dividends are one letter
+  if (old) { old.does[0] = [does[0], old.does[0][1] + does[1], ...(does[2] ? [(old.does[0][2] || 0) + does[2]] : old.does[0].slice(2))]; touch(m, true); } else if (m.game && !m.job) post(m, letterFor("part", null, name, [does])); else { const me = m.game?.me || m.me; if (does[0] === "paid") paidOut(me, does[1]); else sale(me, does[1], does[2] || 0); show(m); touch(m, true); } // whoever plays at the moment has the newer copy of their own money
+  if (!quiet) note(id, "world_team", null, `${name} is over. The part you still had of it brought you ${bills(does[1])}.`);
 }
 export async function apart(id, other) { // blocked: these two don't work together any more, and what they have asked each other is gone. Without other: suspended or deleted, whatever job they have or give ends
   const d = await gameOf(id);

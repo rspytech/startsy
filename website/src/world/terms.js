@@ -3,15 +3,17 @@
 // Offices, banks and apps have startsy names here, never real ones (founder, 2026-12-25): S Bank, S Tax, S Office, S Exchange, S Pay ...
 import { BUSINESSES } from '../../../web-backend/src/world/businesses.js'
 import { COVER } from '../../../web-backend/src/world/economy.js'
-import { CITY, brinkOf, calm, clock, crowd, fortune, live, runRate, scales, shares, payable, tradesOf, valueOf } from '../../../web-backend/src/world/engine.js'
+import { CITY, brinkOf, calm, clock, crowd, fortune, live, runRate, scales, shares, payable, taxOf, tradesOf, valueOf } from '../../../web-backend/src/world/engine.js'
 import { OFFICE } from '../../../web-backend/src/world/numbers.js'
 import { PAPERS } from '../../../web-backend/src/world/path.js'
+import { COMPANY, FREE_MONTHS } from '../../../web-backend/src/world/tax.js'
 import { num, pct, small } from './format'
+import { mine } from './store'
 
 export const cacOf = (r) => (r.paid ? r.ads / r.paid : 0)
 export const ltvOf = (r) => r.basket / (1 - r.back) // what a customer leaves over all their visits
 export const opexOf = (r) => r.pay + r.rent + r.ads
-export const spends = (r) => r.cogs + opexOf(r) + r.fee // everything that goes out in an hour
+export const spends = (r) => r.cogs + opexOf(r) + r.fee + (r.tax || 0) // everything that goes out in an hour
 export const runwayOf = (s, r) => (r.net < 0 ? s.cash / -r.net : Infinity) // in hours of the game
 export const TERMS = {
   revenue: ['Revenue', 'Everything customers pay you, before any cost comes off. Also called sales or the top line.', (s, r) => `§${num(r.rev)} an hour`, 'Serve more people, or sell them something dearer.'],
@@ -21,8 +23,8 @@ export const TERMS = {
   opex: ['OPEX', 'Operating expenses: what it costs to keep the doors open whether you sell or not. Salaries, rent and marketing.', (s, r) => `§${num(opexOf(r))} an hour`, 'A good Finance executive, fewer empty places, and no campaign that costs more than it brings.'],
   capex: ['CAPEX', 'Capital expenditure: money you spend once on something that keeps working for you, such as a machine, a new branch or an office.', (s) => `§${num(s.today[6])} today`, 'It takes cash now and comes back a little every hour. Buy first what pays back soonest.'],
   ebitda: ['EBITDA', 'Profit from running the business, before interest and tax: gross profit minus OPEX.', (s, r) => `§${num(r.gross - opexOf(r))} an hour`, 'Grow the gross profit faster than salaries, rent and marketing.'],
-  expenses: ['Expenses', 'Everything that goes out: COGS, salaries, rent, marketing and the loan. Revenue minus expenses is your net profit.', (s, r) => `§${num(spends(r))} an hour, of every 100 S bills you take in ${Math.round((spends(r) / Math.max(1, r.rev)) * 100)}`, 'Look at the biggest one first. Finance shows each of them.'],
-  net: ['Net profit', 'What is truly yours at the end, after every cost and the interest. The bottom line.', (s, r) => `§${num(r.net)} an hour`, 'It is the number that fills your bank.'],
+  expenses: ['Expenses', 'Everything that goes out: COGS, salaries, rent, marketing, the loan and tax. Revenue minus expenses is your net profit.', (s, r) => `§${num(spends(r))} an hour, of every 100 S bills you take in ${Math.round((spends(r) / Math.max(1, r.rev)) * 100)}`, 'Look at the biggest one first. Finance shows each of them.'],
+  net: ['Net profit', 'What is truly yours at the end, after every cost, the interest and the tax. The bottom line.', (s, r) => `§${num(r.net)} an hour`, 'It is the number that fills your bank.'],
   burn: ['Burn rate', 'How much more goes out than comes in. A startup burns cash when it grows faster than it earns.', (s, r) => (r.net < 0 ? `§${num(-r.net)} an hour` : 'None: you earn more than you spend'), 'Sell places nobody needs, pause weak campaigns, or bring more people.'],
   runway: ['Runway', 'How long your cash lasts at the present burn. When it is gone the company goes below zero, and too far below it is bankrupt.', (s, r) => (r.net < 0 ? `${small(runwayOf(s, r))} hours of the game` : 'Endless, because you make a profit'), 'Cut what costs more than it brings while it is still long.'],
   cac: ['CAC', 'Customer acquisition cost: what your marketing pays to win one new customer.', (s, r) => (r.paid ? `§${small(cacOf(r))} for each` : 'No marketing yet'), 'Use the channels that fit your customers and your city.'],
@@ -73,6 +75,10 @@ export const TERMS = {
   vesting: ['Vesting', 'A co-founder earns their part little by little, here over six real days. Whoever leaves early keeps what they have earned until then. Whoever is sent away gets paid for it.', null, 'It protects both sides.'],
   dividend: ['Dividend', 'What the company has earned itself, paid out to everybody who owns a part of it. Money from the startsy fund, loans and money put in stay in the company, and so do eight hours of bills.', (s) => `§${num(payable(s))} could be paid out`, 'What you take out is safe, but it can no longer make the company grow.'],
   networth: ['Net worth', 'Everything that is yours: your own account, the things you have bought, and your part of the company.', (s) => `§${num(fortune(s))}`, 'Grow the company, or sell it and start the next one.'],
+  companytax: ['Company tax', `A company pays a part of its net profit to the state. In India it is about 25%, and so it is here. It begins with the S Tax number. A certified startup pays none for its first ${FREE_MONTHS} months here; in India it can be three years.`, (s) => (taxOf(s).part ? `${COMPANY * 100}% of the net profit, §${num(s.tot.tax || 0)} so far` : 'None at the moment'), 'What you spend on growing makes the profit smaller, and the tax with it.'],
+  incometax: ['Income tax', 'What a company pays out to you is your income, and it is taxed in steps, as in India: nothing on the first §12 lakh, then 15%, 20%, 25%, and 30% on everything above §24 lakh.', () => `§${num(mine()?.income || 0)} paid out to you so far`, 'Money that stays in the company is not taxed as your income.'],
+  gainstax: ['Capital gains tax', 'Whoever sells a company, or a part of one, pays tax on what it brings above what it cost them. In India it is 12.5% for what somebody has owned for long, and so it is here.', null, 'No gain, no tax.'],
+  stax: ['S Tax on things', 'A tax that is inside the price of nearly everything in a shop, as in India: 5% on simple things, 18% on most, 40% on luxury. The shop collects it and passes it on.', () => `§${num(mine()?.tax || 0)} of tax paid by you in all`, 'Gifts for a city are free of it.'],
   bankrupt: ['Bankruptcy', 'A company that can\'t pay its bills. S Bank lets it go below zero by a tenth of what it is worth, or eight hours of bills if that is more. Then everything is sold in a hurry, the debts go first, and the owners get what is left.', (s, r) => (s.red ? `You are at −§${num(-s.cash)} of −§${num(brinkOf(s))}` : r.net < 0 ? `Your money lasts ${small(runwayOf(s, r))} more hours` : 'Far away: you make a profit'), 'Keep the bills of eight hours in the bank.'],
   acquisition: ['Acquisition', 'One company buys another one. Its people, products and cities come along, and the founder who sells gets the money. You run it next to your own: switch in Admin.', null, 'Its profit goes into its own bank, and you can take money out of it.'],
   payback: ['Payback period', 'How long it takes until a branch has earned what it has cost. This is real time, with the profit it would bring today.', null, 'The shorter, the better. A cheaper way in, or people who love what you sell.'],

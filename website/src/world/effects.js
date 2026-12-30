@@ -1,5 +1,6 @@
 // startsy world: what something brings or costs you, in a few words, always said the same way: surprises, issues, calamities, deals, letters.
-import { worthOf } from '../../../web-backend/src/world/engine.js'
+import { CITY, worthOf } from '../../../web-backend/src/world/engine.js'
+import { thing } from '../../../web-backend/src/world/life.js'
 import { num, real } from './format'
 
 const KIND = { all: 'Everything', want: 'Customers', cap: 'Capacity', cogs: 'COGS', bills: 'Bills' }
@@ -11,6 +12,8 @@ export function effect(d, s) {
   if (d[0] === 'cash' || d[0] === 'fund' || d[0] === 'round') return `+§${num(d[1])}`
   if (d[0] === 'back') return `+§${num(d[1])}`
   if (d[0] === 'purse') return `+§${num(d[1])} to your own account`
+  if (d[0] === 'paid') return `+§${num(d[1])} to your own account, less income tax`
+  if (d[0] === 'thing') return `${thing(d[1][0]).name} in ${CITY[d[1][1]].name}`
   if (d[0] === 'stake') return `${Math.round(d[2] * 1000) / 10}% of the company for §${num(d[3])}`
   if (d[0] === 'sold') return `+§${num(d[1])}, shared by everybody who owns a part`
   if (d[0] === 'firm') return !d[5] ? 'A company of your own to run' : `+§${num(d[5] * 0.35)} an hour, after its own people are paid`

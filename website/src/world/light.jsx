@@ -15,10 +15,9 @@ export const Say = ({ children }) => String(children).split(/(§|\d(?:[\d.,]*\d)
 
 // ---- a pixel picture that lives -------------------------------------------------------------------------------------------------------------------------
 // make(W, H) builds the stage once the size is known (it gets unit, the size of its pixels on the screen, and el, the element), draw(stage, g, t, dt) runs some 16 times a second while somebody can see it. One pixel of the picture is
-// always a whole number of pixels of the screen, so nothing gets blurred. low: the picture is at least so many of its own pixels high; close:
-// or one of its pixels is about so big on the screen, however big the picture is. A stage that says it is hurrying is drawn as often as the
-// screen can show it, and wake() draws it at once.
-export function Scene({ make, draw, low = 150, close = 0, kind = '', label, onTap, children, className = '', style }) {
+// always a whole number of pixels of the screen, so nothing gets blurred. low: the picture is at least so many of its own pixels high. A stage that says it is hurrying is drawn as often as the
+// screen can show it, and wake() draws it at once. fine: the stage gets every pixel of the screen, make(W, H, so many of them to a CSS pixel), and sees to its own size (art/city.js).
+export function Scene({ make, draw, low = 150, fine = false, kind = '', label, onTap, children, className = '', style }) {
   const box = useRef(null), canvas = useRef(null), now = useRef({}), stage = useRef(null)
   useLayoutEffect(() => { now.current = { make, draw, onTap } })
   useEffect(() => {
@@ -28,11 +27,11 @@ export function Scene({ make, draw, low = 150, close = 0, kind = '', label, onTa
     const size = () => {
       const dpr = window.devicePixelRatio || 1, w = el.clientWidth * dpr, h = el.clientHeight * dpr
       if (!w || !h) return
-      k = Math.max(1, close ? Math.round(close * dpr) : Math.min(Math.floor(w / 210), Math.floor(h / low)))
+      k = fine ? 1 : Math.max(1, Math.min(Math.floor(w / 210), Math.floor(h / low)))
       const W = Math.ceil(w / k), H = Math.ceil(h / k)
       if (stage.current && c.width === W && c.height === H) return
       c.width = W; c.height = H; c.style.width = `${(W * k) / dpr}px`; c.style.height = `${(H * k) / dpr}px`
-      try { stage.current = Object.assign(now.current.make(W, H), { unit: k / dpr, el, wake }) } catch (e) { stage.current = null; console.error(e) }
+      try { stage.current = Object.assign(now.current.make(W, H, dpr), { el, wake }, !fine && { unit: k / dpr }) } catch (e) { stage.current = null; console.error(e) }
       paint()
     }
     const wake = () => { next ||= requestAnimationFrame(paint) }
@@ -45,7 +44,7 @@ export function Scene({ make, draw, low = 150, close = 0, kind = '', label, onTa
     const ro = new ResizeObserver(size), io = new IntersectionObserver(([e]) => { seen = e.isIntersecting })
     ro.observe(el); io.observe(el); size(); loop()
     return () => { clearTimeout(timer); cancelAnimationFrame(next); ro.disconnect(); io.disconnect(); stage.current = null }
-  }, [low, close])
+  }, [low, fine])
   const press = (e) => { if (!now.current.onTap || !stage.current || e.button) return; const r = canvas.current.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; now.current.onTap(stage.current, x / stage.current.unit, y / stage.current.unit, x, y) }
   return (
     <div ref={box} className={`w-scene ${kind} ${className}`} style={style}>

@@ -2,10 +2,10 @@
 import { num } from './format'
 import { Money, Why } from './ui'
 
-// A row of the books is [revenue, COGS, salaries, rent, marketing, loan, CAPEX, other money] (engine.js: BOOK).
-export const hourOf = (r) => [r.rev, r.cogs, r.pay, r.rent, r.ads, r.fee, 0, 0]
-const COSTS = [[1, 'COGS', '#dcdfde', 'cogs'], [2, 'Salaries', '#a9adac', 'payroll'], [3, 'Rent and bills', '#7f8685', 'bills'], [4, 'Marketing', '#5d6463', 'cac'], [5, 'Loan', '#444a4a', 'emi']] // one ramp of greys: green is for what stays
-const net = (b) => b[0] - b[1] - b[2] - b[3] - b[4] - b[5]
+// A row of the books is [revenue, COGS, salaries, rent, marketing, loan, CAPEX, other money, tax] (engine.js: BOOK).
+export const hourOf = (r) => [r.rev, r.cogs, r.pay, r.rent, r.ads, r.fee, 0, 0, r.tax]
+const COSTS = [[1, 'COGS', '#dcdfde', 'cogs'], [2, 'Salaries', '#b3b7b6', 'payroll'], [3, 'Rent and bills', '#8e9493', 'bills'], [4, 'Marketing', '#6f7675', 'cac'], [5, 'Loan', '#555c5b', 'emi'], [8, 'Company tax', '#434948', 'companytax']] // one ramp of greys: green is for what stays
+const net = (b) => b[0] - b[1] - b[2] - b[3] - b[4] - b[5] - (b[8] || 0)
 
 export function Split({ b, list = true }) { // one bar: the costs, then what stays. list: 'costs' leaves out the first and the last line
   const left = net(b), all = Math.max(b[0], b[0] - left) || 1, parts = COSTS.filter(([k]) => b[k] >= 0.5)
@@ -25,7 +25,7 @@ export function Split({ b, list = true }) { // one bar: the costs, then what sta
 }
 // The statement as an accountant writes it. The bars show how each cost takes its piece from what is left.
 export function Statement({ b }) {
-  const [rev, cogs, pay, rent, ads, fee, capex, more] = b, gross = rev - cogs, ebitda = gross - pay - rent - ads, end = ebitda - fee, low = Math.min(0, end, ebitda), wide = Math.max(rev - low, 1)
+  const [rev, cogs, pay, rent, ads, fee, capex, more, tax = 0] = b, gross = rev - cogs, ebitda = gross - pay - rent - ads, end = ebitda - fee - tax, low = Math.min(0, end, ebitda), wide = Math.max(rev - low, 1)
   const row = (name, term, v, from, to, kind) => { // kind: sum, cost
     const sum = kind === 'sum'
     return (
@@ -46,7 +46,8 @@ export function Statement({ b }) {
         {row('Rent and bills', 'bills', rent, gross - pay - rent, gross - pay)}
         {row('Marketing', 'cac', ads, ebitda, ebitda + ads)}
         {row('EBITDA', 'ebitda', ebitda, 0, ebitda, 'sum')}
-        {fee >= 0.5 && row('Loan', 'emi', fee, end, ebitda)}
+        {fee >= 0.5 && row('Loan', 'emi', fee, ebitda - fee, ebitda)}
+        {tax >= 0.5 && row('Company tax', 'companytax', tax, end, ebitda - fee)}
         {row('Net profit', 'net', end, 0, end, 'sum')}
       </ul>
       {(capex >= 1 || Math.abs(more) >= 1) && <p className="mt-2 flex flex-wrap gap-x-5 gap-y-1 border-t border-line pt-2.5 text-[0.8125rem] text-muted"><span>CAPEX<Why term="capex" /> <Money n={-capex} className="text-soft" /></span><span>Goals, gifts and funding <Money n={more} plus className="text-soft" /></span></p>}

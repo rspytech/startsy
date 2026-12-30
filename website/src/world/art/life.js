@@ -1,13 +1,13 @@
-// startsy world: the pictures of what founders own (web-backend/src/world/life.js). They are drawn once on a PC (scripts/life-art.mjs): a large one of
-// each for the shop, and one sheet with all of them small for the living city, which only loads when a city has something to show.
+// startsy world: the pictures of what founders own (web-backend/src/world/life.js). They are drawn once on a PC (scripts/life-art.mjs), one of each for the
+// shop and for the living city, which only loads what stands there.
 // How transparent a point is says what it is: 255 as it is, 254 the buyer's colour, 253 a window (lit at night), less than that a shadow.
 import { HUES } from './iso'
-import AT from './life.json' // where each one is in the sheet: [x, y, width, height, and where the middle of its ground is]
+import AT from './life.json' // its picture in the city: [width, height, where the middle of its ground is (x, y), points to a unit of the city, 1 if it is another one than in the shop]
 
 export { AT }
 const RGB = HUES.map((pair) => pair.map((c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16))))
 const loaded = new Map()
-export const picture = (name) => { // name: an id of life.js, or "city" for the sheet
+export const picture = (name) => { // name: an id of life.js, or with "-1" at the end: turned, as it parks in the city
   if (!loaded.has(name)) loaded.set(name, (async () => {
     const img = new Image(), c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true })
     img.src = `${import.meta.env.BASE_URL}world/life/${name}.png`; await img.decode()
@@ -24,8 +24,14 @@ export function tint(data, i, hue, lit) { // one point in its colour, as a Stage
   } else if (lit && data[i + 3] === 253) { r = 255; g = 217; b = 138 }
   return ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0
 }
+export function dress(p, hue, lit, [R, G, B], flies) { // one for the city: in its colour and in the light of the hour, on a canvas, and which points are solid. What flies has no shadow under it
+  const out = new ImageData(p.width, p.height), to = new Uint32Array(out.data.buffer)
+  for (let i = 0; i < to.length; i++) { const a = p.data[i * 4 + 3]; if (a > 252) { const c = tint(p.data, i * 4, hue, lit); to[i] = ((255 << 24) | (B[(c >> 16) & 255] << 16) | (G[(c >> 8) & 255] << 8) | R[c & 255]) >>> 0 } else if (a && !flies) out.data[i * 4 + 3] = a }
+  return out
+}
 export async function paint(canvas, id, hue = 0) { // the large one, for the shop
   const p = await picture(id), out = new ImageData(p.width, p.height), to = new Uint32Array(out.data.buffer)
   for (let i = 0; i < to.length; i++) { const a = p.data[i * 4 + 3]; if (a > 252) to[i] = tint(p.data, i * 4, hue); else out.data[i * 4 + 3] = a }
   canvas.width = p.width; canvas.height = p.height; canvas.getContext('2d').putImageData(out, 0, 0)
+  if (canvas.clientHeight) canvas.style.imageRendering = canvas.clientHeight * (window.devicePixelRatio || 1) < p.height * 1.5 ? 'auto' : '' // smaller than it is: every point counts a little, instead of some of them not at all
 }

@@ -14,6 +14,7 @@ import { economy, envFor } from "./economy.js";
 import { age, came, gameOf, touch } from "./games.js";
 import { box, collect } from "./letters.js";
 import { arrived, split } from "./market.js";
+import { passOn } from "./presents.js";
 
 const GAP = 45, HERE = 45_000, TAPS = 12; // seconds without anybody until that is being away (as in the browser, store.js); how long somebody counts as here; taps a second
 const LIGHT = ["tap", "mend"]; // serving and repairing by hand: many times a second, and nothing the others have to see at once
@@ -27,7 +28,7 @@ const players = (d) => people(d).slice(d.boss ? 1 : 0); // and who has it open: 
 export const seatOf = (d, id) => (bossOf(d) === String(id) ? -1 : Number(crew(d).find(([, [who]]) => who === String(id))?.[0] ?? NaN));
 export const giftToday = (day) => [today(), today(Date.now() - 600_000)].includes(day); // yesterday's still counts for ten minutes
 
-export const dated = (move) => move[4] === undefined || giftToday(move[4]); // whatever is cheaper this week is cheaper today
+export const dated = (move) => (move[0] === "send" ? giftToday(move[3]) : move[4] === undefined || giftToday(move[4])); // whatever is cheaper this week is cheaper today
 
 export function heard(d, [kind, what, way]) { // what the rest of the world hears of it
   const s = d.game;
@@ -81,7 +82,7 @@ function allowed(d, seat, mine, move) { // what this person may do, with what on
      (seat >= 0 && !may(seat, move))) return null;
   if (LIGHT.includes(kind)) { const n = Math.floor(Math.min(kind === "tap" ? x : move[2], mine.taps)); if (!(n >= 1)) return null; mine.taps -= n; return kind === "tap" ? [kind, n, 1] : [kind, x, n, 1]; }
   if (kind === "gift") return giftToday(x) ? move : null;
-  if (kind === "buy") return dated(move) ? move : null;
+  if (kind === "buy" || kind === "send") return dated(move) ? move : null;
   if (kind !== "mail") return move;
   const letter = d.letters.find((l) => l.id === x);
   d.letters = d.letters.filter((l) => l !== letter);
@@ -104,6 +105,7 @@ export async function playing(id, said, closed, lapse) { // one message of a bro
     if (move) put(d, seat, k, move);
   }
   spread(d, all);
+  if (s.gave?.length) await passOn(d);
   if (s.over) { await closed(d); return { k: mine.k }; }
   if (moves.some(([, kind]) => !LIGHT.includes(kind))) show(d);
   touch(d);

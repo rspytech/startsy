@@ -50,8 +50,8 @@ async function ownPicture(s, { id, city, hue }) { // something the founder has b
   const c = document.createElement('canvas'), g = c.getContext('2d'), it = document.createElement('canvas'), x = thing(id)
   c.width = c.height = 1080
   await Promise.all([paint(it, id, hue), ...['400 72px Alata', '400 40px Roboto'].map((f) => document.fonts?.load(f).catch(() => {}))])
-  const k = Math.max(1, Math.floor(Math.min(960 / it.width, 680 / it.height)))
-  g.imageSmoothingEnabled = false
+  const fits = Math.min(960 / it.width, 740 / it.height), k = fits < 1 ? fits : Math.floor(fits)
+  g.imageSmoothingEnabled = fits < 1
   g.fillStyle = '#0a0a0a'; g.fillRect(0, 0, 1080, 1080); g.fillStyle = '#141515'; g.fillRect(40, 40, 1000, 780)
   g.drawImage(it, Math.round((1080 - it.width * k) / 2), Math.round(430 - (it.height * k) / 2), it.width * k, it.height * k)
   const text = (t, y, font, colour) => { g.font = font; g.fillStyle = colour; g.fillText(t, 60, y, 960) }

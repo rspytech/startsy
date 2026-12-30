@@ -6,6 +6,7 @@ import { USUAL, act, empty, valueOf } from "./engine.js";
 import { HARDER, VERSION } from "./numbers.js";
 
 export function renew(s) {
+  if (s.v < 6 && s.t) s.taxFrom = s.t; // there were no taxes: the free months of a certificate begin now
   if (s.v >= HARDER) { s.v = VERSION; return s; } // nothing to change: what came later is simply not there yet
   delete s.who; delete s.outside;
   Object.assign(s, { v: VERSION, old: s.team.flatMap((n, h) => (n ? [h] : [])), franchise: [], staff: {}, left: {}, hired: 0, holders: [], red: 0, asked: null, ev: null, evs: [] }); // old: the jobs startsy finds somebody for; whoever has this list is told once what is new. The questions are other ones now

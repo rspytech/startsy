@@ -45,6 +45,7 @@ export function useThings(id) {
   const known = useSyncExternalStore(subscribe, () => towns[id]?.things), yours = (mine()?.things || []).filter((x) => x[1] === id).sort((a, b) => b[3] - a[3])
   return [...yours.map(([what, , hue]) => ({ what, hue, id: S.user || 'me', mine: true })), ...(known || []).filter((x) => x[2] !== S.user).map(([what, hue, who, username, name]) => ({ what, hue, id: who, username, name }))]
 }
+export const useOnly = (id, what) => { const x = useSyncExternalStore(subscribe, () => towns[id]); return !!x?.things && ![...x.things, ...(x.more || [])].some((y) => y[0] === what && y[2] !== S.user) } // nobody else has one there
 export const useMore = (id) => (useSyncExternalStore(subscribe, () => towns[id]?.more) || []).filter((x) => x[2] !== S.user).map(([what, hue, who, username, name]) => ({ what, hue, id: who, username, name })) // what found no place in the picture
 // The neighbours who stand in your street: the biggest ones in your city, without yourself.
 export const nearby = (map, city, me) => (map.cities[city]?.top || []).filter((c) => c.id !== me).slice(0, 4)
