@@ -1,6 +1,6 @@
 // Several companies, one founder (2026-12-28: "you as the owner can run multiple companies"). The founder's record holds the one they play; the others wait in
 // d.garage: { id, what it looks like, asked, fund, sent } and
-//   game, openedAt, market   when nobody else is there: its team goes on as it does while a founder is away
+//   game, openedAt, market, links   when nobody else is there: its team goes on as it does while a founder is away
 //   at                       when it has co-founders: they go on playing it ("They need it open to keep playing"), in a record of its own with `boss`, the founder's id
 // What the founder has themselves (`me`: their money, name and badges) is always with the one they play.
 import crypto from "node:crypto";
@@ -74,10 +74,10 @@ export async function swap(id, which) { // another company from now on
     const shared = several(d), kept = { ...row(d.game, valueOf(d.game)), id: free(d), asked: about, fund: d.fund, sent: d.sent, ...(d.game.from && { from: d.game.from }) };
     if (shared) {
       present(d); spread(d);
-      Object.assign(seat, { boss: String(d._id), game: { ...d.game, me: { ...structuredClone(me), purse: 0, things: [], exits: [] } }, openedAt: d.openedAt, market: d.market, pay: d.pay, seenAt: d.seenAt, rev: 1 });
+      Object.assign(seat, { boss: String(d._id), game: { ...d.game, me: { ...structuredClone(me), purse: 0, things: [], exits: [] } }, openedAt: d.openedAt, market: d.market, links: d.links, pay: d.pay, seenAt: d.seenAt, rev: 1 });
       move(crew, seat._id); show(seat); touch(seat, true);
       rest.push({ ...kept, at: String(seat._id), rep: me.rep });
-    } else rest.push({ ...kept, game: JSON.stringify({ ...d.game, me: {} }), openedAt: d.openedAt, market: d.market });
+    } else rest.push({ ...kept, game: JSON.stringify({ ...d.game, me: {} }), openedAt: d.openedAt, market: d.market, links: d.links });
   }
   let from = x;
   if (there) {
@@ -88,7 +88,7 @@ export async function swap(id, which) { // another company from now on
   }
   const game = there ? there.game : renew(JSON.parse(x.game));
   game.me = me;
-  Object.assign(d, { game, garage: rest, openedAt: new Date(from.openedAt), market: from.market || [], pay: there?.pay || null, asked: [...d.asked.filter((a) => !about.includes(a)), ...(x.asked || [])], fund: x.fund || null, sent: x.sent || [], rev: d.rev + 1, sid: null, told: null });
+  Object.assign(d, { game, garage: rest, openedAt: new Date(from.openedAt), market: from.market || [], links: from.links || [], pay: there?.pay || null, asked: [...d.asked.filter((a) => !about.includes(a)), ...(x.asked || [])], fund: x.fund || null, sent: x.sent || [], rev: d.rev + 1, sid: null, told: null });
   if (there) close(there);
   show(d); touch(d, true);
   emitTo([...crew, ...theirs].map((m) => m._id), "world", {});

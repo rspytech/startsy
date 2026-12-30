@@ -52,9 +52,9 @@ export const TOPICS = [ // tips: [the stage it is good to know from, what Dot sa
   { id: 'deals', icon: 'shake', name: 'Friends and deals', tips: [
     [0, 'Every friend you bring makes you both 5% better for good. Up to ten count.'],
     [1, 'Cheer for another startup once a day. It brings both of you a little money.'],
-    [2, 'Give a partner exactly what they need, and your side of the deal costs you nothing.'],
-    [2, 'Every deal with the same partner makes the next one 5% stronger, up to 25%.'],
-    [2, 'A deal with a real founder brings a big order: serve 500 people together for a reward.'],
+    [2, 'In a deal another startup uses what you make, and you get a share of every sale.'],
+    [2, 'Offer less than the outside seller takes. Your customer saves, and you still earn.'],
+    [2, 'Suppliers run by real founders help twice as much as those run by the game.'],
     [2, 'An offer can go back and forth six times. Change the terms instead of saying no.'],
     [3, 'You can buy the company of another founder. Its profit then counts for yours.'],
     [2, 'Founders who play right now answer first. You find them under Friends.'],

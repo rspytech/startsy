@@ -6,7 +6,7 @@
 
 export const HOUR = 60, DAY = 24 * HOUR, OPENS = 8 * HOUR; // in seconds of play; a new startup opens its doors at 8 in the morning
 export const MONTH = 30, YEAR = 360; // in days: a month is twelve real hours
-export const VERSION = 4; // raise it when a number or a rule changes: a page with older rules is asked to load again
+export const VERSION = 5; // raise it when a number or a rule changes: a page with older rules is asked to load again
 export const HARDER = 2; // the version that let every team go once (since.js): only a startup from before it is changed
 export const hash = (a, b = 0, c = 0) => { // 0 to 1, always the same for the same three numbers
   let h = Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263) + Math.imul(c | 0, 1274126177);

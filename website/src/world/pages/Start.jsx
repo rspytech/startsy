@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useLoad } from '../../components/ui'
 import { useAuth } from '../../lib/auth'
-import { BUSINESSES, BUSINESS_IDS, FAVOURITE, LAYERS, feeds } from '../../../../web-backend/src/world/businesses.js'
+import { BUSINESSES, BUSINESS_IDS, FAVOURITE, LAYERS } from '../../../../web-backend/src/world/businesses.js'
+import { NEEDS, feeds } from '../../../../web-backend/src/world/supply.js'
 import { CITIES } from '../../../../web-backend/src/world/cities.js'
 import { CITY, matchOf, purseOf } from '../../../../web-backend/src/world/engine.js'
 import { CAPITAL } from '../../../../web-backend/src/world/numbers.js'
@@ -31,7 +32,7 @@ const NONE = {}
 
 // ---- 1: what -------------------------------------------------------------------------------------------------------------------------------------
 function About({ biz, onClose, take }) { // one business: what it is, the six things it will sell, and behind a tap whom it needs
-  const b = BUSINESSES[biz], L = LAYERS[b.layer], from = BUSINESS_IDS.filter((x) => feeds(x, biz))
+  const b = BUSINESSES[biz], L = LAYERS[b.layer], to = BUSINESS_IDS.filter((x) => feeds(biz, x))
   return (
     <Sheet title={b.name} sub={b.tag} onClose={onClose} picture={<Model s={{ biz, city: 'pune', hue: 0, stage: 6 }} height="min(210px, 27svh)" pay />}>
       <ol className="grid grid-cols-3 gap-2 text-center">{b.lines.map((l, i) => <li key={l.name} className="flex flex-col items-center gap-1.5 text-[0.8125rem] leading-tight text-soft"><Tile icon={l.icon} size={44} dark={i > 0} />{l.name}</li>)}</ol>
@@ -39,8 +40,8 @@ function About({ biz, onClose, take }) { // one business: what it is, the six th
         <p className="mb-3 text-sm text-soft">{b.what}</p>
         <ul className="space-y-1.5 text-sm text-soft">
           <li><span className="text-muted">Your first price</span> <Money n={b.lines[0].price[0]} /></li>
-          {b.feeds.length > 0 && <li><span className="text-muted">You supply</span> {listed(b.feeds)}<Why term="synergy" /></li>}
-          {from.length > 0 && <li><span className="text-muted">You need</span> {listed(from)}</li>}
+          {to.length > 0 && <li><span className="text-muted">You supply</span> {listed(to)}<Why term="synergy" /></li>}
+          <li><span className="text-muted">You need</span> {listed(NEEDS[biz])}</li>
           <li><span className="text-muted">Your best people</span> {lower(TEAM[L.heads[0]][0])} and {lower(TEAM[L.heads[1]][0])}, {Math.round((FAVOURITE - 1) * 100)}% better here</li>
         </ul>
       </Fold>

@@ -16,7 +16,7 @@ const KEY = 'startsy.world', AWAY = 45, SYNC = 28_000, SEAL = 600, GUEST_PLAYS =
 const sid = Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => (b % 36).toString(36)).join('') + '00' // this window
 const blank = () => ({
   phase: 'loading', // loading, none (no startup yet), ready
-  user: null, game: null, letters: [], asked: [], sent: [], orders: [], mate: null, fund: null, pay: null, owners: [], garage: [], online: 0, news: [], me: {}, day: Math.floor((Date.now() + 5.5 * 36e5) / 864e5),
+  user: null, game: null, letters: [], asked: [], sent: [], mate: null, fund: null, pay: null, owners: [], garage: [], online: 0, news: [], me: {}, day: Math.floor((Date.now() + 5.5 * 36e5) / 864e5),
   report: null, // what happened while the player was away
   elsewhere: false, old: false, off: false, wall: false, // another window plays; the rules have changed; the server can't be reached; a guest must save now
   crew: null, seat: -1, here: [], last: null, // who runs this startup together (null: one alone), the player's own department (-1: the founder), who is here now, what somebody else has just done
@@ -149,7 +149,6 @@ function flush() {
   if (taps && s.tapAt !== s.t) {
     const n = Math.min(12, taps); taps = 0
     if (count('tap', n)?.rush) tell('rush')
-    if (S.orders.some((o) => !o.full && !orderNow(o).left && (o.full = true))) nextSync = Math.min(nextSync, Date.now() + (T ? 3500 : 800)) // the last customer of a big order: the server should know at once
   }
   if (mends && s.mendAt !== s.t) { const [k, n] = mends; mends = null; if (count('mend', k, n)?.left === 0) tell('fixed') }
 }
@@ -201,7 +200,7 @@ function take(x, sent) { // what every answer brings
   const old = posted && new Set([...S.letters, ...S.asked].map((y) => y.id)), fresh = (list) => old && list.find((y) => !old.has(y.id)) // what was there before the page opened only shows as a number
   if (x.letters) { posted = true; S.letters = x.letters.filter((l) => !read.has(l.id)); const one = fresh(S.letters); if (one) tell('letter', one) }
   if (x.asked) { S.asked = x.asked; const one = fresh(x.asked); if (one) tell('asked', one) }
-  for (const k of ['sent', 'orders', 'mate', 'fund', 'pay', 'owners', 'garage', 'me', 'online', 'day', 'here']) if (x[k] !== undefined) S[k] = x[k]
+  for (const k of ['sent', 'mate', 'fund', 'pay', 'owners', 'garage', 'me', 'online', 'day', 'here']) if (x[k] !== undefined) S[k] = x[k]
   news(x.news); hear(x.env)
   if (S.letters.some(sale)) setTimeout(sold, 0) // once the game stands
   S.off = false; fails = 0
@@ -400,7 +399,7 @@ export async function over(how) { // restart: the startup goes, what you are kno
   const me = S.game?.me || S.me
   if (S.user) await api('/world/over', { method: 'POST', body: { how } })
   forget()
-  Object.assign(S, { game: null, phase: 'none', report: null, letters: [], asked: [], sent: [], orders: [], wall: false, me: how === 'erase' ? {} : me })
+  Object.assign(S, { game: null, phase: 'none', report: null, letters: [], asked: [], sent: [], wall: false, me: how === 'erase' ? {} : me })
   changed()
 }
 export async function rename(name) {
@@ -419,23 +418,25 @@ export function openLetter(l) { // a present is unpacked
   return r
 }
 export async function cheer(id) { const { letter } = await api('/world/cheer', { method: 'POST', body: { id } }); return S.game && letter && can('mail') ? openLetter(letter) : null } // a builder's own letters wait with their own startup
-// Deals (Deals.jsx). Terms are written as whoever holds them sees them: web-backend/src/world/deals.js.
-const offered = (who, terms) => { S.sent = [...S.sent.filter((x) => x.to !== who.id), { to: who.id, at: Date.now(), terms, who }] }
-const signed = (letter, who) => { const l = { ...letter, who }; if (!S.letters.some((x) => x.id === l.id)) S.letters = [...S.letters, l]; return l } // both have one, and the deal begins when it is opened
-export async function offerDeal(who, terms) { // gives { say, terms, left } or { letter } from a startup run by the game
-  const x = await api('/world/deal', { method: 'POST', body: { id: who.id, terms } })
-  if (x.letter) x.letter = signed(x.letter, null); else if (!x.say) offered(who, terms)
+// Deals (Deals.jsx). buys is always seen from here: 1 when this startup is the customer.
+const offered = (who, more) => { S.sent = [...S.sent.filter((x) => x.to !== who.id), { to: who.id, at: Date.now(), ...more, who }] }
+const signed = (letter, who) => { const l = { ...letter, who }; if (!S.letters.some((x) => x.id === l.id)) S.letters = [...S.letters, l]; return l } // both have one
+export async function offerDeal(who, buys, rate, note) { // gives { say, rate, left } or { letter } from a startup run by the game
+  const x = await api('/world/deal', { method: 'POST', body: { id: who.id, buys: !!buys, rate, ...(note && { note }) } })
+  if (x.letter) { x.letter = signed(x.letter, null); nextSync = 0 } else if (!x.say) offered(who, { buys, rate })
   changed()
   return x
 }
-export async function answerDeal(a, how, terms) { // yes gives the letter; change: it goes back with other terms
+export async function answerDeal(a, how, rate, note) { // yes gives the letter; change: it goes back with another share
   const gone = () => { S.asked = S.asked.filter((x) => x.id !== a.id); changed() }
-  const { letter } = await api('/world/deal/answer', { method: 'POST', body: { id: a.id, how, ...(terms && { terms }) } }).catch((e) => { if (e.status === 404) gone(); throw e })
-  if (how === 'change') offered(a.who, terms)
+  const { letter } = await api('/world/deal/answer', { method: 'POST', body: { id: a.id, how, ...(rate && { rate }), ...(note && { note }) } }).catch((e) => { if (e.status === 404 || e.status === 409) gone(); throw e })
+  if (how === 'change') offered(a.who, { buys: a.buys, rate, ...(a.c && { c: a.c }) }); else if (how === 'yes') nextSync = 0 // the deal comes with the next answer
   const l = letter && signed(letter, a.who)
   gone()
   return l
 }
+export async function repriceDeal(x, who, rate, note) { const r = await api('/world/deal/price', { method: 'POST', body: { c: x.c, rate, ...(note && { note }) } }); if (r.done) nextSync = 0; else offered(who, { buys: x.buys, rate, c: x.c }); changed(); return r }
+export async function endDeal(x) { const { to } = await api('/world/deal/end', { method: 'POST', body: { c: x.c } }); nextSync = 0; changed(); return { now: to <= Date.now() + 6e4 } }
 export async function askFirm(id, price, note) { // to buy a company (Firms.jsx). One that is run by the game is theirs at once: the letter comes with the next answer
   await sync() // the server looks at its own copy
   const r = await api('/world/firm', { method: 'POST', body: { id, price, ...(note && { note }) } })
@@ -471,8 +472,6 @@ export async function answerStake(a, how, terms) {
   gone()
   if (letter) openLetter(signed(letter, null)); else if (how === 'yes') await afresh()
 }
-export async function nudge(o) { await api('/world/deal/nudge', { method: 'POST', body: { id: o.id } }); S.orders = S.orders.map((x) => (x.id === o.id ? { ...x, told: true } : x)); changed() }
-export const orderNow = (o) => { const me = Math.min(o.most, Math.max(o.me, S.game.tot.taps - o.base)); return { ...o, me, left: Math.max(0, o.of - me - o.they) } } // with what this browser has served since the server last looked
 export async function askFund(what) { // { show, sum, part in percent, use, note } of web-backend/src/world/fund.js
   await sync() // the fund looks at the server's copy
   S.fund = (await api('/world/fund', { method: 'POST', body: what })).fund

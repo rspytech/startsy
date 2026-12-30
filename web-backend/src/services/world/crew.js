@@ -187,7 +187,7 @@ export async function closed(d) { // the startup is over, sold or bankrupt: ever
     const boss = d.boss; d.me = d.game.me; close(d); return giveBack(boss, { back: over.back, lent });
   }
   tell(d, "exit", over);
-  Object.assign(d, { me: d.game.me, game: null, joins: [], ...(d.fund?.status === "open" && { fund: { ...d.fund, status: "gone" } }) });
+  Object.assign(d, { me: d.game.me, game: null, joins: [], links: [], ...(d.fund?.status === "open" && { fund: { ...d.fund, status: "gone" } }) });
   show(d); touch(d, true);
   await giveBack(d._id, { back: over.back, lent });
 }
@@ -207,7 +207,7 @@ export async function apart(id, other) { // blocked: these two don't work togeth
   const d = await gameOf(id);
   if (!d) return;
   await Promise.all([board(), economy()]);
-  for (const [x, y] of other ? [[d, String(other)], [await gameOf(other), String(id)]] : []) if (x) { x.asked = x.asked.filter((a) => a.from !== y); x.sent = x.sent.filter((o) => o.to !== y); touch(x, true); }
+  for (const [x, y] of other ? [[d, String(other)], [await gameOf(other), String(id)]] : []) if (x) { x.asked = x.asked.filter((a) => a.from !== y); x.sent = x.sent.filter((o) => o.to !== y); x.links = x.links.filter((l) => l.id !== y); touch(x, true); }
   const at = d.job && (await gameOf(d.job.at));
   if (d.job && (!other || !at || bossOf(at) === String(other))) await leave(id);
   for (const y of await branches(d)) for (const x of people(y).slice(1)) if (!other || x === String(other)) await leave(x, other ? "left" : "over");

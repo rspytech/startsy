@@ -219,7 +219,7 @@ function Over({ toast, open }) { // on the left the day and what is going on, on
       </div>
       <div className="absolute right-2 top-2">
         {e ? sign(`Something has happened: ${e.title}`, e.icon, '#f26d6d', () => open('event'), true, <span className="absolute inset-x-0 bottom-0 h-1 origin-left bg-alert" style={{ transform: `scaleX(${Math.max(0, (s.ev[1] - s.t) / 90)})` }} />)
-          : knock ? sign(knock.terms ? `An offer from ${knock.who.name}` : `${signed(knock).name} has signed. Shake hands`, 'shake', '#f0bf45', () => open(knockOn(knock)), true)
+          : knock ? sign(knock.rate ? `An offer from ${knock.who.name}` : `${signed(knock).name} said yes. Shake hands`, 'shake', '#f0bf45', () => open(knockOn(knock)), true)
           : s.stage >= GIFT_FROM && day > s.me.gift[0] && can('gift') ? sign("Today's gift", 'gift', '#f0bf45', present, true)
             : working(s) && s.t >= s.moveAt && can('move') && sign(`Start your own campaign: ${name}`, 'horn', '#00de62', move)}
       </div>
@@ -397,7 +397,7 @@ export default function Layout() {
     if (kind === 'stage') { sound('stage'); party(what) } // somebody else has moved the startup up
     if (kind === 'asked' && what.kind.startsWith('stake')) { sound('letter'); return news('shake', `${what.who?.by || 'Somebody'} has an offer for a part of the company.`) }
     if (kind === 'asked' && what.kind === 'pay') { sound('letter'); return news('bill', `${what.who?.by || 'Somebody'} wants to pay out §${num(what.sum)}. Everybody has to agree.`) }
-    if (kind === 'letter' || kind === 'asked') { const p = signed(what), deal = what.kind === 'deal' && what.who?.biz; sound('letter'); news(p || deal ? 'shake' : 'letter', p ? `${p.name} has signed. Shake hands, and it starts.` : kind === 'asked' && deal ? `${what.who.name} has an offer for you.` : 'Something has come for you.') }
+    if (kind === 'letter' || kind === 'asked') { const p = signed(what), deal = what.kind === 'deal' && what.who?.biz; sound('letter'); news(p || deal ? 'shake' : 'letter', p ? `${p.name} said yes. Your deal runs.` : kind === 'asked' && deal ? `${what.who.name} has an offer for you.` : 'Something has come for you.') }
     if (kind === 'rush') sound('rush')
     if (kind === 'fixed') { sound('claim'); cheer(); toast('tick', 'Solved. Everything runs again.') }
     if (kind === 'toast') toast(...what)
@@ -446,7 +446,7 @@ export default function Layout() {
               : stage ? <Party stage={stage} onClose={close} tell={() => setSheet({ tell: 'stage' })} />
                 : is('event') ? <Event onClose={close} /> : is('fix') ? <Fix onClose={close} /> : storm ? <Storm id={storm} onClose={close} />
                   : is('hint') ? <Hint onClose={close} show={show} open={open} /> : is('road') ? <Road onClose={close} show={show} /> : is('hour') ? <Hour onClose={close} /> : is('leaks') ? <Leaks show={show} open={open} onClose={close} />
-                    : sheet?.deal ? <Deal key={sheet.deal.a?.id || sheet.deal.who.id} {...sheet.deal} toast={toast} open={open} onClose={close} /> : sheet?.shake ? <Shake key={sheet.shake.id} l={sheet.shake} toast={toast} open={open} serve={() => { close(); show({ spot: 'serve' }) }} onClose={close} />
+                    : sheet?.deal ? <Deal key={sheet.deal.a?.id || sheet.deal.who.id} {...sheet.deal} toast={toast} open={open} onClose={close} /> : sheet?.shake ? <Shake key={sheet.shake.id} l={sheet.shake} toast={toast} open={open} onClose={close} />
                     : sheet?.firm ? <BuyFirm c={sheet.firm} toast={toast} onClose={close} /> : is('now') ? <Now onClose={close} open={open} /> : is('menu') ? <Menu onClose={close} open={open} /> : is('badges') ? <Badges onClose={close} />
                     : is('friend') ? <AddFriend toast={toast} onClose={close} /> : sheet?.tips ? <Tips at={sheet.tips} open={open} onClose={close} /> : null}
       </div>

@@ -7,7 +7,8 @@ import { api } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 import { BUSINESSES } from '../../../../web-backend/src/world/businesses.js'
 import { OPEN } from '../../../../web-backend/src/world/deals.js'
-import { CITY, clock, dealsOf, shares } from '../../../../web-backend/src/world/engine.js'
+import { trades } from '../../../../web-backend/src/world/supply.js'
+import { CITY, clock, shares, tradesOf } from '../../../../web-backend/src/world/engine.js'
 import { BADGES, STAGES } from '../../../../web-backend/src/world/path.js'
 import { rivalsAt } from '../../../../web-backend/src/world/rivals.js'
 import { called } from '../Crew'
@@ -20,7 +21,7 @@ import Tell from '../Tell'
 import { Owns } from '../Things'
 import { HUES } from '../art/iso'
 import { meOf } from '../art/picture'
-import { many, num, real } from '../format'
+import { many, num } from '../format'
 import { nearby, pathOf, useMap } from '../map'
 import { sound } from '../sound'
 import { brief } from '../steps'
@@ -61,14 +62,14 @@ function Rich({ rich }) { // what the founder has of their own. Visitors without
 }
 function Startup({ c, s }) { // s: my own, if I have one
   const W = useWorld(), { toast, open } = useOutletContext(), { user } = useAuth(), [tell, setTell] = useState(false), B = BUSINESSES[c.biz], sells = c.game ? Math.min(B.lines.length, c.stage + 1) : c.lines
-  const where = c.at?.map((x) => CITY[x].name) || [CITY[c.city].name], more = where.length - 4, trade = user && s && W.seat < 0 && !c.isMine, ready = trade && Math.min(s.stage, c.stage) >= OPEN, deal = trade && dealsOf(s).find((d) => d.id === c.id), knock = trade && knocks(W).find((x) => (signed(x)?.id || x.who.id) === c.id), asked = trade && W.sent.some((x) => x.to === c.id && !x.no), duel = s && !c.isMine && c.biz === s.biz && shares(s).find((x) => (c.at || [c.city]).includes(x.city))
-  const offer = ready && (knock || !deal), facts = [ // a deal is one at a time with everybody
+  const where = c.at?.map((x) => CITY[x].name) || [CITY[c.city].name], more = where.length - 4, trade = user && s && W.seat < 0 && !c.isMine, ready = trade && Math.min(s.stage, c.stage) >= OPEN && trades(s.biz, c.biz), deal = trade && tradesOf(s).find((d) => d.id === c.id), knock = trade && knocks(W).find((x) => (signed(x)?.id || x.who.id) === c.id), asked = trade && W.sent.some((x) => x.to === c.id && !x.no), duel = s && !c.isMine && c.biz === s.biz && shares(s).find((x) => (c.at || [c.city]).includes(x.city))
+  const offer = ready && (knock || !deal), facts = [ // one deal is enough for this page; the others are in Friends
     ['pin', more > 0 ? `${where.slice(0, 4).join(', ')} and ${many(more, 'more city', 'more cities')}` : where.join(', ').replace(/, ([^,]*)$/, ' and $1')],
     !c.game && ['clock', `Open for ${many(c.day, 'day')}`],
     c.rounds > 0 && ['shake', `${many(c.rounds, 'funding round')} closed, ${c.own}% still belongs to the founder`, 'dilution'],
     c.rep > 0 && ['trophy', `${num(c.rep)} reputation from earlier startups`, 'reputation'],
     c.first && ['crown', `Number one in ${CITY[c.city].name}`],
-    deal ? ['shake', `Your deal runs for another ${real(deal.to - s.t)}`, 'goodwill'] : trade && !ready && ['shake', `A deal is possible once somebody works for ${s.stage < OPEN ? 'you' : c.name}`, 'goodwill'],
+    deal ? ['shake', deal.buys ? 'They supply you' : 'They are your customer', 'goodwill'] : trade && Math.min(s.stage, c.stage) < OPEN && ['shake', `A deal is possible once somebody works for ${s.stage < OPEN ? 'you' : c.name}`, 'goodwill'],
   ].filter(Boolean)
   return (
     <>
@@ -79,7 +80,7 @@ function Startup({ c, s }) { // s: my own, if I have one
         </header>
         {!s && <p className="px-1 text-soft">startsy world is a free game. Pick a business and a city, serve your first customer by hand, and build it up to a tower.{!c.game && ` With ${c.name} next door you both get a head start.`}</p>}
         <Figures list={c.game ? [['Worth', `§${num(c.value)}`, 'valuation'], ['Stage', `${c.stage + 1} of ${STAGES.length}`]] : [['Worth', `§${num(c.value)}`, 'valuation'], ['An hour', `§${num(c.net)}`, 'net', c.net < 0 ? 'text-alert' : ''], ['Rating', c.star.toFixed(1), 'rating']]} />
-        {c.isMine ? S.seat < 0 && <Btn onClick={() => setTell(true)}><Icon name="share" size={18} />Tell others</Btn> : user && (offer || !c.game) && <div className="flex gap-2">{offer && <Btn className="flex-1 max-[359px]:!px-3" disabled={!knock && asked} data-cta="world_deal" onClick={() => open(knock ? knockOn(knock) : { deal: { who: c } })}><Icon name="shake" size={18} />{!knock ? (asked ? 'Offered' : 'Offer a deal') : knock.terms ? 'See their offer' : 'Shake hands'}</Btn>}{!c.game && <Cheer c={c} tone={offer ? 'quiet' : ''} />}</div>}
+        {c.isMine ? S.seat < 0 && <Btn onClick={() => setTell(true)}><Icon name="share" size={18} />Tell others</Btn> : user && (offer || !c.game) && <div className="flex gap-2">{offer && <Btn className="flex-1 max-[359px]:!px-3" disabled={!knock && asked} data-cta="world_deal" onClick={() => open(knock ? knockOn(knock) : { deal: { who: c } })}><Icon name="shake" size={18} />{!knock ? (asked ? 'Offered' : 'Offer a deal') : knock.rate ? 'See their offer' : 'Shake hands'}</Btn>}{!c.game && <Cheer c={c} tone={offer ? 'quiet' : ''} />}</div>}
         {trade && c.value > 0 && <Btn tone="quiet" onClick={() => open({ firm: c })}>Buy this company</Btn>}
         {duel && <ul className="w-box w-list"><Rival s={s} x={duel} name={`Rivals in ${CITY[duel.city].name}`} sub="Your part of the customers" icon="people" /></ul>}
         {c.who && (!c.isMine || c.crew?.length > 0) && <ul className="w-box w-list">{!c.isMine && <Item pic={<Avatar user={c.who} size={44} />} name={called(c.who)} sub={`Founder, @${c.who.username}${c.social.followsViewer ? ', follows you' : ''}`} to={`/u/${c.who.username}`} right={<Follow who={c.who} social={c.social} toast={toast} />} />}{c.crew?.map((p) => <Item key={p.id} pic={<Avatar user={p} size={44} />} name={called(p)} sub={p.job} to={`/u/${p.username}`} right={<Icon name="right" size={18} className="text-muted" />} />)}</ul>}

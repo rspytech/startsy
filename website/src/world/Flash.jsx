@@ -3,6 +3,7 @@
 // second half a tip, or a founder who is playing right now. The clock of the startup says when, so nothing has to be remembered.
 import { useNavigate } from 'react-router-dom'
 import { OPEN } from '../../../web-backend/src/world/deals.js'
+import { trades } from '../../../web-backend/src/world/supply.js'
 import { lonely } from './Invite'
 import { pathOf } from './map'
 import { useWorld } from './store'
@@ -17,7 +18,7 @@ export function Flash({ open }) {
   )
   if (at < 30 || at >= 43) return null
   if (who && n % 2) {
-    const deal = s.stage >= OPEN && who.stage >= OPEN
+    const deal = s.stage >= OPEN && who.stage >= OPEN && trades(s.biz, who.biz)
     return <Sign cta="world_mate" onClick={() => (deal ? open({ deal: { who } }) : navigate(pathOf(who)))}><Tile biz={who.biz} hue={who.hue} size={34} /><span><b className="block font-medium">{who.by} is playing right now</b><span className="text-soft">{who.name}. {deal ? 'Offer them a deal' : 'Have a look'}</span></span><Icon name="right" size={18} className="text-muted" /></Sign>
   }
   const list = ALL.filter((x) => x.from <= s.stage && x.to >= s.stage), tip = list[(who ? n >> 1 : n) % list.length]

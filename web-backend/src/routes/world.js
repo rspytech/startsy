@@ -12,7 +12,6 @@ import { blockedEitherWay, blockedIds, followedIds, socialFor } from "../service
 import { clean } from "../services/text.js";
 import { BUSINESS_IDS } from "../world/businesses.js";
 import { CITIES } from "../world/cities.js";
-import { LENGTHS, WAYS, fair } from "../world/deals.js";
 import { HOW, LIMITS, MOST, SHOW } from "../world/fund.js";
 import { CAPITAL, HEADS } from "../world/numbers.js";
 import { USES } from "../world/path.js";
@@ -80,7 +79,7 @@ r.get("/world/invite", member, run(async (req) => {
 }));
 r.get("/world/s/:username", guest, run(async (req) => {
   const all = await board(), me = req.user, key = req.params.username.toLowerCase(), find = (q) => WebUser.findOne({ ...q, status: "active" }).lean();
-  const u = (await find({ username: key })) || (/^[0-9a-f]{24}$/.test(key) ? await find({ _id: key }) : null), id = String(u?._id), c = all.get(id); // a contract only knows the partner's number
+  const u = (await find({ username: key })) || (/^[0-9a-f]{24}$/.test(key) ? await find({ _id: key }) : null), id = String(u?._id), card = all.get(id), c = card && { ...card, rev: undefined, buys: undefined, sells: undefined }; // a contract only knows the partner's number
   if (!u) throw say("We can't find that startup.", 404);
   const [blocked, [row] = [], mine, house, crew, social] = await Promise.all(me ? [blockedEitherWay(me._id, u._id), c && named([[id, c]], me), gameOf(me._id), home(me), c && crewOf(c), socialFor(me, u)] : [false, c && named([[id, c]])]);
   if (blocked) throw say("We can't find that startup.", 404);
@@ -96,13 +95,14 @@ r.get("/world/s/:username", guest, run(async (req) => {
 const friendly = async (req, id = req.body.id) => { if ((await blockedIds(req.user._id)).includes(id)) throw say("That isn't here any more.", 404); return id; };
 r.post("/world/cheer", member, body(z.object({ id: person }).strict()), run(async (req) => cheer(req.user, await friendly(req))));
 r.post("/world/invite", member, body(z.object({ id: person }).strict()), run(async (req) => invite(req.user, await friendly(req))));
-const way = z.tuple([z.enum(Object.keys(WAYS)), z.number().int().min(0).max(2)]), startup = z.union([person, z.string().regex(/^game-[a-z]+$/)]); // game-...: one run by the game
-const terms = z.object({ i: way, u: way, days: z.number().refine((n) => LENGTHS.includes(n)) }).strict().refine(fair, "Money for money is no deal.");
+const startup = z.union([person, z.string().regex(/^game-[a-z]+$/)]); // game-...: one run by the game
+const rate = z.number().min(0).max(1), words = text(300, "The note").optional(); // rate: a share of the customer's sales. deals.js keeps it within what is usual
 r.get("/world/partners", member, run(async (req) => deals.partners(req.user, await blockedIds(req.user._id))));
 r.get("/world/deal/:id", member, run(async (req) => { if (!startup.safeParse(req.params.id).success) throw say("That startup isn't there any more.", 404); return deals.partner(req.user, await friendly(req, req.params.id)); }));
-r.post("/world/deal", member, body(z.object({ id: startup, terms }).strict()), run(async (req) => deals.offer(req.user, await friendly(req), req.body.terms)));
-r.post("/world/deal/answer", member, body(z.object({ id: z.string().max(20), how: z.enum(["yes", "no", "change"]), terms: terms.optional() }).strict().refine((x) => x.how !== "change" || x.terms, "Name your terms.")), run((req) => deals.answer(req.user, req.body.id, req.body.how, req.body.terms)));
-r.post("/world/deal/nudge", member, body(z.object({ id: person }).strict()), run(async (req) => deals.nudge(req.user, await friendly(req))));
+r.post("/world/deal", member, body(z.object({ id: startup, buys: z.boolean(), rate, note: words }).strict()), run(async (req) => deals.offer(req.user, await friendly(req), req.body))); // buys: I would like to use what they make
+r.post("/world/deal/answer", member, body(z.object({ id: z.string().max(20), how: z.enum(["yes", "no", "change"]), rate: rate.optional(), note: words }).strict().refine((x) => x.how !== "change" || x.rate !== undefined, "Name a share.")), run((req) => deals.answer(req.user, req.body.id, req.body.how, req.body)));
+r.post("/world/deal/price", member, body(z.object({ c: z.string().max(12), rate, note: words }).strict()), run((req) => deals.reprice(req.user, req.body.c, req.body)));
+r.post("/world/deal/end", member, body(z.object({ c: z.string().max(12) }).strict()), run((req) => deals.end(req.user, req.body.c)));
 const ids = (list) => z.enum(list.map((x) => x.id));
 const typedIn = { sum: z.number().int().min(LIMITS.sum[0]).max(LIMITS.sum[1]), part: z.number().min(LIMITS.part[0]).max(LIMITS.part[1]).transform((x) => Math.round(x * 10) / 1000) }; // a browser sends percent, as the owner's does
 r.post("/world/fund", member, body(z.object({
@@ -118,7 +118,6 @@ const share = z.number().min(0.1, "At least 0.1%.").max(99, "At most 99%.").tran
 const price = z.number().int().min(1).max(1e15);
 r.get("/world/rich", member, run((req) => richest(req.user)));
 r.get("/world/firms", member, run(async (req) => firms(req.user, new Set((await blockedIds(req.user._id)).map(String)))));
-const words = text(300, "The note").optional();
 r.post("/world/firm", member, body(z.object({ id: startup, price, note: words }).strict()), run(async (req) => offerFirm(req.user, await friendly(req), req.body.price, req.body.note)));
 r.post("/world/firm/answer", member, body(z.object({ id: z.string().max(20), how: z.enum(["yes", "no", "price"]), price: price.optional(), note: words }).strict().refine((x) => x.how !== "price" || x.price, "Name a price.")), run((req) => answerFirm(req.user, req.body.id, req.body.how, req.body.price, req.body.note)));
 r.post("/world/firm/back", member, run((req) => takeBack(req.user)));

@@ -9,6 +9,7 @@ import { BUSINESSES, FAVOURITE, LAYERS } from "./businesses.js";
 import { CITIES, MINDS } from "./cities.js";
 import { CALAMITY, COVER, EASE, EVERY, ISSUE, ISSUES, NORMAL, goodsFor, hitsOf, isIn, willOf } from "./economy.js";
 import { EVENTS } from "./events.js";
+import { CAP, SERVE, helpOf, usual } from "./supply.js";
 import { buy, purseOf, sell, thing, wealth } from "./life.js";
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -45,8 +46,11 @@ export function create({ biz, name, city, hue = 0, seed = 1, me = {}, capital = 
 export const clock = (t) => ({ day: Math.floor((t + OPENS) / DAY) + 1, hour: Math.floor(((t + OPENS) % DAY) / HOUR), minute: (t + OPENS) % HOUR });
 
 // ---- what the business does in an hour, as it stands -----------------------------------------------------------------------------
-export const dealsOf = (s) => (s.deals || []).filter((d) => d.to > s.t); // the contracts with other startups that are running (deals.js); a game from before there were any has no list
-const dealt = (s, kind) => { let m = 1; for (const d of dealsOf(s)) for (const [k, v] of d.does) if (k === kind) m *= v; return m; };
+export const dealsOf = (s) => (s.deals || []).filter((d) => d.to > s.t); // contracts from before 2026-12-30, "help for help": they run until their end. A game from before there were any has no list
+export const tradesOf = (s) => s.trial || around(s).trade || []; // deals: who supplies this startup and whom it supplies (supply.js). They are the server's, like everything around a startup. trial: what one would bring
+const runs = (s) => tradesOf(s).filter((x) => x.on);
+const dealt = (s, kind) => { let m = 1; for (const d of dealsOf(s)) for (const [k, v] of d.does) if (k === kind) m *= v; for (const x of runs(s)) if (x.buys) { const [k, v] = helpOf(x); if (k === kind) m *= v; } return m; };
+export const partnersOf = (s) => [...dealsOf(s), ...runs(s)];
 const feesOf = (s) => dealsOf(s).reduce((n, d) => n + (d.fee || 0), 0); // what partners pay an hour, less what they are paid
 const boost = (s, kind) => { let m = dealt(s, kind); for (const b of s.boosts) if (b[0] === kind && b[2] > s.t) m *= b[1]; return m; };
 export const paperDone = (s, k) => s.papers.some((p) => p[0] === k && p[1] <= s.t);
@@ -118,7 +122,7 @@ const hurts = (kind, v) => (kind === "cogs" ? v > 1 : kind === "star" ? v < 0 : 
 export function calamities(s) { // the ones that touch it: { ...as in env.now, part, eased, hits }
   if (s.stage < 2) return []; // nobody's first minutes
   return around(s).now.filter((c) => c.kind === "calamity").map((c) => {
-    const part = partIn(s, c.at), helper = CALAMITY[c.what].helps, eased = s.had.includes("e" + c.id) || (!!helper && (dealsOf(s).some((d) => d.biz === helper) || s.boosts.some((b) => b[4] === helper && b[2] > s.t))); // a partner whose business it is to help
+    const part = partIn(s, c.at), helper = CALAMITY[c.what].helps, eased = s.had.includes("e" + c.id) || (!!helper && (partnersOf(s).some((d) => d.biz === helper) || s.boosts.some((b) => b[4] === helper && b[2] > s.t))); // a partner whose business it is to help
     return { ...c, part, eased, hits: hitsOf(c, s.biz).map(([kind, v]) => [kind, 1 + (v - 1) * part * (eased && hurts(kind, v) ? 0.5 : 1)]) };
   }).filter((c) => c.part > 0);
 }
@@ -167,7 +171,7 @@ export const guard = (s, k) => 1 - 1 / (1 + 0.03 * headDoes(s, ISSUE[k].of, "cal
 // busy: how the hour of the day compares with an average one; boosted: whether what is only going on for the moment counts too. "deals":
 // only the contracts; or a function that says how much each kind is lifted.
 export function rates(s, busy = 1, boosted = true) {
-  const B = BUSINESSES[s.biz], Y = layer(s), P = PRICES[s.price], C = crowd(s), every = boosted === true, on = every || boosted === "deals", up = every ? (k) => boost(s, k) : on ? (k) => dealt(s, k) : boosted || (() => 1), fees = on ? feesOf(s) : 0, bad = every && (s.bad.length || around(s).now.length) ? troubles(s) : FINE;
+  const B = BUSINESSES[s.biz], Y = layer(s), P = PRICES[s.price], C = crowd(s), every = boosted === true, on = every || boosted === "deals", up = every ? (k) => boost(s, k) : on ? (k) => dealt(s, k) : boosted || (() => 1), fees = on ? feesOf(s) : 0, trade = on ? runs(s) : [], bad = every && (s.bad.length || around(s).now.length) ? troubles(s) : FINE;
   const [spared, extra] = s.before ? [0.05, 3] : [1, 1], now = up("want") * bad.want * busy; // customers of this very hour: a lucky one, a busy one, one with a flood
   let star = 3 + P.star + bad.star, cogsMult = up("cogs") * bad.cogs * C.goods, dear = up("bills") * spared, wantMult = 1, all = s.stage < LATE ? Y.early : Y.late, tap = 1, worth = 1;
   const lineMult = [1, 1, 1, 1, 1, 1];
@@ -176,6 +180,7 @@ export function rates(s, busy = 1, boosted = true) {
   for (const [k, at] of s.papers) if (at <= s.t) does(PAPERS[k].does);
   star += Math.min(0.5, 0.02 * headDoes(s, 3));
   if (every) for (const b of s.boosts) if (b[0] === "star" && b[2] > s.t) star += b[1];
+  for (const x of trade) if (x.buys) { const [k, v] = helpOf(x); if (k === "star") star += v; }
   star = clamp(star, 1, 5);
   all *= (1 + 0.02 * s.me.rep) * (1 + 0.05 * Math.min(10, s.me.friends)) * (1 + BADGE * s.me.badges.length);
   const size = all * (1 + SPREAD * (s.at.length - 1)); // whatever makes more also needs more people, only luck doesn't
@@ -222,16 +227,20 @@ export function rates(s, busy = 1, boosted = true) {
     if (want - sold > lost) lost = want - sold;
     lines.push({ cap, sold, units, rev: income, gross: income - out, full: sold / cap, idle });
   }
+  const sales = rev;
+  for (const x of trade) if (x.buys) cogs = Math.max(0, cogs + (x.rate - usual(x.biz, s.biz)) * sales); // a partner in place of the outside seller, whose price is in the COGS
   let heads = 0;
   for (let h = 0; h < HEADS.length; h++) if (s.team[h]) heads += wageOf(s, h);
-  const basket = (rev - cogs) / served, cover = s.safe ? Math.max(0, rev - cogs) * COVER.share : 0; // the insurance
+  const basket = (sales - cogs) / served, cover = s.safe ? Math.max(0, rev - cogs) * COVER.share : 0; // the insurance
   const owned = (s.firms || []).reduce((n, f) => n + f[4], 0); // the companies it has bought
   rev += owned;
+  const sold = trade.filter((x) => !x.buys), costs = sold.reduce((n, x) => n + SERVE * usual(s.biz, x.biz) * x.rev, 0), paidIn = sold.reduce((n, x) => n + x.rate * x.rev, 0), gain = paidIn - costs, most = CAP * Math.max(0, sales - cogs), part = gain > most ? most / gain : 1; // a share of what every customer sells, less what serving them costs
+  rev += paidIn * part; cogs += costs * part;
   if (fees > 0) rev += fees; // a partner who pays for your help is one more customer, and one you pay sends a bill
   const rent = (upkeep * (1 - STAFF) * saves + OFFICE[s.office].rent) * dear + cover + Math.max(0, -fees);
   const gross = rev - cogs, pay = (upkeep * STAFF * saves + heads) * dear + owned * THEIRS, fee = s.loan ? s.loan.edi / 24 : 0;
   const net = gross - pay - rent - ads - fee;
-  return { W: C.W, star, back, want, come, who, paid, chans, lines, served, lost, rev, cogs, gross, pay, heads, rent, cover, ads, fee, net, tap, worth, goods: C.goods, basket };
+  return { W: C.W, star, back, want, come, who, paid, chans, lines, served, lost, rev, cogs, gross, pay, heads, rent, cover, ads, fee, net, tap, worth, goods: C.goods, basket, trade: { in: gain * part, full: part < 1 } };
 }
 export const THEIRS = 0.65; // so much of its profit a company that was bought needs for its own people
 const FINE = { want: 1, cap: 1, cogs: 1, star: 0 };
@@ -406,7 +415,7 @@ function goesWrong(s) { // by itself, every so many minutes of play
   if (!(often > 0) || !working(s) || !can.length || s.stage < 2) return;
   const k = can[Math.floor(hash(s.seed, s.t, 32) * can.length)].id;
   s.bads = [...s.bads, k].slice(-4); // not the same again soon
-  if (hash(s.seed, s.t, 33) >= guard(s, k)) strike(s, k);
+  if (hash(s.seed, s.t, 33) >= 1 - (1 - guard(s, k)) * dealt(s, "calm")) strike(s, k);
 }
 export const repairCost = (s, k) => Math.round(worthOf(s, ISSUE[k].pay) * (s.safe ? 1 - COVER.pays : 1));
 
@@ -467,7 +476,7 @@ const named = (s, stake) => { const rep = repFor(stake); s.me.rep += rep; return
 // ---- what can be bought: for the pages, the department heads and the simulated players -------------------------------------------------
 const LADDER = { line: LINES, chan: CHANNELS, team: HEADS };
 export const searchCost = (s, h) => (s.old?.includes(h) ? 0 : Math.max(HEADS[h].cost, STAGES[s.stage].gives * SEARCH)); // finding somebody: the bigger the company, the dearer. old: since.js, startsy pays
-export const levelCost = (s, kind, i, n = 1) => (kind !== "team" ? price(LADDER[kind][i], s[kind][i], n) : s.team[i] ? Math.ceil(price(HEADS[i], s.team[i], n) * personOf(s, i).learns) : searchCost(s, i));
+export const levelCost = (s, kind, i, n = 1) => (kind !== "team" ? price(LADDER[kind][i], s[kind][i], n) : s.team[i] ? Math.ceil(price(HEADS[i], s.team[i], n) * personOf(s, i).learns * dealt(s, "train")) : searchCost(s, i));
 export function most(s, kind, i) { // how many levels the cash is good for
   let n = 1;
   while (n < 200 && s[kind][i] + n < MAX_LEVEL && levelCost(s, kind, i, n + 1) <= s.cash) n++;
@@ -490,7 +499,7 @@ export function growth(s, id) { // what one more step there would bring an hour
   const now = at(c);
   return { want: now.want - was.want, rev: now.rev - was.rev, net: calm(c).net - calm(s).net };
 }
-export const opener = (s, id) => dealsOf(s).find((d) => d.city === id); // a partner who is at home there
+export const opener = (s, id) => partnersOf(s).find((d) => d.city === id); // a partner who is at home there
 const copy = (s) => ({ ...s, line: [...s.line], chan: [...s.chan], off: [...s.off], team: [...s.team], ups: [...s.ups] });
 export function gainOf(s, change) { // how much more net profit an hour this would bring
   const c = copy(s);

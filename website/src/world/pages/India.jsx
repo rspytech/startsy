@@ -5,6 +5,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { useLocation, useNavigate, useOutletContext } from 'react-router-dom'
 import { CITIES } from '../../../../web-backend/src/world/cities.js'
 import { OPEN } from '../../../../web-backend/src/world/deals.js'
+import { trades } from '../../../../web-backend/src/world/supply.js'
 import { thing } from '../../../../web-backend/src/world/life.js'
 import { CALAMITY, FOREVER, isIn, placeName } from '../../../../web-backend/src/world/economy.js'
 import { CITY, around, calm, canGrow, cityCost, clock, expand, grownIn, growCost, growth, opener, origins, paperDone, shares } from '../../../../web-backend/src/world/engine.js'
@@ -33,9 +34,10 @@ function Paper({ s }) { // what is still missing before a second city
 // ---- a city you are not in yet: how to get in, what that brings, and one button -------------------------------------------------------------------------
 const WAYS = [['Own branch', 'You pay for all of it, and every customer there is yours.'], ['Franchise', 'Somebody there opens it under your name. Half the price, half the customers.'], ['Partner', 'A partner who is at home there opens the door. Half the price, all the customers.']]
 function Helpers({ there }) { // who could be that partner
-  const { open } = useOutletContext(), list = (there?.top || []).filter((c) => c.id !== S.id && (c.game || c.stage >= OPEN)).slice(0, 2)
+  const { open } = useOutletContext(), list = (there?.top || []).filter((c) => c.id !== S.id && (c.game || c.stage >= OPEN) && trades(S.game.biz, c.biz)).slice(0, 2)
   if (!S.user) return <Account>Partners are other founders. Make a free account first, and your startup comes along.</Account>
   if (S.seat >= 0) return <p className="text-sm text-muted">The founder makes the deals.</p>
+  if (!list.length) return <p className="text-sm text-soft">Nobody at home there can use what you make, or makes what you need. Try a branch or a franchise.</p>
   return <ul className="w-list -mx-3 -mb-3 border-t border-line">{list.map((c) => <Item key={c.id} pic={<Tile biz={c.biz} hue={c.hue} dark={c.game} />} name={c.name} sub={byWhom(c)} onOpen={() => open({ deal: { who: c } })} right={<Btn small className="shrink-0" onClick={() => open({ deal: { who: c } })}>Make a deal</Btn>} />)}</ul>
 }
 function Enter({ s, id, there, opened }) {
