@@ -87,7 +87,7 @@ As of **2026-12-31**. What exactly is live: `git log -1 origin/production-web`, 
 
 | What | Live | Only on a development branch |
 |---|---|---|
-| Website and server | PR #52 (2026-12-30): the new deals, a share of every sale. The server is live; the website part waits in GitHub's queue (Actions, "Publish startsy.in" #44) | startsy world: taxes, presents, buying a company with one's own money, Life shown in the living city, 73 things to buy, zooming in the town (section 8) |
+| Website and server | PR #52 (2026-12-30): the new deals, a share of every sale | startsy world: taxes, presents, buying a company with one's own money, Life shown in the living city, 73 things to buy, zooming in the town (section 8) |
 | Android app | version 1.1.0 (PR #35, 2026-12-21, APK build 20ff9bbc) | founder or builder, never both, at sign-up and in Settings. Look at it on the emulator before the next APK; until then the app's second tick gets "Pick one" |
 
 Releases so far (the full list with descriptions: the closed pull requests on GitHub):
