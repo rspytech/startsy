@@ -83,11 +83,11 @@ Repo **rspytech/startsy** (public: free GitHub Pages needs it). Four branches, n
 
 ## 4. Current state
 
-As of **2026-12-30**. What exactly is live: `git log -1 origin/production-web`, `git log -1 origin/production-app`, and `/web/v1/health` for the server.
+As of **2026-12-31**. What exactly is live: `git log -1 origin/production-web`, `git log -1 origin/production-app`, and `/web/v1/health` for the server.
 
 | What | Live | Only on a development branch |
 |---|---|---|
-| Website and server | PR #51 (2026-12-29): an offer for a company can be cancelled, and another one made | The new deals: a share of every sale (section 8, "Deals") |
+| Website and server | PR #52 (2026-12-30): the new deals, a share of every sale. The server is live; the website part waits in GitHub's queue (Actions, "Publish startsy.in" #44) | startsy world: taxes, presents, buying a company with one's own money, Life shown in the living city, 73 things to buy, zooming in the town (section 8) |
 | Android app | version 1.1.0 (PR #35, 2026-12-21, APK build 20ff9bbc) | founder or builder, never both, at sign-up and in Settings. Look at it on the emulator before the next APK; until then the app's second tick gets "Pick one" |
 
 Releases so far (the full list with descriptions: the closed pull requests on GitHub):
@@ -103,6 +103,7 @@ Releases so far (the full list with descriptions: the closed pull requests on Gi
 | Dec 26 to 27 | startsy world made anew (#40), every screen size (#41), broken pages (#42), the last sign-up step (#43) |
 | Dec 28 | The harder startsy world, the shorter sign-up (#44); clearer funding with counter offers, the revenue of cities, how hard decisions are (#46); results in one sum, buying back parts, bankrupt by how far below zero (#47); "Buy a company" on the Finance page (#48); several companies for one founder, notes in offers, money that was not earned stays with the companies (#49); co-founders agree before a company is bought or sold to another founder (#50) |
 | Dec 29 | An offer for a company can be cancelled, and another one made (#51) |
+| Dec 30 | Deals anew: a share of every sale (#52) |
 
 Rollback tags are only on the founder's PC: `git tag -l 'pre-*'`.
 
@@ -319,9 +320,25 @@ Startups with the same business in the same city share its customers, and the be
 - **Paying out:** only what the company has earned itself (never money from the fund, loans or money put in), and eight hours of bills
   stay in the company. Each gets their part. With co-founders, one of them asks, everybody else has to say yes within a day, and one no
   ends it; the sum is set aside meanwhile.
-- **Life** (World -> Life): homes, cars, planes, boats, islands and gifts for a city, bought with one's own money. They stand in the
-  cities for everybody to see. A weekly thing at a lower price; something owned sells again for 70%.
+- **Life** (World -> Life): 73 things in 8 groups (on wheels, homes, places, in the air, on the water, islands, for a city, landmarks), bought with one's own money. They
+  stand in the cities for everybody to see, and the page shows them there, one after the other. One thing can be the "dream" to save for (kept in the browser). A weekly thing at a lower price; something owned sells again for 70%. At most 120 things.
+- **Presents** (founder, 2026-12-31): anything bought, except a gift for a city, can be given to another member, from the shop, from one's own things or on their page; ten a day. It waits in their inbox, says who it is from,
+  and can't be sold or given on, nor does it count for net worth. What can't be delivered comes back (`presents.js`).
+- **Companies with one's own money** (founder, 2026-12-31): the window to buy one asks whose money. Bought with one's own, it belongs to the buyer alone, and only the seller's co-founders are asked.
 - **Net worth** and the list of the richest founders. One's own money can be put back to save the company from going under.
+
+#### Taxes
+
+As in India, made simple (founder, 2026-12-31; `tax.js`, all numbers there):
+
+| Tax | How much |
+|---|---|
+| Company tax | A quarter of the net profit, from the S Tax number on. The startsy certificate makes the first six months free (three real days of playing). No profit, no tax |
+| Income tax | On what a company pays out to somebody: nothing on the first 12 lakh, then 15, 20, 25 and 30% (above 24 lakh). It counts what they were ever paid |
+| Gains tax | 12.5% of what selling a company or a part of it brings above what it cost |
+| S Tax on things | Inside the price: 5, 18 or 40% (luxury); none on gifts for a city |
+
+Where one sees it: Finance ("Tax"), the books, and the windows to pay out and to sell. A startup from before counts its free months from its first opening with the new rules (`taxFrom`).
 
 #### Buying companies
 
@@ -389,7 +406,7 @@ Friends -> Deals (founder, 2026-12-30). One startup's product runs inside anothe
   Operations executive. A company that loses money loses it then too, down to nothing; then the doors close and wait.
 - **The daily gift:** 3 hours of your own gross profit, growing to 15 on the seventh day in a row.
 - **Selling** (any day), bankruptcy or the **IPO** ends a startup. Your shares become reputation: each point makes everything you
-  build next 2% better. Badges (31) add 1% each and stay too.
+  build next 2% better. Badges (55) add 1% each and stay too.
 
 #### The control room (Admin -> World, owner only)
 
@@ -426,8 +443,8 @@ Friends -> Deals (founder, 2026-12-30). One startup's product runs inside anothe
 
 | Where | What |
 |---|---|
-| `web-backend/src/world/` | The rules, plain JavaScript without a database: `numbers.js` every number, `businesses.js` the 25, `path.js` stages, papers, rounds and badges, `fund.js` what a request to the startsy fund shows and is worth, `supply.js` who supplies whom with what, `deals.js` what a deal brings and how the game's startups haggle, `life.js` what money of one's own buys, `money.js`, `since.js` brings a game from before the new rules up to date (delete it in February 2027), `cities.js`, `economy.js` commodities, calamities, issues, banks and how things are at a moment, `events.js` surprises, `rivals.js` the game's own startups, `engine.js` what a second and a move do |
-| `web-backend/src/services/world/` | What needs the database: `games.js` records in memory, `play.js` opening, saving and starting over, `board.js` what is public, `market.js` who shares a city with whom, `crew.js` job offers, beginning and leaving, `together.js` one startup played by several, `letters.js` cheers, deals, invitations, presents and the fund, `firms.js` buying companies, `garage.js` several companies and switching, `stakes.js` buying back parts, `payouts.js` paying out together, `deals.js` deals between startups, `economy.js` the owner's log |
+| `web-backend/src/world/` | The rules, plain JavaScript without a database: `numbers.js` every number, `businesses.js` the 25, `path.js` stages, papers, rounds and badges, `fund.js` what a request to the startsy fund shows and is worth, `supply.js` who supplies whom with what, `deals.js` what a deal brings and how the game's startups haggle, `life.js` what money of one's own buys, `tax.js` the four taxes, `money.js`, `since.js` brings a game from before the new rules up to date (delete it in February 2027), `cities.js`, `economy.js` commodities, calamities, issues, banks and how things are at a moment, `events.js` surprises, `rivals.js` the game's own startups, `engine.js` what a second and a move do |
+| `web-backend/src/services/world/` | What needs the database: `games.js` records in memory, `play.js` opening, saving and starting over, `board.js` what is public, `market.js` who shares a city with whom, `crew.js` job offers, beginning and leaving, `together.js` one startup played by several, `letters.js` cheers, deals, invitations, presents and the fund, `firms.js` buying companies, `garage.js` several companies and switching, `presents.js` things given to somebody else, `stakes.js` buying back parts, `payouts.js` paying out together, `deals.js` deals between startups, `economy.js` the owner's log |
 | `web-backend/src/routes/world.js`, `admin-world.js` | The addresses |
 | `web-backend/src/models/WorldGame.js` | One record per member: the startup (`game`), what stays (`me`), letters, deals, the job they have (`job`), offers made, the companies that wait (`garage`). A company that its co-founders play without the founder has a record of its own with `boss`, the founder's id: it is no member and is left out of every count |
 | `website/src/world/` | The web app: `store.js` the game in the browser, `Layout.jsx` the frame and everything that opens over a page, `pages/`, `Crew.jsx` co-founders, `Deals.jsx` deals, `Firms.jsx` buying companies and switching, `Deck.jsx` the slides, `Stake.jsx` who owns it and buying back, `Money.jsx` where the money goes, `Payout.jsx`, `pages/Life.jsx`, `Rivals.jsx` competition, `City.jsx` a city, `Books.jsx` the books, `ui.jsx`, `world.css`, `terms.js` the words behind the small i, `steps.js` goals in words, `coach.js` Dot's tips, `art/` every picture, drawn in code (`art/life.js` the things to buy; their pictures are drawn again with `node scripts/life-art.mjs` from `website/scripts/life-art/`) |
@@ -441,8 +458,8 @@ Friends -> Deals (founder, 2026-12-30). One startup's product runs inside anothe
   browser gets the server's game (`reset`). So nobody can write money into their account.
 - Both must always get the same result: in `src/world` only `+ - * /` and `Math.floor/min/max/round/ceil/sqrt/imul`, never the real
   time or `Math.random`. Chance comes from `hash(seed, …)`.
-- Raise `VERSION` in `numbers.js` when a number or a rule changes after a release: open pages with older rules then ask to load again (5 since the
-  deals of 2026-12-30). `HARDER` stays at 2: only a startup from before that version lets its team go (`since.js`).
+- Raise `VERSION` in `numbers.js` when a number or a rule changes after a release: open pages with older rules then ask to load again (6 since the
+  taxes of 2026-12-31). `HARDER` stays at 2: only a startup from before that version lets its team go (`since.js`).
 - A startup is played in one place at a time; the other one says "You are playing somewhere else".
 - A record is in the server's memory while somebody plays and is saved every two minutes, when they leave, and before the server
   stops. The browser keeps its moves until they are saved, so a crash of the server loses nothing.
@@ -485,7 +502,7 @@ when each stage starts and how long they wait with nothing to buy. Run it after 
 
 #### Left out for now
 
-Shares in other players' startups other than a co-founder's part, one's own money in somebody else's company (decided, section 13), opening
+Shares in other players' startups other than a co-founder's part, one's own money for a part of somebody else's company (decided, section 13), a loss that lowers later tax, opening
 a second company of one's own without buying one, speed and pause, the Android app. The records of the first version (`World`, `WorldPlayer`, `WorldStartup`, `WorldJob`, `WorldOffer`,
 `WorldTalk`, `WorldLine`) stay in the database, unused.
 
@@ -683,6 +700,7 @@ labels, purple, uppercase tracked labels or exclamation marks.
 | 2026-12-28 | startsy world: every co-founder has to agree before a company is bought, or sold to another founder; prices go by the highest worth of the last days |
 | 2026-12-29 | startsy world: whoever offered to buy a company can cancel the offer and make another one |
 | 2026-12-30 | startsy world: deals made anew. One's product runs in the other's company for a negotiable share of every sale, one connection for each kind of business; it runs until somebody ends it, one real day before |
+| 2026-12-31 | startsy world: Life shows one's things in the living city instead of a list, sharper, with many more things and groups; they can be given to others; companies can be bought with one's own money; taxes after India's; a city opens only when it is the only one left in sight, and the town zooms with two fingers |
 | 2026-12-16 | One server for the app and the website (`web-backend/`); the old app server, its admin panel and code removed; old app server suspended the same day; old app database `startsy` kept for now |
 
 ---
