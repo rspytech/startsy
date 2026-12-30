@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useNavigate, useOutletContext } from 'react-router-dom'
 import { Spinner, useLoad } from '../components/ui'
-import { afterLent, THEIRS, fairOf, owes } from '../../../web-backend/src/world/engine.js'
+import { afterLent, THEIRS, fairOf, owes, vested } from '../../../web-backend/src/world/engine.js'
 import { gainTax } from '../../../web-backend/src/world/tax.js'
 import { Account } from './Crew'
 import { NoteField, Talk } from './Deck'
@@ -105,12 +105,12 @@ function Game({ a }) { // a startup of the game this founder would like to buy
   return <Waits title={`Buying ${a.name} for §${num(a.price)}`} busy={busy} say={say} />
 }
 function Vote({ a }) { // for a co-founder: the founder would like to buy a company, or sell this one
-  const { toast } = useOutletContext(), [busy, setBusy] = useState(false)
+  const { game: s, seat } = useWorld(), has = s.crew[seat] ? Math.round(vested(s, seat) * 1000) / 10 : 0, { toast } = useOutletContext(), [busy, setBusy] = useState(false)
   const say = async (how) => { setBusy(true); try { await answerFirm(a, how); sound(how === 'yes' ? 'claim' : 'no'); toast('tick', how === 'yes' ? 'You said yes.' : 'You said no.') } catch (e) { toast('close', e.message); setBusy(false) } }
   return (
     <section className="w-box space-y-3 px-3.5 py-3.5" aria-label="Your vote">
       <h1 className="font-display text-lg leading-tight"><Say>{a.buys ? `Buy ${a.name} for §${num(a.price)}?` : `Sell ${a.name} for §${num(a.price)}?`}</Say><Why term="acquisition" /></h1>
-      <p className="text-soft"><Say>{a.buys ? `${a.firm} pays, and you own the same part of it.` : `Your part brings you §${num(a.gets)}.`}</Say> Every co-founder has to agree.</p>
+      <p className="text-soft"><Say>{a.buys ? `${a.firm} pays. ${has ? `You get ${has}% of it, as much as you have earned of ${a.firm} so far.` : `You have not earned any of ${a.firm} yet, so none of it would be yours.`}` : `Your part brings you §${num(a.gets)}.`}</Say> Every co-founder has to agree.</p>
       <div className="flex gap-2"><Btn className="flex-1" snd="" disabled={busy} onClick={() => say('yes')}>Yes</Btn><Btn tone="quiet" className="flex-1" snd="" disabled={busy} onClick={() => say('no')}>No</Btn></div>
     </section>
   )

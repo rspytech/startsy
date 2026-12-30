@@ -727,7 +727,7 @@ for (const screen of Object.keys(screens)) {
     await pay()
     await asked.getByRole('button', { name: 'Yes, pay out' }).click()
     await page.getByRole('region', { name: 'Payout' }).waitFor({ state: 'detached' })
-    await theirs.getByText(/on your own account\./).first().waitFor({ timeout: 40_000 })
+    await theirs.getByText(/are yours, less the income tax\./).first().waitFor({ timeout: 40_000 })
     const colleague = page.getByRole('dialog', { name })
     await page.locator('[data-spot="head-0"]').getByRole('button').first().click() // the founder has the highest part, and so may remove
     await colleague.getByRole('button', { name: 'Part ways' }).click()
@@ -768,7 +768,7 @@ for (const screen of Object.keys(screens)) {
       await page.getByRole('dialog', { name: /^Buy / }).getByRole('button', { name: /^Ask to buy for/ }).click()
       await page.getByText('Waiting for every co-founder to say yes. They have three days.').waitFor()
       await theirs.goto('/world/friends')
-      await vote.getByText(/pays, and you own the same part of it/).waitFor()
+      await vote.getByText(/ pays\. You (get|have not earned) /).waitFor()
     }
     await ask()
     await fits(page)

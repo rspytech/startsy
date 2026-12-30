@@ -111,7 +111,8 @@ function Exit({ s, onClose }) {
   const navigate = useNavigate(), { ipo, value, bank, back, left, after } = going(s), yours = after(s.own), rep = repFor(left * s.own), others = [...Object.entries(s.crew).map(([h, c]) => [called(S.crew.find((p) => p.h === Number(h)) || { name: 'A co-founder' }), c[2]]), ...former(s).map((x) => [x.name, x.x])]
   return (
     <Sheet title={ipo ? `Take ${s.name} public?` : `Sell ${s.name}?`} icon={<Tile icon="bell" hue={1} />} onClose={onClose}>
-      <Figures list={[['It brings', `§${num(value)}`, ipo ? 'ipo' : 'exit'], ...(s.loan ? [['Loan', `−§${num(s.loan.owe)}`]] : []), ...(left * s.own - yours >= 1 ? [['Tax', `−§${num(left * s.own - yours)}`, 'gainstax']] : []), ['Yours', `§${num(yours)}`, '', 'text-go']]} />
+      <Figures list={[...(left * s.own - yours >= 1 ? [['Your part', `§${num(left * s.own)}`, ipo ? 'ipo' : 'exit'], ['Tax', `−§${num(left * s.own - yours)}`, 'gainstax']] : [['It brings', `§${num(value)}`, ipo ? 'ipo' : 'exit']]), ['Yours', `§${num(yours)}`, '', 'text-go']]} />
+      <p className="text-soft"><Say>{`§${num(value)} for the company${s.cash >= 1 ? `, and §${num(s.cash)} in the bank` : ''}${s.loan ? `, less the loan of §${num(s.loan.owe)}` : ''}.${s.own < 0.9995 ? ` You own ${part(s.own)}.` : ''}`}</Say></p>
       {others.length > 0 && <ul className="space-y-2 text-sm">{others.map(([name, x]) => <li key={name} className="flex justify-between gap-3"><span className="text-soft">{name}, {part(x)}</span><Money n={after(x)} /></li>)}</ul>}
       {bank > 0 && <p className="text-soft"><Say>{`§${num(bank)} in the bank were not earned, so they go back to the startsy fund.`}</Say></p>}
       {back > 0 && <p className="text-soft"><Say>{`§${num(back)} go back to ${S.garage.some((x) => x.name === s.lent.name) ? s.lent.name : S.garage.length ? 'your other company' : 'the startsy fund'}. ${s.name} was bought with money that was not earned, so nobody can keep it.`}</Say></p>}

@@ -323,7 +323,7 @@ Startups with the same business in the same city share its customers, and the be
 - **Life** (World -> Life): 73 things in 8 groups (on wheels, homes, places, in the air, on the water, islands, for a city, landmarks), bought with one's own money. They
   stand in the cities for everybody to see, and the page shows them there, one after the other. One thing can be the "dream" to save for (kept in the browser). A weekly thing at a lower price; something owned sells again for 70%. At most 120 things.
 - **Presents** (founder, 2026-12-31): anything bought, except a gift for a city, can be given to another member, from the shop, from one's own things or on their page; ten a day. It waits in their inbox, says who it is from,
-  and can't be sold or given on, nor does it count for net worth. What can't be delivered comes back (`presents.js`).
+  and can't be sold or given on, nor does it count for net worth. What can't be delivered comes back (`presents.js`). Whoever has no startup sees it where one opens a startup.
 - **Companies with one's own money** (founder, 2026-12-31): the window to buy one asks whose money. Bought with one's own, it belongs to the buyer alone, and only the seller's co-founders are asked.
 - **Net worth** and the list of the richest founders. One's own money can be put back to save the company from going under.
 
@@ -353,7 +353,7 @@ Finance -> "Buy a company" (the list is in Friends -> Deals) shows every company
 - **Co-founders agree** (founder, 2026-12-28): buying any company, and selling one to another founder, needs a yes from every co-founder of both sides. They are asked once the two founders agree,
   have three days, and one no ends it (`agreed`, `vote` and `settle` in `firms.js`). Selling the whole company outright, to the fund or on the S Exchange stays with the founder.
 - **What one gets:** products, team, cities and stage, an empty bank and no loan. The seller is paid for what was in the bank and starts a new one. It belongs to those who
-  own the company that paid, each with the same part.
+  own the company that paid, each with the same part; a co-founder gets what they have earned of theirs so far.
 
 **Several companies.** A founder has up to six and plays one at a time: Admin -> "Your other companies" -> Switch. Each has its own bank, bills and team, and its profit stays in it
 (it replaces the 35% that went to the buyer before; who bought before keeps that). Money comes out as from any company ("Take money out"). One's own money, name and badges come along.

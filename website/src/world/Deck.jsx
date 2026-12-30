@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import { HOW, LIMITS, MOST, SHOW, hows, priceOfPart, slide } from '../../../web-backend/src/world/fund.js'
 import { afterLent, owes, paperDone, purseOf, roundOf, valueOf } from '../../../web-backend/src/world/engine.js'
+import { gainTax } from '../../../web-backend/src/world/tax.js'
 import { FREE, ROUNDS, STAGES, USES, liftOf } from '../../../web-backend/src/world/path.js'
 import { Account } from './Crew'
 import { cheer } from './Pictures'
@@ -13,6 +14,7 @@ import { paperName } from './steps'
 import { S, answerFund, askFund, can, guest, openLetter, useWorld } from './store'
 import { Btn, Decides, Figures, Fold, Icon, Item, Money, Note, Pick, Say, Seg, Sheet, Tile, Why, hueOf } from './ui'
 
+const net = (s, sum) => sum - gainTax(sum - (s.paid || 0) * s.own) // what the founder keeps after tax
 export const share = (x) => `${Math.round(x * 1000) / 10}%`
 const inUnit = (v, unit) => (unit === 'bills' ? `${v < 0 ? '−' : ''}§${num(Math.abs(v))}` : unit === '%' ? `${Math.round(v)}%` : unit === 'star' ? `${v.toFixed(1)} stars` : num(Math.round(v)))
 export function Slide({ data: { what, how, now, list, was, day }, hue = 0 }) { // one thing the founder shows, as the fund sees it
@@ -109,7 +111,7 @@ export function Offered({ a }) { // the fund's own offer: take it, say no, or an
       <Talk list={a.talk} me={0} />
       {mine ? <><Terms terms={mine} onChange={setMine} value={valueOf(s)} /><NoteField value={note} onChange={setNote} /><Btn className="w-full" snd="" disabled={busy || !ok} onClick={() => say('offer')}><span><Say>{!ok ? 'Offer' : buy ? `Offer §${num(sum)} for ${part}%` : `Offer ${part}% for §${num(sum)}`}</Say></span></Btn><Btn tone="quiet" className="w-full" onClick={() => setMine(null)}>Back</Btn></>
         : <><Btn className="w-full" snd="" disabled={busy || poor} onClick={() => (all && !buy ? setSure(true) : say('yes'))}>{poor ? 'More than you have' : buy ? 'Pay it' : all ? 'Sell it' : 'Take it'}</Btn><div className="flex gap-2"><Btn tone="quiet" className="flex-1" disabled={busy} onClick={() => setMine(typed(a.sum, a.part))}>Counter offer</Btn><Btn tone="quiet" disabled={busy} onClick={() => say('no')}>No</Btn></div></>}
-      {sure && <Sheet title={`Sell all of ${s.name}?`} onClose={() => setSure(false)}><p className="text-soft"><Say>{`You get §${num(Math.max(0, afterLent(s, a.sum - owes(s)).left) * s.own)} on your own account, and the company is gone.`}</Say></p><Btn tone="red" className="w-full" onClick={() => say('yes')}>Sell it</Btn><Btn tone="quiet" className="w-full" onClick={() => setSure(false)}>Keep it</Btn></Sheet>}
+      {sure && <Sheet title={`Sell all of ${s.name}?`} onClose={() => setSure(false)}><p className="text-soft"><Say>{`You get §${num(net(s, Math.max(0, afterLent(s, a.sum - owes(s)).left) * s.own))} on your own account, and the company is gone.`}</Say></p><Btn tone="red" className="w-full" onClick={() => say('yes')}>Sell it</Btn><Btn tone="quiet" className="w-full" onClick={() => setSure(false)}>Keep it</Btn></Sheet>}
     </Box>
   )
 }

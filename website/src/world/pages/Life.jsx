@@ -43,7 +43,7 @@ export default function Life() {
   const of = (k) => LIFE.filter((x) => x.kind === k), count = (k) => `${of(k).filter((x) => has.has(x.id)).length} of ${of(k).length}`
   return (
     <>
-      <Living mine={NONE} cities={NONE} home={homes.length ? homes : [s.city]} picked={city} onPick={pick} find={at < 0 ? null : `${S.user || 'me'}:${see.split(':')[1]}`} onOwn={(id) => own(city, id)} visit hour={clock(s.t).hour} sky={around(s).now.filter((x) => x.kind === 'calamity' && isIn(x.at, city)).map((x) => x.what)} />
+      <Living things mine={NONE} cities={NONE} home={homes.length ? homes : [s.city]} picked={city} onPick={pick} find={at < 0 ? null : `${S.user || 'me'}:${see.split(':')[1]}`} onOwn={(id) => own(city, id)} visit hour={clock(s.t).hour} sky={around(s).now.filter((x) => x.kind === 'calamity' && isIn(x.at, city)).map((x) => x.what)} />
       <main className="w-page">
         <PayAsked green />
         {to && <section className="w-box flex items-center gap-3 px-3.5 py-2.5"><Icon name="gift" className="text-gold" /><p className="min-w-0 flex-1 truncate">A gift for {to.name || to.username}</p><button type="button" className="w-icon" aria-label="No gift" onClick={() => navigate('/world/life', { replace: true })}><Icon name="close" size={18} /></button></section>}

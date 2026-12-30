@@ -595,7 +595,7 @@ test("things to buy: every one has its pictures, boats need a harbour, one is ch
   const weeks = Array.from({ length: 40 }, (_, i) => L.weekly(20815 + 7 * i)); // 20815: a Monday
   assert.ok(new Set(weeks).size > 12 && L.weekly(20815) === L.weekly(20821) && weeks.every((id) => L.thing(id).kind !== "gifts") && L.costOf(L.thing(weeks[0]), 20815) === L.thing(weeks[0]).price * 0.8 && L.costOf(L.thing(weeks[0])) === L.thing(weeks[0]).price);
   const s = kitchen({ me: { ...kitchen().me, purse: 2e10 } });
-  for (const bad of [["buy", "sail", "pune", 0], ["buy", "hut", "delhi", 0], ["buy", "yacht", "mumbai", 8], ["buy", "big", "mumbai", 0], ["buy", "tank", "pune", 0], ["buy", "constructor", "pune", 0], ["sell", 0]]) assert.equal(E.act(s, bad), null, JSON.stringify(bad));
+  for (const bad of [["buy", "cycle", "atlantis", 0], ["buy", "sail", "pune", 0], ["buy", "hut", "delhi", 0], ["buy", "yacht", "mumbai", 8], ["buy", "big", "mumbai", 0], ["buy", "tank", "pune", 0], ["buy", "constructor", "pune", 0], ["sell", 0]]) assert.equal(E.act(s, bad), null, JSON.stringify(bad));
   for (const [id, city] of [["cycle", "pune"], ["sail", "mumbai"], ["villa", "panaji"], ["school", "pune"]]) assert.equal(E.act(s, ["buy", id, city, 3]).paid, L.thing(id).price, id);
   assert.equal(E.act(s, ["sell", s.me.things.findIndex((x) => x[0] === "school")]), null, "a gift stays");
   const purse = E.purseOf(s.me); assert.equal(E.act(s, ["sell", 1]).got, 12e7 * 0.7); assert.ok(E.purseOf(s.me) === purse + 12e7 * 0.7 && !s.me.things.some((x) => x[0] === "sail"));

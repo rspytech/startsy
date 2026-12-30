@@ -351,14 +351,14 @@ const END = { // how a company was over: [title, what stands under it]
 function Sold({ toast }) { // the company is over: sold, bankrupt, or on the S Exchange
   const [busy, go] = useSwitch(toast)
   const { game: s, seat, own, user, garage } = useWorld(), o = s.over, navigate = useNavigate(), [tell, setTell] = useState(false), [title, sub] = (END[o.how] || END.sold)(s), broke = o.how === 'broke', theirs = seat >= 0, mine = theirs ? o.pays.reduce((n, [id, sum]) => n + (id === user ? sum : 0), 0) : o.stake
-  const figures = <Figures list={broke && !theirs ? [['Sold in a hurry', `§${num(o.value)}`], ['Debts', `§${num(Math.max(0, o.debts))}`], ['Yours', `§${num(mine)}`, '', 'text-go']] : [['It brought', `§${num(o.value)}`], ...(o.back ? [['Not earned', `−§${num(o.back)}`]] : []), ...(o.tax && !theirs ? [['Tax', `−§${num(o.tax)}`, 'gainstax']] : []), ['Yours', `§${num(mine)}`, '', 'text-go']]} />
+  const figures = <Figures list={broke && !theirs ? [['Sold in a hurry', `§${num(o.value)}`], ['Debts', `§${num(Math.max(0, o.debts))}`], ['Yours', `§${num(mine)}`, '', 'text-go']] : [...(o.tax && !theirs ? [['Your part', `§${num(mine + o.tax)}`], ['Tax', `−§${num(o.tax)}`, 'gainstax']] : [['It brought', `§${num(o.value)}`], ...(o.back ? [['Not earned', `−§${num(o.back)}`]] : [])]), ['Yours', `§${num(mine)}`, '', 'text-go']]} />
   if (tell) return <Tell s={s} what={{ what: 'exit', by: S.buyer }} toast={toast} onClose={() => setTell(false)} />
   const other = !theirs && garage[0], next = () => navigate('/world/new'), save = !user && mine > 0
   return (
     <Sheet firm title={title} sub={sub} picture={!broke && <Model s={s} pay />}>
       {broke && <p className="text-soft">It was worth <Money n={o.worth} className="text-ink" /> after {many(o.day, 'day')}.</p>}
       {figures}
-      {broke ? <Lessons s={s} /> : <p className="text-soft">Built in {many(o.day, 'day')}.{o.rep > 0 && !theirs && <> People remember your name: <b className="font-medium text-ink">+{num(o.rep)} reputation</b><Why term="reputation" /></>}</p>}
+      {broke ? <Lessons s={s} /> : <p className="text-soft">{o.tax && !theirs ? <>The company brought <Money n={o.value} className="text-ink" />{o.back > 0 && <>, of which <Money n={o.back} className="text-ink" /> were not earned</>}. </> : ''}Built in {many(o.day, 'day')}.{o.rep > 0 && !theirs && <> People remember your name: <b className="font-medium text-ink">+{num(o.rep)} reputation</b><Why term="reputation" /></>}</p>}
       {theirs ? <Btn className="w-full" onClick={goHome}>{own ? `Back to ${own}` : 'Open your own'}</Btn>
         : save ? <><p className="text-soft">Your <Money n={mine} className="text-ink" /> are waiting for you.</p><Link to="/signup?play=1" data-cta="world_save" className="w-btn !flex">Make a free account</Link><Btn tone="quiet" className="w-full" onClick={next}>Start again without one</Btn></>
           : <>{other && <Btn className="w-full" disabled={busy} onClick={() => go(other)}>Go on with {other.name}</Btn>}<Btn tone={other ? 'quiet' : ''} className="w-full" onClick={next}>Start another business</Btn><Btn tone="quiet" className="w-full" onClick={() => setTell(true)}><Icon name="share" size={18} />Post on startsy</Btn></>}

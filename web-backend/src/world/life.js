@@ -1,6 +1,6 @@
 // What founders buy with their own money (me.purse) and give to cities. It is theirs for good, also after a bankruptcy: me.things, each
 // [what, city, hue, what it cost, the real day, who has given it]; whatever was a present cost nothing, and stays with whoever got it. Pictures: website/scripts/life-art.mjs, one for every id. No real names of anything here.
-import { SEA } from "./cities.js";
+import { CITIES, SEA } from "./cities.js";
 import { hash } from "./numbers.js";
 
 export const KINDS = { wheels: "On wheels", homes: "Homes", places: "Places", air: "In the air", sea: "On the water", isles: "Islands", gifts: "For a city", marks: "Landmarks" };
@@ -81,7 +81,8 @@ export const LIFE = [
 ];
 const OF = Object.fromEntries(LIFE.map((x) => [x.id, x]));
 export const thing = (id) => (Object.hasOwn(OF, id) ? OF[id] : null);
-export const fits = (x, city) => (x.kind !== "sea" && x.kind !== "isles") || SEA.has(city); // boats and islands need a harbour
+const HERE = new Set(CITIES.map((c) => c.id));
+export const fits = (x, city) => HERE.has(city) && ((x.kind !== "sea" && x.kind !== "isles") || SEA.has(city)); // boats and islands need a harbour
 export const BRINGS = 0.7, LESS = 0.2, MOST = 120, GIVES = 10; // what selling brings of what it cost; how much cheaper the thing of the week is; things one person can have; presents a day
 const shop = LIFE.filter((x) => x.kind !== "gifts");
 export const weekly = (day) => shop[Math.floor(hash(23, Math.floor((day + 3) / 7), 1) * shop.length)].id; // a new one every Monday (day: India's real day)
