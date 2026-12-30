@@ -101,6 +101,7 @@ const door = async (req, res) => {
   if (url.pathname === "/world-play") { const { email, days, hue, ...rest } = Object.fromEntries(url.searchParams), d = await giveStartup(email, { ...rest, days: Number(days || 1), hue: Number(hue || 0) }); return res.end(JSON.stringify({ stage: d.game.stage, t: d.game.t })); }
   if (url.pathname === "/world-outside") { const d = await mine(); d.game.outside = Math.min(d.game.cash, Number(url.searchParams.get("sum"))); touch(d, true); return res.end("{}"); } // so much of what is in the bank was not earned
   if (url.pathname === "/world-purse") { const d = await mine(), me = d.game?.me || d.me; me.purse = Number(url.searchParams.get("sum")); show(d); touch(d, true); return res.end("{}"); } // so much is on their own account
+  if (url.pathname === "/world-deals") { const d = await mine(); for (const l of d.links) if (l.to) l.to = Date.now() - 1; touch(d, true); return res.end("{}"); } // the notice of every deal that was ended is over
   if (url.pathname === "/world-crew") { // asked and answered as in the game
     await economy();
     const [me, pal] = await Promise.all(["email", "crew"].map((k) => WebUser.findOne({ email: url.searchParams.get(k) }).lean()));

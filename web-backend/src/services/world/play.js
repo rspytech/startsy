@@ -113,7 +113,7 @@ export async function start(id, { sid, biz, name, city, hue, guest, capital = 0 
     await joined(d, by);
     return open(id, sid);
   }
-  Object.assign(d, { game: s, openedAt: new Date(Date.now() - s.t * 1000), rev: d.rev + 1, sid, asked: d.asked.filter((a) => a.kind === "job"), market: [], fund: null });
+  Object.assign(d, { game: s, openedAt: new Date(Date.now() - s.t * 1000), rev: d.rev + 1, sid, asked: d.asked.filter((a) => a.kind === "job"), market: [], links: [], fund: null });
   came(d);
   show(d);
   tell(d, "open", city);
@@ -130,7 +130,7 @@ export async function over(id, how) { // restart: the startup goes, what the fou
   if (d.game) for (const x of people(d).slice(1).concat(d.joins.map((j) => j[1]))) await leave(x, "over");
   if (how === "erase") for (const x of await branches(d)) { present(x); act(x.game, ["exit", "sold"]); await closed(x); }
   const me = d.game?.me || d.me;
-  Object.assign(d, { me: how === "erase" ? { friends: me.friends || 0 } : me, game: null, asked: [], letters: [], sent: [], partners: d.partners.map((p) => ({ ...p, order: null })), market: [], rev: d.rev + 1, sid: null });
+  Object.assign(d, { me: how === "erase" ? { friends: me.friends || 0 } : me, game: null, asked: [], letters: [], sent: [], partners: d.partners.map((p) => ({ ...p, order: null })), links: [], market: [], rev: d.rev + 1, sid: null });
   if (how === "erase") Object.assign(d, { partners: [], fund: null, garage: [] });
   show(d);
   touch(d, true);

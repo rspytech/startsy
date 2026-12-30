@@ -4,7 +4,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { BUSINESSES, BUSINESS_IDS, LAYERS, feeds } from "../src/world/businesses.js";
+import { BUSINESSES, BUSINESS_IDS, LAYERS } from "../src/world/businesses.js";
+import * as P from "../src/world/supply.js";
 import { CITIES, MINDS } from "../src/world/cities.js";
 import { BASKET, CALAMITIES, FOREVER, GOODS, ISSUES, LOCAL, NORMAL, REGIONS, BREAKS, SCARCE, conditions, dayOf, goodsFor, issueText, market, regionOf, wild } from "../src/world/economy.js";
 import { EVENTS } from "../src/world/events.js";
@@ -33,11 +34,11 @@ test("the lists are complete", () => {
     for (const l of b.lines) assert.ok(l.price[0] > l.price[1] && l.price[1] > 0, `${id} ${l.name}`);
     assert.ok(Math.abs(b.curve.reduce((x, y) => x + y) / 24 - 1) < 0.01, `${id}: an average hour is an average hour`);
     assert.ok(LAYERS[b.layer] && b.what && b.serve && b.paper.length === 3 && b.move.length === 2, id);
-    assert.ok(b.feeds.every((x) => BUSINESSES[x] && x !== id) && (b.feeds.length >= 3 || b.layer > 2), `${id}: whom it supplies`);
+    assert.ok(P.NEEDS[id].length === 4 && new Set(P.NEEDS[id]).size === 4 && P.NEEDS[id].every((x) => BUSINESSES[x] && x !== id) && P.SUPPLY[id].why, `${id}: who supplies it`);
+    assert.ok(BUSINESS_IDS.filter((x) => P.slotOf(x, id)).length >= 2, `${id}: whom it supplies`);
     assert.ok(EVENTS.filter((e) => e.biz === id).length >= 2, `${id}: surprises of its own`);
   }
   assert.deepEqual([1, 2, 3, 4].map((n) => BUSINESS_IDS.filter((id) => BUSINESSES[id].layer === n).length), [6, 6, 7, 6]);
-  assert.ok(BUSINESS_IDS.every((id) => BUSINESS_IDS.some((x) => feeds(x, id) || feeds(id, x))), "a deal that fits for everybody");
   assert.deepEqual(CITIES.map((c) => c.id).filter((id) => RIVALS.filter((r) => r.city === id).length !== 1), []);
   assert.deepEqual(rivalsAt(21000), rivalsAt(21000));
   for (const e of EVENTS) assert.ok(e.title && e.text && e.options.length >= 2 && (!e.biz || BUSINESSES[e.biz]), e.title);
@@ -313,54 +314,49 @@ test("too busy or too quiet: what a little more capacity would bring decides, an
   assert.deepEqual([all[0].kind, all[1].kind, all[2].kind, all[3].i, all[4].kind], ["", "demand", "capacity", 1, "demand"]);
 });
 
-test("deals: both sides do something, and what the terms say is what happens in the books", () => {
-  assert.ok(feeds("packaging", "kitchen") && !feeds("kitchen", "packaging") && D.matches("kitchen", "packaging") && !D.matches("kitchen", "space"));
-  const quiet = mid({ cash: 1e9, line: [90, 60, 20, 0, 0, 0] }), busy = mid({ cash: 1e9, biz: "ai", chan: [150, 90, 60, 20, 0, 0, 0, 0] }), A = D.sideOf(quiet, "ai"), B = D.sideOf(busy, "kitchen");
-  assert.deepEqual([D.needsOf(quiet), D.needsOf(busy)], ["ads", "team"]);
-  for (const S of [A, B, D.sideOf(mid({ line: [400, 300, 200, 0, 0, 0] }), "ai"), D.sideOf(mid(), "packaging", 5)]) for (const w of ["ads", "goods", "team"]) for (const k of [0, 1, 2]) {
-    assert.ok(S.gets[w][k] >= (S.gets[w][k - 1] || 0) && S.costs[w][k] <= (S.costs[w][k - 1] || 0), `${w} ${k}: help never costs whoever gets it, and never pays whoever gives it: ${JSON.stringify(S)}`);
+const trade = (biz, buyer, more) => ({ c: `c-${biz}`, id: "x", name: "Haan Ji", biz, hue: 1, city: "delhi", buys: 1, slot: P.slotOf(buyer, biz), rate: P.usual(biz, buyer), rev: 0, on: 1, ...more });
+const dealing = (s, ...list) => ({ ...s, env: { ...(s.env || env()), trade: list } });
+
+test("deals: what a supplier brings, for every pair there is, and that a share is a share of every sale", () => {
+  for (const buyer of BUSINESS_IDS) for (const seller of BUSINESS_IDS.filter((x) => P.slotOf(buyer, x))) {
+    const s = mid({ biz: buyer }), x = trade(seller, buyer), at = (rate, more) => D.brings(s, { ...x, rate, ...more }), good = at(D.aims(seller, buyer)), name = `${buyer} buys from ${seller}`;
+    assert.ok(at(x.rate).help > -1 && good.all > 0 && good.saves > 0 && Math.abs(at(x.rate).saves) < 1e-6, name);
+    assert.ok(at(P.within(0, seller, buyer)).all > good.all && good.all > at(P.within(1, seller, buyer)).all && at(x.rate, { game: true }).help <= at(x.rate).help + 1, `${name}: the lower the share the better, and a real founder helps more`);
+    assert.ok(D.earns(seller, buyer, P.within(0, seller, buyer), 1000) > 0 && P.within(0, seller, buyer) < x.rate && P.within(1, seller, buyer) > x.rate, `${name}: whoever sells never loses`);
   }
-  const t = { i: ["team", 1], u: ["ads", 1], days: 7 }, [me, them] = D.weigh(t, A, B), back = D.weigh(D.flip(t), B, A);
-  assert.ok(me.hour > 0 && them.hour > 0 && me.k > 0.1 && them.k > 0.1 && D.verdict([me, them]) === "fair" && back[0].hour === them.hour && back[1].k === me.k, "hands for customers: good for both");
-  const sign = (s, them, t) => { E.act(s, ["mail", { does: [["deal", 0], ["contract", { id: "x", name: "Haan Ji", biz: them, ...D.contract(t, s.biz, them) }]] }]); return s; };
-  const s = sign(copy(quiet), "ai", t), up = E.rates(s).net - E.rates(quiet).net;
-  assert.ok(Math.abs(up / me.hour - 1) < 0.1 && s.tot.deals === 1 && E.calm(s).net === E.calm(quiet).net, `${up} was promised as ${me.hour}`);
-  assert.ok(E.dealsOf(run(s, 7 * DAY - 1)).length === 1 && E.dealsOf(run(s, 1)).length === 0 && s.deals.length === 0, "a week, then it is over");
-  // away: it goes on without the player, and ends in time
-  const gone = (s) => E.act(s, ["away", 7200]).cash, all = gone(sign(copy(quiet), "ai", { ...t, days: 14 })), none = gone(copy(quiet)), half = gone(sign(copy(quiet), "ai", { ...t, days: 2.5 }));
-  assert.ok(all > none * 1.05 && Math.abs((half - none) / (all - none) - 0.5) < 0.02, "half of the time, half of what it brings");
-  // the one with the same partner again takes the place of the first; a loaded startup from before there were contracts has none
-  const two = sign(sign(copy(quiet), "ai", t), "ai", { ...t, days: 30 }); assert.ok(two.deals.length === 1 && two.deals[0].to === two.t + 30 * DAY);
-  const old = copy(quiet); delete old.deals; assert.ok(run(old, 3) && E.dealsOf(old).length === 0 && sign(old, "ai", t).deals.length === 1);
-  // a fee: a round sum every hour from the smaller one's size, a bill for the one and revenue for the other
-  const pays = { i: ["pay", 1], u: ["ads", 2], days: 7 }, fee = D.feeOf(pays, A.g, B.g), paid = { ...pays, fee }, [poorer, richer] = D.weigh(paid, A, B);
-  assert.ok(Math.abs(fee / (Math.min(A.g, B.g) * 0.08) - 1) < 0.06 && fee === Number(fee.toPrecision(2)) && richer.hour === fee + B.costs.ads[2] && poorer.hour === A.gets.ads[2] - fee && !D.fair({ i: ["pay", 0], u: ["pay", 2] }));
-  const payer = sign(copy(quiet), "ai", paid), payee = sign(copy(busy), "kitchen", D.flip(paid)), bill = E.rates(payer), without = E.rates({ ...payer, deals: [{ ...payer.deals[0], fee: 0 }] }), got = E.rates(payee), not = E.rates({ ...payee, deals: [{ ...payee.deals[0], fee: 0 }] });
-  assert.ok(Math.abs(without.net - bill.net - fee) < 0.01 && Math.abs(bill.rent - without.rent - fee) < 0.01 && Math.abs(got.net - not.net - fee) < 0.01 && Math.abs(got.rev - not.rev - fee) < 0.01 && got.basket === not.basket, "a bill, and one more customer");
-  // one makes what the other needs: more of it, and it costs nothing; a partner you know does more
-  assert.ok(D.gets(["goods", 1], "packaging", "kitchen")[1] < D.gets(["goods", 1], "space", "kitchen")[1] && D.costs(["goods", 1], "packaging", "kitchen") === null && D.costs(["goods", 1], "space", "kitchen")[1] > 1);
-  assert.ok(D.gets(["ads", 1], "ai", "kitchen", 5)[1] > D.gets(["ads", 1], "ai", "kitchen", 1)[1] && D.gets(["ads", 1], "ai", "kitchen", 5)[1] === D.gets(["ads", 1], "ai", "kitchen", 50)[1]);
-  E.act(s, ["mail", { does: [["deal", 1]] }]); s.t += 5 - (s.t % 5) - 1; E.step(s); assert.ok(s.me.badges.includes("synergy"));
-  const dark = hit("power"), sun = (biz) => sign(mid({ env: dark }), biz, { i: ["team", 0], u: ["team", 0], days: 7 });
-  assert.ok(E.calamities(sun("solar"))[0].eased && !E.calamities(sun("cabs"))[0].eased, "a friend with solar panels");
+});
+test("deals: they run in the books, away too, rest without the partner, and never bring more than a part of one's own business", () => {
+  const s = mid({ t: 10, cash: 1e9, team: [5, 5, 1, 1, 1] }), base = E.rates(s, 1, "deals"), sells = (n, rev, more) => trade("kitchen", "kitchen", { c: "s" + n, biz: "events", buys: 0, slot: "kitchen", rate: P.usual("kitchen", "events"), rev, ...more });
+  const one = E.rates(dealing(s, sells(1, 1e4)), 1, "deals"), want = D.earns("kitchen", "events", P.usual("kitchen", "events"), 1e4);
+  assert.ok(Math.abs(one.net - base.net - want) < 1e-6 && Math.abs(one.trade.in - want) < 1e-6 && !one.trade.full && one.basket === base.basket, "a share of what the customer sells, less what serving them costs");
+  const many = E.rates(dealing(s, ...[1, 2, 3].map((n) => sells(n, 1e9))), 1, "deals"), own = base.rev - base.cogs;
+  assert.ok(Math.abs(many.trade.in / own - P.CAP) < 1e-9 && many.trade.full && Math.abs(many.net - base.net - own * P.CAP) < 1);
+  assert.equal(E.rates(dealing(s, sells(1, 1e4, { on: 0 })), 1, "deals").net, base.net, "it rests");
+  assert.ok(E.calm(dealing(s, sells(1, 1e4))).net === E.calm(s).net && E.valueOf(dealing(s, sells(1, 1e4))) === E.valueOf(s), "what the company is worth is its own work");
+  const gone = (x) => { const c = copy(x); return E.act(c, ["away", 7200]).cash; }; assert.ok(gone(dealing(s, sells(1, 1e5))) > gone(s) * 1.02, "also while nobody is there");
+  const buys = dealing(s, trade("farms", "kitchen", { rate: P.within(0, "farms", "kitchen") })), up = D.brings(s, trade("farms", "kitchen", { rate: P.within(0, "farms", "kitchen") })).all;
+  assert.ok(up > 0 && Math.abs(E.rates(buys, 1, "deals").net - base.net - up) < 1e-6, "what was promised is what comes");
+  const team = mid({ team: [5, 5, 1, 1, 1] }); assert.ok(E.levelCost(dealing({ ...team, biz: "home" }, trade("skilling", "home")), "team", 0) < E.levelCost({ ...team, biz: "home" }, "team", 0));
+  const dark = hit("power"), sun = (biz) => dealing(mid({ env: dark }), trade(biz, "farms")); assert.ok(E.calamities(sun("solar"))[0].eased && !E.calamities(sun("semis"))[0].eased, "a friend with solar panels");
+  assert.ok(E.opener(buys, "delhi") && !E.opener(buys, "leh") && !E.opener(dealing(s, trade("farms", "kitchen", { on: 0 })), "delhi"));
   assert.ok(E.calamities(mid({ env: dark, boosts: [["want", 1, 1e9, "Surya", "solar"]] }))[0].eased, "also in a deal from before");
 });
+test("deals from before 2026-12-30 run until their end", () => {
+  const s = mid({ cash: 1e9 }), was = E.rates(s).net; E.act(s, ["mail", { does: [["deal", 1], ["contract", { id: "x", name: "Haan Ji", biz: "ai", days: 7, does: [["want", 1.1]], fee: 0 }]] }]);
+  assert.ok(E.rates(s).net > was && s.tot.deals === 1 && E.dealsOf(run(s, 7 * DAY - 1)).length === 1 && E.dealsOf(run(s, 1)).length === 0 && s.deals.length === 0);
+  s.t += 5 - (s.t % 5) - 1; E.step(s); assert.ok(s.me.badges.includes("synergy"));
+});
 
-test("haggling: every startup of the game can be talked into a deal that is good for both, and nobody waits for ever", () => {
-  const A = D.sideOf(mid(), "ai"), day = 20820, seen = new Set();
-  for (const r of rivalsAt(day)) for (const d of [day, day + 1]) {
-    const m = D.mood(r, d), B = D.sideOfCard({ ...r, ...m }, "kitchen"), mine = D.sideOf(mid(), r.biz), best = D.suggest(mine, B), [a, b] = D.weigh(best, mine, B);
-    assert.deepEqual(m, D.mood(r, d)); assert.ok(m.gross > 1000 && Math.abs(E.priceOf(m.gross) / r.value - 1) < 0.01 && a.k > 0.03 && b.k > 0.03 && ["fair", "me", "them"].includes(D.verdict([a, b])), r.name);
-    seen.add(m.temper).add(m.needs);
-    const greedy = { i: ["ads", 0], u: ["goods", 2], days: 14 }, cheeky = { i: ["pay", 0], u: ["team", 2], days: 7 };
-    for (const t of [greedy, cheeky, best]) {
-      const [say, x] = D.haggle(t, mine, B, m.temper, 3);
-      assert.ok(["yes", "near", "far"].includes(say) && D.haggle(x, mine, B, m.temper, 1)[0] === "yes" && x.days === t.days && D.weigh(x, mine, B)[0].k > 0, `${r.name}: what they offer they sign`);
-      if (say !== "yes") assert.equal(D.haggle(t, mine, B, m.temper, 1)[0], "no");
-    }
+test("haggling: every startup of the game signs something that is good for both, and what they name themselves they take", () => {
+  const day = 20820, seen = new Set();
+  for (const r of rivalsAt(day)) for (const buys of [1, 0]) {
+    const other = BUSINESS_IDS.find((x) => (buys ? P.slotOf(x, r.biz) : P.slotOf(r.biz, x))), [seller, buyer] = buys ? [r.biz, other] : [other, r.biz], m = D.mood(r, day), last = D.lastPrice(r, other, buys, m.temper), u = P.usual(seller, buyer);
+    assert.deepEqual(m, D.mood(r, day)); assert.ok(m.gross > 1000 && m.rev > m.gross && Math.abs(E.priceOf(m.gross) / r.value - 1) < 0.01 && last <= u && last > u * P.SERVE * 1.5, r.name);
+    seen.add(m.temper);
+    const cheeky = P.within(buys ? 0 : 1, seller, buyer), [say, rate] = D.haggle(cheeky, last, buys, 3);
+    assert.ok(["near", "far"].includes(say) && D.haggle(last, last, buys, 1)[0] === "yes" && D.haggle(cheeky, last, buys, 1)[0] === "no" && D.haggle(rate, last, buys, 1)[0] === "yes" && rate <= P.within(1, seller, buyer), `${r.name}: ${say}`);
   }
-  assert.deepEqual([...seen].sort(), [0, 1, 2, "ads", "team"]);
-  assert.ok(A.g > 0 && D.ROUNDS > 1 && D.LENGTHS.length === 3);
+  assert.deepEqual([...seen].sort(), [0, 1, 2]);
 });
 
 test("hiring is luck: finding somebody has its price, who comes is a surprise, and letting somebody go costs again", () => {

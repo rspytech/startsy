@@ -521,7 +521,7 @@ for (const screen of Object.keys(screens)) {
     await fits(page)
   }))
 
-  test(`${screen}: startsy world together: a cheer, a deal on which both have their say, the handshake and its big order, and a rival in the same city`, () => withPage(screen, async (page) => {
+  test(`${screen}: startsy world together: a cheer, a deal on which both have their say, the handshake, another share and the end, and a rival in the same city`, () => withPage(screen, async (page) => {
     const [mine, theirs] = screen === 'phone' ? ['founder2', 'builder1'] : ['founder8', 'builder0'] // nobody whose password another test has changed
     const city = screen === 'phone' ? 'nashik' : 'nagpur', rival = screen === 'phone' ? 'builder2' : 'builder9'
     for (const [who, biz, name] of [[mine, 'kitchen', 'Chai'], [theirs, 'packaging', 'Leaf'], [rival, 'kitchen', 'Idli']]) assert.ok((await giveStartup(who, { biz, city, name: `${name} ${tag}`, days: 9 })).stage >= 2, 'far enough for deals, and to share customers')
@@ -535,12 +535,11 @@ for (const screen of Object.keys(screens)) {
     await page.getByRole('button', { name: 'Cheered' }).waitFor()
     await page.getByRole('button', { name: 'Offer a deal' }).click()
     const table = page.getByRole('dialog', { name: `Leaf ${tag}` })
-    await table.getByText('Fair for both').waitFor() // what the game suggests is fair
-    await choose(table.getByRole('region', { name: 'You give' }), 'You give', 'Customers')
-    await choose(table.getByRole('region', { name: 'They give' }), 'They give', 'Supplies')
-    await table.getByText('Exactly what you need').waitFor()
+    await table.getByText(`You use their boxes`).waitFor()
+    const slide = async (box, share) => { await box.getByRole('slider').fill(String(share)); await box.getByRole('slider').dispatchEvent('change') }
+    await slide(table, 0.8)
     await fits(page)
-    await table.getByRole('button', { name: 'Send the offer' }).click()
+    await table.getByRole('button', { name: /^Offer \d/ }).click()
     await page.getByText(/^Sent\. /).waitFor()
     await page.getByRole('button', { name: 'Offered' }).waitFor()
     await fits(page)
@@ -552,27 +551,46 @@ for (const screen of Object.keys(screens)) {
     await other.page.getByRole('listitem').filter({ hasText: 'Test Founder' }).filter({ hasText: 'cheered for you' }).getByRole('button', { name: 'Take it' }).click()
     await other.page.getByRole('listitem').filter({ hasText: `Chai ${tag}` }).getByRole('button', { name: 'Look' }).click()
     const offer = other.page.getByRole('dialog', { name: `An offer from Chai ${tag}` })
-    await offer.getByRole('button', { name: 'Sign it' }).waitFor() // as it is
-    await choose(offer.getByRole('region', { name: 'They give' }), 'They give', 'Staff')
-    await offer.getByRole('button', { name: 'Send it back' }).click() // or with other terms
+    await offer.getByRole('button', { name: /^Agree to / }).waitFor() // as it is
+    await slide(offer, 1)
+    await fits(other.page)
+    await offer.getByRole('button', { name: /^Offer \d/ }).click() // or for another share
     await other.page.getByText(/^Sent back\. /).waitFor()
     await page.getByRole('link', { name: /^Friends and letters, \d waiting/ }).click()
     await page.getByRole('listitem').filter({ hasText: `Leaf ${tag}` }).getByRole('button', { name: 'Look' }).click()
     const back = page.getByRole('dialog', { name: `An offer from Leaf ${tag}` })
-    await back.getByRole('region', { name: 'You give' }).getByText('Changed').waitFor()
-    await back.getByRole('button', { name: 'Sign it' }).click()
-    for (const [at, partner] of [[page, 'Leaf'], [other.page, 'Chai']]) { // it begins for each of them with their own handshake
+    await back.getByText(/Before: /).waitFor()
+    await back.getByRole('button', { name: /^Agree to / }).click()
+    for (const [at, partner, says] of [[page, 'Leaf', 'supplies you'], [other.page, 'Chai', 'is your customer']]) { // it runs from here on, and each of them has their own handshake
       if (at !== page) await at.getByRole('listitem').filter({ hasText: `${partner} ${tag}` }).getByRole('button', { name: 'Shake hands' }).click()
-      await at.getByRole('dialog').getByRole('button', { name: 'Shake hands' }).click()
-      await at.getByRole('dialog', { name: `${partner} ${tag} is your partner` }).getByRole('button', { name: 'Start serving' }).click()
-      await at.waitForURL(/\/world\/?$/)
-      await at.getByText(`Big order with ${partner} ${tag}`).waitFor()
-      for (let i = 0; i < 3; i++) await at.locator('[data-spot="serve"]').click()
-      await at.getByText(/^[1-9]\d* of 500$/).waitFor() // everybody served by hand counts
+      const hands = at.getByRole('dialog', { name: `${partner} ${tag} ${says}` })
       await fits(at)
+      await hands.getByRole('button', { name: 'Shake hands' }).click()
+      await hands.getByRole('button', { name: 'Go on', exact: true }).click()
+      await at.goto('/world/friends/deals')
+      await at.getByRole('listitem').filter({ hasText: `${partner} ${tag}` }).getByRole('button').first().click()
+      await at.getByRole('dialog', { name: `${partner} ${tag}` }).getByRole('button', { name: 'New share' }).waitFor()
+      await fits(at)
+      if (at === page) await at.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click()
     }
+    const run = other.page.getByRole('dialog', { name: `Chai ${tag}` })
+    await run.getByRole('button', { name: 'New share' }).click()
+    const again = other.page.getByRole('dialog', { name: `Chai ${tag}` })
+    await slide(again, 1.2)
+    await again.getByRole('button', { name: /^Offer \d/ }).click()
+    await other.page.getByText(/^Sent\. /).waitFor()
+    await other.page.getByRole('listitem').filter({ hasText: `Chai ${tag}` }).filter({ hasText: 'of every sale' }).getByRole('button').first().click()
+    await run.getByRole('button', { name: 'End deal' }).click()
+    await fits(other.page)
+    await run.getByRole('button', { name: 'End it' }).click() // a day later it is over
+    await other.page.getByText('It ends in one day.').waitFor()
+    await other.page.getByRole('listitem').filter({ hasText: `Chai ${tag}` }).filter({ hasText: 'Ends soon' }).waitFor()
+    await page.getByRole('button', { name: 'Find' }).first().click() // whom else to ask
+    await page.getByRole('dialog').getByRole('listitem').first().waitFor()
+    await fits(page)
+    await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click()
     await page.goto('/notifications')
-    await page.getByRole('link', { name: new RegExp(`Leaf ${tag} changed your deal`) }).waitFor()
+    await page.getByRole('link', { name: new RegExp(`Leaf ${tag} ends your deal`) }).waitFor()
     await page.goto('/world/marketing/customers') // two kitchens in one city: who gets how much of it, and why
     await page.locator('[data-spot="market"]').getByRole('listitem').first().getByRole('button').click()
     const split = page.getByRole('dialog', { name: /^Customers in / })
@@ -594,7 +612,7 @@ for (const screen of Object.keys(screens)) {
     await town.waitFor()
     await card.getByText('How do you enter?').waitFor()
     await card.getByRole('button', { name: 'Partner', exact: true }).click()
-    await card.getByRole('button', { name: 'Make a deal' }).first().waitFor() // whoever is at home there could open the door
+    await card.getByRole('button', { name: 'Make a deal' }).or(card.getByText(/^Nobody at home there/)).first().waitFor() // whoever is at home there could open the door
     await card.getByRole('button', { name: 'Franchise', exact: true }).click()
     await card.getByText('Paid back in').waitFor()
     await fits(page)

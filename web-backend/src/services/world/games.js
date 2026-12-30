@@ -19,7 +19,7 @@ export function keepGame(id, x) { // a record just read from the database
   if (kept.has(id)) return kept.get(id); // what is in memory is never older
   if (!x) return null;
   const game = x.game ? JSON.parse(x.game) : null, joins = game?.v < HARDER ? x.joins.map(([h, who]) => [h, who, 0]) : x.joins; // before, the third was a salary. workplace() in crew.js lets them go
-  const d = { ...x, sent: x.sent || [], garage: x.garage || [], joins, game: game && renew(game), saved: x.rev, dirty: false, now: false, savedAt: Date.now(), usedAt: Date.now() };
+  const d = { ...x, sent: x.sent || [], garage: x.garage || [], links: x.links || [], joins, game: game && renew(game), saved: x.rev, dirty: false, now: false, savedAt: Date.now(), usedAt: Date.now() };
   kept.set(id, d);
   timer ||= setInterval(look, LOOK_EVERY).unref();
   return d;

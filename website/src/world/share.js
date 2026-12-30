@@ -1,9 +1,10 @@
 // startsy world: telling others. A post on startsy with the pixel picture of the startup (founder, 2026-12-25: "he should have an
 // option of posting it in startsy app with a default image of pixel form of his startup"), or the phone's own way of sharing.
 import { BUSINESSES } from '../../../web-backend/src/world/businesses.js'
-import { CITY } from '../../../web-backend/src/world/engine.js'
+import { CITY, tradesOf } from '../../../web-backend/src/world/engine.js'
 import { thing } from '../../../web-backend/src/world/life.js'
 import { STAGES } from '../../../web-backend/src/world/path.js'
+import { SUPPLY } from '../../../web-backend/src/world/supply.js'
 import { api } from '../lib/api'
 import { pictureOf } from './art/picture'
 import { lower, many, words } from './format'
@@ -34,7 +35,7 @@ export function saying(s, what) { // the words of a post; they can be changed be
   if (what === 'exit' && s.over.how === 'broke') { const [, next] = lessonOf(s, s.over.why?.[0] || {}); return `${s.name} is bankrupt after ${many(s.over.day, 'day')} in startsy world. Lesson learned: ${next || 'the bills have to stay below the sales.'} Starting again.` }
   if (what === 'exit' && s.over.how === 'bought') return `${by || 'Another founder'} has bought ${s.name} for ${words(s.over.value)}. On to the next one.`
   if (what === 'exit') return s.over.how === 'ipo' ? `${s.name} is on the S Exchange now, in startsy world. It took ${s.over.day} days from the first customer to the bell.` : `I have sold ${s.name} in startsy world for ${words(s.over.value)}. The next one is already in my head.`
-  if (what === 'deal') { const d = s.deals.at(-1); return `${s.name} and ${d.name} shook hands in startsy world: ${BUSINESSES[d.biz].gives} ${b.place}. Who makes a deal with me next?` }
+  if (what === 'deal') { const d = tradesOf(s).at(-1); return d ? `${d.buys ? `${s.name} runs on ${d.name}` : `${d.name} runs on ${s.name}`} in startsy world: ${SUPPLY[d.buys ? d.biz : s.biz].what.toLowerCase()} in every sale. Who makes a deal with me next?` : `${s.name} has a new partner in startsy world. Who makes a deal with me next?` }
   if (what === 'stage') return `${s.name} has reached a new stage in startsy world: ${STAGES[s.stage].name}. ${s.at.length > 1 ? `We are in ${s.at.length} cities now.` : `It all started in ${where}.`}`
   return `I have opened a startup: ${s.name}. ${b.name} in ${where}. Come and have a look, and open your own next door.`
 }

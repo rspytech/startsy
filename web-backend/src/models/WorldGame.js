@@ -12,7 +12,8 @@ const worldGameSchema = new mongoose.Schema(
     me: { type: Any, default: {} }, // reputation, badges, friends, exits: they stay when a new startup begins
     by: { type: Id, default: null }, friends: { type: [Id], default: [] }, // whose invitation they followed, and who followed theirs
     letters: { type: [Any], default: [] }, asked: { type: [Any], default: [] }, // services/world/letters.js
-    partners: { type: [Any], default: [] }, sent: { type: [Any], default: [] }, // whom they have had deals with, and what they have offered to whom: services/world/deals.js
+    partners: { type: [Any], default: [] }, sent: { type: [Any], default: [] }, // partners: from before 2026-12-30; sent: what they have offered to whom: services/world/deals.js
+    links: { type: [Any], default: [] }, // the deals of the startup they play: who supplies it and whom it supplies: services/world/deals.js
     cheered: { type: Any, default: {} }, invited: { type: Any, default: {} }, got: { type: [String], default: [] }, // got: presents from startsy they had
     rich: { type: Any, default: null }, bid: { type: String, default: null }, // { own, things }: their own account and what they have bought (services/world/board.js), and whose company they would like to buy (firms.js)
     garage: { type: [Any], default: [] }, // the companies they own and don't play at the moment: services/world/garage.js

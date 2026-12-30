@@ -1,11 +1,12 @@
 // Who shares a city with whom. Startups that do the same business in the same city split its customers; how is in src/world/engine.js
 // ("How a city is split"). Every record carries the last states of its own cities, d.market: [[since when, { city: [how strongly the
 // others pull for every bit of effort made here, how much they count, how many, the strongest one's name and id, whether this one is
-// first] }], ...], because the server must be able to play a browser's moves again with what was true at that moment.
+// first] }], and the deals that run (deals.js)], ...], because the server must be able to play a browser's moves again with what was true at that moment.
 import { Notification } from "../../models/Notification.js";
 import { CITY, counts, effort, pull } from "../../world/engine.js";
 import { rivalsAt } from "../../world/rivals.js";
 import { board, named, takesPart, today } from "./board.js";
+import { runningOf } from "./deals.js";
 import { moment } from "./economy.js";
 import { touch } from "./games.js";
 import { bossOf } from "./together.js";
@@ -28,16 +29,18 @@ function hears(id, d, text) {
 }
 
 export async function split(d) { // looks again how the cities of this startup are split; only what makes a difference is written down
-  const all = await board(), id = String(d._id), me = d.card;
+  const all = await board(), id = String(d._id);
+  if (!d.card) return;
+  const trade = await runningOf(d), me = d.card;
   if (!me) return;
-  const was = (d.market ||= []).at(-1)?.[1] || {}, now = {}, cities = counts(me.stage) ? neighbours(all, id, me) : {};
+  const last = (d.market ||= []).at(-1), was = last?.[1] || {}, now = {}, cities = counts(me.stage) ? neighbours(all, id, me) : {};
   for (const [city, list] of Object.entries(cities)) {
     const Q = sum(list, (x) => x.force) / effort(me), old = was[city], [top] = list; // it moves half of the way each time, so two big ones who answer each other settle down
     now[city] = [round(old ? (old[0] + Q) / 2 : Q), round(sum(list, (x) => counts(x.c.stage))), list.length, top.c.name, top.id, pull(me, city) * counts(me.stage) > top.force ? 1 : 0];
   }
   const same = (a, b) => b && Math.abs(a[0] / b[0] - 1) < 0.03 && a.every((v, i) => !i || v === b[i]);
-  if (Object.keys(now).length === Object.keys(was).length && Object.keys(now).every((c) => same(now[c], was[c]))) return;
-  d.market = [...d.market, [moment(), now]].slice(-6);
+  if (JSON.stringify(trade) === JSON.stringify(last?.[2] || []) && Object.keys(now).length === Object.keys(was).length && Object.keys(now).every((c) => same(now[c], was[c]))) return;
+  d.market = [...d.market, [moment(), now, trade]].slice(-6);
   touch(d, true);
   for (const c of Object.keys(now)) if (now[c][5] && was[c] && !was[c][5]) hears(was[c][4], d, `${me.name} gets more customers in ${CITY[c].name} than ${was[c][3]} now.`);
 }

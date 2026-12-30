@@ -3,14 +3,13 @@
 import { WorldGame } from "../../models/WorldGame.js";
 import { Notification } from "../../models/Notification.js";
 import { BUSINESSES, brief } from "../../world/businesses.js";
-import { PLACES, needsOf } from "../../world/deals.js";
-import { CITY, calm, clock, counts, dealsOf, fairOf, valueOf } from "../../world/engine.js";
+import { CITY, calm, clock, counts, fairOf, valueOf } from "../../world/engine.js";
 import { purseOf, thing, wealth } from "../../world/life.js";
 import { STAGES } from "../../world/path.js";
 import { rivalsAt } from "../../world/rivals.js";
 import { cardsById } from "../shape.js";
 import { memo } from "../cache.js";
-import { age, played } from "./games.js";
+import { played } from "./games.js";
 
 export const today = (at = Date.now()) => Math.floor((at + 5.5 * 36e5) / 864e5); // India's day, as a number
 const DAY = 864e5, sum = (a) => a.reduce((n, v) => n + v, 0);
@@ -27,17 +26,13 @@ export const board = () => (loading ||= WorldGame.find({ $or: [{ card: { $ne: nu
 }).catch((e) => { loading = null; throw e; }));
 export const forgetBoard = () => { cards.clear(); sides.clear(); riches.clear(); lists.clear(); towns.clear(); kings.clear(); loading = null; };
 
-// Whom a startup has a contract with, the signed ones it hasn't opened yet included, and for how many more it has room.
-export const partnersOf = (d) => [...dealsOf({ deals: d.game.deals, t: age(d) }), ...d.letters.flatMap((l) => l.does.filter(([what]) => what === "contract").map((x) => x[1]))].map((c) => c.id);
-export const room = (d) => PLACES - partnersOf(d).length;
-
 const cardOf = (d) => {
   const s = d.game, r = calm(s);
   return {
     name: s.name, biz: s.biz, city: s.city, hue: s.hue, stage: s.stage, value: Math.round(valueOf(s)), fair: Math.round(fairOf(s)), net: Math.round(r.net), gross: Math.round(r.gross), star: Math.round(r.star * 100) / 100, at: [...s.at],
     price: s.price, ads: Math.round((100 * r.ads) / Math.max(1, r.gross)) / 100, serve: Math.round((100 * r.served) / r.want) / 100, seen: +d.seenAt || Date.now(), // what the others in a city are compared with (market.js)
     team: sum(s.team), lines: s.line.filter((n) => n > 0).length, rounds: s.rounds.length, own: Math.round(s.own * 100), badges: [...s.me.badges], rep: s.me.rep, exits: s.me.exits.slice(-5), jobs: (s.me.jobs || []).slice(-5), crew: Object.entries(s.crew).map(([h, [id, , part]]) => [Number(h), id, Math.round((part || 0) * 1000) / 1000]), firms: (s.firms || []).slice(-5).map((f) => f.slice(1, 4)),
-    needs: needsOf(s), free: room(d), taps: s.tot.taps, // for deals.js: "ads" or "team", places for more deals, people served by hand
+    rev: Math.round(r.rev), buys: d.links.filter((l) => l.buys).map((l) => l.slot), sells: d.links.filter((l) => !l.buys).length, // for deals.js: what it sells in an hour, what it has a supplier for, how many it supplies
     ...(s.from && { from: s.from }), // it was run by the game before
     day: clock(s.t).day, opened: +d.openedAt, // jobs: where its founder has worked before; crew: their co-founders
   };

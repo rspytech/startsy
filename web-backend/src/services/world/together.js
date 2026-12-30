@@ -72,7 +72,7 @@ async function news(d, me, since) { // what a browser asks for now and then: let
   if (me === d) await collect(d);
   show(d); touch(d); if (me !== d) touch(me);
   const deals = await dealing(d), x = { ...(await box(me, since)), pay: d.pay };
-  return me === d ? { ...x, ...deals } : { ...x, me: me.game?.me || me.me, letters: [], sent: [], orders: deals.orders }; // their own wait with their own startup
+  return me === d ? { ...x, ...deals } : { ...x, me: me.game?.me || me.me, letters: [], sent: [] }; // their own wait with their own startup
 }
 
 function allowed(d, seat, mine, move) { // what this person may do, with what only the server knows put into it; or null

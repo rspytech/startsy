@@ -15,8 +15,8 @@ export const forgetEconomy = () => { log = loading = null; noted = 0; };
 const save = () => Setting.updateOne({ _id: "economy" }, { $set: { "value.log": log } }, { upsert: true });
 export const moment = () => (last = Math.max(Date.now(), last + 1)); // two changes are never at the same moment
 
-// market: how the cities of this member are split (market.js), since when.
-const joined = (env, m) => (m ? { ...env, n: Math.max(env.n, m[0]), market: m[1] } : env);
+// market: how the cities of this member are split and which deals run (market.js, deals.js), since when.
+const joined = (env, m) => (m ? { ...env, n: Math.max(env.n, m[0]), market: m[1], trade: m[2] || [] } : env);
 export const envFor = (id, market = []) => joined(conditions(log, Date.now(), id), market.at(-1));
 export function envAt(n, id, market = []) { // as it was at the moment n; null when nothing changed then
   if (!Number.isInteger(n) || n > Date.now() || n < Date.now() - KEEP + DAY) return null;
