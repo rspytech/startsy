@@ -112,6 +112,7 @@ export class Town extends Houses {
     const grows = me && this.me && me.tier !== this.me.tier
     if (JSON.stringify([me, others, festival]) !== JSON.stringify([this.me, this.others, this.festival]) || isDark(hour) !== this.lampLit) { Object.assign(this, { me, others, festival }); if (grows) { this.grown = 0; this.hour = hour } else this.make(hour) } else if (hour !== this.hour) { this.light(hour); this.hour = hour }
   }
+  keeps() { return true } // street.js: something else may stand there
   startup(o) { const top = this.building(o); if (top) { if (o.mine) this.spots.me = [...this.at(o.x1, o.y1), top[1]]; else this.spots.others[o.id] = [top[0], top[1]] } }
   build() {
     const { seed, size, slab, near: front, cut, festival, rise } = this
@@ -146,7 +147,7 @@ export class Town extends Houses {
     const far = (o) => (o.x0 !== undefined ? (o.x0 + o.x1 + o.y0 + o.y1) / 2 - (o.is === 'field' || o.is === 'park' ? 9 : 0) : o.x + o.y)
     const inside = (o) => !slab || (o.x0 !== undefined ? Math.min(o.x0, o.y0) >= -slab && Math.max(o.x1, o.y1) <= front && Math.max(o.x1 - o.y0, o.y1 - o.x0) <= cut : Math.abs(o.x - o.y) < cut - 0.2 && Math.min(o.x, o.y) >= -slab && Math.max(o.x, o.y) <= front - 0.2)
     const tall = { phone: 78, fuel: 26, mandi: 17, field: 0, park: 5 }, up = (o) => (o.mine && this.grown < 1 ? this.grown : rise ? Math.min(1, Math.max(0, rise(o.x0 !== undefined ? Math.max(Math.abs(o.x0 + o.x1), Math.abs(o.y0 + o.y1)) / 2 : Math.max(Math.abs(o.x), Math.abs(o.y)), o))) : 1)
-    things.filter(inside).sort((a, b) => far(a) - far(b)).forEach((o) => { const k = up(o); if (k <= 0 || (k < 1 && o.x0 === undefined)) return; this.sink = k < 1 ? (1 - k) * (o.h || tall[o.is] || 20) : 0; this[o.is](o); this.sink = 0 })
+    things.filter((o) => inside(o) && this.keeps(o)).sort((a, b) => far(a) - far(b)).forEach((o) => { const k = up(o); if (k <= 0 || (k < 1 && o.x0 === undefined)) return; this.sink = k < 1 ? (1 - k) * (o.h || tall[o.is] || 20) : 0; this[o.is](o); this.sink = 0 })
     const string = (a, b, sag, bulbs, d) => { const [x0, y0] = this.at(...a), [x1, y1] = this.at(...b), n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)); for (let i = 0; i <= n; i++) { const f = i / n, x = Math.round(x0 + (x1 - x0) * f), y = Math.round(y0 + (y1 - y0) * f + sag * 4 * f * (1 - f)); this.px(x, y, bulbs ? '#33302a' : '#454b4b', d); if (bulbs && i % 5 === 2) for (const k of [1, 2]) this.px(x, y + k, [T.gold, '#fff0c2', T.lit][((i / 5) | 0) % 3], d) } }
     for (const [a, b] of [[-8.8, -3.3], [-3.3, 3.4], [3.4, 8.9]]) if (!slab || (a > -slab && b < front && up({ x: 1.3, y: a }) >= 1)) string([1.3, a, 31], [1.3, b, 31], 4, 0, 1.3 + b)
     if (festival && (!slab || front > 3)) { string([-1.75, -4.5, 40], [1.8, -4.8, 22], 7, 1, 9); string([-4.6, -1.7, 32], [-4.2, 1.75, 25], 7, 1, 9) }

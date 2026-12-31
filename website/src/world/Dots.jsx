@@ -3,8 +3,10 @@
 // (founder, 2026-12-31: "when I zoom so much that there is no other dot visible, only then").
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { CITIES } from '../../../web-backend/src/world/cities.js'
+import { thing } from '../../../web-backend/src/world/life.js'
 import { FEET, PLACE, dotSize, drawDots, drawLife, project } from './art/india'
 import { sound } from './sound'
+import { Thing } from './Things'
 import { Icon, still } from './ui'
 
 const ALL = { zoom: 1, dx: 0, dy: 0 }, MOST = 60, THERE = 4 // before that nobody wants to see a city itself
@@ -26,10 +28,23 @@ function namesOf(at, w, h, weight, home, most) { // the important ones first, at
   }
   return out
 }
+function picturesOf(at, w, h, finest, names, home, zoom) { // the finest thing of each city beside its dot, yours and then the dearest first, where neither a name nor another one is in the way
+  const size = Math.round(Math.min(56, 26 + 6 * zoom)), taken = [[0, 0, 190, 80], [w - 60, 0, w, 60], [w - 62, h - 112, w, h], ...names.map((n) => { const wide = n.name.length * 6.2 + 10; return n.left ? [n.x - wide, n.y - 9, n.x, n.y + 9] : [n.x, n.y - 9, n.x + wide, n.y + 9] })], out = []
+  if (home) { const [x, y] = at(PLACE[home]), u = dotSize(at); taken.push([x - 7 * u, y - FEET - 17 * u, x + 7 * u, y]) }
+  for (const [id, [what, hue, , username]] of Object.entries(finest).sort((a, b) => !!b[1][4] - !!a[1][4] || thing(b[1][0]).price - thing(a[1][0]).price)) {
+    const [x, y] = at(PLACE[id])
+    for (const [a, b] of [0, 10, 20, 32].flatMap((r) => [[-size / 2, -size - 3 - r], [-size - 4 - r, -size / 2], [4 + r, -size / 2], [6 + r * 0.7, -size - 3 - r * 0.7], [-size - 6 - r * 0.7, -size - 3 - r * 0.7], [-size / 2, 6 + r], [6 + r * 0.7, 4 + r * 0.7], [-size - 6 - r * 0.7, 4 + r * 0.7]])) {
+      const q = [x + a, y + b, x + a + size, y + b + size]
+      if (q[0] < 2 || q[1] < 2 || q[2] > w - 2 || q[3] > h - 2 || taken.some((o) => q[0] < o[2] && q[2] > o[0] && q[1] < o[3] && q[3] > o[1])) continue
+      taken.push(q); out.push({ id, what, hue, username, x: q[0], y: q[1], size }); break
+    }
+  }
+  return out
+}
 
 // mine: { city: which part of it buys from you }; cities: who builds where (map.js); home: your cities, the first one is home; things: they are the cities with something of yours, no customers; news: the city where something has just happened; tips: the ones worth a look
-// quiet: a town covers it
-export default function Dots({ mine, cities, home = [], news, tips = [], picked, quiet, things = false, onPick }) {
+// finest: the dearest thing somebody owns in each city, { city: [what, hue, id, username, yours] }; quiet: a town covers it
+export default function Dots({ mine, cities, home = [], news, tips = [], picked, quiet, things = false, finest = {}, onPick }) {
   const box = useRef(null), under = useRef(null), over = useRef(null), fingers = useRef(new Map()), moved = useRef(0), lifted = useRef(0), run = useRef(0), now = useRef({})
   const [{ w, h }, setSize] = useState({ w: 0, h: 0 }), [look, setLook] = useState(ALL), [lit, setLit] = useState(() => (still() ? 1 : 0)), scale = window.devicePixelRatio || 1, ready = w > 0
   const at = project(w, h, look), names = ready ? namesOf(at, w, h, (c) => (c.id === picked ? 9 : c.id === home[0] ? 8 : home.includes(c.id) ? 7 : c.id === news ? 6 : tips.includes(c.id) ? 5.5 : c.size), home[0], look.zoom > 1.5 ? 60 : home.length + 9) : []
@@ -96,6 +111,7 @@ export default function Dots({ mine, cities, home = [], news, tips = [], picked,
       <canvas ref={under} {...size} aria-hidden="true" />
       <canvas ref={over} {...size} role="img" aria-label="India, made of dots: startups are green, customers are white. Every city is in the list on this page too" />
       {names.map((n) => <button key={n.id} type="button" data-city={n.id} onClick={() => { if (performance.now() - lifted.current > 700) pick(n.id) }} style={{ transform: `translate(${n.x}px, ${n.y}px) translate(${n.left ? '-100%' : '0'}, -50%)` }} className={`absolute left-0 top-0 whitespace-nowrap rounded-md px-1 text-[11px] leading-[18px] before:absolute before:-inset-2 hover:text-ink ${n.id === picked || home.includes(n.id) ? 'bg-night/85 font-medium text-ink' : 'bg-night/65 text-soft'}`}>{n.name}</button>)}
+      {ready && !quiet && picturesOf(at, w, h, finest, names, home[0], look.zoom).map((o) => <span key={o.id} className="pointer-events-none absolute left-0 top-0" style={{ transform: `translate(${o.x}px, ${o.y}px)`, width: o.size, height: o.size }}><Thing key={`${o.what}${o.hue}`} id={o.what} hue={o.hue} className="h-full" />{look.zoom >= 1.8 && o.username && <span className="absolute bottom-full left-1/2 max-w-28 -translate-x-1/2 truncate rounded bg-night/80 px-1.5 text-[11px] leading-4 text-white">@{o.username}</span>}</span>)}
       <p className="pointer-events-none absolute bottom-2.5 left-3 flex gap-3 lg:left-auto lg:right-20 text-[11px] text-soft">{(things ? [] : [['#00de62', 'Startups'], home.length > 0 && ['#ffffff', 'Your customers'], ['#6f7575', home.length ? 'Not yet' : 'People']]).filter(Boolean).map(([c, name]) => <span key={name} className="flex items-center gap-1.5"><i className="size-1.5" style={{ background: c }} />{name}</span>)}</p>
       <div className="absolute bottom-2 right-2 flex cursor-default flex-col gap-2" onPointerDown={(e) => e.stopPropagation()}>
         <button type="button" className="w-icon" aria-label="Closer" disabled={look.zoom >= MOST} onClick={() => glide(closer(look, 1.8, w, h))}><Icon name="plus" size={18} /></button>

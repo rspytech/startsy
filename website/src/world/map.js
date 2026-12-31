@@ -3,14 +3,16 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import { calm, counts, valueOf } from '../../../web-backend/src/world/engine.js'
 import { rivalsAt } from '../../../web-backend/src/world/rivals.js'
+import { thing } from '../../../web-backend/src/world/life.js'
 import { api } from '../lib/api'
+import { useAuth } from '../lib/auth'
 import { S, mine } from './store'
 
 const subs = new Set()
 let made = null, asked = 0
 const rivals = () => rivalsAt(S.day).filter((r) => r.id !== S.game?.from && !S.garage.some((x) => x.from === r.id)) // without those they have bought
 function build(x) { // { cities: { id: { n, top: [cards, the most valuable first], same: { business: how many share the customers } } }, players, online, news }
-  const cities = Object.fromEntries(Object.entries(x?.cities || {}).map(([id, c]) => [id, { n: c.n, top: [...c.top], same: { ...c.same } }]))
+  const cities = Object.fromEntries(Object.entries(x?.cities || {}).map(([id, c]) => [id, { n: c.n, top: [...c.top], same: { ...c.same }, life: c.life }]))
   for (const r of rivals()) { const c = (cities[r.city] ||= { n: 0, top: [], same: {} }); c.n++; c.top.push(r); if (counts(r.stage)) c.same[r.biz] = (c.same[r.biz] || 0) + 1 }
   for (const c of Object.values(cities)) { c.top.sort((a, b) => b.value - a.value); if (!x) c.same = null } // before the server has answered nobody knows who else is there
   made = { cities, players: x?.players || 0, online: x?.online || 0, news: x?.news || [], real: !!x }
@@ -42,8 +44,16 @@ export function useTown(id) {
 }
 // What founders own in a city, the dearest first (art/city.js): yours as they are right now, everybody else's as the server knew them.
 export function useThings(id) {
-  const known = useSyncExternalStore(subscribe, () => towns[id]?.things), yours = (mine()?.things || []).filter((x) => x[1] === id).sort((a, b) => b[3] - a[3])
-  return [...yours.map(([what, , hue]) => ({ what, hue, id: S.user || 'me', mine: true })), ...(known || []).filter((x) => x[2] !== S.user).map(([what, hue, who, username, name]) => ({ what, hue, id: who, username, name }))]
+  const username = useAuth().user?.username, known = useSyncExternalStore(subscribe, () => towns[id]?.things), yours = (mine()?.things || []).filter((x) => x[1] === id).sort((a, b) => b[3] - a[3])
+  useEffect(() => enter(id), [id])
+  return [...yours.map(([what, , hue]) => ({ what, hue, id: S.user || 'me', username, mine: true })), ...(known || []).filter((x) => x[2] !== S.user).map(([what, hue, who, username, name]) => ({ what, hue, id: who, username, name }))]
+}
+// The dearest thing in every city, for the map of India: { city: [what, hue, id, username, yours] }. Yours count as they are right now.
+export function useFinest() {
+  const username = useAuth().user?.username, { cities } = useMap(), yours = mine()?.things, out = {}
+  for (const [id, c] of Object.entries(cities)) if (c.life && c.life[2] !== S.user) out[id] = c.life
+  for (const [what, city, hue] of yours || []) if (!out[city] || thing(what).price > thing(out[city][0]).price) out[city] = [what, hue, S.user, username, true]
+  return out
 }
 export const useOnly = (id, what) => { const x = useSyncExternalStore(subscribe, () => towns[id]); return !!x?.things && ![...x.things, ...(x.more || [])].some((y) => y[0] === what && y[2] !== S.user) } // nobody else has one there
 export const useMore = (id) => (useSyncExternalStore(subscribe, () => towns[id]?.more) || []).filter((x) => x[2] !== S.user).map(([what, hue, who, username, name]) => ({ what, hue, id: who, username, name })) // what found no place in the picture

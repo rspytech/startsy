@@ -105,14 +105,17 @@ export const theMap = (me) => lists.get(me ? "map" : "map|guest", async () => {
   const cities = {};
   const at = (id) => (cities[id] ||= { n: 0, top: [], same: {} }); // same: how many of each business have a shop there
   for (const row of await sorted()) { const [, { city, biz, at: all }] = row, c = at(city); c.n++; if (c.top.length < 3) c.top.push(row); if (takesPart(row[1])) for (const x of all) { const { same } = at(x); same[biz] = (same[biz] || 0) + 1; } }
-  await cardsById(Object.values(cities).flatMap((c) => c.top.map(([id]) => id))); // all the names in one go
+  const best = {}; // the dearest thing somebody owns in each city stands beside its dot: [what, hue, whose id, username (for members only)]
+  for (const [id, { things }] of riches) for (const [what, city, hue] of things) { const cost = thing(what)?.price || 0; if (cost > (best[city]?.cost || 0)) best[city] = { cost, row: [what, hue, id] }; }
+  const people = await cardsById([...Object.values(cities).flatMap((c) => c.top.map(([id]) => id)), ...Object.values(best).map((x) => x.row[2])]); // all the names in one go
   for (const c of Object.values(cities)) c.top = await named(c.top, me);
+  for (const [id, { row }] of Object.entries(best)) { const u = people.get(row[2]); if (u?.status === "active") at(id).life = [...row, ...(me ? [u.username] : [])]; }
   return { cities, players: cards.size };
 });
 // Everybody who is at home in one city, for its living town. Worked out from memory at most once in half a minute for everybody together.
 const towns = memo(30_000);
-export const town = (city, me) => towns.get(me ? city : `${city}|guest`, async () => ({ list: await named((await sorted()).filter(([, c]) => c.city === city).slice(0, 50), me), ...(await thingsIn(city, me)) }));
-const ROOM = { homes: 24, wheels: 24, places: 12, air: 10, sea: 10, isles: 5, gifts: 8, marks: 8 }, LISTED = 200; // so many of each kind have a place in the picture, the dearest; so many of all are told to a visitor of the city
+export const town = (city, me) => towns.get(me ? city : `${city}|guest`, async () => ({ list: await named((await sorted()).filter(([, c]) => c.city === city).slice(0, 200), me), ...(await thingsIn(city, me)) }));
+const ROOM = { homes: 40, wheels: 50, places: 20, air: 12, sea: 16, isles: 8, gifts: 14, marks: 14 }, LISTED = 300; // so many of each kind have a place in the picture (the town grows with them: art/city.js), the dearest; so many of all are told to a visitor of the city
 async function thingsIn(city, me) { // things: in the picture, more: only in the list. Each [what, hue, whose: their id, username and name (names for members only)]
   const left = { ...ROOM }, all = [...riches].flatMap(([id, { things }]) => things.filter((x) => x[1] === city).map((x) => [x[0], x[2], id, thing(x[0])?.price || 0])).sort((a, b) => b[3] - a[3]); // by what it costs in the shop: a present was free
   const drawn = new Set(all.filter(([what]) => left[thing(what)?.kind]-- > 0)), rest = all.filter((x) => !drawn.has(x)).slice(0, LISTED - drawn.size), people = await cardsById([...drawn, ...rest].map((x) => x[2]));
