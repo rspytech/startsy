@@ -87,7 +87,7 @@ As of **2026-12-31**. What exactly is live: `git log -1 origin/production-web`, 
 
 | What | Live | Only on a development branch |
 |---|---|---|
-| Website and server | PR #52 (2026-12-30): the new deals, a share of every sale | startsy world: taxes, presents, buying a company with one's own money, Life shown in the living city, 73 things to buy, zooming in the town (section 8) |
+| Website and server | PR #53 (2026-12-31): startsy world with taxes, presents, companies bought with one's own money, Life in the living city | nothing |
 | Android app | version 1.1.0 (PR #35, 2026-12-21, APK build 20ff9bbc) | founder or builder, never both, at sign-up and in Settings. Look at it on the emulator before the next APK; until then the app's second tick gets "Pick one" |
 
 Releases so far (the full list with descriptions: the closed pull requests on GitHub):
@@ -104,6 +104,7 @@ Releases so far (the full list with descriptions: the closed pull requests on Gi
 | Dec 28 | The harder startsy world, the shorter sign-up (#44); clearer funding with counter offers, the revenue of cities, how hard decisions are (#46); results in one sum, buying back parts, bankrupt by how far below zero (#47); "Buy a company" on the Finance page (#48); several companies for one founder, notes in offers, money that was not earned stays with the companies (#49); co-founders agree before a company is bought or sold to another founder (#50) |
 | Dec 29 | An offer for a company can be cancelled, and another one made (#51) |
 | Dec 30 | Deals anew: a share of every sale (#52) |
+| Dec 31 | Life shown in the living city with 73 things to buy, presents, companies bought with one's own money, taxes, zooming in the town (#53) |
 
 Rollback tags are only on the founder's PC: `git tag -l 'pre-*'`.
 
