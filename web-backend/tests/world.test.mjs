@@ -686,6 +686,8 @@ test("own money: a dividend reaches everybody who owns a part, what they buy sta
   await new Promise((ok) => setTimeout(ok, 15_100)); // rankings are worked out every fifteen seconds
   const rich = (await as(pal)("/world/rich")).data, at = (id) => rich.list.findIndex((x) => x.id === id); assert.ok(at(bossId) >= 0 && at(palId) > at(bossId) && rich.place === at(palId) + 1 && rich.list[at(palId)].best[0] === "speed" && rich.list[at(palId)].worth > theirs, JSON.stringify(rich.list.slice(0, 5)));
   assert.equal((await as(null)("/world/rich")).status, 401);
+  const finest = things.reduce((x, y) => (thing(y[0]).price > thing(x[0]).price ? y : x)); // the map of India shows the dearest thing of a city, with a name for members only
+  assert.deepEqual((await as(a)("/world/map")).data.cities.kochi.life, finest.slice(0, 4)); assert.deepEqual((await as(null)("/world/map")).data.cities.kochi.life, finest.slice(0, 3));
   assert.deepEqual((await as(pal)("/world/s/founder7")).data.rich.things, [["play", "kochi", 0], ["house", "kochi", 2]]); assert.deepEqual((await as(null)("/world/s/founder7")).data.rich, { things: [["play", "kochi", 0], ["house", "kochi", 2]] }, "a visitor without an account sees what they own, not what they are worth");
   await door("/world-restart"); assert.deepEqual((await as(a)("/world/town?city=kochi")).data.things.length, 3, "kept");
   await as(boss)("/world/over", { how: "erase" });

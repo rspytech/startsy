@@ -605,8 +605,10 @@ for (const screen of Object.keys(screens)) {
   test(`${screen}: startsy world, the cities: a franchise opened and bought back, a living town to look around in without asking the server, a building visited`, () => withPage(screen, async (page) => {
     const who = screen === 'phone' ? 'founder3' : 'founder4'
     await giveStartup(who, { biz: 'snacks', name: `Bhel ${tag}`, city: 'indore', days: 3, cash: 9e8 })
+    await sideDoor(`/world-things?${new URLSearchParams({ email: `${who}@example.com`, list: 'villa:chennai' })}`)
     await uiLogin(page, `${who}@example.com`)
     await page.goto('/world/india')
+    await page.locator('canvas.w-thing').first().waitFor() // the finest thing of a city stands on the map
     await page.getByRole('button', { name: 'Look', exact: true }).click()
     const town = page.getByRole('img', { name: /, a living town with \d+ startups?: / }), card = page.locator('[data-spot="cities"]')
     await town.waitFor()
@@ -651,7 +653,14 @@ for (const screen of Object.keys(screens)) {
     await page.waitForURL(/\/world\/s\//)
     await page.goBack()
     await page.getByRole('img', { name: /^Mumbai, a living town with/ }).waitFor() // into the same street
-    for (let i = 0; i < 8 && await near.isVisible(); i++) await near.getByRole('button', { name: 'Further away' }).click({ timeout: 2000 }).catch(() => {}) // smaller and smaller, and in the end it is India again
+    const less = near.getByRole('button', { name: 'Further away' })
+    for (let i = 0; i < 8 && await less.isEnabled(); i++) { await less.click(); await page.waitForTimeout(100) }
+    assert.ok(await less.isDisabled(), 'the town has a smallest size')
+    await page.mouse.move(box.x + 200, box.y + 160)
+    for (let i = 0; i < 6; i++) await page.mouse.wheel(0, 300)
+    await page.waitForTimeout(700)
+    assert.ok(await near.isVisible(), 'zooming out never leaves the town')
+    await near.getByRole('button', { name: 'India, the whole map' }).click()
     await page.getByText('All cities').waitFor()
     await fits(page)
   }))
