@@ -87,7 +87,7 @@ As of **2026-12-31**. What exactly is live: `git log -1 origin/production-web`, 
 
 | What | Live | Only on a development branch |
 |---|---|---|
-| Website and server | PR #54 (2026-12-31): startsy world with taxes, presents, companies bought with one's own money, Life in the living city, towns that grow, everybody's homes and cars on every page | A startup of the game that somebody has bought is gone for everybody; all companies of a founder show in the towns, on the map and in the rankings; usernames only after a tap; 33 cars, and all cars photographed instead of drawn in blocks; licences of a bought company show as held |
+| Website and server | PR #55 (2026-12-31): startsy world with realistic cars, names on a tap, every company of a founder in the towns, on the map and in the rankings, licences of bought companies | nothing |
 | Android app | version 1.1.0 (PR #35, 2026-12-21, APK build 20ff9bbc) | founder or builder, never both, at sign-up and in Settings. Look at it on the emulator before the next APK; until then the app's second tick gets "Pick one" |
 
 Releases so far (the full list with descriptions: the closed pull requests on GitHub):
@@ -104,7 +104,7 @@ Releases so far (the full list with descriptions: the closed pull requests on Gi
 | Dec 28 | The harder startsy world, the shorter sign-up (#44); clearer funding with counter offers, the revenue of cities, how hard decisions are (#46); results in one sum, buying back parts, bankrupt by how far below zero (#47); "Buy a company" on the Finance page (#48); several companies for one founder, notes in offers, money that was not earned stays with the companies (#49); co-founders agree before a company is bought or sold to another founder (#50) |
 | Dec 29 | An offer for a company can be cancelled, and another one made (#51) |
 | Dec 30 | Deals anew: a share of every sale (#52) |
-| Dec 31 | Life shown in the living city with 73 things to buy, presents, companies bought with one's own money, taxes, zooming in the town (#53); towns grow, everybody's homes and cars in the street and on the map of India with their owner's username (#54) |
+| Dec 31 | Life shown in the living city with 73 things to buy, presents, companies bought with one's own money, taxes, zooming in the town (#53); towns grow, everybody's homes and cars in the street and on the map of India with their owner's username (#54); 33 more cars and all cars realistic, usernames only after a tap, every company of a founder shows, licences of bought companies (#55) |
 
 Rollback tags are only on the founder's PC: `git tag -l 'pre-*'`.
 
