@@ -4,13 +4,13 @@
 import { act, afterLent, calm, fairOf, outsideOf, owes, partOf, purseOf, valueOf } from "../../world/engine.js";
 import { num } from "../../world/money.js";
 import { gainTax } from "../../world/tax.js";
-import { rivalsAt, startupOf } from "../../world/rivals.js";
+import { startupOf } from "../../world/rivals.js";
 import { Notification } from "../../models/Notification.js";
 import { emitTo } from "../live.js";
-import { board, named, show, today, whoIs } from "./board.js";
+import { board, gameOnes, named, show, whoIs } from "./board.js";
 import { closed } from "./crew.js";
 import { envFor } from "./economy.js";
-import { ROOM, isTheirs, takeOver } from "./garage.js";
+import { ROOM, takeOver } from "./garage.js";
 import { gameFor, gameOf, touch } from "./games.js";
 import { ask, called, coOf, isAbout, isOpen, letterFor, note, post, running, say } from "./letters.js";
 import { people, present, put, several } from "./together.js";
@@ -33,12 +33,12 @@ const full = (d) => d.garage.length >= ROOM && `You own ${ROOM + 1} companies al
 
 export async function firms(me, blocked) { // every company there is, with the least it costs: those they can pay first, then the cheapest
   const d = await running(me._id), id = String(me._id), can = spends(d), own = earned(d), mine = pocket(d), canPay = (x) => x.least <= Math.max(mine, x.game ? can : own), a = await waiting(d), cards = await board(), all = [...cards].filter(([x]) => x !== id && !blocked.has(x));
-  const list = [...(await named(all, me)).map((x) => { const value = cards.get(x.id)?.fair ?? x.value; return { ...x, value, least: least(value) }; }), ...rivalsAt(today()).filter((r) => !isTheirs(d, r.id)).map((r) => ({ ...r, least: r.value }))];
+  const list = [...(await named(all, me)).map((x) => { const value = cards.get(x.id)?.fair ?? x.value; return { ...x, value, least: least(value) }; }), ...gameOnes().map((r) => ({ ...r, least: r.value }))];
   return { can, earned: own, mine, full: full(d) || null, waits: a && { id: d.bid, price: a.price, mine: a.kind === "sell" }, list: list.sort((x, y) => canPay(y) - canPay(x) || (canPay(x) ? y.value - x.value : x.least - y.least)) };
 }
 function forSale(d, id, price, own) { // one that is run by the game, which knows what it is worth
-  const r = rivalsAt(today()).find((x) => x.id === id);
-  if (!r || isTheirs(d, id)) throw say("That company isn't for sale any more.", 404);
+  const r = gameOnes().find((x) => x.id === id);
+  if (!r) throw say("That company isn't for sale any more.", 404);
   if (price < r.value) throw say(`${r.name} costs ${bills(r.value)}.`);
   affords(d, r.value, own);
   return r;

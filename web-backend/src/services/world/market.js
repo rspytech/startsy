@@ -4,14 +4,13 @@
 // first] }], and the deals that run (deals.js)], ...], because the server must be able to play a browser's moves again with what was true at that moment.
 import { Notification } from "../../models/Notification.js";
 import { CITY, counts, effort, pull } from "../../world/engine.js";
-import { rivalsAt } from "../../world/rivals.js";
-import { board, named, takesPart, today } from "./board.js";
+import { board, gameOnes, named, takesPart, today } from "./board.js";
 import { runningOf } from "./deals.js";
 import { moment } from "./economy.js";
 import { touch } from "./games.js";
 import { bossOf } from "./together.js";
 
-const byGame = () => rivalsAt(today()).map((r) => [r.id, { ...r, at: [r.city], price: 2, star: 3 + r.stage * 0.2, ads: 0.06, serve: 0.9, seen: Infinity }]);
+const byGame = () => gameOnes().map((r) => [r.id, { ...r, at: [r.city], price: 2, star: 3 + r.stage * 0.2, ads: 0.06, serve: 0.9, seen: Infinity }]);
 const told = new Map(); // who heard today that somebody came next door or took the lead: once a day is enough
 const sum = (list, of) => list.reduce((n, x) => n + of(x), 0), round = (n) => Number(n.toPrecision(4));
 const plays = (c, biz) => c.biz === biz && takesPart(c);

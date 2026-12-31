@@ -1,7 +1,7 @@
 // startsy world: the street of a startup with what founders own in that city (founder, 2026-12-31: "shown to everyone on every page"). There is little
 // room: homes and landmarks stand at half their size beside the shop, across the road and behind, three cars park at the corner on the left.
 // Apart from town.js, which the light pages of startsy load too.
-import { thing } from '../../../../web-backend/src/world/life.js'
+import { drives, thing } from '../../../../web-backend/src/world/life.js'
 import { lutOf, rgb } from './iso'
 import { cutOut, fetchPics, lay, nameOf, paste, sheetOf, tags, wear } from './owned'
 import { AT } from './life'
@@ -13,7 +13,7 @@ const BIG = ['homes', 'places', 'gifts', 'marks'], LONG = 48
 // Yours first, then the dearest; everybody once before somebody has a second one here
 export function forStreet(things) {
   const some = (ok, most) => { const all = things.filter((o) => AT[o.what] && ok(o)), seen = new Set(), first = all.filter((o) => !seen.has(o.id) && seen.add(o.id)); return [...first, ...all.filter((o) => !first.includes(o))].slice(0, most) }
-  return { big: some((o) => BIG.includes(thing(o.what)?.kind) || o.what === 'rocket', PLACES.length), cars: some((o) => thing(o.what)?.kind === 'wheels' && AT[o.what][0] / AT[o.what][4] < LONG, BAYS.length) }
+  return { big: some((o) => BIG.includes(thing(o.what)?.kind) || o.what === 'rocket', PLACES.length), cars: some((o) => drives(thing(o.what)) && AT[o.what][0] / AT[o.what][4] < LONG, BAYS.length) }
 }
 const NOTHING = { big: [], cars: [] }
 
@@ -50,6 +50,9 @@ export class Avenue extends Town {
     for (const [o, [x0, y0, x1, y1]] of homes) put(o, (x0 + x1) / 2, (y0 + y1) / 2, HALF)
     for (const [o, [x, y]] of cars) put(o, x, y, 0.85)
     this.sprites.sort((a, b) => a.d - b.d)
+  }
+  owns(a, b) { // whose home or car is at this place of the screen
+    return this.sprites.findLast((o) => { const x = Math.floor((a + this.left - o.x) * o.q), y = Math.floor((b + this.top - o.y) * o.q); return x >= 0 && y >= 0 && x < o.sheet.width && y < o.sheet.height && o.sheet.getContext('2d').getImageData(x, y, 1, 1).data[3] === 255 })
   }
   px(X, Y, c, d = -1e8) { // who walks in front of a finer picture is laid over it
     if (!this.live || !this.sprites?.length) return super.px(X, Y, c, d)

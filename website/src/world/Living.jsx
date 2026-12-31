@@ -9,10 +9,11 @@ import { CITY } from '../../../web-backend/src/world/engine.js'
 import Dots from './Dots'
 import { cheering } from './Pictures'
 import { City } from './art/city'
+import { tell, told } from './art/owned'
 import { meOf } from './art/picture'
 import { hashOf } from './art/town'
 import { many } from './format'
-import { pathOf, useFinest, useThings, useTown } from './map'
+import { pathOf, toOwner, useFinest, useThings, useTown } from './map'
 import { sound } from './sound'
 import { Icon, Scene, still } from './ui'
 
@@ -57,8 +58,12 @@ function Town({ id, hour, sky, visit, find, onOwn, onBack }) {
     fingers.current.delete(e.pointerId)
     if (!T || !was || e.type === 'pointercancel' || fingers.current.size || h.two) return
     if (h.far > 8) { if (!still() && performance.now() - was.t < 60) { T.throw(h.speed[0] / T.unit, h.speed[1] / T.unit); T.wake() } return }
-    const c = visit && T.hit(was.x / T.unit, was.y / T.unit), card = c && !c.what && now.current.all.find((x) => x.id === c.id)
-    if (c?.what && (c.mine || c.username)) { sound('open'); if (c.mine && onOwn) onOwn(c.what); else go(c.mine ? '/world/life' : pathOf(c), c.mine ? { state: { see: `${id}:${c.what}` } } : undefined) }
+    const at = [was.x / T.unit, was.y / T.unit], name = visit && told(T, ...at)
+    if (name) { sound('open'); return toOwner(go, id, name) }
+    const c = visit && T.hit(...at), card = c && !c.what && now.current.all.find((x) => x.id === c.id)
+    if (c?.mine && c.what && onOwn) { sound('open'); return onOwn(c.what) }
+    tell(T, c?.what ? c : null); T.wake() // whose it is pops up above it
+    if (T.told) sound('tap')
     if (card) { sound('open'); go(card.mine ? '/world' : pathOf(card)) }
   }
   return (
@@ -68,7 +73,7 @@ function Town({ id, hour, sky, visit, find, onOwn, onBack }) {
         draw={(T, g, t, dt) => { T.set({ hour, cards, things, festival: sky.includes('festival') }); if (find && aimed.current !== find && T.find(find)) aimed.current = find; setLeast(T.least); T.frame(g, t, dt, { happy: cheering(), rain: sky.includes('flood') || sky.includes('cyclone') }) }} />
       <div className="pointer-events-none absolute bottom-2 left-2 right-16 flex items-center gap-2">
         <button type="button" className="w-chip pointer-events-auto min-h-11 shrink-0 cursor-pointer border border-line-strong text-ink" aria-label="India, the whole map" onPointerDown={(e) => e.stopPropagation()} onClick={() => { sound('open'); onBack() }}><Icon name="left" size={16} />India</button>
-        <p className="w-chip min-w-0 text-soft"><span className="truncate">{visit ? 'Tap a house to visit' : 'Drag or pinch'}</span></p>
+        <p className="w-chip min-w-0 text-soft"><span className="truncate">{visit ? 'Tap to see whose it is' : 'Drag or pinch'}</span></p>
       </div>
       <div className="absolute bottom-2 right-2 flex cursor-default flex-col gap-2" onPointerDown={(e) => e.stopPropagation()}>
         <button type="button" className="w-icon" aria-label="Closer" onClick={() => zoom(1.6)}><Icon name="plus" size={18} /></button>

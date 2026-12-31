@@ -591,12 +591,14 @@ test("only what a company has earned can be paid out: not the fund's money, not 
 test("things to buy: every one has its pictures, boats need a harbour, one is cheaper every week, and they stay after a bankruptcy", () => {
   const art = new URL("../../website/", import.meta.url), at = JSON.parse(fs.readFileSync(new URL("src/world/art/life.json", art), "utf8"));
   for (const x of L.LIFE) assert.ok(at[x.id] && fs.existsSync(new URL(`public/world/life/${x.id}.png`, art)) && L.KINDS[x.kind] && x.say.length < 48, x.id);
+  assert.equal(new Set(L.LIFE.map((x) => x.id)).size, L.LIFE.length);
   for (const kind of Object.keys(L.KINDS)) { const all = L.LIFE.filter((x) => x.kind === kind).map((x) => x.price); assert.deepEqual(all, [...all].sort((a, b) => a - b), kind); }
   const weeks = Array.from({ length: 40 }, (_, i) => L.weekly(20815 + 7 * i)); // 20815: a Monday
   assert.ok(new Set(weeks).size > 12 && L.weekly(20815) === L.weekly(20821) && weeks.every((id) => L.thing(id).kind !== "gifts") && L.costOf(L.thing(weeks[0]), 20815) === L.thing(weeks[0]).price * 0.8 && L.costOf(L.thing(weeks[0])) === L.thing(weeks[0]).price);
+  for (const [kind, n] of [["cars", 15], ["luxury", 13], ["ultra", 5]]) { const all = L.LIFE.filter((x) => x.kind === kind); assert.ok(all.length === n && all.every((x) => L.drives(x) && at[x.id][5] === 1 && L.taxRate(x) === (kind === "cars" ? 0.18 : 0.4)), kind); }
   const s = kitchen({ me: { ...kitchen().me, purse: 2e10 } });
   for (const bad of [["buy", "cycle", "atlantis", 0], ["buy", "sail", "pune", 0], ["buy", "hut", "delhi", 0], ["buy", "yacht", "mumbai", 8], ["buy", "big", "mumbai", 0], ["buy", "tank", "pune", 0], ["buy", "constructor", "pune", 0], ["sell", 0]]) assert.equal(E.act(s, bad), null, JSON.stringify(bad));
-  for (const [id, city] of [["cycle", "pune"], ["sail", "mumbai"], ["villa", "panaji"], ["school", "pune"]]) assert.equal(E.act(s, ["buy", id, city, 3]).paid, L.thing(id).price, id);
+  for (const [id, city] of [["zip", "pune"], ["sail", "mumbai"], ["villa", "panaji"], ["school", "pune"]]) assert.equal(E.act(s, ["buy", id, city, 3]).paid, L.thing(id).price, id);
   assert.equal(E.act(s, ["sell", s.me.things.findIndex((x) => x[0] === "school")]), null, "a gift stays");
   const purse = E.purseOf(s.me); assert.equal(E.act(s, ["sell", 1]).got, 12e7 * 0.7); assert.ok(E.purseOf(s.me) === purse + 12e7 * 0.7 && !s.me.things.some((x) => x[0] === "sail"));
   run(s, 6); assert.ok(["wheels", "patron"].every((b) => s.me.badges.includes(b)) && !s.me.badges.includes("island"));

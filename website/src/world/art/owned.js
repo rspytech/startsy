@@ -1,5 +1,5 @@
 // startsy world: what founders own, wherever a town is shown: its fine picture over the town's own pixels, cut where a house stands in front of
-// it, and the username of its owner above it (founder, 2026-12-31). Used by the living city (city.js) and by the street (street.js).
+// it, and the username of its owner above it once somebody taps it. Used by the living city (city.js) and by the street (street.js).
 import { AT, dress, picture } from './life'
 
 export const nameOf = (what) => (AT[what][5] ? `${what}-1` : what)
@@ -33,15 +33,19 @@ export function paste(T, g, { sheet, wide, high, q }, X, Y) {
   g.drawImage(sheet, x, y, Math.round(wide * k), Math.round(high * k))
   return [x + (wide * k) / 2, y]
 }
-export function tags(T, g, list) { // list: [the thing, the middle of its upper edge]. The dearest first; a name that would cover another one waits until one comes closer, and what stands together says it once
-  const s = T.dpr, high = 18 * s, taken = []
-  g.font = `500 ${11 * s}px Roboto, sans-serif`; g.textBaseline = 'middle'; g.textAlign = 'center'
-  for (const [o, [mid, top]] of list) {
-    if (!o.username) continue
-    const text = `@${o.username.length > 16 ? `${o.username.slice(0, 15)}…` : o.username}`, wide = g.measureText(text).width + 12 * s, x = Math.min(T.Wd - wide - 4 * s, Math.max(4 * s, mid - wide / 2)), y = Math.max(4 * s, top - high - 2 * s)
-    if (Math.abs(x + wide / 2 - mid) > wide || taken.some(([a, b, w, who]) => (who === o.id && Math.hypot(a + w / 2 - mid, b - y) < 90 * s) || (x < a + w + 2 * s && a < x + wide + 2 * s && y < b + high + 2 * s && b < y + high + 2 * s))) continue
-    taken.push([x, y, wide, o.id])
-    g.fillStyle = 'rgba(10,10,10,0.82)'; g.beginPath(); if (g.roundRect) g.roundRect(x, y, wide, high, 5 * s); else g.rect(x, y, wide, high); g.fill()
-    g.fillStyle = o.mine ? '#00de62' : '#ffffff'; g.fillText(text, x + wide / 2, y + high / 2 + 0.5 * s)
-  }
+// Whose something is stays hidden until somebody taps it: then the name pops up above it, and a tap on the name visits its owner (founder, 2026-12-31).
+const keyOf = (o) => `${o.id}:${o.what}`
+export const tell = (T, o) => { T.told = o?.username ? keyOf(o) : null; T.tag = null } // o: what was tapped, or nothing
+export const told = (T, a, b) => (T.tag && a * T.k > T.tag.x && b * T.k > T.tag.y && a * T.k < T.tag.x + T.tag.wide && b * T.k < T.tag.y + T.tag.high ? T.tag.o : null) // was it the name that was tapped?
+export function tags(T, g, list) { // list: [the thing, the middle of its upper edge]
+  const [o, at] = (T.told && list.find(([o]) => keyOf(o) === T.told)) || []
+  T.tag = null
+  if (!o) return
+  const s = T.dpr, high = 30 * s, text = `@${o.username.length > 20 ? `${o.username.slice(0, 19)}…` : o.username} ›`
+  g.font = `500 ${13 * s}px Roboto, sans-serif`; g.textBaseline = 'middle'; g.textAlign = 'center'
+  const wide = g.measureText(text).width + 22 * s, x = Math.min(T.Wd - wide - 4 * s, Math.max(4 * s, at[0] - wide / 2)), y = Math.max(4 * s, at[1] - high - 2 * s)
+  g.fillStyle = '#0a0a0a'; g.beginPath(); if (g.roundRect) g.roundRect(x, y, wide, high, high / 2); else g.rect(x, y, wide, high); g.fill()
+  g.strokeStyle = 'rgba(255,255,255,0.24)'; g.lineWidth = s; g.stroke()
+  g.fillStyle = o.mine ? '#00de62' : '#ffffff'; g.fillText(text, x + wide / 2, y + high / 2 + 0.5 * s)
+  T.tag = { x, y, wide, high, o }
 }

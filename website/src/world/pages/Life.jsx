@@ -53,17 +53,17 @@ export default function Life() {
             <div className="min-w-0"><h2 className="text-sm text-soft">Your own money</h2><p className="truncate font-display text-3xl leading-tight"><Money n={purse} /></p><p className="text-[0.8125rem] text-muted">Net worth <Money n={worth} /><Why term="networth" /></p></div>
             {user && <Place />}
           </div>
-          {dream && !to && <button type="button" className="flex w-full items-center gap-3 border-t border-line pt-3 text-left" onClick={() => look({ id: dream.id })}><Thing id={dream.id} hue={s.hue} className="!h-10 !w-14 shrink-0" /><span className="min-w-0 flex-1"><span className="mb-1.5 flex justify-between gap-3 text-sm"><span className="truncate">{dream.name}</span>{purse >= costOf(dream, day) ? <span className="shrink-0 text-go">It can be yours</span> : <span className="shrink-0 text-muted"><Money n={costOf(dream, day) - purse} /> to go</span>}</span><Bar k={purse / costOf(dream, day)} thin /></span></button>}
+          {dream && !to && <button type="button" className="flex w-full items-center gap-3 border-t border-line pt-3 text-left" onClick={() => look({ id: dream.id })}><Thing id={dream.id} hue={dream.hue ?? s.hue} className="!h-10 !w-14 shrink-0" /><span className="min-w-0 flex-1"><span className="mb-1.5 flex justify-between gap-3 text-sm"><span className="truncate">{dream.name}</span>{purse >= costOf(dream, day) ? <span className="shrink-0 text-go">It can be yours</span> : <span className="shrink-0 text-muted"><Money n={costOf(dream, day) - purse} /> to go</span>}</span><Bar k={purse / costOf(dream, day)} thin /></span></button>}
           {!pay && !to && <Btn tone="quiet" className="w-full" onClick={() => setTake(true)}>Take money out</Btn>}
         </section>
         <button type="button" className="w-box flex w-full items-center gap-3 px-3 py-2.5 text-left" onClick={() => look({ id: week.id })}>
-          <Thing id={week.id} hue={s.hue} className="!h-14 !w-20 shrink-0" />
+          <Thing id={week.id} hue={week.hue ?? s.hue} className="!h-14 !w-20 shrink-0" />
           <span className="min-w-0 flex-1"><span className="block text-[0.8125rem] text-muted">This week, until Sunday night</span><span className="block truncate font-display leading-tight">{week.name}</span><span className="tnum block text-sm"><Money n={costOf(week, day)} className="text-gold" /> <s className="text-muted"><Money n={week.price} /></s></span></span>
           <Icon name="right" size={18} className="text-muted" />
         </button>
         <div className="flex items-center justify-between gap-3 px-1"><p className="tnum text-sm text-muted">{count(kind)} yours</p><Pick label="Show" value={kind} onChange={setKind} options={Object.entries(KINDS).map(([k, name]) => [k, name, count(k)])} className="min-w-44" /></div>
         <ul className="grid grid-cols-2 gap-2.5 lg:grid-cols-3" aria-label={KINDS[kind]}>{of(kind).map((x) => { const price = costOf(x, day); return (
-          <li key={x.id} className="min-w-0"><button type="button" onClick={() => look({ id: x.id })} className="w-box relative flex h-full w-full flex-col px-3 pb-2.5 pt-2 text-left"><Thing id={x.id} hue={s.hue} className="h-20" />{has.has(x.id) && <Icon name="tick" size={18} alt="Yours" className="absolute right-2.5 top-2.5 text-go" />}<span className="mt-1.5 block font-display leading-tight">{x.name}</span><Money n={price} className={`mt-auto block pt-0.5 text-[0.8125rem] ${price > purse ? 'text-muted' : 'text-go'}`} /></button></li>
+          <li key={x.id} className="min-w-0"><button type="button" onClick={() => look({ id: x.id })} className="w-box relative flex h-full w-full flex-col px-3 pb-2.5 pt-2 text-left"><Thing id={x.id} hue={x.hue ?? s.hue} className="h-20" />{has.has(x.id) && <Icon name="tick" size={18} alt="Yours" className="absolute right-2.5 top-2.5 text-go" />}<span className="mt-1.5 block font-display leading-tight">{x.name}</span><Money n={price} className={`mt-auto block pt-0.5 text-[0.8125rem] ${price > purse ? 'text-muted' : 'text-go'}`} /></button></li>
         ) })}</ul>
       </main>
       {take && !pay && <PayOut onClose={() => setTake(false)} />}

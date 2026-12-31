@@ -13,7 +13,7 @@ import { Houses, TALL, WIDE, ride, street } from './town'
 import { dotRows } from './dot'
 import { AT } from './life'
 import { cutOut, fetchPics, lay, nameOf, paste, sheetOf, tags, wear } from './owned'
-import { thing } from '../../../../web-backend/src/world/life.js'
+import { drives, thing } from '../../../../web-backend/src/world/life.js'
 
 const WORLD = [1088, 736], BLOCK = 16384, MID = 330 // its size in its own pixels while it is small, how many of them a block is, and how far down the middle crossing is
 const LOT = 1.6, END = 6.4, GAP = 0.2 // in a block of eight tiles: houses stand between these two, a little apart
@@ -62,7 +62,7 @@ export class City extends Houses {
   }
   need() { // how big it has to be: homes and gifts take a block each, startups share one, and there are always ordinary houses in between
     const { cards, things, sea } = this, count = (ok) => things.filter((o) => ok(thing(o.what)?.kind)).length
-    const blocks = 24 + cards.length * 0.7 + count((k) => !['wheels', 'air', 'sea', 'isles'].includes(k)) * 1.15 + count((k) => k === 'wheels') / 8, land = ((WORLD[0] * WORLD[1]) / BLOCK) * (sea ? 0.5 : 0.8)
+    const blocks = 24 + cards.length * 0.7 + count((k) => !['wheels', 'cars', 'luxury', 'ultra', 'air', 'sea', 'isles'].includes(k)) * 1.15 + things.filter((o) => drives(thing(o.what))).length / 8, land = ((WORLD[0] * WORLD[1]) / BLOCK) * (sea ? 0.5 : 0.8)
     return Math.min(MOST, Math.max(1, Math.ceil(Math.sqrt(blocks / land) * 8) / 8))
   }
   get least() { return this.want < FAR_OFF * 1.01 }
@@ -106,6 +106,8 @@ export class City extends Houses {
   get hurry() { return !!(this.next || this.aim || this.speed || this.goal) } // light.jsx: draw it as often as the screen can show it
   sees(x, y, wide = 26) { const X = this.ox + (x - y) * 16 - this.left, Y = this.oy + (x + y) * 8 - this.top; return X > -wide && Y > -4 && X < this.w + wide && Y < this.h + 40 }
   hit(a, b) { // whose building or thing is at this place of the screen, or right beside it
+    const [X0, Y0] = [this.eye[0] - this.Wd / this.k / 2 + a, this.eye[1] - this.Hd / this.k / 2 + b], up = this.sky?.find((o, n) => { const [X, Y] = this.drift(n); return Math.abs(X0 - X) < o.wide / 2 && Y0 < Y && Y0 > Y - o.high })
+    if (up) return up
     for (const r of [0, 4, 8]) for (const [x, y] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = Math.floor(this.eye[0] - this.Wd / this.k / 2 + a + x * r), Y = Math.floor(this.eye[1] - this.Hd / this.k / 2 + b + y * r), who = X >= 0 && Y >= 0 && X < this.W && Y < this.H && this.ids[Y * this.W + X]; if (who) return this.all[who - 1] }
     return null
   }
@@ -228,7 +230,7 @@ export class City extends Houses {
       const [down, ...row] = DRIVE[o.what] || [0]
       for (const r of row) (bays[o.id] ||= []).push([q.x0 + r * UNIT, q.y0 + down * UNIT, x + y])
     }
-    for (const o of of(['wheels'])) { const at = size(o.what)[0] < SHORT && bays[o.id]?.shift(); if (at) put(o, at[0], at[1], Math.max(at[2] + 0.01, at[0] + at[1])); else over2.push(o) }
+    for (const o of of(['wheels', 'cars', 'luxury', 'ultra'])) { const at = size(o.what)[0] < SHORT && bays[o.id]?.shift(); if (at) put(o, at[0], at[1], Math.max(at[2] + 0.01, at[0] + at[1])); else over2.push(o) }
     for (let n = 0; n < over2.length; n += BAYS.length) { // whoever has no home here parks beside everybody else
       const q = settle(lots, [0], LOTS, LOTS, (b, x) => !b.taken.length && !up.some((p) => p.d > x.x1 + x.y1 && over(p.at, seen(x, 0)))) || settle(lots, [0], LOTS, LOTS, (b) => !b.taken.length)
       if (!q) break

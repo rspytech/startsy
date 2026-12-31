@@ -608,7 +608,8 @@ for (const screen of Object.keys(screens)) {
     await sideDoor(`/world-things?${new URLSearchParams({ email: `${who}@example.com`, list: 'villa:chennai' })}`)
     await uiLogin(page, `${who}@example.com`)
     await page.goto('/world/india')
-    await page.locator('canvas.w-thing').first().waitFor() // the finest thing of a city stands on the map
+    await page.getByRole('button', { name: 'Villa with a pool in Chennai' }).click() // the finest thing of a city stands on the map, and says whose it is once somebody taps it
+    await page.getByRole('button', { name: new RegExp(`^@${who}`) }).waitFor()
     await page.getByRole('button', { name: 'Look', exact: true }).click()
     const town = page.getByRole('img', { name: /, a living town with \d+ startups?: / }), card = page.locator('[data-spot="cities"]')
     await town.waitFor()
@@ -1028,6 +1029,20 @@ for (const screen of Object.keys(screens)) {
     await page.getByText(`You run Big ${tag} now.`).waitFor()
     await page.goto('/world/admin')
     await page.getByRole('button', { name: `Switch to Small ${tag}` }).waitFor()
+    await page.goto('/world/ranks?of=city&city=surat') // both stand in the rankings, and the one that waits has a page
+    await page.getByRole('link', { name: new RegExp(`Big ${tag}`) }).first().waitFor()
+    await page.getByRole('link', { name: new RegExp(`Small ${tag}`) }).last().click()
+    await page.getByRole('button', { name: 'Switch to it' }).waitFor()
+    await fits(page)
+    const [city, firm] = screen === 'phone' ? ['prayagraj', 'Sangam Fix'] : ['guwahati', 'First Flush Films'] // one of the game's comes with the licences it needs
+    await page.goto(`/world/s/game-${city}`)
+    await page.getByRole('button', { name: 'Buy this company' }).click()
+    await page.getByRole('dialog', { name: `Buy ${firm}` }).getByRole('button', { name: /^Buy for / }).click()
+    await page.getByRole('dialog', { name: `${firm} is yours` }).getByRole('button', { name: 'Switch to it' }).click({ timeout: 60_000 })
+    await page.waitForURL(/\/world\/?$/) // the news of the company may cover "You run ... now"
+    await page.goto('/world/admin/licences')
+    await page.getByRole('listitem').filter({ hasText: 'Private limited company' }).getByText('Yours').waitFor()
+    await fits(page)
     assert.deepEqual(other.errors, [], "no errors in the seller's console")
     await other.close()
   }))

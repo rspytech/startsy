@@ -18,11 +18,10 @@ import { people, present, put, several, spread } from "./together.js";
 export const ROOM = 5; // so many can wait. shortcut: each is about 5 KB in the record of its owner; with more, all of them in records of their own
 const ABOUT = ["buy", "game", "deal", "share", "fund", "stakeback"]; // questions about the company, not about the person
 const CHANGES = ["sold", "firm", "stake", "round", "contract"]; // what a letter does to the very company it was written for
-const row = (s, value) => ({ name: s.name, biz: s.biz, city: s.city, hue: s.hue, stage: s.stage, value: Math.round(value), own: s.own });
+const row = (s, value) => ({ name: s.name, biz: s.biz, city: s.city, hue: s.hue, stage: s.stage, value: Math.round(value), own: s.own, in: [...s.at] });
 const free = (d) => { let id; do id = crypto.randomBytes(4).toString("hex"); while (d.garage.some((x) => x.id === id)); return id; };
 
 export const parked = (d) => (d.garage || []).map((x) => { const c = sides.get(x.at) || x; return { id: x.id, name: c.name, biz: x.biz, city: x.city, hue: c.hue, stage: c.stage, value: c.value, own: x.own, crew: !!c.crew?.length, ...(x.from && { from: x.from }) }; }); // what the founder's browser hears of them
-export const isTheirs = (d, id) => d.game?.from === id || d.garage.some((x) => x.from === id); // a startup of the game that they have bought
 
 // A company that was bought begins with its new owner: the products, the team, the cities and the stage stay. Whoever sold it was paid for what was in the bank, and
 // their debts are settled. It belongs to those who own the company that has paid, each with the same part. due: the letter that pays for it; gaps: the departments its co-founders ran, who are free now.
@@ -33,11 +32,11 @@ export function takeOver(by, sold, { openedAt, paid, due, from, gaps = [], mine 
   if (mine) holders.length = 0;
   for (const [h, [id, , part]] of Object.entries(mine ? {} : game.crew)) { const has = vested(game, h), old = holders.find((x) => x[0] === id); own += part - has; if (old) old[1] += has; else if (has) holders.push([id, has]); }
   for (const k of ["crew", "loan", "red", "cash", "outside", "deals", "ev", "firms", "boosts", "asked"]) s[k] = fresh[k];
-  for (const k of ["held", "owed", "parts", "gave", "from", "before", "lent"]) delete s[k];
+  for (const k of ["held", "owed", "parts", "gave", "before", "lent"]) delete s[k];
   s.tot = { ...s.tot, tax: 0 }; // whoever sold it has paid that
   const lent = mine ? 0 : Math.round(from ? Math.min(paid, outsideOf(game)) : Math.min(paid, Math.max(0, paid - game.cash + outsideOf(game)))); // money of the fund or the bank (another founder is paid with earned money, unless that was spent since they agreed): it stays with the companies (engine.js, afterLent)
   Object.assign(s, { own, holders, paid, me: {}, ...(lent && { lent: { n: lent, to: game.seed, name: game.name } }), ...(from && { from }) });
-  by.garage = [...by.garage, { ...row(s, valueOf({ ...s, me: game.me })), id: free(by), game: JSON.stringify(s), openedAt, due, ...(from && { from }) }];
+  by.garage = [...by.garage, { ...row(s, valueOf({ ...s, me: game.me })), id: free(by), game: JSON.stringify(s), openedAt, due, ...(s.from && { from: s.from }) }];
   show(by); touch(by, true);
   return lent;
 }

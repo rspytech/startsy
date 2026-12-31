@@ -79,7 +79,7 @@ function colour(M, light, nx, ny, nz, shade, streak) {
   if (M.paint) return [Math.min(255, l * 150), s * 255, M.paint * 200, 254]
   return [...M.rgb.map((v) => v * l * (1 - s) + 246 * s), M.pane ? 253 : 255]
 }
-function trim({ w, h, data, at }) {
+export function trim({ w, h, data, at }) {
   let l = w, r = 0, t = h, b = 0
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (data[(y * w + x) * 4 + 3]) { l = Math.min(l, x); r = Math.max(r, x + 1); t = Math.min(t, y); b = Math.max(b, y + 1) }
   const out = new Uint8ClampedArray((r - l) * (b - t) * 4)
@@ -87,14 +87,16 @@ function trim({ w, h, data, at }) {
   return { w: r - l, h: b - t, data: out, at: [at[0] - l, at[1] - t] }
 }
 // The buyer's colour into the picture, as the website does it too (src/world/art/life.js): [light, shade] of HUES
-export function painted({ w, h, data }, [a, b]) {
-  const out = new Uint8ClampedArray(data), A = rgb(a), C = rgb(b)
-  for (let i = 0; i < out.length; i += 4) if (out[i + 3] === 254) { const l = out[i] / 150, s = out[i + 1] / 255, k = out[i + 2] / 200, m = Math.min(1, Math.max(0, (l - 0.62) / 0.4)); for (let n = 0; n < 3; n++) out[i + n] = (C[n] * (1 - m) * Math.min(1, l / 0.66) + A[n] * m * Math.max(1, l)) * k * (1 - s) + 246 * s; out[i + 3] = 255 } else if (out[i + 3] === 253) out[i + 3] = 255
+export function painted({ w, h, data }, [a, b], deep) { // deep: the same for cars out of the studio (blue is 201)
+  const out = new Uint8ClampedArray(data), A = rgb(a), C = rgb(b), D = (deep || [a, b]).map(rgb)
+  for (let i = 0; i < out.length; i += 4) if (out[i + 3] === 254) { const l = out[i] / 150, s = out[i + 1] / 255, own = out[i + 2] > 200, k = own ? 1 : out[i + 2] / 200, m = Math.min(1, Math.max(0, (l - 0.62) / 0.4)); for (let n = 0; n < 3; n++) out[i + n] = ((own ? D[1] : C)[n] * (1 - m) * Math.min(1, l / 0.66) + (own ? D[0] : A)[n] * m * Math.max(1, l)) * k * (1 - s) + 246 * s; out[i + 3] = 255 } else if (out[i + 3] === 253) out[i + 3] = 255
   return { w, h, data: out }
 }
-export function png({ w, h, data }) {
+export function png({ w, h, data }, photo) { // photo: every point is kept as how it differs from its neighbours, which packs photographs twice as small
   const raw = Buffer.alloc(h * (w * 4 + 1)), part = (type, body) => { const b = Buffer.alloc(body.length + 12); b.writeUInt32BE(body.length); b.write(type, 4, 'latin1'); body.copy(b, 8); b.writeUInt32BE(crc32(b.subarray(4, 8 + body.length)), 8 + body.length); return b }, head = Buffer.alloc(13)
   for (let y = 0; y < h; y++) Buffer.from(data.buffer, data.byteOffset + y * w * 4, w * 4).copy(raw, y * (w * 4 + 1) + 1)
+  if (photo) for (let y = h - 1; y >= 0; y--) { const o = y * (w * 4 + 1); raw[o] = 4; for (let i = w * 4; i > 0; i--) { const a = i > 4 ? raw[o + i - 4] : 0, b = y ? raw[o + i - w * 4 - 1] : 0, c = y && i > 4 ? raw[o + i - w * 4 - 5] : 0, p = a + b - c, pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c); raw[o + i] -= pa <= pb && pa <= pc ? a : pb <= pc ? b : c } }
   head.writeUInt32BE(w); head.writeUInt32BE(h, 4); head.set([8, 6, 0, 0, 0], 8)
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), part('IHDR', head), part('IDAT', deflateSync(raw, { level: 9 })), part('IEND', Buffer.alloc(0))])
 }
+export { list as MATS }

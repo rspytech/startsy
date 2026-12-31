@@ -87,7 +87,7 @@ As of **2026-12-31**. What exactly is live: `git log -1 origin/production-web`, 
 
 | What | Live | Only on a development branch |
 |---|---|---|
-| Website and server | PR #54 (2026-12-31): startsy world with taxes, presents, companies bought with one's own money, Life in the living city, towns that grow, everybody's homes and cars on every page | nothing |
+| Website and server | PR #54 (2026-12-31): startsy world with taxes, presents, companies bought with one's own money, Life in the living city, towns that grow, everybody's homes and cars on every page | A startup of the game that somebody has bought is gone for everybody; all companies of a founder show in the towns, on the map and in the rankings; usernames only after a tap; 33 cars, and all cars photographed instead of drawn in blocks; licences of a bought company show as held |
 | Android app | version 1.1.0 (PR #35, 2026-12-21, APK build 20ff9bbc) | founder or builder, never both, at sign-up and in Settings. Look at it on the emulator before the next APK; until then the app's second tick gets "Pick one" |
 
 Releases so far (the full list with descriptions: the closed pull requests on GitHub):
@@ -321,9 +321,10 @@ Startups with the same business in the same city share its customers, and the be
 - **Paying out:** only what the company has earned itself (never money from the fund, loans or money put in), and eight hours of bills
   stay in the company. Each gets their part. With co-founders, one of them asks, everybody else has to say yes within a day, and one no
   ends it; the sum is set aside meanwhile.
-- **Life** (World -> Life): 73 things in 8 groups (on wheels, homes, places, in the air, on the water, islands, for a city, landmarks), bought with one's own money. They
-  stand in the cities for everybody to see, with the username of their owner above them (for members): in the living city, in the street of every startup there (`art/street.js`: up to five homes and three cars, one's own first, then the dearest), and
-  on the map of India (the dearest thing of each city). The page Life shows one's own, one after the other. One thing can be the "dream" to save for (kept in the browser). A weekly thing at a lower price; something owned sells again for 70%. At most 120 things.
+- **Life** (World -> Life): 106 things in 11 groups (on wheels, everyday cars, luxury cars, ultra luxury, homes, places, in the air, on the water, islands, for a city, landmarks), bought with one's own money. They
+  stand in the cities for everybody to see, in the living city, in the street of every startup there (`art/street.js`: up to five homes and three cars, one's own first, then the dearest), and
+  on the map of India (the dearest thing of each city). Whose it is shows only after a tap on it: `@username` pops up above, and a tap on that visits them (founder, 2026-12-31; `tags` in `art/owned.js`, `Dots.jsx`; for members). The page Life shows one's own, one after the other.
+  The 33 cars (15 everyday, 13 luxury, 5 ultra luxury) have the lines of well-known real cars, names of our own and never a badge or a logo. They and the eight older cars look like photographs (founder, 2026-12-31): `scripts/life-art/cars.mjs` describes each, `studio.mjs` and `studio.glsl` photograph it on the graphics card (about half a minute a car); everything else is still built of small blocks (`voxel.mjs`). One thing can be the "dream" to save for (kept in the browser). A weekly thing at a lower price; something owned sells again for 70%. At most 120 things.
 - **Presents** (founder, 2026-12-31): anything bought, except a gift for a city, can be given to another member, from the shop, from one's own things or on their page; ten a day. It waits in their inbox, says who it is from,
   and can't be sold or given on, nor does it count for net worth. What can't be delivered comes back (`presents.js`). Whoever has no startup sees it where one opens a startup.
 - **Companies with one's own money** (founder, 2026-12-31): the window to buy one asks whose money. Bought with one's own, it belongs to the buyer alone, and only the seller's co-founders are asked.
@@ -348,8 +349,8 @@ Finance -> "Buy a company" (the list is in Friends -> Deals) shows every company
 
 - **From another founder:** an offer of 0.5 to 3 times its worth, with a note if one likes. The owner says yes, no, or replies with another price or only a few words, and so
   back and forth; both sides see the talk so far. One offer at a time: the buyer can cancel it until the company is theirs, and make another one (`takeBack` in `firms.js`). Only money the company has earned itself pays for it (founder, 2026-12-28), else two friends could turn the fund's money into their own.
-- **From the game** (the 52 startups it runs): a fixed price, theirs at once, also with money of the fund. `startupOf` in `rivals.js` makes a real startup of it that is worth at most that much. Everybody else
-  still sees the game's own one.
+- **From the game** (the 52 startups it runs): a fixed price, theirs at once, also with money of the fund. `startupOf` in `rivals.js` makes a real startup of it that is worth at most that much. It has one
+  owner then: the game's own one is gone from the map, the rankings, the deals and the list for everybody, until its owner closes it or it is sold to the fund (`taken` in `board.js`; founder, 2026-12-31).
 - **The worth that counts** for these prices, for removing a co-founder and for buying back a part is the highest of the last three real days, kept until it has also been played for an hour
   since (`fairOf` in `engine.js`). What is shown elsewhere is the worth of the moment.
 - **Co-founders agree** (founder, 2026-12-28): buying any company, and selling one to another founder, needs a yes from every co-founder of both sides. They are asked once the two founders agree,
@@ -361,10 +362,12 @@ Finance -> "Buy a company" (the list is in Friends -> Deals) shows every company
 (it replaces the 35% that went to the buyer before; who bought before keeps that). Money comes out as from any company ("Take money out"). One's own money, name and badges come along.
 - One that waits goes on like any startup while its founder is away. **With co-founders they play on in it** while the founder runs another one; a payout still needs the founder's yes.
 - Switching has to wait while the startsy fund reads a request or a letter that changes the company is not opened yet.
-- On the map and in the rankings stands the company a founder plays; net worth counts all of them.
+- **All of them stand in their cities, on the map and in the rankings** (founder, 2026-12-31; `rests` in `board.js`), and net worth counts all of them. One that waits has a page of its own (`/world/s/<username>?c=<id>`)
+  with a button for its founder to switch to it. It takes no customers from anybody, and others can neither buy it nor make a deal with it meanwhile.
 - **Money nobody has earned stays with the companies** (founder, 2026-12-28). A company bought with money of the fund, a loan or money put in remembers how much (`lent`). When it is sold, that
   much goes back into the bank of the company that paid, still as not earned; with no company left, to the startsy fund. What lies in a sold company's own bank and was not earned
   goes to the startsy fund too (`afterLent` in `engine.js`). The sale screen says so.
+- A company bought from the game holds the licences its stage needs from the start (second 0); the page Licences shows them as "Yours".
 - Selling a company that was bought makes the name bigger only by what it has grown since.
 
 #### What happens to you
@@ -460,8 +463,8 @@ Friends -> Deals (founder, 2026-12-30). One startup's product runs inside anothe
   browser gets the server's game (`reset`). So nobody can write money into their account.
 - Both must always get the same result: in `src/world` only `+ - * /` and `Math.floor/min/max/round/ceil/sqrt/imul`, never the real
   time or `Math.random`. Chance comes from `hash(seed, …)`.
-- Raise `VERSION` in `numbers.js` when a number or a rule changes after a release: open pages with older rules then ask to load again (6 since the
-  taxes of 2026-12-31). `HARDER` stays at 2: only a startup from before that version lets its team go (`since.js`).
+- Raise `VERSION` in `numbers.js` when a number or a rule changes after a release: open pages with older rules then ask to load again (7 since the
+  cars of 2026-12-31). `HARDER` stays at 2: only a startup from before that version lets its team go (`since.js`).
 - A startup is played in one place at a time; the other one says "You are playing somewhere else".
 - A record is in the server's memory while somebody plays and is saved every two minutes, when they leave, and before the server
   stops. The browser keeps its moves until they are saved, so a crash of the server loses nothing.
@@ -702,7 +705,7 @@ labels, purple, uppercase tracked labels or exclamation marks.
 | 2026-12-28 | startsy world: every co-founder has to agree before a company is bought, or sold to another founder; prices go by the highest worth of the last days |
 | 2026-12-29 | startsy world: whoever offered to buy a company can cancel the offer and make another one |
 | 2026-12-30 | startsy world: deals made anew. One's product runs in the other's company for a negotiable share of every sale, one connection for each kind of business; it runs until somebody ends it, one real day before |
-| 2026-12-31 | startsy world: Life shows one's things in the living city instead of a list, sharper, with many more things and groups; they can be given to others; companies can be bought with one's own money; taxes after India's; a city opens only when it is the only one left in sight, and the town zooms with two fingers; zooming out never leaves the town, the button "India" does; a town grows with its startups and with what founders own; what founders own shows to everybody on every page with a town or the map, with the owner's username |
+| 2026-12-31 | startsy world: Life shows one's things in the living city instead of a list, sharper, with many more things and groups; they can be given to others; companies can be bought with one's own money; taxes after India's; a city opens only when it is the only one left in sight, and the town zooms with two fingers; zooming out never leaves the town, the button "India" does; a town grows with its startups and with what founders own; what founders own shows to everybody on every page with a town or the map, with the owner's username; a startup of the game that somebody has bought has that one owner, and all companies of a founder show, not only the one they play; whose something is shows only after a tap on it; 33 cars that look like real ones, realistic and not like a cartoon, with made-up names |
 | 2026-12-16 | One server for the app and the website (`web-backend/`); the old app server, its admin panel and code removed; old app server suspended the same day; old app database `startsy` kept for now |
 
 ---
