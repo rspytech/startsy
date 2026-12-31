@@ -5,11 +5,10 @@
 import crypto from "node:crypto";
 import { OPEN, NOTICE, PATIENCE, TEMPERS, brings, haggle, lastPrice, mood, revOf } from "../../world/deals.js";
 import { calm, live, valueOf, working } from "../../world/engine.js";
-import { rivalsAt } from "../../world/rivals.js";
 import { CAP, CUSTOMERS, SUPPLY, marginOf, slotOf, slotsOf, trades, usual, within } from "../../world/supply.js";
 import { emitTo } from "../live.js";
 import { blockedIds } from "../social.js";
-import { NOW, board, named, show, tell, today, whoIs } from "./board.js";
+import { NOW, board, gameOnes, named, show, tell, today, whoIs } from "./board.js";
 import { gameOf, touch } from "./games.js";
 import { ask, coOf, isOpen, letterFor, note, post, running, say } from "./letters.js";
 
@@ -24,7 +23,7 @@ const talks = new Map(); // how patient the startups run by the game still are t
 let day = 0;
 function rival(id) {
   if (day !== today()) { day = today(); talks.clear(); }
-  const r = rivalsAt(day).find((x) => x.id === id);
+  const r = gameOnes().find((x) => x.id === id);
   return r && { ...r, ...mood(r, day) };
 }
 const talk = (d, id, buys) => { const key = `${d._id} ${id} ${buys}`; return talks.get(key) || talks.set(key, { left: PATIENCE }).get(key); };
@@ -57,7 +56,7 @@ export async function runningOf(d) { // what the engine hears of the deals of th
 export async function partners(me, blocked) { // { suppliers: { place: [startups] } for every place that is free, customers: [startups], room: for so many more customers }
   const mine = await running(me._id), s = mine.game, all = await board(), worth = Math.max(1, valueOf(s)), far = (c) => Math.abs(Math.log(Math.max(1, c.value) / worth));
   const good = ([, c]) => (here(c) ? 0 : 100) + far(c), real = [...all].filter(([id, c]) => id !== String(mine._id) && c.stage >= OPEN && Date.now() - c.seen < RESTS && !blocked.includes(id)).sort((a, b) => good(a) - good(b));
-  const game = rivalsAt(today()).sort((a, b) => far(a) - far(b)), room = Math.max(0, CUSTOMERS - sells(mine)), suppliers = {};
+  const game = gameOnes().sort((a, b) => far(a) - far(b)), room = Math.max(0, CUSTOMERS - sells(mine)), suppliers = {};
   const cards = async (rows) => (await named(rows, me)).map((x) => ({ ...x, now: here(all.get(x.id)) }));
   for (const slot of slotsOf(s.biz)) if (!taken(mine, slot)) suppliers[slot] = [...(await cards(real.filter(([id, c]) => slotOf(s.biz, c.biz) === slot && (c.sells || 0) < CUSTOMERS && !linked(mine, id, 1)).slice(0, 6))), ...game.filter((r) => slotOf(s.biz, r.biz) === slot).slice(0, 2)];
   const wants = (c) => { const slot = slotOf(c.biz, s.biz); return slot && !(c.buys || []).includes(slot); };

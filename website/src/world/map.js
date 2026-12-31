@@ -10,12 +10,14 @@ import { S, mine } from './store'
 
 const subs = new Set()
 let made = null, asked = 0
-const rivals = () => rivalsAt(S.day).filter((r) => r.id !== S.game?.from && !S.garage.some((x) => x.from === r.id)) // without those they have bought
+let gone = [] // the startups of the game that somebody has bought
+const rivals = () => rivalsAt(S.day).filter((r) => !gone.includes(r.id) && r.id !== S.game?.from && !S.garage.some((x) => x.from === r.id)) // without those they have bought
 function build(x) { // { cities: { id: { n, top: [cards, the most valuable first], same: { business: how many share the customers } } }, players, online, news }
+  if (x) gone = x.gone || []
   const cities = Object.fromEntries(Object.entries(x?.cities || {}).map(([id, c]) => [id, { n: c.n, top: [...c.top], same: { ...c.same }, life: c.life }]))
   for (const r of rivals()) { const c = (cities[r.city] ||= { n: 0, top: [], same: {} }); c.n++; c.top.push(r); if (counts(r.stage)) c.same[r.biz] = (c.same[r.biz] || 0) + 1 }
   for (const c of Object.values(cities)) { c.top.sort((a, b) => b.value - a.value); if (!x) c.same = null } // before the server has answered nobody knows who else is there
-  made = { cities, players: x?.players || 0, online: x?.online || 0, news: x?.news || [], real: !!x }
+  made = { cities, gone, players: x?.players || 0, online: x?.online || 0, news: x?.news || [], real: !!x }
   subs.forEach((f) => f())
 }
 const look = () => { if (Date.now() - asked < 60_000) return; asked = Date.now(); api('/world/map', S.user ? {} : { auth: false }).then(build, () => { asked = Date.now() - 45_000 }) }
@@ -59,6 +61,7 @@ export const useOnly = (id, what) => { const x = useSyncExternalStore(subscribe,
 export const useMore = (id) => (useSyncExternalStore(subscribe, () => towns[id]?.more) || []).filter((x) => x[2] !== S.user).map(([what, hue, who, username, name]) => ({ what, hue, id: who, username, name })) // what found no place in the picture
 // The neighbours who stand in your street: the biggest ones in your city, without yourself.
 export const nearby = (map, city, me) => (map.cities[city]?.top || []).filter((c) => c.id !== me).slice(0, 4)
-export const pathOf = (c) => `/world/s/${c.username || c.id}`
+export const toOwner = (go, city, o) => (o.mine ? go('/world/life', { state: { see: `${city}:${o.what}` } }) : go(pathOf(o))) // from something somebody owns in that city
+export const pathOf = (c) => (c.of ? `/world/s/${c.username || c.id.split('-')[0]}?c=${c.of}` : `/world/s/${c.username || c.id}`) // of: which one of the companies that wait while their founder plays another one
 // Which part of a city buys from you: more dots turn white with every step, never all at once.
 export const reach = (s) => { const k = Math.min(0.95, Math.max(0.08, Math.log10(1 + calm(s).served / 60) / 4.6)); return Object.fromEntries(s.at.map((id, i) => [id, i ? k * 0.8 : k])) }

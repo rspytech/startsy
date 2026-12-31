@@ -79,18 +79,16 @@ function Team({ s }) {
 
 // ---- the licences ------------------------------------------------------------------------------------------------------------------------------
 function Licences({ s }) {
-  const at = (k) => s.papers.find((x) => x[0] === k)?.[1], all = PAPERS.map((_, k) => k), have = all.filter((k) => at(k) <= s.t), wait = all.filter((k) => at(k) > s.t), open = all.filter((k) => !at(k))
-  const row = (k, right, more) => { const P = PAPERS[k], name = paperName(s.biz, k), does = upDoes(s.biz, P.does); return <Item key={k} spot={`paper-${k}`} icon="stamp" hue={s.hue} name={<>{name}<Why name={name} what={paperWhat(s.biz, k)} /></>} sub={<><span className="block">{P.needs && !at(k) ? P.needs : paperBy(s.biz, k)}</span>{more}{does && <span className="mt-1.5 block"><Tag>{does}</Tag></span>}</>} right={right} /> }
+  const at = (k) => s.papers.find((x) => x[0] === k)?.[1], all = PAPERS.map((_, k) => k), have = all.filter((k) => at(k) <= s.t), wait = all.filter((k) => at(k) > s.t), open = all.filter((k) => at(k) === undefined)
+  const row = (k, right, more) => { const P = PAPERS[k], name = paperName(s.biz, k), does = upDoes(s.biz, P.does); return <Item key={k} spot={`paper-${k}`} icon="stamp" hue={s.hue} name={<>{name}<Why name={name} what={paperWhat(s.biz, k)} /></>} sub={<><span className="block">{P.needs && at(k) === undefined ? P.needs : paperBy(s.biz, k)}</span>{more}{does && <span className="mt-1.5 block"><Tag>{does}</Tag></span>}</>} right={right} /> }
   return (
     <Part does="paper">
       <header className="flex min-h-8 items-baseline justify-between gap-3 px-1"><h1 className="font-display text-lg">Licences<Why term="licence" /></h1><span className="tnum text-[0.8125rem] text-muted">{have.length} of {PAPERS.length}</span></header>
-      {(wait.length > 0 || open.length > 0) && (
-        <ul className="w-box w-list">
-          {wait.map((k) => row(k, <span className="tnum shrink-0 text-sm text-soft">{real(at(k) - s.t)}</span>, <Bar k={1 - (at(k) - s.t) / PAPERS[k].secs} thin className="mt-2" />))}
-          {open.map((k, i) => row(k, <Buy name={paperName(s.biz, k)} cost={PAPERS[k].cost} label="Apply" best={!i} onBuy={() => play('paper', k)} />))}
-        </ul>
-      )}
-      {have.length > 0 && <Fold name="Granted" right={have.length}><ul className="-my-3">{have.map((k) => row(k, <Icon name="tick" alt="Granted" className="text-go" />))}</ul></Fold>}
+      <ul className="w-box w-list">
+        {wait.map((k) => row(k, <span className="tnum shrink-0 text-sm text-soft">{real(at(k) - s.t)}</span>, <Bar k={1 - (at(k) - s.t) / PAPERS[k].secs} thin className="mt-2" />))}
+        {open.map((k, i) => row(k, <Buy name={paperName(s.biz, k)} cost={PAPERS[k].cost} label="Apply" best={!i} onBuy={() => play('paper', k)} />))}
+        {have.map((k) => row(k, <span className="flex shrink-0 items-center gap-1.5 text-sm text-go"><Icon name="tick" size={16} />Yours</span>))}
+      </ul>
     </Part>
   )
 }

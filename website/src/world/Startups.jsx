@@ -11,7 +11,7 @@ import { Btn, Icon, Money, Tile } from './ui'
 
 export const byWhom = (c) => (c.game ? 'Run by the game' : c.by ? `by ${c.by}` : STAGES[c.stage].name)
 export const Row = ({ c, place, me, more = byWhom(c) }) => ( // place: its number in a ranking
-  <li className={`w-item ${c.id === me ? '-mx-3 bg-go/10 px-3' : ''}`}>
+  <li className={`w-item ${me && c.id.split('-')[0] === me ? '-mx-3 bg-go/10 px-3' : ''}`}>
     <Link to={pathOf(c)} onClick={() => sound('open')} className="flex min-w-0 flex-1 items-center gap-3 self-stretch">
       {place && <span className={`tnum w-5 shrink-0 text-center font-display ${place === 1 ? 'text-gold' : 'text-muted'}`}>{place}</span>}
       <Tile biz={c.biz} hue={c.hue} dark={c.game} />

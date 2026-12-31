@@ -1,15 +1,17 @@
 // startsy world: pictures with something of a startup in them. Dot, the people, the model of a building, and the town around it that
 // shows what the numbers say: many people in line when you are too small for them, an empty counter when nobody knows you.
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { calamities, calm, clock, crowd, live, working } from '../../../web-backend/src/world/engine.js'
 import { dotRows } from './art/dot'
 import { person } from './art/iso'
 import { meOf } from './art/picture'
+import { tell, told } from './art/owned'
 import { Avenue, forStreet } from './art/street'
 import { hashOf, roomFor, tierOf } from './art/town'
 import { num } from './format'
 import { Model as Plain } from './light'
-import { useThings } from './map'
+import { toOwner, useThings } from './map'
 import { sound } from './sound'
 import { brief } from './steps'
 import { S, tap, waitingNow } from './store'
@@ -43,8 +45,17 @@ export function serve(x, y) { // one tap: somebody gets what they came for
 }
 const useOwned = (city) => { const key = JSON.stringify(forStreet(useThings(city))); return useMemo(() => JSON.parse(key), [key]) } // what founders own in that city, as much as a street has room for
 const hit = (T, a, b) => Object.entries(T.spots.others).find(([, p]) => Math.abs(p[0] - a) < 26 && b > p[1] - 14 && b < p[1] + 44)?.[0] // the neighbour somebody has tapped
+// a tap on somebody's home or car says whose it is, and a tap on that name visits them. True: nothing else was meant
+function asked(T, a, b, go, city) {
+  const name = told(T, a, b), o = name ? null : T.owns(a, b), was = T.told
+  if (name) { sound('open'); toOwner(go, city, name); return true }
+  tell(T, o)
+  if (!T.told || T.told === was) return false // somebody who taps fast is serving
+  sound('tap')
+  return true
+}
 export function TownScene({ others = [], onOther }) {
-  const s = S.game, tier = tierOf(s.stage), owned = useOwned(s.city), due = useRef({ come: 0, serve: 0, leave: 0, first: true })
+  const s = S.game, tier = tierOf(s.stage), owned = useOwned(s.city), go = useNavigate(), due = useRef({ come: 0, serve: 0, leave: 0, first: true })
   const draw = (T, g, t, dt) => {
     const s = S.game, r = live(s), mix = crowd(s).mix, d = due.current, on = (why) => s.boosts.some((b) => b[3] === why && b[2] > s.t), sky = calamities(s).map((c) => c.what)
     here = T
@@ -67,14 +78,14 @@ export function TownScene({ others = [], onOther }) {
       onTap={(T, a, b, x, y) => {
         const near = onOther && hit(T, a, b)
         if (near) { sound('open'); return onOther(near) }
-        serve(x, y)
+        if (!asked(T, a, b, go, s.city)) serve(x, y)
       }} />
   )
 }
 // A startup in its street: one that is about to open, or somebody else's. grow: from the first cart to the headquarters, again and
 // again, so one sees where it leads; s is null: an empty corner.
 export function Street({ s, grow = false, hour = 17, others = [], onOther }) {
-  const owned = useOwned(s?.city || 'pune'), began = useRef(0), most = grow ? 5 : s ? tierOf(s.stage) : 0, at = (tier) => s && { ...meOf(s), tier }
+  const owned = useOwned(s?.city || 'pune'), go = useNavigate(), began = useRef(0), most = grow ? 5 : s ? tierOf(s.stage) : 0, at = (tier) => s && { ...meOf(s), tier }
   return (
     <Scene fine key={`${s?.city}${s?.biz}${most}`} kind="town" label={s ? `${s.name}, ${brief(s.biz)}${grow ? ', growing from a cart to a tower' : ''}` : 'An empty corner'}
       make={(W, H, dpr) => { began.current = 0; return Object.assign(new Avenue(W, H, dpr, roomFor(Math.max(1, most)), { seed: hashOf(s?.city || 'pune'), hour, me: at(most), others, owned }), { grown: 0 }) }}
@@ -86,6 +97,6 @@ export function Street({ s, grow = false, hour = 17, others = [], onOther }) {
         if (s && Math.random() < dt * (0.3 + tier / 2) && T.serve(1)) T.pay(1 + (tier >> 1))
         T.frame(g, t, dt, { staff: Math.min(3, tier) })
       }}
-      onTap={onOther && ((T, a, b) => { const near = hit(T, a, b); if (near) { sound('open'); onOther(near) } })} />
+      onTap={onOther && ((T, a, b) => { const near = hit(T, a, b); if (near) { sound('open'); onOther(near) } else asked(T, a, b, go, s?.city) })} />
   )
 }

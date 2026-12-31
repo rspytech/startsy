@@ -3,8 +3,8 @@
 import { CITIES, SEA } from "./cities.js";
 import { hash } from "./numbers.js";
 
-export const KINDS = { wheels: "On wheels", homes: "Homes", places: "Places", air: "In the air", sea: "On the water", isles: "Islands", gifts: "For a city", marks: "Landmarks" };
-export const LIFE = [
+export const KINDS = { wheels: "On wheels", cars: "Everyday cars", luxury: "Luxury cars", ultra: "Ultra luxury", homes: "Homes", places: "Places", air: "In the air", sea: "On the water", isles: "Islands", gifts: "For a city", marks: "Landmarks" };
+export const LIFE = [ // hue: the colour a car is shown in until its buyer picks one
   { id: "cycle", kind: "wheels", name: "Bicycle", price: 9e3, say: "No petrol, no parking, no excuses" },
   { id: "scooter", kind: "wheels", name: "Scooter", price: 11e4, say: "Carries three people and a gas cylinder" },
   { id: "bike", kind: "wheels", name: "Motorbike", price: 24e4, say: "Loud enough for the whole lane" },
@@ -20,6 +20,39 @@ export const LIFE = [
   { id: "limo", kind: "wheels", name: "Limousine", price: 9e7, say: "The meeting can start in the back" },
   { id: "race", kind: "wheels", name: "Race car", price: 18e7, say: "One seat, and no time to look around" },
   { id: "hyper", kind: "wheels", name: "Hypercar", price: 32e7, say: "Faster than your pitch" },
+  { id: "piku", kind: "cars", hue: 5, name: "Roussel Piku", price: 47e4, say: "Small, square, and it parks anywhere" },
+  { id: "zip", kind: "cars", hue: 2, name: "Marwa Zip", price: 65e4, say: "Every second car in your lane is one" },
+  { id: "sadar", kind: "cars", hue: 4, name: "Sadar Minister", price: 75e4, say: "Three generations and a red carpet" },
+  { id: "volt", kind: "cars", hue: 2, name: "Nishiro Magno", price: 82e4, say: "A tall grille and a long list of extras" },
+  { id: "neo", kind: "cars", hue: 3, name: "Taarak Neo", price: 9e5, say: "The roof falls, the resale value doesn't" },
+  { id: "echo", kind: "cars", hue: 5, name: "Farrow Trek", price: 98e4, say: "Its spare wheel sees everything first" },
+  { id: "honoka", kind: "cars", hue: 4, name: "Honoka Metro", price: 115e4, say: "The one your uncle recommends" },
+  { id: "selvo", kind: "cars", hue: 1, name: "Kairo Selvo", price: 125e4, say: "More screens than your first office" },
+  { id: "kriti", kind: "cars", hue: 4, name: "Hanbit Kriti", price: 13e5, say: "There is still a waiting list" },
+  { id: "bug", kind: "cars", hue: 1, name: "Volkmar Ladybird", price: 145e4, say: "Round, cheerful, and older than your landlord" },
+  { id: "marudhar", kind: "cars", hue: 2, name: "Mahadur Marudhar", price: 155e4, say: "Made for the dunes, seen at the mall" },
+  { id: "vector", kind: "cars", hue: 2, name: "Morley Major", price: 17e5, say: "It answers when you talk to it" },
+  { id: "jaunt", kind: "cars", hue: 7, name: "Jaunt Seven", price: 22e5, say: "Seven slots in front, dust behind" },
+  { id: "oktan", kind: "cars", hue: 3, name: "Skarda Oktan", price: 28e5, say: "The boot fits a small warehouse" },
+  { id: "sherpa", kind: "cars", hue: 4, name: "Tokoro Sherpa", price: 42e5, say: "Everybody makes way, nobody asks why" },
+  { id: "nordhem", kind: "luxury", hue: 3, name: "Nordhem Hammer", price: 85e5, say: "Calm, square, and very hard to scratch" },
+  { id: "somerby", kind: "luxury", hue: 7, name: "Somerby Fang", price: 125e5, say: "It growls before you do" },
+  { id: "bavaro", kind: "luxury", hue: 1, name: "Bavaro Sprint", price: 14e6, say: "Two big nostrils and no patience" },
+  { id: "tridenza", kind: "luxury", hue: 3, name: "Tridenza Mare", price: 21e6, say: "An orchestra with four doors too few" },
+  { id: "falke", kind: "luxury", hue: 1, name: "Falke Nine", price: 23e6, say: "The same shape for sixty years, for a reason" },
+  { id: "ringhaus", kind: "luxury", hue: 2, name: "Ringhaus Blade", price: 245e5, say: "The engine sits where your bags would" },
+  { id: "highmoor", kind: "luxury", hue: 4, name: "Highmoor Estate", price: 26e6, say: "Crosses a river on the way to lunch" },
+  { id: "tenzo", kind: "luxury", hue: 4, name: "Tenzo Sovereign", price: 29e6, say: "The quietest place in the whole city" },
+  { id: "adler", kind: "luxury", hue: 7, name: "Adlerhof Kasten", price: 32e6, say: "A box, and proud of it" },
+  { id: "ashdown", kind: "luxury", hue: 4, name: "Ashdown Agent", price: 38e6, say: "Looks best next to a dinner jacket" },
+  { id: "kestrel", kind: "luxury", hue: 5, name: "Kestrow Glide", price: 49e6, say: "The doors open upwards, like your plans" },
+  { id: "cavarro", kind: "luxury", hue: 2, name: "Cavarro Otto", price: 58e6, say: "It is always in a hurry, even parked" },
+  { id: "toravo", kind: "luxury", hue: 5, name: "Toravo Saetta", price: 74e6, say: "Every edge is sharp, also the bill" },
+  { id: "barrow", kind: "ultra", hue: 7, name: "Barrowby Grand", price: 11e7, say: "Hand-stitched, like the excuses for buying it" },
+  { id: "hush", kind: "ultra", hue: 3, name: "Rajwada Silver Hush", price: 19e7, say: "The loudest thing in it is the clock" },
+  { id: "soffio", kind: "ultra", hue: 4, name: "Ventaro Soffio", price: 36e7, say: "Four pipes in a circle, a sculpture around them" },
+  { id: "sixteen", kind: "ultra", hue: 3, name: "Voltarre Sixteen", price: 48e7, say: "Sixteen cylinders and one tank of regret" },
+  { id: "nordvik", kind: "ultra", hue: 4, name: "Nordvik One", price: 62e7, say: "Faster than most small planes" },
   { id: "tree", kind: "homes", name: "Treehouse", price: 18e5, say: "A ladder, two rooms, and many birds" },
   { id: "flat", kind: "homes", name: "Flat", price: 65e5, say: "Second floor, a balcony, kind neighbours" },
   { id: "house", kind: "homes", name: "House with a garden", price: 24e6, say: "With a mango tree of your own" },
@@ -81,6 +114,7 @@ export const LIFE = [
 ];
 const OF = Object.fromEntries(LIFE.map((x) => [x.id, x]));
 export const thing = (id) => (Object.hasOwn(OF, id) ? OF[id] : null);
+export const drives = (x) => ["wheels", "cars", "luxury", "ultra"].includes(x?.kind);
 const HERE = new Set(CITIES.map((c) => c.id));
 export const fits = (x, city) => HERE.has(city) && ((x.kind !== "sea" && x.kind !== "isles") || SEA.has(city)); // boats and islands need a harbour
 export const BRINGS = 0.7, LESS = 0.2, MOST = 120, GIVES = 10; // what selling brings of what it cost; how much cheaper the thing of the week is; things one person can have; presents a day
@@ -90,7 +124,7 @@ export const costOf = (x, day) => (day !== undefined && day !== null && x.id ===
 
 // S Tax is inside every price (tax.js): 5% on what everybody needs, 40% on luxury, 18% on the rest, and nothing on what is given to a city.
 const PLAIN = ["cycle", "auto", "electric", "bus"], LUXURY = ["classic", "sport", "limo", "race", "hyper", "mansion", "palace", "fort", "speed", "sail", "yacht", "sub", "super", "cruise"];
-export const taxRate = (x) => (x.kind === "gifts" ? 0 : PLAIN.includes(x.id) ? 0.05 : LUXURY.includes(x.id) || x.kind === "isles" || (x.kind === "air" && x.id !== "glider" && x.id !== "balloon") ? 0.4 : x.kind === "homes" ? 0.05 : 0.18);
+export const taxRate = (x) => (x.kind === "gifts" ? 0 : PLAIN.includes(x.id) ? 0.05 : LUXURY.includes(x.id) || ["luxury", "ultra", "isles"].includes(x.kind) || (x.kind === "air" && x.id !== "glider" && x.id !== "balloon") ? 0.4 : x.kind === "homes" ? 0.05 : 0.18);
 export const taxIn = (x, paid) => { const r = taxRate(x); return Math.round((paid * r) / (1 + r)); };
 
 export const purseOf = (me) => me.purse ?? (me.exits || []).reduce((n, x) => n + (x.stake || 0), 0); // their own account: their part of every company that is over and of every dividend, less what they have spent

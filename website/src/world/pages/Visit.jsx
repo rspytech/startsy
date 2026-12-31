@@ -1,7 +1,7 @@
 // /world/s/<username>: a startup as everybody may see it. For players it is one more page of their game. Posts and friends link here
 // too, so Outside, the frame for everybody without a startup, also speaks to people who have never heard of the game.
 import { useEffect, useLayoutEffect, useState } from 'react'
-import { Link, Outlet, useNavigate, useOutletContext, useParams } from 'react-router-dom'
+import { Link, Outlet, useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom'
 import { Avatar, Spinner, useLoad } from '../../components/ui'
 import { api } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
@@ -13,6 +13,7 @@ import { BADGES, STAGES } from '../../../../web-backend/src/world/path.js'
 import { rivalsAt } from '../../../../web-backend/src/world/rivals.js'
 import { called } from '../Crew'
 import { knockOn, knocks, signed } from '../Deals'
+import { useSwitch } from '../Firms'
 import { Back, useToasts } from '../Layout'
 import { Street } from '../Pictures'
 import { Rival } from '../Rivals'
@@ -129,14 +130,29 @@ function Nobody({ c, error, retry, plays }) { // no startup here
     </main>
   )
 }
+function Waits({ c }) { // a company whose founder plays another one of theirs at the moment
+  const { toast } = useOutletContext(), { garage } = useWorld(), [busy, go] = useSwitch(toast), it = c.isMine && S.seat < 0 && garage.find((x) => x.id === c.of)
+  return (
+    <main className="w-page">
+      <header className="flex items-center gap-3 px-1">
+        <Tile biz={c.biz} hue={c.hue} size={48} />
+        <div className="min-w-0 flex-1"><h1 className="truncate font-display text-xl leading-tight">{c.name}</h1><p className="truncate text-[0.8125rem] text-muted">{brief(c.biz)} in {CITY[c.city].name}</p></div>
+      </header>
+      <Figures list={[['Worth', `§${num(c.value)}`, 'valuation'], ['Stage', `${c.stage + 1} of ${STAGES.length}`], ['Cities', c.cities]]} />
+      {it && <Btn disabled={busy} data-cta="world_switch" onClick={() => go(it)}>Switch to it</Btn>}
+      <p className="px-1 text-soft">{c.isMine ? 'One of your companies. Its team goes on while you play another one.' : `Its team goes on while its founder ${typeof c.waits === 'string' ? `plays ${c.waits}` : 'is away'}.`}</p>
+      {c.who && !c.isMine && <ul className="w-box w-list"><Item pic={<Avatar user={c.who} size={44} />} name={called(c.who)} sub={`Founder, @${c.who.username}`} to={`/u/${c.who.username}`} right={<Follow who={c.who} social={c.social} toast={toast} />} /></ul>}
+    </main>
+  )
+}
 export default function Visit() {
-  const { username } = useParams(), { day, game } = useWorld(), map = useMap(), navigate = useNavigate(), rival = username.startsWith('game-') && rivalsAt(day).find((r) => r.id === username)
-  const { data, error, retry } = useLoad(rival ? [] : `/world/s/${username}`), c = rival || data, here = c?.biz ? c : null, s = game && !game.over ? game : null, others = here ? nearby(map, c.city, c.id) : []
+  const { username } = useParams(), [params] = useSearchParams(), of = params.get('c'), { day, game } = useWorld(), map = useMap(), navigate = useNavigate(), rival = username.startsWith('game-') && !map.gone.includes(username) && rivalsAt(day).find((r) => r.id === username)
+  const { data, error, retry } = useLoad(rival ? [] : `/world/s/${username}${of ? `?c=${of}` : ''}`), c = rival || data, here = c?.biz ? c : null, s = game && !game.over ? game : null, others = here ? nearby(map, c.city, c.id) : []
   useLayoutEffect(() => document.querySelector('.w-mid')?.scrollTo(0, 0), []) // from one neighbour to the next
   return (
     <>
       {(c || error) && <Street s={here} hour={s ? clock(s.t).hour : 17} others={others.map((x) => ({ ...meOf(x), id: x.id }))} onOther={(id) => navigate(pathOf(others.find((x) => x.id === id)))} />}
-      {here ? <Startup c={c} s={s} /> : c || error ? <Nobody c={c} error={error} retry={retry} plays={!!s} /> : <main className="w-page"><Spinner /></main>}
+      {here?.waits ? <Waits c={c} /> : here ? <Startup c={c} s={s} /> : c || error ? <Nobody c={c} error={error} retry={retry} plays={!!s} /> : <main className="w-page"><Spinner /></main>}
     </>
   )
 }

@@ -835,8 +835,10 @@ test("a founder goes to another company, and the co-founders play on in the one 
   let theirs = await open(pal, "gowin2"); assert.ok(theirs.game.name === "Two Pots" && theirs.seat === 1 && theirs.crew[0].id === bossId, "the co-founder plays on");
   const at = theirs.game.t, live = io(`http://localhost:${port}`, { path: "/web/v1/live", auth: { token: pal.accessToken }, transports: ["websocket"] }); await new Promise((ok) => live.on("connect", ok));
   const told = await live.emitWithAck("play", { sid: "gowin2", since: 0, moves: [[1, "tap", 5]] }); assert.ok(told.n > theirs.n && told.t >= at, JSON.stringify(told)); live.close();
-  // on the map there is one startup for each founder: the one they play. The parted one is nobody's rival twice, and no list knows its record
-  const lists = JSON.stringify([{ ...(await as(null)("/world/map")).data, news: 0 }, (await as(owner)("/world/firms")).data, (await as(null)("/world/ranks?of=india")).data]); assert.ok(!lists.includes("Two Pots"));
+  // all companies of a founder stand on the map and in the rankings, also the parted one; only the one they play can be bought, and no list knows its record
+  const pots = { id: `${bossId}-${now.garage[0].id}`, of: now.garage[0].id }, ranks = (await as(null)("/world/ranks?of=india")).data.list, row = ranks.find((x) => x.name === "Two Pots"); assert.deepEqual([row?.id, row?.of, row?.username], [pots.id, pots.of, undefined]); assert.ok(ranks.some((x) => x.id === bossId && x.name === buy.name) && !ranks.some((x) => x.id === buy.id));
+  assert.equal((await as(owner)(`/world/town?city=${row.city}`)).data.list.find((x) => x.id === pots.id).username, "founder7"); assert.ok(!JSON.stringify((await as(owner)("/world/firms")).data).includes("Two Pots"));
+  const page = (await as(owner)(`/world/s/founder7?c=${pots.of}`)).data; assert.deepEqual([page.name, page.waits, page.isMine, page.who.username], ["Two Pots", buy.name, false, "founder7"]);
   // a payout: asked for by the co-founder, agreed to by the founder from their other company
   if (payable(theirs.game) > 100) {
     const sum = Math.min(1e6, payable(theirs.game)), before = purseOf(now.game.me); assert.equal((await as(pal)("/world/pay", { sum })).status, 200); const ask = (await open(boss, "gowin1")).asked.find((x) => x.kind === "pay"); assert.ok(ask);
@@ -933,6 +935,9 @@ test("a present reaches another player, and a company bought with one's own mone
   // with one's own money: the company that is played pays nothing, no co-founder is asked, and nobody else owns a part of it
   await door("/world-crew?email=founder3@example.com&crew=builder3@example.com&h=1&part=20"); let now = await open(boss, "giftwin1"); const { cash, me } = now.game, game = (await as(boss)("/world/firms")).data; assert.equal(game.mine, Math.floor(purseOf(me)));
   const cheap = game.list.find((x) => x.game && x.stage === 2); assert.ok(!(await as(boss)("/world/firm", { id: cheap.id, price: cheap.value, own: true })).data.waits); now = await open(boss, "giftwin1"); assert.equal(now.garage[0].own, 1);
+  // it has one owner now, whatever they call it: nobody meets the game's own one any more, also after the server was started again
+  const seen = async () => { const map = (await as(null)("/world/map")).data, lists = JSON.stringify([(await as(other)("/world/firms")).data.list, (await as(null)("/world/ranks?of=india")).data.list, (await as(null)(`/world/ranks?of=city&city=${cheap.city}`)).data.list]); return [map.gone.includes(cheap.id), lists.includes(`"${cheap.id}"`)]; };
+  assert.deepEqual(await seen(), [true, false]); await door("/world-restart"); assert.deepEqual(await seen(), [true, false]); assert.equal((await as(other)("/world/firm", { id: cheap.id, price: cheap.value, own: true })).status, 404);
   const deed = now.letters.find((x) => x.kind === "firm"), price = deed.does[0][6]; assert.deepEqual(deed.does[0].slice(7), [0, 1]);
   const W = await live(boss, "giftwin4"); await W.open(); await W.do(["mail", deed.id]); assert.ok(Math.abs(purseOf(W.s.me) - (purseOf(me) - price)) < 1 && W.s.cash > cash - price / 2);
   // another founder's: they say yes, get their money, and their company is the buyer's
@@ -940,4 +945,5 @@ test("a present reaches another player, and a company bought with one's own mone
   const ask = (await open(other, "giftwin3")).asked.find((y) => y.kind === "buy"); assert.ok(ask.own); await as(other)("/world/firm/answer", { id: ask.id, how: "yes" }); const sold = (await open(other, "giftwin3")).letters.find((y) => y.kind === "buy"); if (sold) { await C.open(); C.do("mail", sold); await C.sync(); }
   now = await open(boss, "giftwin1"); assert.ok(now.garage.some((y) => y.name === "Gift Cab" && y.own === 1), JSON.stringify(now.garage)); const got = (await open(other, "giftwin3")).me; assert.ok(got.purse > x.value * 0.5 && got.tax > 0);
   for (const who of [boss, other]) await as(who)("/world/over", { how: "erase" });
+  assert.equal((await as(null)("/world/map")).data.gone.includes(cheap.id), false, "its owner has started over: the game runs it again");
 });

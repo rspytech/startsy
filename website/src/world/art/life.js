@@ -6,6 +6,7 @@ import AT from './life.json' // its picture in the city: [width, height, where t
 
 export { AT }
 const RGB = HUES.map((pair) => pair.map((c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16))))
+const PAINTS = [['#0b9a52', '#04361f'], ['#f0b400', '#8a5a00'], ['#cf1219', '#520308'], ['#3d8fd6', '#0c3560'], ['#f3f4f2', '#83898c'], ['#ea6410', '#702604'], ['#e27d93', '#7d2f42'], ['#5d9440', '#1f3b14']].map((pair) => pair.map((c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)))) // the same colours as real car paint, for the cars that were photographed (scripts/life-art/studio.mjs)
 const loaded = new Map()
 export const picture = (name) => { // name: an id of life.js, or with "-1" at the end: turned, as it parks in the city
   if (!loaded.has(name)) loaded.set(name, (async () => {
@@ -19,7 +20,7 @@ export const picture = (name) => { // name: an id of life.js, or with "-1" at th
 export function tint(data, i, hue, lit) { // one point in its colour, as a Stage keeps it (iso.js)
   let r = data[i], g = data[i + 1], b = data[i + 2]
   if (data[i + 3] === 254) { // the same as painted() in scripts/life-art/voxel.mjs
-    const l = r / 150, s = g / 255, k = b / 200, m = Math.min(1, Math.max(0, (l - 0.62) / 0.4)), [A, C] = RGB[hue], low = (1 - m) * Math.min(1, l / 0.66) * k * (1 - s), high = m * Math.max(1, l) * k * (1 - s), at = (n) => Math.min(255, Math.round(C[n] * low + A[n] * high + 246 * s))
+    const l = r / 150, s = g / 255, own = b > 200, k = own ? 1 : b / 200, m = Math.min(1, Math.max(0, (l - 0.62) / 0.4)), [A, C] = (own ? PAINTS : RGB)[hue], low = (1 - m) * Math.min(1, l / 0.66) * k * (1 - s), high = m * Math.max(1, l) * k * (1 - s), at = (n) => Math.min(255, Math.round(C[n] * low + A[n] * high + 246 * s))
     r = at(0); g = at(1); b = at(2)
   } else if (lit && data[i + 3] === 253) { r = 255; g = 217; b = 138 }
   return ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0
@@ -33,5 +34,5 @@ export async function paint(canvas, id, hue = 0) { // the large one, for the sho
   const p = await picture(id), out = new ImageData(p.width, p.height), to = new Uint32Array(out.data.buffer)
   for (let i = 0; i < to.length; i++) { const a = p.data[i * 4 + 3]; if (a > 252) to[i] = tint(p.data, i * 4, hue); else out.data[i * 4 + 3] = a }
   canvas.width = p.width; canvas.height = p.height; canvas.getContext('2d').putImageData(out, 0, 0)
-  if (canvas.clientHeight) canvas.style.imageRendering = canvas.clientHeight * (window.devicePixelRatio || 1) < p.height * 1.5 ? 'auto' : '' // smaller than it is: every point counts a little, instead of some of them not at all
+  if (canvas.clientHeight) canvas.style.imageRendering = AT[id]?.[4] === 7 || canvas.clientHeight * (window.devicePixelRatio || 1) < p.height * 1.5 ? 'auto' : '' // a photograph (life-art.mjs takes only those with 7 points to a unit) is always smooth. Smaller than it is: every point counts a little, instead of some of them not at all
 }

@@ -32,7 +32,7 @@ function car(o) {
     if (!roof || x < roof[0][0] || x > roof.at(-1)[0]) return
     const t = over(x), g = w * (0.95 - tum * Math.max(0, (z - b) / (high - b)) ** 1.25)
     if (z > t || f > g) return
-    const steep = Math.abs(over(x + 0.3) - over(x - 0.3)) > 0.24, edge = f > g - 0.62
+    const steep = o.panes ? o.panes.some(([a, e]) => x > a && x < e) : Math.abs(over(x + 0.3) - over(x - 0.3)) > 0.24, edge = f > g - 0.62
     if (!steep && z > t - 0.75) return edge ? frame ?? paint : top // the roof
     if (edge && (z > t - 0.6 || (steep && z > t - 1.3))) return frame ?? paint
     if (edge && !steep) for (const [p, k = 0, wide = 0.34] of pillars) if (Math.abs(x - p - k * (z - b)) < wide) return frame ?? paint
@@ -256,3 +256,4 @@ export const wagon = (id, q) => { const bus = id === 'bus', L = bus ? 22 : 24, W
     more(V, { c }) { if (!bus) { V.fill(12, c - 3.4, 11.6, 14.6, c + 3.4, 12.8, BLUE); V.fill(4, c + W / 2 - 0.9, 6.6, 9.4, c + W / 2 + 0.2, 10.6, (x, y, z) => { const a = (x - 6.7) / 1.9, b = (z - 8.4) / 1.7; return (a * a + b * b - 1) ** 3 - a * a * b ** 3 < 0 ? GREEN : undefined }) } plate(V, L, L + 0.3, c, 1.7) } }) }
 export const make = (id, q) => (TWO[id] ? TWO[id](q) : car({ ...CARS[id], ...(q && { q }) }))
 export const names = [...Object.keys(TWO), ...Object.keys(CARS)]
+export { car, plate, wipers, PAINT, TONE, SEAM, BLACK, MATT, CHROME, RIM, DARKRIM, GOLD, GLASS, LAMP, RED, AMBER, STEEL, IVORY }

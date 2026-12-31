@@ -16,7 +16,7 @@ import { HOW, LIMITS, MOST, SHOW } from "../world/fund.js";
 import { CAPITAL, HEADS } from "../world/numbers.js";
 import { USES } from "../world/path.js";
 import { onPlay } from "../services/live.js";
-import { board, cardOn, inWords, isFirst, named, newsSince, online, ranking, richOf, richest, theMap, today, town, workers } from "../services/world/board.js";
+import { board, cardOn, inWords, isFirst, named, newsSince, online, ranking, richOf, richest, theMap, today, town, waitsOf, workers } from "../services/world/board.js";
 import { answer, closed, everybody, leave, offer, part } from "../services/world/crew.js";
 import * as deals from "../services/world/deals.js";
 import { economy, envFor } from "../services/world/economy.js";
@@ -83,6 +83,8 @@ r.get("/world/s/:username", guest, run(async (req) => {
   if (!u) throw say("We can't find that startup.", 404);
   const [blocked, [row] = [], mine, house, crew, social] = await Promise.all(me ? [blockedEitherWay(me._id, u._id), c && named([[id, c]], me), gameOf(me._id), home(me), c && crewOf(c), socialFor(me, u)] : [false, c && named([[id, c]])]);
   if (blocked) throw say("We can't find that startup.", 404);
+  const rests = req.query.c && waitsOf(id, String(req.query.c)); // another company of theirs, which waits while they play this one
+  if (rests) return { ...(await named([[id, rests]], me))[0], at: rests.at, waits: c?.name || true, isMine: id === String(me?._id), ...(me && { who: authorCard(u), social }) };
   const own = await richOf(id), rich = own && (me ? own : { things: own.things }); // what they own themselves. Everybody may see the things, only members what somebody is worth
   if (!c) return { gone: true, rich, ...(me && { who: authorCard(u), works: await worldOf(id) }) };
   return {

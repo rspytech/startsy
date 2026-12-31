@@ -10,7 +10,7 @@ import { CITIES, MINDS } from "./cities.js";
 import { CALAMITY, COVER, EASE, EVERY, ISSUE, ISSUES, NORMAL, goodsFor, hitsOf, isIn, willOf } from "./economy.js";
 import { EVENTS } from "./events.js";
 import { CAP, SERVE, helpOf, usual } from "./supply.js";
-import { buy, purseOf, sell, send, thing, wealth } from "./life.js";
+import { buy, purseOf, sell, send, thing, wealth, drives } from "./life.js";
 import { COMPANY, FREE_MONTHS, gainTax, paidOut, sale } from "./tax.js";
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -567,7 +567,7 @@ const HAVE = {
   tap: (s) => s.tot.taps, line: (s, v) => s.line[v[0]], chan: (s, v) => s.chan[v[0]], head: (s, v) => s.team[v[0]], net: (s) => Math.max(0, calm(s).net), run: runRate, star: (s) => Math.round(calm(s).star * 10) / 10, want: (s) => calm(s).want,
   paper: (s, v) => (paperDone(s, v) ? 1 : 0), round: (s, v) => (s.rounds.length > v || s.asked === s.stage ? 1 : 0), cities: (s) => s.at.length, value: valueOf,
   heads: (s) => sum(s.team), cash: (s) => s.cash, chans: (s) => s.chan.filter((n) => n > 0).length, lines: (s) => s.line.filter((n) => n > 0).length, level: (s) => Math.max(...s.line), events: (s) => s.tot.events, drops: (s) => s.tot.drops, rushes: (s) => s.tot.rushes,
-  papers: (s) => s.papers.filter((p) => p[1] <= s.t).length, streak: (s) => s.me.gift[1], fixed: (s) => s.tot.fixed, visits: (s) => s.tot.visits, cheers: (s) => s.tot.cheers, deals: (s) => s.tot.deals, fits: (s) => s.tot.fits, friends: (s) => s.me.friends, exits: (s) => s.me.exits.filter((x) => x.how !== "broke" && x.value >= 1e7).length, thing: (s, [kind]) => (s.me.things || []).filter((x) => thing(x[0])?.kind === kind).length, set: (s, [kind]) => new Set((s.me.things || []).filter((x) => thing(x[0])?.kind === kind).map((x) => x[0])).size, things: (s) => (s.me.things || []).length, given: (s) => s.me.given || 0, taxes: (s) => (s.me.tax || 0) + (s.tot.tax || 0), worth: fortune, again: (s) => (s.stage > 2 && s.me.exits.some((x) => x.how === "broke") ? 1 : 0),
+  papers: (s) => s.papers.filter((p) => p[1] <= s.t).length, streak: (s) => s.me.gift[1], fixed: (s) => s.tot.fixed, visits: (s) => s.tot.visits, cheers: (s) => s.tot.cheers, deals: (s) => s.tot.deals, fits: (s) => s.tot.fits, friends: (s) => s.me.friends, exits: (s) => s.me.exits.filter((x) => x.how !== "broke" && x.value >= 1e7).length, thing: (s, [kind]) => (s.me.things || []).map((x) => thing(x[0])).filter((x) => (kind === "wheels" ? drives(x) : x?.kind === kind)).length, set: (s, [kind]) => new Set((s.me.things || []).filter((x) => thing(x[0])?.kind === kind).map((x) => x[0])).size, things: (s) => (s.me.things || []).length, given: (s) => s.me.given || 0, taxes: (s) => (s.me.tax || 0) + (s.tot.tax || 0), worth: fortune, again: (s) => (s.stage > 2 && s.me.exits.some((x) => x.how === "broke") ? 1 : 0),
 };
 export function goalOf(s, g) { // how far a goal is: { kind, v, have, need, done }
   const kind = Object.keys(g).find((k) => HAVE[k]), v = g[kind], have = HAVE[kind](s, v), need = Array.isArray(v) ? v[1] : kind === "paper" || kind === "round" ? 1 : v;
