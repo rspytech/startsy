@@ -651,7 +651,7 @@ for (const screen of Object.keys(screens)) {
     await page.waitForURL(/\/world\/s\//)
     await page.goBack()
     await page.getByRole('img', { name: /^Mumbai, a living town with/ }).waitFor() // into the same street
-    await near.getByRole('button', { name: 'Further away' }).click() // the map behind it has one too, and fades a moment later
+    for (let i = 0; i < 8 && await near.isVisible(); i++) await near.getByRole('button', { name: 'Further away' }).click({ timeout: 2000 }).catch(() => {}) // smaller and smaller, and in the end it is India again
     await page.getByText('All cities').waitFor()
     await fits(page)
   }))
@@ -727,7 +727,7 @@ for (const screen of Object.keys(screens)) {
     await pay()
     await asked.getByRole('button', { name: 'Yes, pay out' }).click()
     await page.getByRole('region', { name: 'Payout' }).waitFor({ state: 'detached' })
-    await theirs.getByText(/on your own account\./).first().waitFor({ timeout: 40_000 })
+    await theirs.getByText(/are yours, less the income tax\./).first().waitFor({ timeout: 40_000 })
     const colleague = page.getByRole('dialog', { name })
     await page.locator('[data-spot="head-0"]').getByRole('button').first().click() // the founder has the highest part, and so may remove
     await colleague.getByRole('button', { name: 'Part ways' }).click()
@@ -768,7 +768,7 @@ for (const screen of Object.keys(screens)) {
       await page.getByRole('dialog', { name: /^Buy / }).getByRole('button', { name: /^Ask to buy for/ }).click()
       await page.getByText('Waiting for every co-founder to say yes. They have three days.').waitFor()
       await theirs.goto('/world/friends')
-      await vote.getByText(/pays, and you own the same part of it/).waitFor()
+      await vote.getByText(/ pays\. You (get|have not earned) /).waitFor()
     }
     await ask()
     await fits(page)
@@ -934,10 +934,20 @@ for (const screen of Object.keys(screens)) {
     await window_.getByRole('button', { name: 'Close', exact: true }).click()
     assert.ok(!(await answer).reset, 'the server agrees')
     await page.getByRole('main').getByRole('button', { name: /./ }).filter({ has: page.locator('canvas') }).first().waitFor()
-    await page.getByRole('heading', { name: 'Yours', exact: true }).locator('xpath=..').getByRole('button').first().click()
+    await page.getByRole('region', { name: 'Yours' }).getByRole('button', { name: /Mumbai, 1 of 1/ }).click()
     await page.getByRole('button', { name: /^See it in / }).click()
     await page.getByRole('img', { name: /^Mumbai, a living town with/ }).waitFor()
     await fits(page)
+    const pal = screen === 'phone' ? 'builder5' : 'builder6' // and one as a present
+    await page.getByRole('main').locator('ul').last().getByRole('button').first().click()
+    await page.getByRole('button', { name: 'Buy as a gift' }).click()
+    await page.getByLabel('Search people').fill(pal)
+    await page.getByText(`@${pal}`).or(page.getByRole('dialog').getByText(/^Runs /)).first().waitFor()
+    await page.waitForTimeout(700)
+    await fits(page)
+    await page.getByRole('dialog', { name: 'Who is it for?' }).getByRole('listitem').first().getByRole('button').first().click()
+    await page.getByText(/: on its way to /).waitFor()
+    await page.waitForResponse((x) => /"path":"\/world\/sync"/.test(x.request().postData()), { timeout: 45_000 })
     await page.goto('/home')
     await page.getByText(words.slice(0, 40), { exact: false }).first().waitFor()
   }))

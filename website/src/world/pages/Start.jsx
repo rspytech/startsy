@@ -8,12 +8,14 @@ import { BUSINESSES, BUSINESS_IDS, FAVOURITE, LAYERS } from '../../../../web-bac
 import { NEEDS, feeds } from '../../../../web-backend/src/world/supply.js'
 import { CITIES } from '../../../../web-backend/src/world/cities.js'
 import { CITY, matchOf, purseOf } from '../../../../web-backend/src/world/engine.js'
+import { thing } from '../../../../web-backend/src/world/life.js'
 import { CAPITAL } from '../../../../web-backend/src/world/numbers.js'
 import City, { Cities, suits } from '../City'
 import { Jobs } from '../Crew'
 import { StakeAsks } from '../Stake'
 import { useSwitch } from '../Firms'
 import Living from '../Living'
+import { Owns } from '../Things'
 import { Back, useToasts } from '../Layout'
 import { DotFace, Model, Street } from '../Pictures'
 import { lower, num } from '../format'
@@ -112,7 +114,7 @@ export default function Start() {
               {biz && <Link to={step === 2 ? `/world/new/${biz}` : `/world/new${query}`} className="w-btn quiet small">Change</Link>}
               {!biz && status === 'out' && <Link to="/login" state={{ from: '/world' }} className="w-btn quiet small">Log in</Link>}
             </header>
-            {step === 0 && <><Jobs toast={toast} /><StakeAsks />{W.garage.length > 0 && <ul className="w-box w-list">{W.garage.map((x) => <Item key={x.id} pic={<Tile biz={x.biz} hue={x.hue} />} name={x.name} sub="Your company" right={<Btn small className="shrink-0" disabled={going} onClick={() => goOn(x)}>Go on</Btn>} />)}</ul>}</>}
+            {step === 0 && <><Jobs toast={toast} /><StakeAsks />{user && W.me.things?.length > 0 && <section className="w-box space-y-2 px-3.5 py-3" aria-label="Yours"><h2 className="text-sm text-muted">Yours, also without a startup</h2><Owns things={W.me.things.slice(-3).reverse()} />{W.me.things.at(-1)[5] && <p className="text-sm text-soft">{thing(W.me.things.at(-1)[0]).name}: a present from {W.me.things.at(-1)[5]}.</p>}{W.me.things.length > 3 && <Link to={`/world/s/${user.username}`} className="w-btn quiet small !flex">Show all {W.me.things.length}</Link>}</section>}{W.garage.length > 0 && <ul className="w-box w-list">{W.garage.map((x) => <Item key={x.id} pic={<Tile biz={x.biz} hue={x.hue} />} name={x.name} sub="Your company" right={<Btn small className="shrink-0" disabled={going} onClick={() => goOn(x)}>Go on</Btn>} />)}</ul>}</>}
             {step === 0 && <What pick={(b) => { setHue(0); navigate(`/world/new/${b}${query}`) }} />}
             {step === 1 && <Where biz={biz} home={home} picked={picked} pick={setPicked} map={map} env={data?.env} />}
             {step === 2 && (

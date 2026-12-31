@@ -89,4 +89,12 @@ export class Lot extends Vox {
   aerial(x, y, z, s = 1) { this.rod([x, y, z], [x, y, z + 3 * s], 0.25, C.STEEL); return this.fill(x - 2 * s, y - 2 * s, z + 2 * s, x + 2 * s, y + 2 * s, z + 6.4 * s, (a, b, k) => { const p = (a - x) * 0.6 + (b - y) * 0.6 + (k - z - 4 * s) * 0.5, d = Math.hypot(a - x, b - y, k - z - 4 * s); return d < 2.3 * s && Math.abs(p - d * d * 0.09) < 0.35 ? C.WHITE : undefined }) }
   cooler(side, p, a, z) { this.wall(side, p, a, -2, z, a + 4.2, 0, z + 3.2, C.WHITE); return this.wall(side, p, a + 0.6, -2.1, z + 0.4, a + 3.4, -1.9, z + 2.8, (u, d, k) => { const r = Math.hypot(u - a - 2, k - z - 1.6); return r < 1.2 ? (r < 0.4 || at(r * 4) % 2 ? C.DARK : C.GREY) : undefined }) }
   flag(x, y, z, tall = 14, m = C.PAINT) { this.rod([x, y, z], [x, y, z + tall], 0.3, C.CHROME); this.lump(x, y, z + tall + 0.5, 0.6, 0.6, 0.6, C.GOLD); return this.fill(x, y - 1.6, z + tall - 5, x + 8, y + 1.6, z + tall - 0.4, (a, b, k) => (Math.abs(b - y - 0.7 * Math.sin((a - x) * 0.9)) < 0.35 ? (a - x < 4.6 && a - x > 2.4 && Math.abs(k - z - tall + 2.7) < 1.1 ? C.CLOTH : m) : undefined)) }
+  // Dot from the front, s units a pixel, his left foot's corner at x, his front at y: ten by ten, two square eyes, the arrow on his head
+  dot(x, y, z, s, { body = C.GOLD, dark = body, eye = C.BLACK, glint = C.CLOTH, arms = 'down', deep = 7 } = {}) {
+    const px = (i, j, w, h, m, a = 0, b = deep) => this.fill(x + i * s, y - b * s, z + j * s, x + (i + w) * s, y - a * s, z + (j + h) * s, m), m = deep / 2
+    for (const i of [2, 6]) px(i, 0, 2, 1, dark, 0.4, deep - 0.6); px(0, 1, 10, 10, body); for (const i of [2, 6]) { px(i, 6, 2, 2, eye, 0, 0.35); px(i + 1, 7, 1, 1, glint, 0, 0.2) }
+    for (const [i, j] of [[0, 0], [1, 0], [2, 0], [3, 0], [0, 1], [0, 2], [0, 3], [1, 1], [2, 2], [3, 3], [4, 4]]) px(i, 15 - j, 1, 1, body, m - 1, m + 1)
+    for (const [i, j] of arms === 'up' ? [[-1, 9], [-1, 10], [-2, 11], [10, 9], [10, 10], [11, 11]] : [[-1, 5], [-1, 4], [10, 5], [10, 4]]) px(i, j, 1, 1, body, m - 1, m + 1)
+    return this
+  }
 }

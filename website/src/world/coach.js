@@ -12,7 +12,7 @@ const PAGE = { // the first time on a page
   finance: ['p-finance', 'Your books: what comes in, what goes out, what is yours.'],
   admin: ['p-admin', 'Your team, your licences, your office.'],
   india: ['p-india', 'Green dots are startups, white dots are customers. Tap a city.'],
-  life: ['p-life', 'What is yours alone: your account, your home, your cars.'],
+  life: ['p-life', 'What is yours alone. Whatever you buy stands in the city, for everybody to see.'],
   friends: ['p-friends', 'Every friend you bring makes you both 5% better.'],
 }
 // s: the startup, page: '' is World. Gives { say, spot, to, aim, key } or null. spot: what lights up now; to and aim: the page and the place it is about;

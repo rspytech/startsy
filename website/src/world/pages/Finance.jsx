@@ -3,7 +3,8 @@ import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ROUNDS, STAGES } from '../../../../web-backend/src/world/path.js'
 import { COVER } from '../../../../web-backend/src/world/economy.js'
-import { afterLent, CITY, around, calm, clock, exitValue, live, loanSum, netOf, owes, repFor, valueOf, working } from '../../../../web-backend/src/world/engine.js'
+import { afterLent, CITY, around, calm, clock, exitValue, live, loanSum, netOf, owes, repFor, taxOf, valueOf, working } from '../../../../web-backend/src/world/engine.js'
+import { gainTax } from '../../../../web-backend/src/world/tax.js'
 import { Split, Statement, hourOf } from '../Books'
 import { brings } from '../Firms'
 import { called, part } from '../Crew'
@@ -46,6 +47,14 @@ export function Days({ s }) { // net profit of the last two weeks
     </section>
   )
 }
+function Tax({ s }) { // founder, 2026-12-31: what the company pays, and why
+  const { part: x, until } = taxOf(s), r = calm(s)
+  return (
+    <Fold name="Tax" right={x ? <><Money n={r.tax} /> an hour</> : 'None yet'}>
+      <p className="text-sm text-soft"><Say>{x ? `A quarter of the net profit goes to S Tax. §${num(s.tot.tax || 0)} so far. A company that loses money pays none.` : until ? `Free until day ${clock(until).day}, because of the startsy certificate. Then a quarter of the net profit.` : 'It begins with the S Tax number: a quarter of the net profit. The startsy certificate makes the first six months free.'}</Say><Why term="companytax" /></p>
+    </Fold>
+  )
+}
 function Overview({ s }) {
   const r = calm(s), old = (s.firms || []).filter((f) => f[4] > 0) // bought before one could run them: a part of their profit comes in
   return (
@@ -54,6 +63,7 @@ function Overview({ s }) {
       <Figures list={[['Profit an hour', `${r.net < 0 ? '−' : '+'}§${num(Math.abs(r.net))}`, 'net', r.net < 0 ? 'text-alert' : 'text-go'], r.net < 0 ? ['Runway', `${small(runwayOf(s, r))} h`, 'runway', 'text-alert'] : ['Margin', pct(r.gross / Math.max(1, r.rev)), 'margin'], [S.seat < 0 ? 'You own' : 'Founder owns', pct(s.own, s.own > 0.1 ? 0 : 1), 'dilution']]} />
       <Days s={s} />
       <Owners s={s} />
+      <Tax s={s} />
       {old.length > 0 && <Fold name="Companies that pay you" right={old.length}><ul className="space-y-2 text-sm">{old.map(([id, name, , city, gross]) => <li key={id} className="flex items-center justify-between gap-3"><span className="truncate text-soft">{name}, {CITY[city].name}</span><span className="shrink-0"><Money n={brings(gross)} plus className="text-go" /> an hour</span></li>)}</ul></Fold>}
       {S.seat < 0 && <ul className="w-box w-list"><Item icon="shop" hue={s.hue} name="Buy a company" sub="Every company in India, and what it costs" to="/world/friends/deals" state={{ buy: true }} right={<Icon name="right" size={18} className="text-muted" />} /></ul>}
       {s.me.exits.length > 0 && S.seat < 0 && <Fold name="Companies you have built" right={s.me.exits.length}><ul className="space-y-2 text-sm">{s.me.exits.map((x, i) => <li key={i} className="flex items-center justify-between gap-3"><span className="truncate text-soft">{x.name}, {ending[x.how] || ending.sold} after {many(x.day, 'day')}</span><Money n={x.value} /></li>)}</ul></Fold>}
@@ -62,7 +72,7 @@ function Overview({ s }) {
 }
 
 // ---- the books ---------------------------------------------------------------------------------------------------------------------------------
-const add = (a, b) => a.map((v, i) => v + b[i])
+const add = (a, b) => (a.length > b.length ? a : b).map((_, i) => (a[i] || 0) + (b[i] || 0))
 export function Books({ s }) { // also in Admin -> World, for the owner
   const [span, setSpan] = useState('hour'), last = s.days.at(-1), month = s.months.at(-1)
   const rows = { hour: ['An average hour', hourOf(calm(s))], today: ['Today', s.today], day: last && [`Day ${last[0]}`, last.slice(1)], month: s.days.length > 1 && ['This month', add(s.month, s.today)], before: month && [`Month ${month[0]}`, month.slice(1)] }, b = rows[rows[span] ? span : 'hour'][1], net = netOf(b)
@@ -96,13 +106,14 @@ function Insurance({ s, onClose }) {
     </Sheet>
   )
 }
-const going = (s) => { const ipo = s.stage === STAGES.length - 1 && s.done.length === STAGES[s.stage].goals.length, value = exitValue(s, ipo), all = value - owes(s), { bank, back, left } = afterLent(s, all); return { ipo, value, bank, back, left: Math.max(0, left) } } // left: for everybody who owns a part
+const going = (s) => { const ipo = s.stage === STAGES.length - 1 && s.done.length === STAGES[s.stage].goals.length, value = exitValue(s, ipo), all = value - owes(s), { bank, back, left } = afterLent(s, all); return { ipo, value, bank, back, left: Math.max(0, left), after: (x) => { const n = Math.max(0, left) * x; return n - gainTax(n - (s.paid || 0) * x) } } } // left: for everybody who owns a part; after(x): what a part of it is after tax
 function Exit({ s, onClose }) {
-  const navigate = useNavigate(), { ipo, value, bank, back, left } = going(s), rep = repFor(left * s.own), others = [...Object.entries(s.crew).map(([h, c]) => [called(S.crew.find((p) => p.h === Number(h)) || { name: 'A co-founder' }), c[2]]), ...former(s).map((x) => [x.name, x.x])]
+  const navigate = useNavigate(), { ipo, value, bank, back, left, after } = going(s), yours = after(s.own), rep = repFor(left * s.own), others = [...Object.entries(s.crew).map(([h, c]) => [called(S.crew.find((p) => p.h === Number(h)) || { name: 'A co-founder' }), c[2]]), ...former(s).map((x) => [x.name, x.x])]
   return (
     <Sheet title={ipo ? `Take ${s.name} public?` : `Sell ${s.name}?`} icon={<Tile icon="bell" hue={1} />} onClose={onClose}>
-      <Figures list={[['It brings', `§${num(value)}`, ipo ? 'ipo' : 'exit'], ...(s.loan ? [['Loan', `−§${num(s.loan.owe)}`]] : []), ['Yours', `§${num(left * s.own)}`, '', 'text-go']]} />
-      {others.length > 0 && <ul className="space-y-2 text-sm">{others.map(([name, x]) => <li key={name} className="flex justify-between gap-3"><span className="text-soft">{name}, {part(x)}</span><Money n={left * x} /></li>)}</ul>}
+      <Figures list={[...(left * s.own - yours >= 1 ? [['Your part', `§${num(left * s.own)}`, ipo ? 'ipo' : 'exit'], ['Tax', `−§${num(left * s.own - yours)}`, 'gainstax']] : [['It brings', `§${num(value)}`, ipo ? 'ipo' : 'exit']]), ['Yours', `§${num(yours)}`, '', 'text-go']]} />
+      <p className="text-soft"><Say>{`§${num(value)} for the company${s.cash >= 1 ? `, and §${num(s.cash)} in the bank` : ''}${s.loan ? `, less the loan of §${num(s.loan.owe)}` : ''}.${s.own < 0.9995 ? ` You own ${part(s.own)}.` : ''}`}</Say></p>
+      {others.length > 0 && <ul className="space-y-2 text-sm">{others.map(([name, x]) => <li key={name} className="flex justify-between gap-3"><span className="text-soft">{name}, {part(x)}</span><Money n={after(x)} /></li>)}</ul>}
       {bank > 0 && <p className="text-soft"><Say>{`§${num(bank)} in the bank were not earned, so they go back to the startsy fund.`}</Say></p>}
       {back > 0 && <p className="text-soft"><Say>{`§${num(back)} go back to ${S.garage.some((x) => x.name === s.lent.name) ? s.lent.name : S.garage.length ? 'your other company' : 'the startsy fund'}. ${s.name} was bought with money that was not earned, so nobody can keep it.`}</Say></p>}
       <p className="text-soft">This startup ends here. Your own account, badges and friends stay{rep > 0 && <>, and your name grows by {num(rep)}<Why term="reputation" /></>}.</p>
@@ -112,7 +123,7 @@ function Exit({ s, onClose }) {
   )
 }
 function Funding({ s }) {
-  const [open, setOpen] = useState(''), shut = () => setOpen(''), { ipo, value, left } = going(s), more = <Icon name="right" size={18} className="text-muted" />
+  const [open, setOpen] = useState(''), shut = () => setOpen(''), { ipo, value, after } = going(s), more = <Icon name="right" size={18} className="text-muted" />
   return (
     <>
       <Round s={s} />
@@ -123,7 +134,7 @@ function Funding({ s }) {
       {(ipo || working(s)) && can('exit') && (
         <section className={`w-box space-y-3 px-3.5 py-3.5 ${ipo ? 'gold' : ''}`} data-spot="exit">
           <h2 className="font-display text-[1.0625rem] leading-tight">{ipo ? 'Go public' : 'Sell the company'}<Why term={ipo ? 'ipo' : 'exit'} /></h2>
-          <p className="text-sm text-soft"><Say>{`§${num(value)} today. §${num(left * s.own)} of it is yours.${s.red ? ' Below zero it brings 30% less.' : ''}`}</Say></p>
+          <p className="text-sm text-soft"><Say>{`§${num(value)} today. §${num(after(s.own))} of it is yours after tax.${s.red ? ' Below zero it brings 30% less.' : ''}`}</Say></p>
           <Btn tone={ipo ? 'gold' : 'quiet'} className="w-full" onClick={() => setOpen('exit')}>{ipo ? 'Go public' : 'Sell'}</Btn>
         </section>
       )}

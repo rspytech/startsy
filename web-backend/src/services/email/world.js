@@ -8,6 +8,7 @@ import { isOpen } from "../world/letters.js";
 
 // What is new in the game, for those who play. Everybody reads each of them once: `at` is the day it was released.
 const NEWS = [
+  { at: "2026-12-31T00:00+05:30", title: "Seventy-three things to buy, and to give", text: "Homes, trains, islands and landmarks stand in your city. Give one to a friend, or buy a company with your own money.", path: "/world/life/" },
   { at: "2026-12-30T00:00+05:30", title: "Deals that pay with every sale", text: "Another startup uses what you make and pays you a share of everything it sells.", path: "/world/friends/deals/" },
   { at: "2026-12-28T00:00+05:30", title: "Find a co-founder", text: "Invite a real person from startsy, agree on their part of the company and run it together.", path: "/world/admin/hire/" },
   { at: "2026-12-28T00:00+05:30", title: "The startsy fund", text: "Show your numbers, ask for money for a part of your company, and a real person answers.", path: "/world/finance/" },

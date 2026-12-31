@@ -10,7 +10,8 @@ import { CITIES, MINDS } from "./cities.js";
 import { CALAMITY, COVER, EASE, EVERY, ISSUE, ISSUES, NORMAL, goodsFor, hitsOf, isIn, willOf } from "./economy.js";
 import { EVENTS } from "./events.js";
 import { CAP, SERVE, helpOf, usual } from "./supply.js";
-import { buy, purseOf, sell, thing, wealth } from "./life.js";
+import { buy, purseOf, sell, send, thing, wealth } from "./life.js";
+import { COMPANY, FREE_MONTHS, gainTax, paidOut, sale } from "./tax.js";
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const sum = (a) => a.reduce((n, v) => n + v, 0);
@@ -23,9 +24,9 @@ const price = (x, level, n) => Math.ceil((x.cost * (pow(x.grow, level + n) - pow
 const MAX_LEVEL = 1000;
 const STEPS = [[0, 0], [1, 1], ...[...DOUBLE, MAX_LEVEL].map((b) => [b, b * doubled(b) * Math.SQRT1_2])];
 export const steady = (level) => { let i = 1; while (STEPS[i][0] < level) i++; const [a, x] = STEPS[i - 1], [b, y] = STEPS[i]; return x + ((y - x) * (level - a)) / (b - a); }; // staff and rent grow with every level and not in one jump when the output doubles
-const zero = () => [0, 0, 0, 0, 0, 0, 0, 0];
-export const BOOK = { rev: 0, cogs: 1, pay: 2, rent: 3, ads: 4, fee: 5, capex: 6, more: 7 }; // what each number of a day in the books is
-const REV = 0, COGS = 1, PAY = 2, RENT = 3, ADS = 4, FEE = 5, CAPEX = 6, MORE = 7;
+const zero = () => [0, 0, 0, 0, 0, 0, 0, 0, 0];
+export const BOOK = { rev: 0, cogs: 1, pay: 2, rent: 3, ads: 4, fee: 5, capex: 6, more: 7, tax: 8 }; // what each number of a day in the books is. Days from before there were taxes are one shorter
+const REV = 0, COGS = 1, PAY = 2, RENT = 3, ADS = 4, FEE = 5, CAPEX = 6, MORE = 7, TAX = 8;
 
 export const CITY = Object.fromEntries(CITIES.map((c) => [c.id, c]));
 
@@ -37,7 +38,7 @@ export function create({ biz, name, city, hue = 0, seed = 1, me = {}, capital = 
     boosts: [], deals: [], firms: [], heat: 0, coolUntil: 0, moveAt: 0, ev: null, evAt: 150, evs: [], drop: 0, dropAt: 95, tapAt: -1, mendAt: -1, seen: [],
     env: null, bad: [], badAt: 500, bads: [], had: [], safe: 0, red: 0, // red: the second in which the account went below zero. How things are around it (economy.js), its open issues, insurance
     today: zero(), days: [], month: zero(), months: [],
-    tot: { rev: 0, served: 0, taps: 0, events: 0, drops: 0, rushes: 0, visits: 0, cheers: 0, deals: 0, fits: 0, away: 0, spent: 0, play: 0, fixed: 0 }, // play: seconds the player was there
+    tot: { rev: 0, served: 0, taps: 0, events: 0, drops: 0, rushes: 0, visits: 0, cheers: 0, deals: 0, fits: 0, away: 0, spent: 0, play: 0, fixed: 0, tax: 0 }, // play: seconds the player was there
     me: { rep: 0, friends: 0, badges: [], exits: [], gift: [0, 0], ...me, purse: purseOf(me) - capital },
   };
 }
@@ -54,6 +55,13 @@ export const partnersOf = (s) => [...dealsOf(s), ...runs(s)];
 const feesOf = (s) => dealsOf(s).reduce((n, d) => n + (d.fee || 0), 0); // what partners pay an hour, less what they are paid
 const boost = (s, kind) => { let m = dealt(s, kind); for (const b of s.boosts) if (b[0] === kind && b[2] > s.t) m *= b[1]; return m; };
 export const paperDone = (s, k) => s.papers.some((p) => p[0] === k && p[1] <= s.t);
+// The company's own tax: none before the S Tax number, and none for the first months with the startsy certificate. s.taxFrom: when there began to be taxes, for a startup from before
+const taxEnds = (s, p) => Math.max(p[1], s.taxFrom || 0) + FREE_MONTHS * MONTH * DAY;
+export function taxOf(s) { // { part: of the net profit, until: the second in which the free months end }
+  if (!paperDone(s, 1)) return { part: 0, until: 0 };
+  const got = s.papers.find((p) => p[0] === 2 && p[1] <= s.t), until = got ? taxEnds(s, got) : 0;
+  return s.t < until ? { part: 0, until } : { part: COMPANY, until: 0 };
+}
 export const around = (s) => s.env || NORMAL; // how things are: prices, moods, banks, calamities
 // Everybody the startup can reach: how many of each kind of mind live in its cities, counted in home cities, and how willing they
 // are to buy at the moment. goods: how much dearer everything it needs is; rivals: the cities it shares with others (below).
@@ -239,8 +247,8 @@ export function rates(s, busy = 1, boosted = true) {
   if (fees > 0) rev += fees; // a partner who pays for your help is one more customer, and one you pay sends a bill
   const rent = (upkeep * (1 - STAFF) * saves + OFFICE[s.office].rent) * dear + cover + Math.max(0, -fees);
   const gross = rev - cogs, pay = (upkeep * STAFF * saves + heads) * dear + owned * THEIRS, fee = s.loan ? s.loan.edi / 24 : 0;
-  const net = gross - pay - rent - ads - fee;
-  return { W: C.W, star, back, want, come, who, paid, chans, lines, served, lost, rev, cogs, gross, pay, heads, rent, cover, ads, fee, net, tap, worth, goods: C.goods, basket, trade: { in: gain * part, full: part < 1 } };
+  const before = gross - pay - rent - ads - fee, tax = Math.max(0, before) * taxOf(s).part, net = before - tax;
+  return { W: C.W, star, back, want, come, who, paid, chans, lines, served, lost, rev, cogs, gross, pay, heads, rent, cover, ads, fee, tax, net, tap, worth, goods: C.goods, basket, trade: { in: gain * part, full: part < 1 } };
 }
 export const THEIRS = 0.65; // so much of its profit a company that was bought needs for its own people
 const FINE = { want: 1, cap: 1, cogs: 1, star: 0 };
@@ -286,7 +294,7 @@ export const working = (s) => s.team[0] > 0 || !!s.left?.[0]; // before the firs
 export const RUSH = { need: 100, tap: 3, lasts: 15, rest: 30, mult: 2 };
 export const QUEUE = 6;
 
-const books = (s, k, v) => { s.today[k] += v; };
+const books = (s, k, v) => { s.today[k] = (s.today[k] || 0) + v; };
 // How much of the cash the company has not earned: money from the fund, a loan, the founder's own, levels sold back. Only what it has earned is ever paid out
 // (payable). Whatever is spent uses this up first. A startup from before this was counted: what its rounds have put in the bank, and an open loan.
 export const outsideOf = (s) => s.outside ?? Math.max(0, Math.min(s.cash, s.rounds.reduce((n, r) => n + r[0] * FREE, 0) + (s.loan?.owe || 0)));
@@ -300,7 +308,8 @@ function earn(s, r, hours) { // the sales of so much time
 function pays(s, r, hours) { // the bills of so much time, all of them: the account may go below zero
   books(s, PAY, r.pay * hours); books(s, RENT, r.rent * hours); books(s, ADS, r.ads * hours); books(s, FEE, r.fee * hours);
   if (s.loan) { s.loan.owe -= r.fee * hours; if (s.loan.owe <= 0.5) { s.loan = null; touched(s); } }
-  goes(s, (r.pay + r.rent + r.ads + r.fee) * hours);
+  if (r.tax) { books(s, TAX, r.tax * hours); s.tot.tax = (s.tot.tax || 0) + r.tax * hours; }
+  goes(s, (r.pay + r.rent + r.ads + r.fee + r.tax) * hours);
 }
 // What eats the profit, the worst first: [{ id, hour: so many S bills an hour, i: which one }]. For the warning, for the books, and to tell somebody why it went wrong.
 export function leaks(s) {
@@ -325,10 +334,10 @@ export const afterLent = (s, all) => {
 };
 function past(s, over, all) { // a company that is over. all: what is paid out for all of its shares: everybody gets their part, and the founder's goes into their purse
   const { bank, back: lent, left } = afterLent(s, all);
-  const part = (x) => Math.max(0, Math.round(left * x)), stake = part(s.own), { day } = clock(s.t);
+  const part = (x) => Math.max(0, Math.round(left * x)), due = (x) => (over.how === "broke" ? 0 : gainTax(part(x) - (s.paid || 0) * x)), tax = due(s.own), stake = part(s.own) - tax, { day } = clock(s.t); // the tax on what it brought above what it cost
   if (s.held) back(s);
-  s.over = { ...over, ...(lent && { back: lent }), ...(bank && { bank }), stake, day, pays: [...Object.values(s.crew).map((c) => [c[0], part(c[2])]), ...(s.holders || []).map(([id, x]) => [id, part(x)])].filter((x) => x[1]) };
-  s.me.purse = purseOf(s.me) + stake;
+  s.over = { ...over, ...(lent && { back: lent }), ...(bank && { bank }), ...(tax && { tax }), stake, day, pays: [...Object.values(s.crew).map((c) => [c[0], c[2]]), ...(s.holders || [])].map(([id, x]) => [id, part(x) - due(x), ...(due(x) ? [due(x)] : [])]).filter((x) => x[1]) };
+  sale(s.me, stake, tax + Math.round(s.tot.tax || 0));
   s.me.exits.push({ name: s.name, biz: s.biz, how: over.how, value: over.value, stake, day });
   earned(s);
   return s.over;
@@ -349,7 +358,7 @@ export function step(s) {
   // What ends or arrives this very second counts from now on. It must come first: a startup that was just loaded knows nothing by heart.
   if (s.boosts.some((b) => b[2] <= s.t)) { s.boosts = s.boosts.filter((b) => b[2] > s.t); touched(s); }
   if (s.deals?.some((d) => d.to <= s.t)) { s.deals = dealsOf(s); touched(s); }
-  if (s.papers.some((p) => p[1] === s.t)) touched(s);
+  if (s.papers.some((p) => p[1] === s.t || (p[0] === 2 && taxEnds(s, p) === s.t))) touched(s);
   if (s.bad.some((b) => b.to <= s.t)) { s.bad = s.bad.filter((b) => b.to > s.t); touched(s); } // some things pass by themselves
   if (working(s)) { const r = live(s); earn(s, r, 1 / HOUR); pays(s, r, 1 / HOUR); if (s.auto[0] || s.auto[1]) allows(s, r.net / HOUR); } else s.q = Math.min(QUEUE, s.q + 0.9);
   if (s.heat > 0) s.heat = Math.max(0, s.heat - 1);
@@ -382,11 +391,11 @@ function close(s, day) { // midnight: the books of the day, and of the month aft
   const row = s.today.map(Math.round);
   s.days.push([day, ...row]);
   if (s.days.length > 14) s.days.shift();
-  for (let i = 0; i < row.length; i++) s.month[i] += row[i];
+  for (let i = 0; i < row.length; i++) s.month[i] = (s.month[i] || 0) + row[i];
   s.today = zero();
   if (day % MONTH === 0) { s.months.push([day / MONTH, ...s.month]); if (s.months.length > 12) s.months.shift(); s.month = zero(); }
 }
-export const netOf = (b) => b[REV] - b[COGS] - b[PAY] - b[RENT] - b[ADS] - b[FEE]; // a day or a month without its number in front
+export const netOf = (b) => b[REV] - b[COGS] - b[PAY] - b[RENT] - b[ADS] - b[FEE] - (b[TAX] || 0); // a day or a month without its number in front
 
 function happens(s) {
   const fits = EVENTS.map((e, i) => i).filter((i) => { const e = EVENTS[i]; return (e.from || 0) <= s.stage && (e.to ?? 99) >= s.stage && (!e.biz || e.biz === s.biz) && !s.evs.includes(i); });
@@ -441,17 +450,19 @@ export function give(s, list) {
     else if (d[0] === "cheer") s.tot.cheers++;
     else if (d[0] === "fund") { lent += d[1]; thin(s, d[2]); } // how the fund paid until 2026-12-27
     else if (d[0] === "round") { const [, sum, part, use, value] = d; lent += sum * FREE; thin(s, part); s.rounds.push([sum, part, value, clock(s.t).day, use, liftOf(sum, value)]); s.boosts.push(["want", 1.5, s.t + 90, "news"]); } // everybody writes about it
-    else if (d[0] === "sold") past(s, { how: d[2] || "fund", value: d[1], rep: named(s, grew(s, d[1])), ...(d[3] && { by: d[3] }) }, d[1] - owes(s)); // the fund has bought all of it, or another founder
-    else if (d[0] === "firm") { const [, id, name, biz, city, gross, sum, lent = sum] = d; s.firms = [...(s.firms || []), [id, name, biz, city, gross, sum, s.t]]; s.outside = Math.max(0, Math.min(s.cash - sum, outsideOf(s) - lent)); s.cash -= sum; books(s, CAPEX, sum); } // a company this one has bought. lent: how much of the price was not earned, as the server saw it when they agreed
+    else if (d[0] === "sold") past(s, { how: d[2] || "fund", value: d[1], rep: named(s, grew(s, d[1])), ...(d[3] && { by: d[3] }), ...(d[4] && { own: true }) }, d[1] - owes(s)); // the fund has bought all of it, or another founder (d[4]: with their own money)
+    else if (d[0] === "firm") { const [, id, name, biz, city, gross, sum, lent = sum, own] = d; if (own) { s.me.purse = purseOf(s.me) - sum; continue; } s.firms = [...(s.firms || []), [id, name, biz, city, gross, sum, s.t]]; s.outside = Math.max(0, Math.min(s.cash - sum, outsideOf(s) - lent)); s.cash -= sum; books(s, CAPEX, sum); } // a company this one has bought. lent: how much of the price was not earned, as the server saw it when they agreed. own: the founder has paid it themselves
     else if (d[0] === "back") lent += d[1]; // one that was bought with money nobody had earned has been sold
-    else if (d[0] === "stake") { // a part changes hands, paid from somebody's own account: [, whose it was (null: the startsy fund), how much of the company, for how much, who has bought it (nothing: the founder)]. The server passes the money on (owed)
+    else if (d[0] === "stake") { // a part changes hands, paid from somebody's own account: [, whose it was (null: the startsy fund), how much of the company, for how much, who has bought it (nothing: the founder)]. The server passes the money on (parts)
       const [, id, part, price, buyer] = d, old = id && s.holders?.find((x) => x[0] === id), rest = id ? part - Math.min(part, old?.[1] || 0) : 0, h = id && crewOf(s, id);
       if (old) { old[1] -= part - rest; s.holders = s.holders.filter((x) => x[1] > 1e-9); }
       if (h !== undefined && h !== null && rest > 0) { const c = s.crew[h]; s.crew[h] = [c[0], c[1], c[2] - rest, c[3] || 0, (c[4] || 0) + rest]; }
       if (buyer) { const x = (s.holders ||= []).find((y) => y[0] === buyer); if (x) x[1] += part; else s.holders.push([buyer, part]); } else { s.own += part; s.me.purse = purseOf(s.me) - price; }
-      if (id && price) s.owed = { ...s.owed, [id]: (s.owed?.[id] || 0) + price };
+      if (id && price) s.parts = { ...s.parts, [id]: (s.parts?.[id] || 0) + price };
     }
-    else if (d[0] === "purse") s.me.purse = purseOf(s.me) + d[1];
+    else if (d[0] === "purse") sale(s.me, d[1], d[2] || 0); // d[2]: the tax that was kept back
+    else if (d[0] === "paid") paidOut(s.me, d[1]); // a dividend, before tax
+    else if (d[0] === "thing") s.me.things = [...(s.me.things || []), d[1]]; // a present, or one that came back
     else if (d[0] === "hire") { const [, h, id, part] = d, share = Math.min(part, s.own * 0.99); s.own -= share; s.team[h] ||= s.left?.[h] || 1; s.crew[h] = [id, s.t, share]; delete s.staff[h]; } // a co-founder takes over, and nothing that was learned is lost
     else if (d[0] === "quit") { // whoever leaves keeps what they have earned of their part, the rest goes back to the founder
       const h = d[1], [id, , part] = s.crew[h], share = vested(s, h), old = (s.holders ||= []).find((x) => x[0] === id);
@@ -556,7 +567,7 @@ const HAVE = {
   tap: (s) => s.tot.taps, line: (s, v) => s.line[v[0]], chan: (s, v) => s.chan[v[0]], head: (s, v) => s.team[v[0]], net: (s) => Math.max(0, calm(s).net), run: runRate, star: (s) => Math.round(calm(s).star * 10) / 10, want: (s) => calm(s).want,
   paper: (s, v) => (paperDone(s, v) ? 1 : 0), round: (s, v) => (s.rounds.length > v || s.asked === s.stage ? 1 : 0), cities: (s) => s.at.length, value: valueOf,
   heads: (s) => sum(s.team), cash: (s) => s.cash, chans: (s) => s.chan.filter((n) => n > 0).length, lines: (s) => s.line.filter((n) => n > 0).length, level: (s) => Math.max(...s.line), events: (s) => s.tot.events, drops: (s) => s.tot.drops, rushes: (s) => s.tot.rushes,
-  papers: (s) => s.papers.filter((p) => p[1] <= s.t).length, streak: (s) => s.me.gift[1], fixed: (s) => s.tot.fixed, visits: (s) => s.tot.visits, cheers: (s) => s.tot.cheers, deals: (s) => s.tot.deals, fits: (s) => s.tot.fits, friends: (s) => s.me.friends, exits: (s) => s.me.exits.filter((x) => x.how !== "broke" && x.value >= 1e7).length, thing: (s, [kind]) => (s.me.things || []).filter((x) => thing(x[0])?.kind === kind).length, again: (s) => (s.stage > 2 && s.me.exits.some((x) => x.how === "broke") ? 1 : 0),
+  papers: (s) => s.papers.filter((p) => p[1] <= s.t).length, streak: (s) => s.me.gift[1], fixed: (s) => s.tot.fixed, visits: (s) => s.tot.visits, cheers: (s) => s.tot.cheers, deals: (s) => s.tot.deals, fits: (s) => s.tot.fits, friends: (s) => s.me.friends, exits: (s) => s.me.exits.filter((x) => x.how !== "broke" && x.value >= 1e7).length, thing: (s, [kind]) => (s.me.things || []).filter((x) => thing(x[0])?.kind === kind).length, set: (s, [kind]) => new Set((s.me.things || []).filter((x) => thing(x[0])?.kind === kind).map((x) => x[0])).size, things: (s) => (s.me.things || []).length, given: (s) => s.me.given || 0, taxes: (s) => (s.me.tax || 0) + (s.tot.tax || 0), worth: fortune, again: (s) => (s.stage > 2 && s.me.exits.some((x) => x.how === "broke") ? 1 : 0),
 };
 export function goalOf(s, g) { // how far a goal is: { kind, v, have, need, done }
   const kind = Object.keys(g).find((k) => HAVE[k]), v = g[kind], have = HAVE[kind](s, v), need = Array.isArray(v) ? v[1] : kind === "paper" || kind === "round" ? 1 : v;
@@ -735,13 +746,13 @@ const ACTS = {
     return { eased: id };
   },
   take(s, sum) { // a dividend: everybody who owns a part of the company gets their part. The server passes on what is not the founder's (services/world/crew.js), and with co-founders only it does this (payouts.js)
-    const n = s.held || (whole(sum, 1, 1e18) ? Math.min(sum, payable(s)) : 0), mine = Math.floor(n * s.own); // what was set aside is paid, all of it
+    const n = s.held || (whole(sum, 1, 1e18) ? Math.min(sum, payable(s)) : 0), all = Math.floor(n * s.own); // what was set aside is paid, all of it
     if (n < 1) return null;
     if (s.held) s.held = 0; else { s.cash -= n; books(s, MORE, -n); }
-    s.me.purse = purseOf(s.me) + mine;
+    const { got: mine, tax } = paidOut(s.me, all);
     for (const [id, part] of [...Object.values(s.crew).map((c) => [c[0], c[2]]), ...(s.holders || [])]) { const sum = Math.floor(n * part); if (sum) s.owed = { ...s.owed, [id]: (s.owed?.[id] || 0) + sum }; }
     touched(s);
-    return { taken: n, mine };
+    return { taken: n, mine, tax };
   },
   hold(s, sum) { // the money of a payout is set aside while the co-founders answer: nothing can spend it. Only the server does this, and what comes next: take or free
     if (s.held || !Object.keys(s.crew).length || !whole(sum, 1, payable(s))) return null;
@@ -756,6 +767,7 @@ const ACTS = {
     return { put: n };
   },
   buy: (s, ...what) => buy(s.me, ...what), sell: (s, i) => sell(s.me, i), // things for the founder (life.js)
+  send(s, i, to, day) { const r = send(s.me, i, to, day); if (r) s.gave = [...(s.gave || []), [to, r.sent]]; return r; }, // the server takes it there
   safe(s, on) { if (!!on === !!s.safe) return null; s.safe = on ? 1 : 0; touched(s); return { safe: s.safe }; },
   auto(s, h, on) { if (!whole(h, 0, 1) || s.team[h] < AUTO_FROM) return null; s.auto[h] = on ? 1 : 0; if (!s.auto[0] && !s.auto[1]) s.budget = 0; return { auto: s.auto[h] }; },
   gift(s, day) { // the daily gift. The day is India's real day: the server checks that it is today.

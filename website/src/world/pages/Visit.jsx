@@ -61,7 +61,7 @@ function Rich({ rich }) { // what the founder has of their own. Visitors without
   )
 }
 function Startup({ c, s }) { // s: my own, if I have one
-  const W = useWorld(), { toast, open } = useOutletContext(), { user } = useAuth(), [tell, setTell] = useState(false), B = BUSINESSES[c.biz], sells = c.game ? Math.min(B.lines.length, c.stage + 1) : c.lines
+  const W = useWorld(), navigate = useNavigate(), { toast, open } = useOutletContext(), { user } = useAuth(), [tell, setTell] = useState(false), B = BUSINESSES[c.biz], sells = c.game ? Math.min(B.lines.length, c.stage + 1) : c.lines
   const where = c.at?.map((x) => CITY[x].name) || [CITY[c.city].name], more = where.length - 4, trade = user && s && W.seat < 0 && !c.isMine, ready = trade && Math.min(s.stage, c.stage) >= OPEN && trades(s.biz, c.biz), deal = trade && tradesOf(s).find((d) => d.id === c.id), knock = trade && knocks(W).find((x) => (signed(x)?.id || x.who.id) === c.id), asked = trade && W.sent.some((x) => x.to === c.id && !x.no), duel = s && !c.isMine && c.biz === s.biz && shares(s).find((x) => (c.at || [c.city]).includes(x.city))
   const offer = ready && (knock || !deal), facts = [ // one deal is enough for this page; the others are in Friends
     ['pin', more > 0 ? `${where.slice(0, 4).join(', ')} and ${many(more, 'more city', 'more cities')}` : where.join(', ').replace(/, ([^,]*)$/, ' and $1')],
@@ -85,6 +85,7 @@ function Startup({ c, s }) { // s: my own, if I have one
         {duel && <ul className="w-box w-list"><Rival s={s} x={duel} name={`Rivals in ${CITY[duel.city].name}`} sub="Your part of the customers" icon="people" /></ul>}
         {c.who && (!c.isMine || c.crew?.length > 0) && <ul className="w-box w-list">{!c.isMine && <Item pic={<Avatar user={c.who} size={44} />} name={called(c.who)} sub={`Founder, @${c.who.username}${c.social.followsViewer ? ', follows you' : ''}`} to={`/u/${c.who.username}`} right={<Follow who={c.who} social={c.social} toast={toast} />} />}{c.crew?.map((p) => <Item key={p.id} pic={<Avatar user={p} size={44} />} name={called(p)} sub={p.job} to={`/u/${p.username}`} right={<Icon name="right" size={18} className="text-muted" />} />)}</ul>}
         <Rich rich={c.rich} />
+        {user && s && !c.isMine && c.who && <Btn tone="quiet" onClick={() => navigate('/world/life', { state: { to: { id: c.who.id, name: c.who.name, username: c.who.username } } })}><Icon name="gift" size={18} />Give a present</Btn>}
         <div className="w-box [&>:first-child]:border-t-0">
           <Fold bare name={STAGES[c.stage].name} right={c.game ? '' : `Stage ${c.stage + 1} of ${STAGES.length}`}>
             <div className="flex gap-1" aria-hidden="true">{STAGES.map((x, i) => <i key={x.name} className="h-2 flex-1 rounded-full bg-white/10" style={i <= c.stage ? { background: HUES[c.hue][0] } : undefined} />)}</div>

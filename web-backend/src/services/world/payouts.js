@@ -69,10 +69,10 @@ export async function answerPay(me, id, how) { // yes, or no; whoever has asked 
   const all = people(d);
   if (!all.every((x) => p.yes.includes(x))) return emitTo(all, "world", {});
   const r = put(d, null, 0, ["take", p.sum]);
-  const { name, owed } = d.game, got = all.map((x) => [x, x === bossOf(d) ? r.mine : owed?.[x] || 0]), ends = endPay(d);
+  const { name, owed } = d.game, got = all.map((x) => [x, x === bossOf(d) ? r.mine + r.tax : owed?.[x] || 0]), ends = endPay(d);
   spread(d, all); show(d);
-  if (d.boss) { d.game.me.purse -= r.mine; d.game.owed = { ...d.game.owed, [bossOf(d)]: r.mine }; } // the founder's money is where they are
+  if (d.boss) { d.game.me.purse -= r.mine; d.game.owed = { ...d.game.owed, [bossOf(d)]: r.mine + r.tax }; } // the founder's money is where they are
   await shareOut(d);
   await ends;
-  for (const [x, n] of got) tell(x, `${bills(n)} from ${name} ${n === 1 ? "is" : "are"} on your own account.`);
+  for (const [x, n] of got) tell(x, `${bills(n)} from ${name} ${n === 1 ? "is" : "are"} yours, less the income tax.`);
 }
