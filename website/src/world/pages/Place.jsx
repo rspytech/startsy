@@ -73,6 +73,17 @@ function Garage({ v, m, act, toast }) { // what makes it stronger, the cheapest 
     </section>
   )
 }
+function Sign({ x, busy, go, toast }) { // one's company's name on it, for a week (src/world/art.js)
+  const s = x.sign, purse = purseOf(own()), at = s.ends && `${real((s.ends - Date.now()) / 1000)} left`
+  return (
+    <Fold name={<>Naming rights<Why term="sign" /></>} right={s.name ? at : 'Free'}>
+      {s.name ? <p className="text-sm text-soft">{s.mine ? 'Your company, for everybody to read.' : `${s.name} is up there. It is free again after that.`}</p> : <>
+        <p className="text-sm text-soft">{S.game ? `${S.game.name} in large letters, here and on the map of India, for seven days.` : 'You need a company of your own for that.'}</p>
+        {S.user && S.game && <Btn tone="quiet" className="mt-3 w-full" snd="" disabled={busy || purse < s.price} onClick={async () => { if (await go('sign')) { sound('stage'); toast('pin', 'Your name is up there.') } }}><span>{purse < s.price ? <><Money n={s.price - purse} /> more to go</> : <>Pay <Money n={s.price} /></>}</span></Btn>}
+      </>}
+    </Fold>
+  )
+}
 function Season({ v, x }) {
   return (
     <Fold name={<>This season<Why term="season" /></>} right={`${real((x.ends - Date.now()) / 1000)} left`}>
@@ -101,12 +112,12 @@ function Team({ v }) {
   const rename = async () => { if (await go('name', name.trim())) setName(null) }
   const ask = race && !moving && !run?.done && play?.ask, rest = m && m.ready < 1 ? (1 - m.ready) * 4 * 3600 : 0
   const chips = <>
-    <p className="w-chip absolute left-2 top-2 text-ink"><Icon name="pin" size={16} />{V.name}, {CITY[V.city].name}</p>
-    {race && moving && <p className="w-chip absolute bottom-2 left-2 text-ink">{run.part ? `Part ${run.part + 1} of 4` : night ? 'Doors open' : solo ? 'Lights out' : 'It begins'}</p>}
+    <p className="w-chip absolute left-2 top-2 text-ink"><Icon name="pin" size={16} />{x?.sign?.name && <span className="max-w-28 truncate text-gold">{x.sign.name}</span>}{V.name}{!x?.sign?.name && `, ${CITY[V.city].name}`}</p>
+    {race && moving && <p className="w-chip absolute bottom-2 left-2 text-ink">{run.part ? `Part ${run.part + 1} of 4` : night ? 'Doors open' : V.kind === 'race' ? 'Lights out' : 'It begins'}</p>}
   </>
   return (
     <>
-      {solo ? <Alive cars={V.teams.map((t) => t[0])} me={m?.team} race={race} onOrder={setOrder} onEnd={over} label={night ? `The six casinos of ${CITY[V.city].name} on the beach in the evening` : `${V.name} in ${CITY[V.city].name}, with the cars of all ${V.teams.length} teams`}>{chips}</Alive>
+      {solo ? <Alive kind={V.kind} cars={V.teams.map((t) => t[0])} me={m?.team} race={race} onOrder={setOrder} onEnd={over} label={night ? `The six casinos of ${CITY[V.city].name} on the beach in the evening` : `${V.name} in ${CITY[V.city].name}, with all ${V.teams.length} teams`}>{chips}</Alive>
         : <Duel sport={v} me={m?.team} foe={race?.foe || m?.foe?.id} race={race} onScore={setDone} onEnd={over} label={`${V.name} in ${CITY[V.city].name}, with two teams on the grass`}>{chips}</Duel>}
       <main className="w-page">
         {!x && (error ? <p className="px-1 text-soft">{error}</p> : <div className="grid place-items-center py-8"><Spinner aside /></div>)}
@@ -114,7 +125,7 @@ function Team({ v }) {
         {m && race && <>
           {!solo && <Score x={x} m={m} race={race} done={done} moving={moving} />}
           {ask && <section className="w-box on space-y-3 px-4 py-3.5"><p className="font-display text-lg leading-snug">{ask.what}</p><div className="grid gap-2">{ask.answers.map((text, i) => <Btn key={text} tone="quiet" snd="" className="w-full" disabled={busy} onClick={() => answer(i)}>{text}</Btn>)}</div></section>}
-          {solo && !ask && !end && <p className="px-1 text-center text-soft" aria-live="polite">{order ? `You are ${place(order.indexOf(m.team) + 1)}` : night ? 'The first guests are here' : 'On the grid'}</p>}
+          {solo && !ask && !end && <p className="px-1 text-center text-soft" aria-live="polite">{order ? `You are ${place(order.indexOf(m.team) + 1)}` : night ? 'The first guests are here' : V.kind === 'race' ? 'On the grid' : 'Everybody is ready'}</p>}
           {solo && <Order v={v} x={x} moving={moving} order={(moving && order) || race.rows[Math.min(race.rows.length - 1, race.part + 1)].map((r) => r[0])} rows={race.rows[Math.min(race.rows.length - 1, race.part + 1)]} />}
         </>}
         {m && !race && <>
@@ -129,11 +140,12 @@ function Team({ v }) {
           <Garage v={v} m={m} act={act} toast={toast} />
         </>}
         {x && !race && <Season v={v} x={x} />}
+        {x?.sign && !race && <Sign x={x} busy={busy} go={go} toast={toast} />}
         {m && !race && <Btn tone="quiet" disabled={busy} onClick={() => setSure(true)}><span>Sell for <Money n={m.worth * BACK} /></span></Btn>}
       </main>
       {end && <Sheet title={night && end.place < 3 ? ['The fullest house', 'Second fullest', 'Third fullest'][end.place] : !end.place ? 'You have won' : solo ? `${place(end.place + 1)} place` : end.place === 1 ? 'A draw' : 'Lost this time'} sub={solo ? `${m.name}, ${V.name}` : `Against ${end.foeName}${end.target ? `, ${end.rows.at(-1).runs} for ${end.rows.at(-1).out}, target ${end.target}` : `, ${end.rows.at(-1).score.join(' : ')}`}`} onClose={leave} picture={<div className="bg-night px-3 pt-3"><Pic id={m.team} className="mx-auto max-h-[30svh]" /></div>}>
         <Figures list={[['Prize', `§${num(end.prize)}`, 'prize', end.prize ? 'text-go' : ''], ['Points', `+${end.points}`, 'season'], ['Form', `${Math.round(m.form * 100)}%`, 'form']]} />
-        <Btn className="w-full" onClick={leave}>{night ? 'Back to the house' : solo ? 'Back to the garage' : 'Back to the team'}</Btn>
+        <Btn className="w-full" onClick={leave}>{night ? 'Back to the house' : V.kind === 'race' ? 'Back to the garage' : 'Back to the team'}</Btn>
         {S.user && S.game && end.place < (solo ? 3 : 1) && <Btn tone="quiet" className="w-full" onClick={() => { leave(); tell({ tell: { what: 'race', v, team: m.team, name: m.name, place: end.place + 1, prize: end.prize } }) }}><Icon name="share" size={18} />Post on startsy</Btn>}
       </Sheet>}
       {sure && <Sheet title={`Sell ${m.name}?`} onClose={() => setSure(false)}><p className="text-soft">You get {BACK * 100}% of what it is worth. Its points and everything you have put into it go with it.</p><Btn tone="red" className="w-full" snd="" disabled={busy} onClick={sell}><span>Sell for <Money n={m.worth * BACK} /></span></Btn><Btn tone="quiet" className="w-full" onClick={() => setSure(false)}>Keep it</Btn></Sheet>}

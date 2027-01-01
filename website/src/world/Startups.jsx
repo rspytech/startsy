@@ -48,7 +48,8 @@ export function newsText({ kind, name, city, what }) {
   if (kind === 'team') return `The founder of ${name} owns a ${VENUES[what].team} now`
   if (kind === 'sight') return `The founder of ${name} has ${what[1]} at the ${VENUES[what[0]].name.toLowerCase()} now`
   if (kind === 'title') return `The founder of ${name} has won the season at the ${VENUES[what].name.toLowerCase()}`
+  if (kind === 'sign') return `${name} stands in large letters on the ${VENUES[what].name.toLowerCase()} now`
   return `${name} is number one in ${CITY[what].name}`
 }
-export const newsIcon = { open: 'shop', stage: 'flag', raise: 'bank', city: 'pin', deal: 'shake', exit: 'bell', first: 'crown', team: 'flag', sight: 'eye', title: 'trophy' }
+export const newsIcon = { open: 'shop', stage: 'flag', raise: 'bank', city: 'pin', deal: 'shake', exit: 'bell', first: 'crown', team: 'flag', sight: 'eye', title: 'trophy', sign: 'pin' }
 export const latest = (...lists) => [...new Map(lists.flat().map((x) => [x.n, x])).values()].sort((a, b) => b.n - a.n) // the same news can come in two answers

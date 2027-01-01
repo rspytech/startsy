@@ -638,8 +638,8 @@ for (const screen of Object.keys(screens)) {
     await page.getByRole('button', { name: 'Back to all of India' }).click()
 
     await page.getByText('All cities').click()
-    await choose(page, 'Go to a city', 'Mumbai')
-    await page.getByRole('img', { name: /^Mumbai, a living town with/ }).waitFor()
+    await choose(page, 'Go to a city', 'Delhi') // no attraction there, and nobody's car: a tap on those says something else
+    await page.getByRole('img', { name: /^Delhi, a living town with/ }).waitFor()
     const near = page.locator('.w-near')
     await near.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished))) // measured while it still opens, every click would land beside its building
     const box = await near.boundingBox(), over = async (x, y) => { await page.mouse.move(box.x + x, box.y + y); return (await near.evaluate((el) => el.style.cursor)) === 'pointer' }
@@ -653,7 +653,7 @@ for (const screen of Object.keys(screens)) {
     await near.click({ position: at })
     await page.waitForURL(/\/world\/s\//)
     await page.goBack()
-    await page.getByRole('img', { name: /^Mumbai, a living town with/ }).waitFor() // into the same street
+    await page.getByRole('img', { name: /^Delhi, a living town with/ }).waitFor() // into the same street
     const less = near.getByRole('button', { name: 'Further away' })
     for (let i = 0; i < 8 && await less.isEnabled(); i++) { await less.click(); await page.waitForTimeout(100) }
     assert.ok(await less.isDisabled(), 'the town has a smallest size')
@@ -982,6 +982,75 @@ for (const screen of Object.keys(screens)) {
     await page.getByText(/^[01] of 1 nights won/).waitFor()
   }))
 
+  for (const [v, card, thing, pick, hours, over, line] of [['film', /^Film studio.*From/, /^Small film/, 'Comedy', 5, 'Premiere', /^(A record|A hit|It ran|A flop)|weeks/], ['space', /^Spaceport.*From/, /^Weather cube/, null, 2, 'Launch', /orbit|fell into the sea/], ['dives', /^Treasure dives.*From/, /^The reef/, null, 3, 'Bring it up', /, from between the corals/], ['gems', /^Diamond house.*From/, /^Clear stone/, 'Oval', 6, 'Look at it', /light from every side|wrong cut/]]) {
+    test(`${screen}: startsy world: ${v}: paid for, waited for, looked at`, () => withPage(screen, async (page) => {
+      const who = screen === 'phone' ? 'founder2' : 'builder3'
+      await giveStartup(who, { biz: 'snacks', name: `Poha ${tag}`, city: 'surat', days: 2, purse: 9e9 })
+      await guided(page)
+      await uiLogin(page, `${who}@example.com`)
+      await page.goto('/world/life')
+      await page.getByRole('button', { name: card }).click()
+      await page.getByRole('region').getByRole('button', { name: thing }).click()
+      await fits(page)
+      if (pick) await page.getByRole('button', { name: pick, exact: true }).click()
+      await page.getByRole('button', { name: /^Pay / }).click()
+      await page.getByRole('button', { name: /^Ready in/ }).waitFor()
+      await sideDoor(`/world-team?email=${who}@example.com&id=${v}&hours=${hours}`)
+      await page.reload()
+      await page.getByRole('button', { name: over, exact: true }).click()
+      await page.getByRole('dialog').getByText(line).waitFor()
+      await fits(page)
+      await page.getByRole('dialog').getByRole('button', { name: /^(Good|Keep and show it)$/ }).click()
+      await page.getByRole('dialog').waitFor({ state: 'detached' })
+    }))
+  }
+
+  test(`${screen}: startsy world: the auction: a bid, the hammer, and the piece is there; a company's name on a stadium`, () => withPage(screen, async (page) => {
+    const n = screen === 'phone' ? 0 : 1, who = ['founder5', 'founder1'][n]
+    await giveStartup(who, { biz: 'snacks', name: `Poha ${tag}`, city: 'kolkata', days: 2, purse: 9e10 })
+    await guided(page)
+    await uiLogin(page, `${who}@example.com`)
+    await page.goto('/world/life')
+    await page.getByRole('button', { name: /^Art auction Kolkata/ }).click()
+    await page.getByRole('button', { name: '+40%' }).click()
+    await fits(page)
+    await page.getByRole('button', { name: /^Bid/ }).click()
+    await page.getByText('You are in front', { exact: true }).waitFor()
+    await sideDoor(`/world-team?email=${who}@example.com&id=art&hours=12`)
+    await page.reload()
+    await page.getByRole('heading', { name: /^Your pieces/ }).waitFor()
+    await fits(page)
+    await page.goto(`/world/place/${['cricket', 'track'][n]}`)
+    await page.getByText('Naming rights').click({ position: { x: 8, y: 8 } }) // beside the small i
+    await page.getByRole('button', { name: /^Pay/ }).click()
+    await page.getByText('Your company, for everybody to read.').waitFor()
+    await fits(page)
+    await page.goto('/world/india')
+    await page.locator(`[data-venue=${['cricket', 'track'][n]}]`).getByText(`Poha ${tag}`).waitFor()
+  }))
+
+  for (const [v, card, first, start] of [['boats', /^Snake boats.*From/, [/Backwater Arrow/, /Lotus Crew/], 'Race'], ['rally', /^Mountain rally.*From/, [/Glacier Blue/, /Red Pass/], 'Drive']]) {
+    test(`${screen}: startsy world: ${v}: a team of one's own, one race with three decisions`, () => withPage(screen, async (page) => {
+      const n = screen === 'phone' ? 0 : 1, who = ['founder5', 'founder1'][n], name = `${v} ${tag}`.slice(0, 20)
+      await giveStartup(who, { biz: 'snacks', name: `Poha ${tag}`, city: 'kochi', days: 2, purse: 9e9 })
+      await guided(page)
+      await uiLogin(page, `${who}@example.com`)
+      await page.goto('/world/life')
+      await page.getByRole('button', { name: card }).click()
+      await page.getByRole('button', { name: first[n] }).click()
+      await page.getByLabel('Its name').fill(name)
+      await page.getByRole('button', { name: /^Buy for/ }).click()
+      await page.getByRole('heading', { name }).waitFor()
+      await page.getByRole('button', { name: start, exact: true }).click()
+      for (let k = 0; k < 3; k++) { await page.locator('section.on button').first().click({ timeout: 25_000 }); await page.locator('section.on').waitFor({ state: 'detached' }) }
+      const end = page.getByRole('dialog', { name: /won|place/ })
+      await end.waitFor({ timeout: 25_000 })
+      await fits(page)
+      await end.getByRole('button', { name: /^Back to the/ }).click()
+      await page.getByText(/^[01] of 1 (races|stages) won/).waitFor()
+    }))
+  }
+
   test(`${screen}: startsy world: the zoo: an animal bought and named, collected, fed, and sold`, () => withPage(screen, async (page) => {
     const phone = screen === 'phone', who = phone ? 'founder2' : 'builder3', name = `Moti ${tag}`.slice(0, 20), email = `${who}@example.com`
     await giveStartup(who, { biz: 'snacks', name: `Chana ${tag}`, city: 'pune', days: 2, purse: 9e9 })
@@ -1006,7 +1075,7 @@ for (const screen of Object.keys(screens)) {
   }))
 
   test(`${screen}: startsy world: a team in a stadium: bought from Life, one match with its score, and the result`, () => withPage(screen, async (page) => {
-    const phone = screen === 'phone', who = phone ? 'founder2' : 'builder3', name = `Eleven ${tag}`.slice(0, 20)
+    const phone = screen === 'phone', who = phone ? 'founder5' : 'founder1', name = `Eleven ${tag}`.slice(0, 20)
     await giveStartup(who, { biz: 'snacks', name: `Momo ${tag}`, city: 'mumbai', days: 2, purse: 9e9 })
     await guided(page)
     await uiLogin(page, `${who}@example.com`)
@@ -1027,7 +1096,7 @@ for (const screen of Object.keys(screens)) {
     await page.getByText(/^[01] of 1 matches won/).waitFor()
   }))
   test(`${screen}: startsy world: a racing team in Shillong, from the map: bought, trained, one race, the table, and on its founder's page`, () => withPage(screen, async (page) => {
-    const who = screen === 'phone' ? 'founder2' : 'builder3', team = screen === 'phone' ? 'Titan Ring' : 'Monochrome', name = `Hill ${tag}`.slice(0, 20)
+    const who = screen === 'phone' ? 'founder5' : 'founder1', team = screen === 'phone' ? 'Titan Ring' : 'Monochrome', name = `Hill ${tag}`.slice(0, 20)
     await giveStartup(who, { biz: 'snacks', name: `Momo ${tag}`, city: 'shillong', days: 2, purse: 9e9 })
     await guided(page)
     await uiLogin(page, `${who}@example.com`)

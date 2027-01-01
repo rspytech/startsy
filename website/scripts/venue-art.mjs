@@ -3,8 +3,10 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { TEAMS } from '../../web-backend/src/world/racing.js'
 import { CLUBS, ELEVENS } from '../../web-backend/src/world/matches.js'
+import { CREWS, DRIVERS } from '../../web-backend/src/world/races.js'
+import { PIECES } from '../../web-backend/src/world/art.js'
 import { HOUSES } from '../../web-backend/src/world/houses.js'
-import { FRAME } from '../src/world/art/circuit.js'
+import { COURSES, FRAME } from '../src/world/art/circuit.js'
 import { close, shoot } from './venue-art/render.mjs'
 
 const dir = new URL('../public/world/venue/', import.meta.url), only = process.argv.slice(2), lin = (hex) => [1, 3, 5].map((i) => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2), put = (name, data) => { writeFileSync(new URL(name, dir), data); console.log(name, Math.round(data.length / 1024), 'KB') }
@@ -34,6 +36,24 @@ const DRAW = {
   casino: () => place('casino', { ...GROUND, ...DUSK, split: 8, tile: 40, hi: [5, 5, 3.9], h: 1560, at: [1000, 880], pat: 9, expo: 0.95 }, null, 'goa'),
   houses: async () => { // each casino in the studio
     for (const [pat, [id]] of HOUSES.entries()) { const [big, small] = await shoot('goa', { w: 960, h: 800, rays: 260, smaller: [300], quality: 0.88, lens: 1, room: 1, eye: [4.4, 3.5, 2.3], aim: [0, 0, [0.66, 0.66, 0.72, 0.5, 1.15, 0.95][pat]], fov: [0.47, 0.47, 0.47, 0.44, 0.6, 0.58][pat], lo: [-2.2, -2.2, -0.01], hi: [2.2, 2.2, 2.8], pat }); put(`car-${id}.webp`, big); put(`car-${id}-s.webp`, small) }
+  },
+  courses: async () => { const { plan } = await import('./venue-art/course.mjs'); for (const [pat, name] of ['boats', 'rally'].entries()) if (!process.argv[3] || process.argv[3] === name) await place(name, { ...GROUND, ...COURSES[name].frame, rays: 90, split: 5, tile: 50, hi: [5, 5, pat ? 5.6 : 2.2], pat }, plan(name), 'course') },
+  crafts: async () => { // each boat and each rally car in the studio, and small from 24 sides for the race
+    for (const [boat, list] of [[1, CREWS], [0, DRIVERS]]) for (const [id, , [a, b, c], paint] of list) { if (process.argv[3] && !id.startsWith(process.argv[3])) continue; const k = { cA: lin(a), cB: lin(b), cC: lin(c), pat: boat ? 0 : paint + 1, lo: [-2.7, -2.7, -0.01], hi: [2.7, 2.7, 2] }
+      const [big, small] = await shoot('craft', { w: 1200, h: boat ? 800 : 760, rays: 220, smaller: [420], quality: 0.88, lens: 1, room: 1, ...(boat ? { eye: [3.6, -4.4, 2.2], aim: [0.1, 0, 0.55], fov: 0.58 } : { eye: [4.4, -3.3, 2.1], aim: [0, 0, 0.62], fov: 0.53 }), ...k }); put(`car-${id}.webp`, big); put(`car-${id}-s.webp`, small)
+      const C = COURSES[boat ? 'boats' : 'rally'].cell, [strip] = await shoot('craft', { w: C[0] * 24, h: C[1], rays: 90, lens: 2, px: boat ? 27 : 20, at: [C[2], C[3]], size: 3, ...k }); put(`run-${id}.webp`, strip) }
+  },
+  yards: async () => { for (const [pat, name] of ['film', 'space', 'dives', 'gems'].entries()) if (!process.argv[3] || process.argv[3] === name) await place(name, { ...GROUND, split: 6, tile: name === 'gems' ? 32 : 50, lo: [-5, -5, -2.2], hi: [5, 5, 4.4], h: 1560, at: [1000, 850], pat }, null, 'yard') },
+  art: () => place('art', { ...GROUND, split: 6, tile: 40, lo: [-5, -5, -2.2], hi: [5, 5, 4.4], h: 1560, at: [1000, 850], sun: [0.62, -0.35, 0.62] }, null, 'gallery'),
+  pieces: async () => { // what goes under the hammer: eight paintings, eight sculptures
+    const order = ['kites', 'moons', 'ridge', 'thread', 'lotus', 'bluehour', 'stripes', 'monsoon', 'stack', 'ring', 'seed', 'twist', 'cubes', 'ripple', 'knot', 'wave']
+    for (const [id] of PIECES) { const pat = order.indexOf(id); if (process.argv[3] && !process.argv[3].split(',').includes(id)) continue; const [big, small] = await shoot('piece', { w: 960, h: 800, rays: 300, tile: 80, smaller: [300], quality: 0.88, lens: 1, room: 1, eye: [3.9, 2.2, 1.9], aim: [0, 0, pat < 8 ? 0.98 : 0.8], fov: pat < 8 ? 0.52 : 0.48, lo: [-1.9, -1.9, -0.01], hi: [1.9, 1.9, 2.4], pat }); put(`it-${id}.webp`, big); put(`it-${id}-s.webp`, small) }
+  },
+  things: async () => { // what one collects, in the studio: [pat, name, how high the middle is, how wide one looks, colour]
+    const stones = { clear: [0.93, 0.96, 1], honey: [1, 0.55, 0.12], blue: [0.12, 0.35, 1], pink: [1, 0.3, 0.5] }
+    const LIST = [[0, 'short', 0.72, 0.5], [1, 'feature', 0.86, 0.52], [2, 'epic', 1, 0.62], [3, 'cube', 0.86, 0.5], [4, 'eye', 0.86, 0.5], [5, 'relay', 0.86, 0.6], [6, 'guide', 0.86, 0.56], [7, 'scope', 0.9, 0.5], [8, 'reef', 0.45, 0.4], [9, 'wreck', 0.84, 0.54], [10, 'trench', 0.5, 0.44],
+      [11, 'boot', 0.45, 0.3], [12, 'bell', 0.5, 0.36], [13, 'jar', 0.5, 0.36], [14, 'compass', 0.44, 0.38], [15, 'cannon', 0.4, 0.42], [16, 'pearl', 0.38, 0.38], [17, 'mask', 0.74, 0.44], [18, 'chest', 0.48, 0.42], ...Object.entries(stones).flatMap(([id, c]) => [[20, id, 0.4, 0.34, c], [21, `${id}-round`, 0.6, 0.4, c], [22, `${id}-oval`, 0.6, 0.42, c], [23, `${id}-step`, 0.6, 0.4, c]])]
+    for (const [pat, id, z, fov, cA = [1, 1, 1]] of LIST) { if (process.argv[3] && !process.argv[3].split(',').includes(id)) continue; const [big, small] = await shoot('thing', { w: 960, h: 800, rays: 240, smaller: [300], quality: 0.88, lens: 1, room: 1, eye: [3.9, 2.2, 1.9], aim: [0, 0, z], fov, lo: [-1.9, -1.9, -0.01], hi: [1.9, 1.9, 2.4], pat, cA }); put(`it-${id}.webp`, big); put(`it-${id}-s.webp`, small) }
   },
   race: async () => { // the racing car of Life (life.js), for the shop and turned for the town; scripts/venue-art/race.py makes them ready for the game
     const car = { cA: lin('#d8060f'), cB: lin('#1a1a1c'), cC: lin('#f4f2ea'), pat: 0, lo: [-3.2, -3.2, -0.01], hi: [3.2, 3.2, 1.2], lens: 0, rays: 200, size: 3, quality: 1 }

@@ -1,0 +1,36 @@
+// What races in Kochi and Leh: a snake boat (pat 0) and a rally car (pat 1 to 3, three ways to be painted). x is forward; cA, cB, cC: its colours.
+const int HULL = 1, TRIM = 2, GOLD = 3, MAN = 4, SHIRT = 5, WOOD = 6, CLOTH = 7, BODY = 8, GLASS = 9, TYRE = 10, RIM = 11, DARK = 12, LAMP = 13, TAIL = 14;
+void boat(inout float d, vec3 p) { // 4.6 long, a bow as sharp as a knife and a stern that stands up like the head of a snake
+  float t = clamp(p.x / 2.3, -1.0, 1.0), keel = 0.10 + 1.15 * pow(max(0.0, -t - 0.42) / 0.58, 2.0) + 0.20 * pow(max(0.0, t - 0.5) / 0.5, 2.0), w = 0.235 * sqrt(max(0.0, 1.0 - pow(abs(t + 0.02), 3.0))) * (1.0 - 0.45 * ramp(-0.5, -0.95, t)) + 0.02, h = 0.20;
+  vec3 q = vec3(p.x, p.y, p.z - keel); float hull = max(max(length(vec2(q.y, min(q.z, 0.0) * w / h)) - w, q.z), abs(p.x) - 2.3); hull = max(hull, -(max(length(vec2(q.y, min(q.z, 0.0) * w / h)) - w + 0.035, abs(p.x + 0.0) - 1.75))); U(d, hull * 0.5, HULL);
+  U(d, max(max(abs(abs(q.y) - w + 0.012) - 0.018, abs(q.z - 0.005) - 0.02), abs(p.x) - 2.28) * 0.5, GOLD); U(d, length((p - vec3(-2.3, 0, 1.36)) / vec3(1.3, 0.8, 1.0)) * 1.0 - 0.10, GOLD); U(d, length(p - vec3(2.3, 0, 0.32)) - 0.05, GOLD);
+  for (int i = 0; i < 2; i++) { float x = p.x + 0.05 - (i == 0 ? 0.0 : 0.0), k = clamp(floor(x / 0.27 + 0.5), -5.0, 5.0), side = i == 0 ? 1.0 : -1.0; vec3 m = vec3(x - k * 0.27, p.y - side * 0.10, p.z - 0.16); // those who row, two and two
+    U(d, rod(m, vec3(0, 0, 0), vec3(0.06, 0, 0.20), 0.052), SHIRT); U(d, length(m - vec3(0.085, 0, 0.31)) - 0.047, MAN); U(d, rod(m, vec3(0.06, 0, 0.19), vec3(0.13, side * 0.14, 0.10), 0.018), MAN); U(d, rod(m, vec3(0.08, side * 0.08, 0.26), vec3(0.19, side * 0.30, -0.16), 0.012), WOOD); U(d, length((m - vec3(0.18, side * 0.285, -0.12)) / vec3(0.5, 0.5, 1.5)) * 0.5 - 0.026, WOOD); }
+  for (int i = 0; i < 3; i++) { vec3 m = p - vec3(-1.62 - 0.16 * float(i), (float(i) - 1.0) * 0.05, 0.38 + 0.16 * float(i)); U(d, rod(m, vec3(0), vec3(0.02, 0, 0.30), 0.045), SHIRT); U(d, length(m - vec3(0.03, 0, 0.40)) - 0.046, MAN); U(d, rod(m, vec3(0, 0.05, 0.25), vec3(-0.28, 0.20, -0.45), 0.014), WOOD); } // at the helm
+  { vec3 m = p - vec3(-0.55, 0, 0.15); U(d, rod(m, vec3(0), vec3(0, 0, 0.72), 0.014), GOLD); float r = length(m.xy); U(d, max(abs(m.z - 0.72 + 0.9 * r * r) - 0.012, r - 0.30) * 0.7, CLOTH); U(d, max(abs(r - 0.29) - 0.012, abs(m.z - 0.62) - 0.03) * 0.8, GOLD); U(d, length(m - vec3(0, 0, 0.75)) - 0.03, GOLD); } // a parasol for the singer
+}
+void car(inout float d, vec3 p) { // a small hatchback made for bad roads
+  vec3 a = vec3(p.x, abs(p.y), p.z); float nose = ramp(1.2, 2.0, p.x), back = ramp(-1.5, -1.95, p.x), w = 0.82 - 0.12 * nose - 0.07 * back - 0.05 * ramp(0.6, 0.95, p.z);
+  float top = 0.93 - 0.16 * ramp(0.7, 2.0, p.x) ; vec2 q = vec2(abs(p.x) - 1.93, a.y - w); float body = length(max(q + 0.16, 0.0)) + min(max(q.x, q.y) + 0.16, 0.0) - 0.16; body = smax(body, abs(p.z - 0.32 - top * 0.5 + 0.10) - top * 0.5 + 0.07, 0.10);
+  float x0 = p.x + 0.35, cab = max(a.y - 0.70 + 0.42 * (p.z - 0.85), max((x0 - 1.28 + 1.55 * (p.z - 0.86)) * 0.55, (-x0 - 1.38 + 0.42 * (p.z - 0.86)) * 0.9)); cab = smax(cab, max(p.z - 1.43 + 0.05 * x0 * x0, 0.7 - p.z), 0.07);
+  for (int i = 0; i < 2; i++) { vec3 h = vec3(p.x - (i == 0 ? 1.27 : -1.25), a.y, p.z - 0.36); body = smax(body, -max(length(h.xz) - 0.42, 0.42 - a.y), 0.03); vec3 c = h - vec3(0, 0.68, 0); U(d, max(length(c.xz) - 0.35 + 0.012 * step(0.5, fract(atan(c.z, c.x) * 4.0)), abs(c.y) - 0.125) * 0.9, TYRE); U(d, max(length(c.xz) - 0.235, abs(c.y) - 0.135), RIM); float s = abs(fract(atan(c.z, c.x) * 0.7958) - 0.5); U(d, max(max(length(c.xz) - 0.20, 0.11 - s * 0.9 * length(c.xz) * 4.0) * 0.5, abs(c.y) - 0.139), DARK); U(d, max(abs(length(h.xz) - 0.44) - 0.03, abs(a.y - w) - 0.05) * 0.8, DARK); }
+  U(d, body * 0.85, BODY); U(d, cab * 0.85, BODY);
+  U(d, box(p - vec3(1.96, 0, 0.42), vec3(0.06, 0.58, 0.12), 0.03), DARK); U(d, box(p - vec3(1.92, 0, 0.25), vec3(0.14, 0.72, 0.03), 0.01), DARK); for (int i = 0; i < 2; i++) { vec3 l = p - vec3(1.98, i == 0 ? 0.24 : -0.24, 0.72); U(d, max(length(l.yz) - 0.145, abs(l.x) - 0.07), DARK); U(d, max(length(l.yz) - 0.12, abs(l.x) - 0.08), LAMP); l.y += i == 0 ? -0.33 : 0.33; l.x += 0.08; l.z += 0.02; U(d, max(length(l.yz) - 0.12, abs(l.x) - 0.08), LAMP); }
+  U(d, box(a - vec3(-1.90, 0.56, 0.78), vec3(0.05, 0.10, 0.09), 0.02), TAIL); U(d, box(p - vec3(-1.80, 0, 1.53), vec3(0.20, 0.72, 0.022), 0.01), TRIM); U(d, box(a - vec3(-1.72, 0.60, 1.40), vec3(0.09, 0.02, 0.13), 0.0), DARK); U(d, box(p - vec3(0.0, 0, 1.46), vec3(0.17, 0.15, 0.06), 0.03), DARK); // wing and air scoop
+  U(d, length((a - vec3(0.66, 0.84, 0.98)) / vec3(0.8, 1.2, 0.9)) * 0.8 - 0.085, TRIM); for (int i = 0; i < 2; i++) U(d, box(a - vec3(i == 0 ? 0.78 : -1.72, w + 0.02, 0.20), vec3(0.02, 0.10, 0.12), 0.0), TAIL); U(d, rod(p, vec3(-1.9, 0.4, 0.28), vec3(-2.06, 0.4, 0.28), 0.05), RIM);
+}
+float shape(vec3 p) { float d = 1e3; id = 0; U(d, p.z, FLOOR); p.xy = rot(p.xy, spin); if (pat == 0) boat(d, p); else car(d, p); return d; }
+Look look(int m, vec3 p, vec3 n) {
+  vec3 q = p, N = n; q.xy = rot(p.xy, spin); N.xy = rot(n.xy, spin);
+  if (m == HULL) { float k = q.z - 0.10 - 1.15 * pow(max(0.0, -q.x / 2.3 - 0.42) / 0.58, 2.0); return Look(q.x > 1.5 || q.x < -1.55 ? (fract(q.x * 4.0 + abs(q.y) * 4.0) < 0.5 ? cA : cB) : k > -0.09 ? cA : vec3(0.05, 0.028, 0.018), 0.2, 0.0, 0.8, vec3(0)); }
+  if (m == GOLD) return Look(vec3(0.98, 0.68, 0.24), 0.25, 1.0, 0.0, vec3(0)); if (m == MAN) return dull(n.z > 0.5 && pat == 0 && q.z > 0.45 ? vec3(0.03, 0.02, 0.018) : vec3(0.28, 0.13, 0.07)); if (m == SHIRT) return dull(cC); if (m == WOOD) return dull(vec3(0.36, 0.20, 0.09));
+  if (m == CLOTH) return dull(fract(atan(q.y, q.x + 0.55) * 1.2732) < 0.5 ? cA : cB); if (m == TYRE) return dull(vec3(0.018)); if (m == DARK) return Look(vec3(0.02), 0.35, 0.0, 0.5, vec3(0)); if (m == RIM) return Look(cC * 0.9, 0.3, 0.0, 0.7, vec3(0));
+  if (m == LAMP) return Look(vec3(0.8), 0.1, 0.0, 1.0, vec3(0.45, 0.42, 0.34)); if (m == TAIL) return Look(vec3(0.75, 0.02, 0.02), 0.2, 0.0, 0.9, vec3(0.25, 0.0, 0.0)); if (m == TRIM) return Look(cB, 0.15, 0.0, 1.0, vec3(0));
+  if (m == BODY) {
+    float x0 = q.x + 0.35; bool win = q.z > 0.93 && q.z < 1.345 && N.z < 0.85 && ((abs(N.y) > 0.6 && x0 < 1.10 - 1.55 * (q.z - 0.86) && x0 > -1.18 + 0.42 * (q.z - 0.86) && abs(x0 + 0.08) > 0.045) || (abs(N.y) < 0.5 && abs(q.y) < 0.62 - 0.35 * (q.z - 0.85))); if (win) return Look(vec3(0.012, 0.018, 0.025), 0.04, 0.0, 1.0, vec3(0));
+    float k = pat == 1 ? step(0.0, sin((q.x * 1.6 + q.z * 2.2) * 2.0) - 0.2) * step(q.x, 0.2) : pat == 2 ? step(abs(q.y), 0.17) * step(0.5, N.z) + step(abs(q.z - 0.62 - q.x * 0.10), 0.085) * step(0.5, abs(N.y)) : step(q.x + q.z * 1.1, -0.1); vec3 c = mix(cA, cB, clamp(k, 0.0, 1.0)); if (pat == 3 && abs(q.x + q.z * 1.1 + 0.02) < 0.06) c = cC;
+    vec2 o = vec2(q.x - 0.10, q.z - 0.66); if (abs(N.y) > 0.6 && length(o) < 0.20) { c = vec3(0.85); if (abs(abs(o.x) - 0.06) < 0.022 && abs(o.y) < 0.10) c = vec3(0.02); } // a number on the door
+    return Look(mix(c, vec3(0.30, 0.21, 0.13), 0.55 * ramp(0.52, 0.22, q.z + 0.16 * noise(q.xz * 9.0))), 0.12, 0.0, 1.0, vec3(0));
+  }
+  return dull(vec3(0.5));
+}

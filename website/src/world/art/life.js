@@ -5,7 +5,7 @@ import { HUES } from './iso'
 import AT from './life.json' // its picture in the city: [width, height, where the middle of its ground is (x, y), points to a unit of the city, 1 if it is another one than in the shop]
 
 // The attractions of India stand in their cities like everything else (web-backend/src/world/venues.js); their pictures are photographs (scripts/venue-art.mjs).
-const PLACES = { track: [480, 326, 240, 190, 2.75], cricket: [480, 336, 240, 205, 2.75], football: [480, 336, 240, 205, 2.75], zoo: [480, 346, 240, 190, 2.75], casino: [480, 374, 240, 218, 2.75] }
+const PLACES = { track: [480, 326, 240, 190, 2.75], cricket: [480, 336, 240, 205, 2.75], football: [480, 336, 240, 205, 2.75], zoo: [480, 346, 240, 190, 2.75], casino: [480, 374, 240, 218, 2.75], ...Object.fromEntries(['film', 'space', 'dives', 'gems', 'art'].map((v) => [v, [480, 374, 240, 211, 2.75]])), boats: [480, 341, 240, 185, 2.75], rally: [480, 398, 240, 252, 2.75] }
 Object.assign(AT, PLACES)
 export { AT }
 const RGB = HUES.map((pair) => pair.map((c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16))))

@@ -9,6 +9,7 @@ import { allVenues, show, tell } from "./board.js";
 import { gameFor, touch } from "./games.js";
 import { letterFor, note, post, say } from "./letters.js";
 import { grow, sightDo, viewOf } from "./sights.js";
+import { bid, hammer, lotView, sign, signFor } from "./art.js";
 import { earnedIn, isOpen, worthIn } from "../../world/sights.js";
 
 const plays = (d) => d.game && !d.game.over && !d.job; // then their own account is in a game that a browser plays too, and money reaches it as a letter
@@ -38,10 +39,11 @@ function season(d, v) { // the last one is over: who has won it gets the prize, 
   return { place: 1, prize, letter: move(d, prize, t.name) };
 }
 async function sweep(v) { // whoever hasn't looked after their team for two weeks has sold it
+  if (v === "art") await hammer(move);
   for (const [id, t] of allVenues(v)) if (Date.now() - t.seen > R.GONE * R.DAY) {
     const d = await gameFor(id), own = d.venues?.[v];
     if (!own || Date.now() - own.seen <= R.GONE * R.DAY) continue;
-    const team = R.isTeam(v), got = Math.round(team ? R.worthOf(v, own) * R.BACK : worthIn(v, own, Date.now()) * (R.VENUES[v].back || 0.5)), what = team ? own.name : `What you had at the ${R.VENUES[v].name.toLowerCase()}`;
+    const team = R.isTeam(v), got = Math.max(0, Math.round(team ? R.worthOf(v, own) * R.BACK + R.earned(v, own, Date.now()) : worthIn(v, own, Date.now()) * (R.VENUES[v].back || 0.5) + earnedIn(v, own, Date.now()))), what = team ? own.name : `What you had at the ${R.VENUES[v].name.toLowerCase()}`;
     d.venues = { ...d.venues, [v]: undefined }; move(d, got, team ? own.name : R.VENUES[v].name); show(d); touch(d, true);
     note(id, "world_team", null, `${what} was sold for ${num(got)} S bills, because nobody had looked after it for two weeks. The money is on your own account.`);
   }
@@ -60,16 +62,17 @@ export async function view(me, v, more = {}) {
   if (!R.isTeam(v)) {
     const d = me && (await gameFor(me._id)), born = grow(v, d?.venues?.[v]);
     if (born.length) { show(d); touch(d, true); }
-    return { ...(await viewOf(me, v, d)), ...(born.length && { born: born.map((x) => x.name) }), ...(d && !plays(d) && { me: d.game?.me || d.me }), ...more };
+    return { ...(await viewOf(me, v, d)), ...(v === "art" && (await lotView(me, d))), ...(born.length && { born: born.map((x) => x.name) }), ...(d && !plays(d) && { me: d.game?.me || d.me }), ...more };
   }
   const d = me && (await gameFor(me._id)), week = R.weekOf(Date.now()), t = d?.venues?.[v], last = t && season(d, v);
   if (last) { show(d); touch(d, true); }
   const table = tableOf(v, week), people = me ? await cardsById(table.map((x) => x.by).filter(Boolean)) : new Map();
-  return { id: v, table: table.map(({ by, ...x }) => { const u = by && people.get(by); return { ...x, ...(by && { owned: true }), ...(u && { by, username: u.username, who: u.name || u.username }), ...(me && by === String(me._id) && { mine: true }) }; }), ends: R.weekEnds(week), mine: mine(v, t, table) || null, ...(last && { last }), ...(d && !plays(d) && { me: d.game?.me || d.me }), ...more };
+  return { id: v, ...signFor(me, v), table: table.map(({ by, ...x }) => { const u = by && people.get(by); return { ...x, ...(by && { owned: true }), ...(u && { by, username: u.username, who: u.name || u.username }), ...(me && by === String(me._id) && { mine: true }) }; }), ends: R.weekEnds(week), mine: mine(v, t, table) || null, ...(last && { last }), ...(d && !plays(d) && { me: d.game?.me || d.me }), ...more };
 }
 export async function overview(me) { // what somebody owns in all of them, for Life
+  await hammer(move);
   const d = await gameFor(me._id), out = {};
-  for (const v in R.VENUES) { const t = d.venues?.[v]; if (t && !R.isTeam(v)) out[v] = { n: t.list.length, name: t.list.length ? `${t.list.length} ${t.list.length > 1 ? R.VENUES[v].many : R.VENUES[v].one}` : "", worth: Math.round(worthIn(v, t, Date.now())), till: earnedIn(v, t, Date.now()), ready: t.list.filter((x) => isOpen(x) && x.open <= Date.now()).length };
+  for (const v in R.VENUES) { const t = d.venues?.[v]; if (t && !R.isTeam(v)) out[v] = { n: t.list.length, name: t.list.length ? `${t.list.length} ${t.list.length > 1 ? R.VENUES[v].many : R.VENUES[v].one}` : "", worth: Math.round(worthIn(v, t, Date.now())), till: earnedIn(v, t, Date.now()), ready: t.list.filter((x) => isOpen(x) && x.open <= Date.now()).length, ...(t.bid && { bid: true }) };
     else if (t) { const m = mine(v, t); out[v] = { team: t.team, name: t.name, worth: m.worth, till: m.till, ready: Math.floor(m.ready) }; } }
   return out;
 }
@@ -91,12 +94,13 @@ const DO = {
     const t = own(d, v), cost = t.lv[i] !== undefined && R.stepCost(v, t, i);
     if (!cost) throw say("Better than that nobody gets.");
     const letter = pays(d, cost, t.name);
+    DO.collect(d, v); // what has come in so far was earned with the team as it was: else training just before collecting would pay for itself
     t.lv[i]++; t.put += cost;
     return { letter };
   },
   collect(d, v) {
     const t = own(d, v), at = Date.now(), sum = R.earned(v, t, at);
-    t.till = at;
+    t.till = at; t.due = 0;
     return { got: sum, letter: move(d, sum < 0 ? -Math.min(-sum, pocket(d)) : sum, t.name) };
   },
   start(d, v, plan) {
@@ -114,11 +118,13 @@ const DO = {
     p.said = [...p.said, n];
     if (p.said.length < R.PARTS - 1) return {};
     const done = match(v, t), last = done.rows.at(-1), end = R.VENUES[v].solo ? R.raceEnd(v, t, last.findIndex(([id]) => id === t.team)) : R.duelEnd(v, t, R.wonBy(v, p, last)), week = R.weekOf(at);
+    t.due = R.earned(v, t, at); t.till = at; // the new form counts from now on, not for the days before
     Object.assign(t, { form: Math.min(1, R.formAt(t, at) * 0.75 + Math.max(0, end.form) * 0.4), formAt: at, played: t.played + 1, wins: t.wins + (end.place === 0 ? 1 : 0), weeks: { ...Object.fromEntries(Object.entries(t.weeks).filter(([w]) => w >= week - 1)), [week]: (t.weeks[week] || 0) + end.points }, play: null });
     return { done: { ...done, ...end }, letter: move(d, end.prize, t.name) };
   },
   sell(d, v) {
     const t = own(d, v), got = Math.round(R.worthOf(v, t) * R.BACK);
+    DO.collect(d, v);
     d.venues = { ...d.venues, [v]: undefined };
     return { got, letter: move(d, got, t.name) };
   },
@@ -127,10 +133,12 @@ Object.assign(DO, sightDo({ pays, move }));
 const own = (d, v) => { const t = d.venues?.[v]; if (!t) throw say("That isn't yours.", 404); return t; };
 export async function act(me, v, [what, ...rest]) {
   const d = await gameFor(me._id), before = d.venues?.[v], team = R.isTeam(v);
-  if (["take", "open", "feed", "gather", "away"].includes(what) === team) throw say("That doesn't go here.");
+  if (["take", "open", "feed", "gather", "away", "bid"].includes(what) === team) throw say("That doesn't go here.");
+  if ((what === "bid") !== (v === "art") && ["bid", "take"].includes(what)) throw say("That doesn't go here.");
+  if (v === "art") await hammer(move);
   if (d.letters.some((l) => l.kind === "venue" && l.does[0]?.[1] < 0 && Date.now() - l.at > 2 * 60_000)) throw say("Your last payment is still on its way. Open your letters first."); // or somebody could spend the same money twice
-  if (team && before && Date.now() - before.till > 6 * R.DAY) { const sum = R.earned(v, before, Date.now()); if (sum > 0 && what !== "collect") { before.till = Date.now(); move(d, sum, before.name); } } // nothing is lost for whoever forgets to collect
-  const out = DO[what](d, v, ...rest) || {};
+  if (team && before && Date.now() - before.till > 6 * R.DAY) { const sum = R.earned(v, before, Date.now()); if (sum > 0 && what !== "collect") DO.collect(d, v); } // nothing is lost for whoever forgets to collect
+  const out = (what === "bid" ? await bid(d, rest[0], { pays, move }) : what === "sign" ? sign(d, v, { pays }) : DO[what](d, v, ...rest)) || {};
   if (d.venues?.[v]) d.venues[v].seen = Date.now();
   show(d); touch(d, true);
   return view(me, v, out);

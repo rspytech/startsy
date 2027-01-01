@@ -28,9 +28,9 @@ async function open() {
       const a = new Float32Array(w * h * 4); g.readPixels(0, 0, w, h, g.RGBA, g.FLOAT, a); g.deleteTexture(x); g.deleteFramebuffer(f)
       let top = 0; for (let k = 3; k < a.length; k += 4) top = Math.max(top, a[k]); return top > rays * 0.9 ? a : null
     }
-    window.shoot = async ({ w, h, rays, smaller = [], expo = 0.72, quality = 0.9, ...o }) => {
+    window.shoot = async ({ w, h, rays, smaller = [], expo = 0.72, quality = 0.9, band = 0, ...o }) => {
       const a = new Float32Array(w * h * 4), EACH = 10; window.size(w, h)
-      for (let n = 0, bad = 0, each = EACH; n < rays;) { const k = Math.min(each, rays - n), got = await window.some({ w, h, from: n, rays: k, ...o }); if (!got) { each = Math.max(1, each >> 1); if (g.isContextLost()) throw new Error('the graphics card gave up: a smaller `tile`'); if (++bad > 20) throw new Error('nothing in the picture'); continue } for (let i = 0; i < a.length; i++) a[i] += got[i]; n += k }
+      for (let n = 0, bad = 0, each = EACH; n < rays;) { const k = Math.min(each, rays - n), got = await window.some({ w, h, from: n, rays: k, ...o }); if (!got) { each = Math.max(1, each >> 1); if (g.isContextLost()) throw new Error('the graphics card gave up: a smaller `tile`'); if (++bad > 20) { if (band && !n) break /* only sky in this band */; throw new Error('nothing in the picture') } continue } for (let i = 0; i < a.length; i++) a[i] += got[i]; n += k }
       const tone = (v) => { const q = v * expo; return 255 * Math.min(1, ((q * (2.51 * q + 0.03)) / (q * (2.43 * q + 0.59) + 0.14)) ** (1 / 2.2)) }, out = new ImageData(w, h)
       for (let y = 0; y < h; y++) for (let c = 0; c < w; c++) { const s = ((h - 1 - y) * w + c) * 4, d = (y * w + c) * 4, k = a[s + 3] / rays; if (k > 0.004) { for (let n = 0; n < 3; n++) out.data[d + n] = tone(a[s + n] / rays / k); out.data[d + 3] = 255 * Math.min(1, k) } }
       const C = new OffscreenCanvas(w, h); C.getContext('2d').putImageData(out, 0, 0)
@@ -47,8 +47,9 @@ export async function shoot(name, o, plan) { // o: w, h, rays, smaller: [other w
   await shop.p.evaluate(([name, src, plan]) => window.place(name, src, plan), [name, text('scene.glsl').replace('//PLACE', text(`${name}.glsl`)), plan && Buffer.from(plan.buffer).toString('base64')])
   const done = (all) => all.map((x) => Buffer.from(x, 'base64')), { split, smaller = [], quality = 0.9, ...one } = s
   if (!split) return done(await shop.p.evaluate((x) => window.shoot(x), s))
+  if (one.h % split) throw new Error('`split` has to divide the height')
   const parts = [], high = one.h / split // a heavy place in bands, each in a browser of its own, because the card gives up on the whole
-  for (let k = 0; k < split; k++) { if (k) { await close(); shop = null; await shoot(name, { ...o, split: 0, w: 8, h: 8, rays: 1, smaller: [] }, plan).catch(() => {}) } parts.push((await shop.p.evaluate((x) => window.shoot(x), { ...one, h: high, at: [one.at[0], one.at[1] - k * high], quality: 1 }))[0]) }
+  for (let k = 0; k < split; k++) { if (k) { await close(); shop = null; await shoot(name, { ...o, split: 0, w: 8, h: 8, rays: 1, smaller: [] }, plan).catch(() => {}) } parts.push((await shop.p.evaluate((x) => window.shoot(x), { ...one, h: high, at: [one.at[0], one.at[1] - k * high], quality: 1, band: 1 }))[0]) }
   return done(await shop.p.evaluate(async ({ parts, w, h, high, smaller, quality }) => {
     const C = new OffscreenCanvas(w, h), g = C.getContext('2d'), out = []; for (const [k, x] of parts.entries()) g.drawImage(await createImageBitmap(await (await fetch(`data:image/webp;base64,${x}`)).blob()), 0, k * high)
     for (const to of [w, ...smaller]) { const q = new OffscreenCanvas(to, Math.round((h * to) / w)), c = q.getContext('2d'); c.imageSmoothingQuality = 'high'; c.drawImage(C, 0, 0, q.width, q.height); const b = new Uint8Array(await (await q.convertToBlob({ type: 'image/webp', quality })).arrayBuffer()); let r = ''; for (let n = 0; n < b.length; n += 32768) r += String.fromCharCode(...b.subarray(n, n + 32768)); out.push(btoa(r)) }
