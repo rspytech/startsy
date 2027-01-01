@@ -963,7 +963,7 @@ for (const screen of Object.keys(screens)) {
   }))
 
   test(`${screen}: startsy world: a team in a stadium: bought from Life, one match with its score, and the result`, () => withPage(screen, async (page) => {
-    const phone = screen === 'phone', who = phone ? 'builder2' : 'builder3', name = `Eleven ${tag}`.slice(0, 20)
+    const phone = screen === 'phone', who = phone ? 'founder2' : 'builder3', name = `Eleven ${tag}`.slice(0, 20)
     await giveStartup(who, { biz: 'snacks', name: `Momo ${tag}`, city: 'mumbai', days: 2, purse: 9e9 })
     await guided(page)
     await uiLogin(page, `${who}@example.com`)
@@ -984,7 +984,7 @@ for (const screen of Object.keys(screens)) {
     await page.getByText(/^[01] of 1 matches won/).waitFor()
   }))
   test(`${screen}: startsy world: a racing team in Shillong, from the map: bought, trained, one race, the table, and on its founder's page`, () => withPage(screen, async (page) => {
-    const who = screen === 'phone' ? 'builder2' : 'builder3', team = screen === 'phone' ? 'Titan Ring' : 'Monochrome', name = `Hill ${tag}`.slice(0, 20)
+    const who = screen === 'phone' ? 'founder2' : 'builder3', team = screen === 'phone' ? 'Titan Ring' : 'Monochrome', name = `Hill ${tag}`.slice(0, 20)
     await giveStartup(who, { biz: 'snacks', name: `Momo ${tag}`, city: 'shillong', days: 2, purse: 9e9 })
     await guided(page)
     await uiLogin(page, `${who}@example.com`)
