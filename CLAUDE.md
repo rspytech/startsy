@@ -87,7 +87,7 @@ As of **2027-01-01**. What exactly is live: `git log -1 origin/production-web`, 
 
 | What | Live | Only on a development branch |
 |---|---|---|
-| Website and server | PR #55 (2026-12-31): startsy world with realistic cars, names on a tap, every company of a founder in the towns, on the map and in the rankings, licences of bought companies | The race track in Shillong, the cricket stadium in Mumbai and the football stadium in Guwahati, the zoo in Gangtok, the first four of 13 attractions (section 8, "Attractions") |
+| Website and server | PR #55 (2026-12-31): startsy world with realistic cars, names on a tap, every company of a founder in the towns, on the map and in the rankings, licences of bought companies | The race track in Shillong, the cricket stadium in Mumbai and the football stadium in Guwahati, the zoo in Gangtok, the casinos in Goa, the film studio in Hyderabad, the spaceport in Thiruvananthapuram, the treasure dives in Visakhapatnam, the diamond house in Surat, the snake boats in Kochi, the mountain rally in Leh, the art auction in Kolkata, and a company's name on a stadium: all 13 attractions (section 8, "Attractions") |
 | Android app | version 1.1.0 (PR #35, 2026-12-21, APK build 20ff9bbc) | founder or builder, never both, at sign-up and in Settings. Look at it on the emulator before the next APK; until then the app's second tick gets "Pick one" |
 
 Releases so far (the full list with descriptions: the closed pull requests on GitHub):
@@ -340,14 +340,24 @@ Who owns what shows in the season's table, on the founder's page and in net wort
 | Race track, Shillong: 11 racing teams in the colours of the real ones, names of our own | built |
 | Cricket stadium, Mumbai (10 teams), and football stadium, Guwahati (10 clubs), in the colours of real ones, names of our own (`matches.js`, `Duel.jsx`) | built |
 | Zoo, Gangtok: 11 kinds of animals, all of them walk in the one zoo | built |
-| Casinos (Goa: one owns the house, nobody places a bet) | next |
-| Film studio (Hyderabad), art auction (Kolkata), snake boats (Kochi), mountain rally (Leh), spaceport (Thiruvananthapuram), treasure dives (Visakhapatnam), diamond house (Surat), naming rights of a stadium | approved |
+| Casinos, Goa: 6 houses on one evening beach (`houses.js`, `Night.jsx`). One owns the house and runs its nights; nobody places a bet, and no text may speak of it | built |
+| Film studio, Hyderabad: pay for a film, pick its kind (the clue says what people want), five hours later it is a record, a hit, or a flop | built |
+| Spaceport, Thiruvananthapuram: a satellite gets there or falls into the sea (insurance pays a part), then it pays rent for 30 days; worn out it makes room for another (8 at most) | built |
+| Treasure dives, Visakhapatnam: a ship is gone for three hours and comes back with something to keep or to sell | built |
+| Diamond house, Surat: buy a rough stone, pick the cut, sell it or keep it | built |
+| Snake boats, Kochi (8 crews), and mountain rally, Leh (8 teams): a race for all at once, like the race track (`races.js`) | built |
+| Art auction, Kolkata: 16 pieces, each there once (`art.js`, `Auction.jsx`) | built |
+| A company's name on the race track or a stadium for seven days, here and on the map of India (`art.js`) | built |
 
 **A team** (rules and every number in `venues.js`): one for each founder and sport, one owner for each team. Five parts to train. A match is four parts with a decision between them; the clue is in the question.
-Three matches in a row, then one every four hours. Prize money comes from the game, never from another player. Good results lift the form, and form decides whether a day pays or costs; what comes in waits for a week.
+Three matches in a row, then one every four hours. Prize money comes from the game, never from another player. Good results lift the form, and form decides whether a day pays or costs; what comes in waits for a week. Training, a match and a sale
+settle what came in until then first, at the worth and form of that time (`due`): keep it so.
 A season is a week, Monday to Sunday, and its winner gets 8% of the team's worth. Selling brings 80% back. After two weeks without a visit it is sold and the owner gets the money.
 **A collection** (`sights.js`, `Sight.jsx`; the zoo is the first): up to 24 animals, each named. One brings 5% of its price a real day times its care, which falls by half in two and a half days and is full again after feeding. The first two of a kind bring
 the full amount, a third half. Two of a kind that feel well have a young one after three days. Selling brings 80% back.
+**The auction:** the hammer falls at nine in the morning and nine in the evening. A bid is paid at once and comes back at once when another founder bids 5% more. A collector of the game bids too, up to a price nobody knows, but not in the last hour; behind
+the collector one's money stays until the hammer, and a higher bid costs only the difference. At most three pieces for each
+founder; one earns 4% of its worth a real day and brings 75% when sold, and then it can come up again. The money goes to the house, never to another player.
 **Only the server decides** (`services/world/venues.js`, the field `venues` of a record): a browser gets the question, never the seed or what an answer brings. Whoever has a startup pays and is paid by a letter (`venue`) that opens by itself.
 **Pictures:** `node scripts/venue-art.mjs <name>` on a PC with a graphics card; long work is lost by the card without a word, so `render.mjs` does it in short pieces and checks each; a heavy place is drawn in bands (`split`).
 
@@ -469,8 +479,8 @@ Friends -> Deals (founder, 2026-12-30). One startup's product runs inside anothe
 
 | Where | What |
 |---|---|
-| `web-backend/src/world/` | The rules, plain JavaScript without a database: `numbers.js` every number, `businesses.js` the 25, `path.js` stages, papers, rounds and badges, `fund.js` what a request to the startsy fund shows and is worth, `supply.js` who supplies whom with what, `deals.js` what a deal brings and how the game's startups haggle, `life.js` what money of one's own buys, `tax.js` the four taxes, `venues.js` the attractions and `racing.js` the racing teams and what happens in a race, `money.js`, `since.js` brings a game from before the new rules up to date (delete it in February 2027), `cities.js`, `economy.js` commodities, calamities, issues, banks and how things are at a moment, `events.js` surprises, `rivals.js` the game's own startups, `engine.js` what a second and a move do |
-| `web-backend/src/services/world/` | What needs the database: `games.js` records in memory, `play.js` opening, saving and starting over, `board.js` what is public, `market.js` who shares a city with whom, `crew.js` job offers, beginning and leaving, `together.js` one startup played by several, `letters.js` cheers, deals, invitations, presents and the fund, `firms.js` buying companies, `garage.js` several companies and switching, `presents.js` things given to somebody else, `venues.js` the attractions, `stakes.js` buying back parts, `payouts.js` paying out together, `deals.js` deals between startups, `economy.js` the owner's log |
+| `web-backend/src/world/` | The rules, plain JavaScript without a database: `numbers.js` every number, `businesses.js` the 25, `path.js` stages, papers, rounds and badges, `fund.js` what a request to the startsy fund shows and is worth, `supply.js` who supplies whom with what, `deals.js` what a deal brings and how the game's startups haggle, `life.js` what money of one's own buys, `tax.js` the four taxes, `venues.js` the attractions with teams, `sights.js` those where one collects, `racing.js`, `matches.js`, `races.js` and `houses.js` their teams and questions, `art.js` the auction and the names on the stadiums, `money.js`, `since.js` brings a game from before the new rules up to date (delete it in February 2027), `cities.js`, `economy.js` commodities, calamities, issues, banks and how things are at a moment, `events.js` surprises, `rivals.js` the game's own startups, `engine.js` what a second and a move do |
+| `web-backend/src/services/world/` | What needs the database: `games.js` records in memory, `play.js` opening, saving and starting over, `board.js` what is public, `market.js` who shares a city with whom, `crew.js` job offers, beginning and leaving, `together.js` one startup played by several, `letters.js` cheers, deals, invitations, presents and the fund, `firms.js` buying companies, `garage.js` several companies and switching, `presents.js` things given to somebody else, `venues.js`, `sights.js` and `art.js` the attractions, `stakes.js` buying back parts, `payouts.js` paying out together, `deals.js` deals between startups, `economy.js` the owner's log |
 | `web-backend/src/routes/world.js`, `admin-world.js` | The addresses |
 | `web-backend/src/models/WorldGame.js` | One record per member: the startup (`game`), what stays (`me`), letters, deals, the job they have (`job`), offers made, the companies that wait (`garage`). A company that its co-founders play without the founder has a record of its own with `boss`, the founder's id: it is no member and is left out of every count |
 | `website/src/world/` | The web app: `store.js` the game in the browser, `Layout.jsx` the frame and everything that opens over a page, `pages/`, `Crew.jsx` co-founders, `Deals.jsx` deals, `Firms.jsx` buying companies and switching, `Deck.jsx` the slides, `Stake.jsx` who owns it and buying back, `Money.jsx` where the money goes, `Payout.jsx`, `pages/Life.jsx`, `pages/Place.jsx` an attraction, `Race.jsx` the live race, `Rivals.jsx` competition, `City.jsx` a city, `Books.jsx` the books, `ui.jsx`, `world.css`, `terms.js` the words behind the small i, `steps.js` goals in words, `coach.js` Dot's tips, `art/` every picture, drawn in code (`art/city.js` the living city, up to 2.25 times as wide and high as a small one, `art/street.js` the street with what founders own, `art/owned.js` how those pictures and names lie over the pixels, `art/life.js` the things to buy; their pictures are drawn again with `node scripts/life-art.mjs` from `website/scripts/life-art/`) |
@@ -484,8 +494,8 @@ Friends -> Deals (founder, 2026-12-30). One startup's product runs inside anothe
   browser gets the server's game (`reset`). So nobody can write money into their account.
 - Both must always get the same result: in `src/world` only `+ - * /` and `Math.floor/min/max/round/ceil/sqrt/imul`, never the real
   time or `Math.random`. Chance comes from `hash(seed, …)`.
-- Raise `VERSION` in `numbers.js` when a number or a rule changes after a release: open pages with older rules then ask to load again (7 since the
-  cars of 2026-12-31). `HARDER` stays at 2: only a startup from before that version lets its team go (`since.js`).
+- Raise `VERSION` in `numbers.js` when a number or a rule changes after a release: open pages with older rules then ask to load again (8 since the
+  attractions of 2027-01-01: an older page can't read their news). `HARDER` stays at 2: only a startup from before that version lets its team go (`since.js`).
 - A startup is played in one place at a time; the other one says "You are playing somewhere else".
 - A record is in the server's memory while somebody plays and is saved every two minutes, when they leave, and before the server
   stops. The browser keeps its moves until they are saved, so a crash of the server loses nothing.
