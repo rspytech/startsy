@@ -87,7 +87,7 @@ As of **2027-01-01**. What exactly is live: `git log -1 origin/production-web`, 
 
 | What | Live | Only on a development branch |
 |---|---|---|
-| Website and server | PR #55 (2026-12-31): startsy world with realistic cars, names on a tap, every company of a founder in the towns, on the map and in the rankings, licences of bought companies | The race track in Shillong, the cricket stadium in Mumbai and the football stadium in Guwahati, the first three of 13 attractions (section 8, "Attractions") |
+| Website and server | PR #55 (2026-12-31): startsy world with realistic cars, names on a tap, every company of a founder in the towns, on the map and in the rankings, licences of bought companies | The race track in Shillong, the cricket stadium in Mumbai and the football stadium in Guwahati, the zoo in Gangtok, the first four of 13 attractions (section 8, "Attractions") |
 | Android app | version 1.1.0 (PR #35, 2026-12-21, APK build 20ff9bbc) | founder or builder, never both, at sign-up and in Settings. Look at it on the emulator before the next APK; until then the app's second tick gets "Pick one" |
 
 Releases so far (the full list with descriptions: the closed pull requests on GitHub):
@@ -339,14 +339,17 @@ Who owns what shows in the season's table, on the founder's page and in net wort
 |---|---|
 | Race track, Shillong: 11 racing teams in the colours of the real ones, names of our own | built |
 | Cricket stadium, Mumbai (10 teams), and football stadium, Guwahati (10 clubs), in the colours of real ones, names of our own (`matches.js`, `Duel.jsx`) | built |
-| Zoo (Gangtok), casinos (Goa: one owns the house, nobody places a bet) | next |
+| Zoo, Gangtok: 11 kinds of animals, all of them walk in the one zoo | built |
+| Casinos (Goa: one owns the house, nobody places a bet) | next |
 | Film studio (Hyderabad), art auction (Kolkata), snake boats (Kochi), mountain rally (Leh), spaceport (Thiruvananthapuram), treasure dives (Visakhapatnam), diamond house (Surat), naming rights of a stadium | approved |
 
 **A team** (rules and every number in `venues.js`): one for each founder and sport, one owner for each team. Five parts to train. A match is four parts with a decision between them; the clue is in the question.
 Three matches in a row, then one every four hours. Prize money comes from the game, never from another player. Good results lift the form, and form decides whether a day pays or costs; what comes in waits for a week.
 A season is a week, Monday to Sunday, and its winner gets 8% of the team's worth. Selling brings 80% back. After two weeks without a visit it is sold and the owner gets the money.
+**A collection** (`sights.js`, `Sight.jsx`; the zoo is the first): up to 24 animals, each named. One brings 5% of its price a real day times its care, which falls by half in two and a half days and is full again after feeding. The first two of a kind bring
+the full amount, a third half. Two of a kind that feel well have a young one after three days. Selling brings 80% back.
 **Only the server decides** (`services/world/venues.js`, the field `venues` of a record): a browser gets the question, never the seed or what an answer brings. Whoever has a startup pays and is paid by a letter (`venue`) that opens by itself.
-**Pictures:** `node scripts/venue-art.mjs <name>` on a PC with a graphics card; long work is lost by the card without a word, so `render.mjs` does it in short pieces and checks each.
+**Pictures:** `node scripts/venue-art.mjs <name>` on a PC with a graphics card; long work is lost by the card without a word, so `render.mjs` does it in short pieces and checks each; a heavy place is drawn in bands (`split`).
 
 #### Taxes
 
