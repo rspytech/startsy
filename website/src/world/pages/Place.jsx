@@ -78,7 +78,7 @@ function Sign({ x, busy, go, toast }) { // one's company's name on it, for a wee
   return (
     <Fold name={<>Naming rights<Why term="sign" /></>} right={s.name ? at : 'Free'}>
       {s.name ? <p className="text-sm text-soft">{s.mine ? 'Your company, for everybody to read.' : `${s.name} is up there. It is free again after that.`}</p> : <>
-        <p className="text-sm text-soft">{S.game ? `${S.game.name} in large letters, here and on the map of India, for seven days.` : 'You need a company of your own for that.'}</p>
+        <p className="text-sm text-soft">{S.game ? `${S.game.name} in large letters, here and in the city, for seven days.` : 'You need a company of your own for that.'}</p>
         {S.user && S.game && <Btn tone="quiet" className="mt-3 w-full" snd="" disabled={busy || purse < s.price} onClick={async () => { if (await go('sign')) { sound('stage'); toast('pin', 'Your name is up there.') } }}><span>{purse < s.price ? <><Money n={s.price - purse} /> more to go</> : <>Pay <Money n={s.price} /></>}</span></Btn>}
       </>}
     </Fold>
