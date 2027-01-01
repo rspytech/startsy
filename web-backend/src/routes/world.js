@@ -29,6 +29,8 @@ import { answerPay, askPay, lapse } from "../services/world/payouts.js";
 import * as play from "../services/world/play.js";
 import { answerStake, offerStake } from "../services/world/stakes.js";
 import { playing } from "../services/world/together.js";
+import * as venues from "../services/world/venues.js";
+import { PLANS, VENUES } from "../world/venues.js";
 
 const r = Router();
 const run = (fn) => h(async (req, res) => { // an error made with say() is an answer for the player
@@ -61,6 +63,10 @@ r.post("/world/over", member, body(z.object({ how: z.enum(["restart", "erase"]) 
 r.get("/world/now", guest, run(() => ({ env: envFor(null), online: online(), news: newsSince(0) }))); // for whoever plays without an account
 r.get("/world/map", guest, run(async (req) => ({ ...(await theMap(req.user)), online: online(), news: newsSince(0, 12) })));
 r.get("/world/town", guest, query(z.object({ city })), run((req) => town(req.q.city, req.user)));
+const place = z.enum(Object.keys(VENUES)), few = z.number().int().min(0).max(9); // the attractions: services/world/venues.js
+r.get("/world/venue", guest, query(z.object({ id: place })), run((req) => venues.view(req.user, req.q.id)));
+r.get("/world/venues", member, run((req) => venues.overview(req.user)));
+r.post("/world/venue", member, body(z.object({ id: place, do: z.union([z.tuple([z.literal("buy"), z.string().max(12), name.optional()]), z.tuple([z.literal("name"), name]), z.tuple([z.literal("up"), few]), z.tuple([z.literal("start"), z.enum(PLANS.map((x) => x[0]))]), z.tuple([z.literal("answer"), few]), z.tuple([z.enum(["collect", "sell"])])]) }).strict()), run((req) => venues.act(req.user, req.body.id, req.body.do)));
 const KINDS = ["india", "week", "city", "friends", "now"];
 r.get("/world/ranks", guest, query(z.object({ of: z.enum(KINDS).default("india"), city: city.optional() })), run(async (req) => {
   const { of, city: place } = req.q, me = await home(req.user);
@@ -85,7 +91,7 @@ r.get("/world/s/:username", guest, run(async (req) => {
   if (blocked) throw say("We can't find that startup.", 404);
   const rests = req.query.c && waitsOf(id, String(req.query.c)); // another company of theirs, which waits while they play this one
   if (rests) return { ...(await named([[id, rests]], me))[0], at: rests.at, waits: c?.name || true, isMine: id === String(me?._id), ...(me && { who: authorCard(u), social }) };
-  const own = await richOf(id), rich = own && (me ? own : { things: own.things }); // what they own themselves. Everybody may see the things, only members what somebody is worth
+  const own = await richOf(id), rich = own && (me ? own : { things: own.things, venues: own.venues }); // what they own themselves. Everybody may see the things, only members what somebody is worth
   if (!c) return { gone: true, rich, ...(me && { who: authorCard(u), works: await worldOf(id) }) };
   return {
     ...c, ...row, at: c.at, first: isFirst(id), isMine: id === house?._id, crew: crew || [], rich,

@@ -3,6 +3,7 @@
 import { BUSINESSES } from '../../../../web-backend/src/world/businesses.js'
 import { STAGES } from '../../../../web-backend/src/world/path.js'
 import { CITY } from '../../../../web-backend/src/world/engine.js'
+import { VENUES } from '../../../../web-backend/src/world/venues.js'
 import { thing } from '../../../../web-backend/src/world/life.js'
 import { paint } from './life'
 import { modelOf, tierOf } from './town'
@@ -17,6 +18,7 @@ const OVER = { broke: 'Bankrupt', ipo: 'On the S Exchange' }
 export async function pictureOf(s, what = 'opened') {
   const kind = what.what || what
   if (kind === 'thing' || kind === 'gift') return ownPicture(s, what)
+  if (kind === 'race') return teamPicture(s, what)
   const c = document.createElement('canvas'), g = c.getContext('2d'), [light, shade] = HUES[s.hue], biz = BUSINESSES[s.biz], tier = tierOf(s.stage), P = [6, 6, 5, 5, 4, 4][tier], W = Math.floor(1080 / P), H = Math.floor(836 / P), cx = W / 2, cy = H * 0.62
   c.width = c.height = 1080
   await Promise.all(['400 90px Alata', '400 40px Roboto', '500 40px Roboto'].map((f) => document.fonts?.load(f).catch(() => {})))
@@ -44,6 +46,19 @@ export async function pictureOf(s, what = 'opened') {
   text(`${biz.name}, ${CITY[s.city].name}`, 60, 984, '400 42px Roboto', '#d4d4d4')
   text('startsy world', 60, 1042, '400 34px Alata', '#00de62'); const w = g.measureText('startsy world').width
   text('startsy.in', 60 + w + 20, 1042, '400 30px Roboto', '#a3a3a3')
+  return new Promise((ok) => c.toBlob(ok, 'image/png'))
+}
+async function teamPicture(s, { v, team, name, place }) { // a team that came among the first three, over its home
+  const c = document.createElement('canvas'), g = c.getContext('2d'), load = async (n) => { const i = new Image(); i.src = `${import.meta.env.BASE_URL}world/venue/${n}.webp`; await i.decode(); return i }
+  c.width = c.height = 1080
+  const [home, car] = await Promise.all([load(v), load(`car-${team}`), ...['400 72px Alata', '400 40px Roboto'].map((f) => document.fonts?.load(f).catch(() => {}))])
+  g.fillStyle = '#0a0a0a'; g.fillRect(0, 0, 1080, 1080); g.imageSmoothingQuality = 'high'
+  g.drawImage(home, 90, 0, 900, (900 * home.height) / home.width); if (v === 'track') g.drawImage(car, 90, 400, 900, 450); else g.drawImage(car, 290, 400, 500, 450)
+  const text = (t, y, font, colour) => { g.font = font; g.fillStyle = colour; g.fillText(t, 60, y, 960) }
+  text(v === 'track' ? `${['First', 'Second', 'Third'][place - 1]}: ${name}` : `Won: ${name}`, 916, '400 72px Alata', place === 1 ? '#f0bf45' : '#ffffff')
+  text(`${VENUES[v].name}, ${CITY[VENUES[v].city].name}`, 976, '400 40px Roboto', '#d4d4d4')
+  text('startsy world', 1040, '400 34px Alata', '#00de62'); const w = g.measureText('startsy world').width
+  g.font = '400 30px Roboto'; g.fillStyle = '#a3a3a3'; g.fillText('startsy.in', 60 + w + 20, 1040)
   return new Promise((ok) => c.toBlob(ok, 'image/png'))
 }
 async function ownPicture(s, { id, city, hue }) { // something the founder has bought, large, on a dark card

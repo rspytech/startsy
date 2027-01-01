@@ -6,6 +6,7 @@ import { BUSINESSES, brief } from "../../world/businesses.js";
 import { CITY, calm, clock, counts, fairOf, valueOf } from "../../world/engine.js";
 import { purseOf, thing, wealth } from "../../world/life.js";
 import { STAGES } from "../../world/path.js";
+import { BACK, powerOf, worthOf } from "../../world/venues.js";
 import { rivalsAt } from "../../world/rivals.js";
 import { cardsById } from "../shape.js";
 import { memo } from "../cache.js";
@@ -56,11 +57,13 @@ export function show(d) { // after every change of a game; the board is loaded b
   if (d.boss) { const c = d.game && !d.game.over ? { ...cardOf(d), boss: String(d.boss) } : null; Object.assign(d, { card: c, books: c && booksOf(d.game) }); if (c) sides.set(String(d._id), c); else sides.delete(String(d._id)); return; }
   const id = String(d._id), me = d.game?.me || d.me || {}, things = me.things || [], had = riches.get(id)?.things.length || 0;
   const firms = (d.garage || []).reduce((n, x) => n + (x.at ? 0 : x.value * x.own), 0); // their part of the companies that wait
-  d.rich = purseOf(me) || things.length || firms ? { own: purseOf(me), things, ...(firms && { firms }) } : null;
+  const venues = Object.entries(d.venues || {}).filter(([, t]) => t).map(([v, t]) => [v, { team: t.team, name: t.name, power: powerOf(v, t), worth: worthOf(v, t), weeks: t.weeks, seen: t.seen, titles: t.titles || 0 }]); // what they own in the attractions
+  d.rich = purseOf(me) || things.length || firms || venues.length ? { own: purseOf(me), things, ...(firms && { firms }), ...(venues.length && { venues: Object.fromEntries(venues) }) } : null;
   if (d.rich) riches.set(id, d.rich); else riches.delete(id);
   if (things.length !== had) towns.clear();
   if (d.game && !d.game.over && !d.job) { if (!cards.has(id)) lists.clear(); d.card = cardOf(d); d.books = booksOf(d.game); cards.set(id, d.card); crown(id, d.card); } else { d.card = d.books = null; cards.delete(id); lists.clear(); towns.clear(); }
 }
+export const allVenues = (v) => [...riches].filter(([, x]) => x.venues?.[v]).map(([id, x]) => [id, x.venues[v]]); // who owns something in an attraction: [member's id, what]
 export const takesPart = (c) => counts(c.stage) > 0 && Date.now() - c.seen < 3 * DAY; // it shares the customers of its cities (market.js); one nobody has played for three days takes nobody's
 export const hide = (id) => { cards.delete(String(id)); riches.delete(String(id)); owns(String(id)); lists.clear(); towns.clear(); };
 
@@ -140,13 +143,13 @@ async function thingsIn(city, me) { // things: in the picture, more: only in the
 const fortunes = () => lists.get("rich", async () => {
   await board();
   const all = new Map(), add = (id, n) => all.set(id, (all.get(id) || 0) + n);
-  for (const [id, x] of riches) add(id, x.own + (x.firms || 0) + wealth(x));
+  for (const [id, x] of riches) add(id, x.own + (x.firms || 0) + wealth(x) + Object.values(x.venues || {}).reduce((n, t) => n + t.worth * BACK, 0));
   for (const [id, c] of [...cards, ...[...sides.values()].map((c) => [c.boss, c])]) { add(id, (c.value * c.own) / 100); for (const [, x, part] of c.crew) add(x, c.value * (part || 0)); }
   return [...all].filter(([, n]) => n >= 1).sort((a, b) => b[1] - a[1]);
 });
 export const richOf = async (id) => { // one person: { worth, things: [[what, city, hue], the dearest first] }
   const worth = (await fortunes()).find(([x]) => x === String(id))?.[1];
-  return worth ? { worth: Math.round(worth), things: [...(riches.get(String(id))?.things || [])].sort((a, b) => b[3] - a[3]).map((x) => x.slice(0, 3)) } : null;
+  return worth ? { worth: Math.round(worth), things: [...(riches.get(String(id))?.things || [])].sort((a, b) => b[3] - a[3]).map((x) => x.slice(0, 3)), ...(riches.get(String(id))?.venues && { venues: Object.entries(riches.get(String(id)).venues).map(([v, t]) => [v, t.team, t.name, t.titles]) }) } : null;
 };
 export async function richest(me) {
   const rows = await fortunes(), top = rows.slice(0, 50), people = await cardsById(top.map(([id]) => id)), at = rows.findIndex(([id]) => id === String(me._id));

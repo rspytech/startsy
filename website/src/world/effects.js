@@ -11,7 +11,7 @@ export function effect(d, s) {
   if (d[0] === 'secs') return `${d[1] < 0 ? '−' : '+'}§${num(worthOf(s, Math.abs(d[1])))}`
   if (d[0] === 'cash' || d[0] === 'fund' || d[0] === 'round') return `+§${num(d[1])}`
   if (d[0] === 'back') return `+§${num(d[1])}`
-  if (d[0] === 'purse') return `+§${num(d[1])} to your own account`
+  if (d[0] === 'purse') return d[1] < 0 ? `−§${num(-d[1])} from your own account` : `+§${num(d[1])} to your own account`
   if (d[0] === 'paid') return `+§${num(d[1])} to your own account, less income tax`
   if (d[0] === 'thing') return `${thing(d[1][0]).name} in ${CITY[d[1][1]].name}`
   if (d[0] === 'stake') return `${Math.round(d[2] * 1000) / 10}% of the company for §${num(d[3])}`

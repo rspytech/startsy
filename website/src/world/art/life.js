@@ -4,6 +4,9 @@
 import { HUES } from './iso'
 import AT from './life.json' // its picture in the city: [width, height, where the middle of its ground is (x, y), points to a unit of the city, 1 if it is another one than in the shop]
 
+// The attractions of India stand in their cities like everything else (web-backend/src/world/venues.js); their pictures are photographs (scripts/venue-art.mjs).
+const PLACES = { track: [480, 326, 240, 190, 2.75], cricket: [480, 336, 240, 205, 2.75], football: [480, 336, 240, 205, 2.75] }
+Object.assign(AT, PLACES)
 export { AT }
 const RGB = HUES.map((pair) => pair.map((c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16))))
 const PAINTS = [['#0b9a52', '#04361f'], ['#f0b400', '#8a5a00'], ['#cf1219', '#520308'], ['#3d8fd6', '#0c3560'], ['#f3f4f2', '#83898c'], ['#ea6410', '#702604'], ['#e27d93', '#7d2f42'], ['#5d9440', '#1f3b14']].map((pair) => pair.map((c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)))) // the same colours as real car paint, for the cars that were photographed (scripts/life-art/studio.mjs)
@@ -11,9 +14,11 @@ const loaded = new Map()
 export const picture = (name) => { // name: an id of life.js, or with "-1" at the end: turned, as it parks in the city
   if (!loaded.has(name)) loaded.set(name, (async () => {
     const img = new Image(), c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true })
-    img.src = `${import.meta.env.BASE_URL}world/life/${name}.png`; await img.decode()
+    img.src = `${import.meta.env.BASE_URL}world/${PLACES[name] ? `venue/${name}-s.webp` : `life/${name}.png`}`; await img.decode()
     c.width = img.naturalWidth; c.height = img.naturalHeight; g.drawImage(img, 0, 0)
-    return g.getImageData(0, 0, c.width, c.height)
+    const p = g.getImageData(0, 0, c.width, c.height)
+    if (PLACES[name]) for (let i = 3; i < p.data.length; i += 4) p.data[i] = p.data[i] > 127 ? 255 : 0
+    return p
   })().catch((e) => { loaded.delete(name); throw e }))
   return loaded.get(name)
 }
