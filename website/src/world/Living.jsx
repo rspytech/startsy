@@ -14,14 +14,14 @@ import { tell, told } from './art/owned'
 import { meOf } from './art/picture'
 import { hashOf } from './art/town'
 import { many } from './format'
-import { pathOf, toOwner, useFinest, useThings, useTown } from './map'
+import { pathOf, toOwner, useFinest, useMap, useThings, useTown } from './map'
 import { sound } from './sound'
 import { Icon, Scene, still } from './ui'
 
 const sizeOf = (c) => (c.size >= 1.4 ? 'M' : c.size >= 0.7 ? 'C' : 'T')
 
 function Town({ id, hour, sky, visit, find, onOwn, onBack }) {
-  const all = useTown(id), own = JSON.stringify([...Object.keys(VENUES).filter((v) => visit && VENUES[v].city === id).map((v) => ({ what: v, id: 'venue', hue: 0 })), ...useThings(id)]), things = useMemo(() => JSON.parse(own), [own]), box = useRef(null), stage = useRef(null), fingers = useRef(new Map()), aimed = useRef(null), how = useRef({ far: 0, two: false, speed: [0, 0] }), now = useRef({}), [least, setLeast] = useState(false), go = useNavigate()
+  const all = useTown(id), own = JSON.stringify(useThings(id)), sight = Object.keys(VENUES).find((v) => VENUES[v].city === id) || null, by = useMap().signs[sight] || '', things = useMemo(() => JSON.parse(own), [own]), box = useRef(null), stage = useRef(null), fingers = useRef(new Map()), aimed = useRef(null), how = useRef({ far: 0, two: false, speed: [0, 0] }), now = useRef({}), [least, setLeast] = useState(false), go = useNavigate()
   const key = JSON.stringify(all.map((c) => { const { name, tier, hue, icon } = meOf(c); return { id: c.id, name, tier: c.branch ? Math.min(2, tier) : tier, hue, icon, mine: !!c.mine } })), cards = useMemo(() => JSON.parse(key), [key]) // built again only when something shows
   const zoom = (by, x, y) => { const T = stage.current; if (!T) return; T.zoom(by, x, y); T.wake() }
   useEffect(() => { now.current = { all, zoom } })
@@ -70,12 +70,13 @@ function Town({ id, hour, sky, visit, find, onOwn, onBack }) {
   }
   return (
     <div ref={box} className="w-near absolute inset-0 touch-none cursor-grab active:cursor-grabbing" onPointerDown={down} onPointerMove={drag} onPointerUp={up} onPointerCancel={up}>
-      <Scene fine style={{ position: 'absolute', inset: 0, height: '100%' }} label={`${CITY[id].name}, a living town with ${many(cards.length, 'startup')}: ${cards.slice(0, 8).map((c) => c.name).join(', ')}`}
-        make={(w, h, dpr) => (aimed.current = null, stage.current = new City(w, h, dpr, { seed: hashOf(id), size: sizeOf(CITY[id]), sea: SEA.has(id), hour, cards, things, festival: sky.includes('festival') }))}
-        draw={(T, g, t, dt) => { T.set({ hour, cards, things, festival: sky.includes('festival') }); if (find && aimed.current !== find && T.find(find)) aimed.current = find; setLeast(T.least); T.frame(g, t, dt, { happy: cheering(), rain: sky.includes('flood') || sky.includes('cyclone') }) }} />
+      <Scene fine style={{ position: 'absolute', inset: 0, height: '100%' }} label={`${CITY[id].name}, a living town with ${many(cards.length, 'startup')}: ${cards.slice(0, 8).map((c) => c.name).join(', ')}${sight ? `. ${VENUES[sight].name}${by ? `, with the name of ${by}` : ''}` : ''}`}
+        make={(w, h, dpr) => (aimed.current = null, stage.current = new City(w, h, dpr, { seed: hashOf(id), size: sizeOf(CITY[id]), sea: SEA.has(id), sight, hour, cards, things, by, festival: sky.includes('festival') }))}
+        draw={(T, g, t, dt) => { T.set({ hour, cards, things, by, festival: sky.includes('festival') }); if (find && aimed.current !== find && T.find(find)) aimed.current = find; setLeast(T.least); T.frame(g, t, dt, { happy: cheering(), rain: sky.includes('flood') || sky.includes('cyclone') }) }} />
       <div className="pointer-events-none absolute bottom-2 left-2 right-16 flex items-center gap-2">
         <button type="button" className="w-chip pointer-events-auto min-h-11 shrink-0 cursor-pointer border border-line-strong text-ink" aria-label="India, the whole map" onPointerDown={(e) => e.stopPropagation()} onClick={() => { sound('open'); onBack() }}><Icon name="left" size={16} />India</button>
-        <p className="w-chip min-w-0 text-soft"><span className="truncate">{visit ? 'Tap to see whose it is' : 'Drag or pinch'}</span></p>
+        {sight ? <button type="button" className="w-chip pointer-events-auto min-h-11 min-w-0 cursor-pointer border border-line-strong text-ink" onPointerDown={(e) => e.stopPropagation()} onClick={() => { const T = stage.current; if (T?.find('venue')) { sound('tap'); T.wake() } }}><Icon name="pin" size={16} className="shrink-0 text-go" /><span className="truncate">{VENUES[sight].name}</span></button>
+          : <p className="w-chip min-w-0 text-soft"><span className="truncate">{visit ? 'Tap to see whose it is' : 'Drag or pinch'}</span></p>}
       </div>
       <div className="absolute bottom-2 right-2 flex cursor-default flex-col gap-2" onPointerDown={(e) => e.stopPropagation()}>
         <button type="button" className="w-icon" aria-label="Closer" onClick={() => zoom(1.6)}><Icon name="plus" size={18} /></button>
@@ -91,7 +92,7 @@ export default function India({ picked, onPick, hour = 17, sky = [], visit = fal
   useEffect(() => { const id = setTimeout(() => setThere(picked), picked && !still() ? 340 : 0); return () => clearTimeout(id) }, [picked]) // first the map comes closer
   return (
     <div className="w-scene map" style={open ? { '--part': 0.74 } : null}>
-      <div className={`absolute inset-0 transition-[visibility] duration-0 ${open ? 'invisible delay-300' : ''}`}><Dots picked={picked} onPick={onPick} quiet={!!open} finest={finest} venues={visit} {...map} /></div>
+      <div className={`absolute inset-0 transition-[visibility] duration-0 ${open ? 'invisible delay-300' : ''}`}><Dots picked={picked} onPick={onPick} quiet={!!open} finest={finest} {...map} /></div>
       {open && <Town key={open} id={open} hour={hour} sky={sky} visit={visit} find={find} onOwn={onOwn} onBack={() => onPick(null)} />}
     </div>
   )

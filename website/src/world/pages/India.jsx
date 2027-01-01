@@ -149,7 +149,7 @@ export default function India() {
   const place = ({ c, gain }, best) => <Item key={c.id} icon="pin" hue={s.hue} name={c.name} sub={<><span className={suits(s.biz, c.id)[1]}>{suits(s.biz, c.id)[0]}</span>{gain > 0 && <>, <Money n={gain} plus /> an hour</>}</>} onOpen={() => pick(c.id)} right={best && <Btn small className="shrink-0" onClick={() => pick(c.id)}>Look</Btn>} />
   return (
     <>
-      <Living mine={mine} signs={map.signs} cities={map.cities} home={[...s.at]} news={news[0] && Date.now() - news[0].n < 6e5 ? news[0].city : null} tips={list.map((x) => x.c.id)} picked={picked} find={state?.see} onPick={pick} visit hour={clock(s.t).hour} sky={env.now.filter((x) => x.kind === 'calamity' && isIn(x.at, picked)).map((x) => x.what)} />
+      <Living mine={mine} cities={map.cities} home={[...s.at]} news={news[0] && Date.now() - news[0].n < 6e5 ? news[0].city : null} tips={list.map((x) => x.c.id)} picked={picked} find={state?.see} onPick={pick} visit hour={clock(s.t).hour} sky={env.now.filter((x) => x.kind === 'calamity' && isIn(x.at, picked)).map((x) => x.what)} />
       <main className="w-page"><Part does="city">
         {picked ? (
           <City id={picked} biz={s.biz} there={there} here={here} env={env} me={S.id} ranks onClose={() => pick(null)} action={here && <span className="flex shrink-0 items-center gap-1.5 text-[0.8125rem] text-go"><Icon name="tick" size={16} />{picked === s.city ? 'Home' : 'You are here'}</span>}>

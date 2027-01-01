@@ -1026,7 +1026,14 @@ for (const screen of Object.keys(screens)) {
     await page.getByText('Your company, for everybody to read.').waitFor()
     await fits(page)
     await page.goto('/world/india')
-    await page.locator(`[data-venue=${['cricket', 'track'][n]}]`).getByText(`Poha ${tag}`).waitFor()
+    await page.getByText('All cities').click()
+    await choose(page, 'Go to a city', ['Mumbai', 'Shillong'][n])
+    await page.getByRole('img', { name: new RegExp(`living town.*${['Cricket stadium', 'Race track'][n]}, with the name of Poha ${tag}`) }).waitFor()
+    await page.locator('.w-near').getByRole('button', { name: ['Cricket stadium', 'Race track'][n] }).click() // the town shows it as a whole, and a tap on it opens its page
+    await page.waitForTimeout(1500)
+    const town = await page.locator('.w-near').boundingBox()
+    await page.mouse.click(town.x + town.width / 2, town.y + town.height / 2)
+    await page.waitForURL(`**/world/place/${['cricket', 'track'][n]}`)
   }))
 
   for (const [v, card, first, start] of [['boats', /^Snake boats.*From/, [/Backwater Arrow/, /Lotus Crew/], 'Race'], ['rally', /^Mountain rally.*From/, [/Glacier Blue/, /Red Pass/], 'Drive']]) {
@@ -1095,13 +1102,13 @@ for (const screen of Object.keys(screens)) {
     await end.getByRole('button', { name: 'Back to the team' }).click()
     await page.getByText(/^[01] of 1 matches won/).waitFor()
   }))
-  test(`${screen}: startsy world: a racing team in Shillong, from the map: bought, trained, one race, the table, and on its founder's page`, () => withPage(screen, async (page) => {
+  test(`${screen}: startsy world: a racing team in Shillong: bought, trained, one race, the table, and on its founder's page`, () => withPage(screen, async (page) => {
     const who = screen === 'phone' ? 'founder5' : 'founder1', team = screen === 'phone' ? 'Titan Ring' : 'Monochrome', name = `Hill ${tag}`.slice(0, 20)
     await giveStartup(who, { biz: 'snacks', name: `Momo ${tag}`, city: 'shillong', days: 2, purse: 9e9 })
     await guided(page)
     await uiLogin(page, `${who}@example.com`)
-    await page.goto('/world/india')
-    await page.getByRole('button', { name: 'Race track in Shillong' }).click()
+    await page.goto('/world/life')
+    await page.getByRole('button', { name: /^Race track.*From/ }).click()
     await page.waitForURL(/place\/track/)
     await fits(page)
     await page.getByRole('button', { name: new RegExp(team) }).click()
