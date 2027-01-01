@@ -87,7 +87,7 @@ As of **2027-01-02**. What exactly is live: `git log -1 origin/production-web`, 
 
 | What | Live | Only on a development branch |
 |---|---|---|
-| Website and server | PR #56 (2027-01-02): startsy world with 13 attractions across India where one's own money earns (section 8, "Attractions") | nothing |
+| Website and server | PR #56 (2027-01-02): startsy world with 13 attractions across India where one's own money earns (section 8, "Attractions") | the attractions off the map of India, and each as a large part of its city in the pixels of the town |
 | Android app | version 1.1.0 (PR #35, 2026-12-21, APK build 20ff9bbc) | founder or builder, never both, at sign-up and in Settings. Look at it on the emulator before the next APK; until then the app's second tick gets "Pick one" |
 
 Releases so far (the full list with descriptions: the closed pull requests on GitHub):
@@ -333,7 +333,7 @@ Startups with the same business in the same city share its customers, and the be
 
 #### Attractions
 
-Founder, 2027-01-01: places of India where money of one's own earns like a billionaire's. Each stands in its city, large on the map of India and as a card in Life, and has a page of its own (`/world/place/<id>`).
+Founder, 2027-01-01: places of India where money of one's own earns like a billionaire's. Each has whole blocks of its city (below, "In the city"), a card in Life and a page of its own (`/world/place/<id>`).
 Who owns what shows in the season's table, on the founder's page and in net worth. One after the other, each finished before the next:
 
 | Place | State |
@@ -348,7 +348,7 @@ Who owns what shows in the season's table, on the founder's page and in net wort
 | Diamond house, Surat: buy a rough stone, pick the cut, sell it or keep it | built |
 | Snake boats, Kochi (8 crews), and mountain rally, Leh (8 teams): a race for all at once, like the race track (`races.js`) | built |
 | Art auction, Kolkata: 16 pieces, each there once (`art.js`, `Auction.jsx`) | built |
-| A company's name on the race track or a stadium for seven days, here and on the map of India (`art.js`) | built |
+| A company's name on the race track or a stadium for seven days, on its page and on its gate in the city (`art.js`) | built |
 
 **A team** (rules and every number in `venues.js`): one for each founder and sport, one owner for each team. Five parts to train. A match is four parts with a decision between them; the clue is in the question.
 Three matches in a row, then one every four hours. Prize money comes from the game, never from another player. Good results lift the form, and form decides whether a day pays or costs; what comes in waits for a week. Training, a match and a sale
@@ -360,7 +360,9 @@ the full amount, a third half. Two of a kind that feel well have a young one aft
 the collector one's money stays until the hammer, and a higher bid costs only the difference. At most three pieces for each
 founder; one earns 4% of its worth a real day and brings 75% when sold, and then it can come up again. The money goes to the house, never to another player.
 **Only the server decides** (`services/world/venues.js`, the field `venues` of a record): a browser gets the question, never the seed or what an answer brings. Whoever has a startup pays and is paid by a letter (`venue`) that opens by itself.
-**Pictures:** `node scripts/venue-art.mjs <name>` on a PC with a graphics card; long work is lost by the card without a word, so `render.mjs` does it in short pieces and checks each; a heavy place is drawn in bands (`split`).
+**In the city** (founder, 2027-01-02: not on the map of India; pixels like the town, in true proportion, in a corner of the city, and no sea in the middle of it): `art/districts.js` draws each in code on four to nine blocks (`SITE`), at the scale
+of the houses and in the light of the hour. Streets end there, houses and walkers stay out, the town grows until it fits. The casinos lie by the beach, the dives and the lagoon of the snake boats in the sea. The button with its name below the town goes there; a tap on it opens its page.
+**Pictures** (for its page and its card, not for the town): `node scripts/venue-art.mjs <name>` on a PC with a graphics card; long work is lost by the card without a word, so `render.mjs` does it in short pieces and checks each; a heavy place is drawn in bands (`split`).
 
 #### Taxes
 
@@ -484,7 +486,7 @@ Friends -> Deals (founder, 2026-12-30). One startup's product runs inside anothe
 | `web-backend/src/services/world/` | What needs the database: `games.js` records in memory, `play.js` opening, saving and starting over, `board.js` what is public, `market.js` who shares a city with whom, `crew.js` job offers, beginning and leaving, `together.js` one startup played by several, `letters.js` cheers, deals, invitations, presents and the fund, `firms.js` buying companies, `garage.js` several companies and switching, `presents.js` things given to somebody else, `venues.js`, `sights.js` and `art.js` the attractions, `stakes.js` buying back parts, `payouts.js` paying out together, `deals.js` deals between startups, `economy.js` the owner's log |
 | `web-backend/src/routes/world.js`, `admin-world.js` | The addresses |
 | `web-backend/src/models/WorldGame.js` | One record per member: the startup (`game`), what stays (`me`), letters, deals, the job they have (`job`), offers made, the companies that wait (`garage`). A company that its co-founders play without the founder has a record of its own with `boss`, the founder's id: it is no member and is left out of every count |
-| `website/src/world/` | The web app: `store.js` the game in the browser, `Layout.jsx` the frame and everything that opens over a page, `pages/`, `Crew.jsx` co-founders, `Deals.jsx` deals, `Firms.jsx` buying companies and switching, `Deck.jsx` the slides, `Stake.jsx` who owns it and buying back, `Money.jsx` where the money goes, `Payout.jsx`, `pages/Life.jsx`, `pages/Place.jsx` an attraction, `Race.jsx` the live race, `Rivals.jsx` competition, `City.jsx` a city, `Books.jsx` the books, `ui.jsx`, `world.css`, `terms.js` the words behind the small i, `steps.js` goals in words, `coach.js` Dot's tips, `art/` every picture, drawn in code (`art/city.js` the living city, up to 2.25 times as wide and high as a small one, `art/street.js` the street with what founders own, `art/owned.js` how those pictures and names lie over the pixels, `art/life.js` the things to buy; their pictures are drawn again with `node scripts/life-art.mjs` from `website/scripts/life-art/`) |
+| `website/src/world/` | The web app: `store.js` the game in the browser, `Layout.jsx` the frame and everything that opens over a page, `pages/`, `Crew.jsx` co-founders, `Deals.jsx` deals, `Firms.jsx` buying companies and switching, `Deck.jsx` the slides, `Stake.jsx` who owns it and buying back, `Money.jsx` where the money goes, `Payout.jsx`, `pages/Life.jsx`, `pages/Place.jsx` an attraction, `Race.jsx` the live race, `Rivals.jsx` competition, `City.jsx` a city, `Books.jsx` the books, `ui.jsx`, `world.css`, `terms.js` the words behind the small i, `steps.js` goals in words, `coach.js` Dot's tips, `art/` every picture, drawn in code (`art/city.js` the living city, up to 2.25 times as wide and high as a small one, `art/districts.js` the attractions as parts of their cities, `art/street.js` the street with what founders own, `art/owned.js` how those pictures and names lie over the pixels, `art/life.js` the things to buy; their pictures are drawn again with `node scripts/life-art.mjs` from `website/scripts/life-art/`) |
 | `website/src/world/light.jsx`, `light.css` | The parts other pages of startsy use (Home, profiles, front page, waiting place). They never load the rules, which are three times as big |
 | `website/src/pages/admin/World*.jsx`, `Fund.jsx` | The control room |
 
@@ -739,6 +741,7 @@ labels, purple, uppercase tracked labels or exclamation marks.
 | 2026-12-30 | startsy world: deals made anew. One's product runs in the other's company for a negotiable share of every sale, one connection for each kind of business; it runs until somebody ends it, one real day before |
 | 2026-12-31 | startsy world: Life shows one's things in the living city instead of a list, sharper, with many more things and groups; they can be given to others; companies can be bought with one's own money; taxes after India's; a city opens only when it is the only one left in sight, and the town zooms with two fingers; zooming out never leaves the town, the button "India" does; a town grows with its startups and with what founders own; what founders own shows to everybody on every page with a town or the map, with the owner's username; a startup of the game that somebody has bought has that one owner, and all companies of a founder show, not only the one they play; whose something is shows only after a tap on it; 33 cars that look like real ones, realistic and not like a cartoon, with made-up names |
 | 2027-01-01 | startsy world: attractions in the cities where one's own money earns: a race track, two stadiums, a zoo, casinos and eight more (section 8); the best pictures possible, shown on every page; each finished and pushed before the next |
+| 2027-01-02 | startsy world: no attractions on the map of India; in its city each is a large district at the edge, in the town's pixels and in true proportion, and the sea stays at the edge of a city |
 | 2026-12-16 | One server for the app and the website (`web-backend/`); the old app server, its admin panel and code removed; old app server suspended the same day; old app database `startsy` kept for now |
 
 ---
