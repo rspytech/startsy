@@ -962,6 +962,29 @@ for (const screen of Object.keys(screens)) {
     await page.getByText(words.slice(0, 40), { exact: false }).first().waitFor()
   }))
 
+  test(`${screen}: startsy world: the zoo: an animal bought and named, collected, fed, and sold`, () => withPage(screen, async (page) => {
+    const phone = screen === 'phone', who = phone ? 'founder2' : 'builder3', name = `Moti ${tag}`.slice(0, 20), email = `${who}@example.com`
+    await giveStartup(who, { biz: 'snacks', name: `Chana ${tag}`, city: 'pune', days: 2, purse: 9e9 })
+    await guided(page)
+    await uiLogin(page, email)
+    await page.goto('/world/life')
+    await page.getByRole('button', { name: /^Zoo.*From/ }).click()
+    await page.getByRole('button', { name: /^Lion/ }).click()
+    await page.getByLabel('Its name').fill(name)
+    await page.getByRole('button', { name: /^Pay/ }).click()
+    await page.getByRole('button', { name }).first().waitFor()
+    await sideDoor(`/world-team?email=${email}&id=zoo&hours=48`)
+    await page.reload()
+    await page.getByRole('button', { name: 'Collect' }).click()
+    await page.getByText(/on your own account/).waitFor()
+    await page.getByRole('button', { name: /^Feed/ }).click()
+    await page.getByText('Everybody has eaten well.').waitFor()
+    await fits(page)
+    await page.getByRole('button', { name }).first().click()
+    await page.getByRole('dialog', { name }).getByRole('button', { name: /^Sell for/ }).click()
+    await page.getByText(/^Sold for/).waitFor()
+  }))
+
   test(`${screen}: startsy world: a team in a stadium: bought from Life, one match with its score, and the result`, () => withPage(screen, async (page) => {
     const phone = screen === 'phone', who = phone ? 'founder2' : 'builder3', name = `Eleven ${tag}`.slice(0, 20)
     await giveStartup(who, { biz: 'snacks', name: `Momo ${tag}`, city: 'mumbai', days: 2, purse: 9e9 })

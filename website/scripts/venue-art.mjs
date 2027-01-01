@@ -23,6 +23,12 @@ const DRAW = {
       const [big, small] = await shoot('kit', { w: 1000, h: 900, rays: 260, smaller: [300], quality: 0.88, lens: 1, room: 1, eye: [3.3, -0.85, 0.95], aim: [0, turn * 0.03, 0.43], fov: 0.315, ...k }); put(`car-${id}.webp`, big) /* as the cars are called, so that one name fits every place */; put(`car-${id}-s.webp`, small)
       const [strip] = await shoot('player', { w: 54 * 64, h: 84, rays: 90, lens: 3, px: 27, at: [27, 72], size: 2, ...k }); put(`run-${id}.webp`, strip) }
   },
+  zoo: async () => place('zoo', { ...GROUND, split: 4, tile: 60, hi: [5, 5, 3.4], h: 1440, at: [1000, 760] }, (await import('./venue-art/zoo.mjs')).plan()),
+  animals: async () => { // each animal in the studio, and small from eight sides in four steps, for the walks in the zoo
+    for (const [pat, id] of ['deer', 'yak', 'redpanda', 'bear', 'zebra', 'giraffe', 'leopard', 'tiger', 'lion', 'rhino', 'elephant'].entries()) { if (process.argv[3] && !process.argv[3].split(',').includes(id)) continue; const k = { pat, lo: [-1.7, -1.7, -0.01], hi: [1.7, 1.7, 2.3] }, high = id === 'giraffe' || id === 'deer'
+      const [big, small] = await shoot('animal', { w: 960, h: 800, rays: 240, smaller: [300], quality: 0.88, lens: 1, room: 1, eye: [3.9, -3.3, 1.5], aim: [0.02, 0, high ? 0.92 : 0.64], fov: high ? 0.44 : 0.35, ...k }); put(`it-${id}.webp`, big); put(`it-${id}-s.webp`, small)
+      const [strip] = await shoot('animal', { w: 84 * 32, h: 96, rays: 90, lens: 3, px: id === 'redpanda' ? 25 : 30, at: [42, 78], size: 2, ...k }); put(`walk-${id}.webp`, strip) }
+  },
   race: async () => { // the racing car of Life (life.js), for the shop and turned for the town; scripts/venue-art/race.py makes them ready for the game
     const car = { cA: lin('#d8060f'), cB: lin('#1a1a1c'), cC: lin('#f4f2ea'), pat: 0, lo: [-3.2, -3.2, -0.01], hi: [3.2, 3.2, 1.2], lens: 0, rays: 200, size: 3, quality: 1 }
     for (const [name, k, turn] of [['race', 11, 0], ['race-1', 7, Math.PI / 2]]) put(`${name}.webp`, (await shoot('racer', { ...car, w: 60 * k, h: 38 * k, px: 7.4 * k, at: [30 * k, 21 * k], turn }))[0])

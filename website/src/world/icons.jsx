@@ -7,7 +7,7 @@ import {
   Lock, Mail, Map, MapPin, Megaphone, Menu, MessageCircleHeart, MicVocal, Milk, Minus, Moon, Newspaper, Orbit, Package, PackageCheck, PartyPopper, PawPrint, Pencil, Pill, Plane, Plug, PlugZap, Plus, Popcorn, Presentation, Printer,
   Projector, QrCode, Refrigerator, Rocket, RotateCcw, Route, Satellite, Scale, Scissors, Search, Send, Server, Settings, Share2, Shield, Shirt, ShoppingBag, ShoppingBasket, SlidersHorizontal, Smartphone, Smile, Snowflake, Soup, SprayCan,
   Sprout, Stamp, Star, Stethoscope, Store, Sun, Tag, TestTube, Theater, Thermometer, ThermometerSun, Ticket, Toilet, Tornado, TrainFront, TrendingDown, TrendingUp, TriangleAlert, Trophy, Truck, Umbrella,
-  University, UserRound, UsersRound, UtensilsCrossed, UtilityPole, Vault, Vibrate, Video, Volleyball, Volume2, Warehouse, Waves, Wheat, Wifi, WifiOff, Wrench, X, Zap, ZapOff, createLucideIcon,
+  University, UserRound, UsersRound, UtensilsCrossed, UtilityPole, Vault, Vibrate, Video, Volleyball, Volume2, Warehouse, Waves, Wheat, Wifi, WifiOff, Wrench, X, Zap, ZapOff, createLucideIcon, Film, Anchor, Dices, Palette,
 } from 'lucide-react'
 
 const own = (name, ...parts) => createLucideIcon(name, parts.map(([tag, a], i) => [tag, { ...a, key: String(i) }]))
@@ -47,7 +47,7 @@ const ICON = {
   letter: Mail, link: Link, lock: Lock, loo: Toilet, map: Map, metal: Anvil, mic: MicVocal, milk: Milk, minus: Minus, model: Model, moon: Moon, mushroom: Mushroom, news: Newspaper, offline: WifiOff,
   pack: PackageCheck, paddle: Paddle, panel: Panel, paper: FileUser, paw: PawPrint, pen: Pencil, people: UsersRound, person: UserRound, phone: Smartphone, pill: Pill, pin: MapPin, plane: Plane, plant: Factory,
   plug: Plug, plus: Plus, posters: Poster, pot: CookingPot, press: Newspaper, printer: Printer, qr: QrCode, quake: Activity, rain: CloudRain, rickshaw: Rickshaw, right: ChevronRight, ring: Gem, road: Route, robot: Bot,
-  rocket: Rocket, sachet: Sun, safe: Vault, satellite: Satellite, scale: Scale, scissors: Scissors, scooter: Scooter, search: Search, seed: Sprout, seminars: Presentation, send: Send, serum: FlaskConical,
+  anchor: Anchor, gem: Gem, dice: Dices, palette: Palette, film: Film, rocket: Rocket, sachet: Sun, safe: Vault, satellite: Satellite, scale: Scale, scissors: Scissors, scooter: Scooter, search: Search, seed: Sprout, seminars: Presentation, send: Send, serum: FlaskConical,
   server: Server, shake: Handshake, share: Share2, shield: Shield, shop: Store, skin: Shirt, smile: Smile, sneaker: Sneaker, snow: Snowflake, social: MessageCircleHeart, sock: Socks, soil: Layers, sound: Volume2,
   stage: Theater, stamp: Stamp, star: Star, sun: Sun, swap: ArrowLeftRight, tag: Tag, tick: Check, ticket: Ticket, tiffin: UtensilsCrossed, train: TrainFront, trophy: Trophy, truck: Truck,
   umbrella: Umbrella, undo: RotateCcw, up: TrendingUp, wifi: Wifi, world: Earth, wrench: Wrench,

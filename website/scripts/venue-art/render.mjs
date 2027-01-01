@@ -20,17 +20,17 @@ async function open() {
       for (const k of ['MIN', 'MAG']) g.texParameteri(g.TEXTURE_2D, g[`TEXTURE_${k}_FILTER`], g.LINEAR); for (const k of ['S', 'T']) g.texParameteri(g.TEXTURE_2D, g[`TEXTURE_WRAP_${k}`], g.CLAMP_TO_EDGE); g.uniform1i(u('plan'), 0)
     }
     window.size = (w, h) => { g.canvas.width = w; g.canvas.height = h }
-    window.some = async ({ w, h, from, rays, ...o }) => { // so many rays for every point, added up. Long pieces of work are forgotten by the graphics card without a word, so they come in short ones, and an empty one is done again
+    window.some = async ({ w, h, from, rays, tile: T = 125, ...o }) => { // so many rays for every point, added up. Long pieces of work are forgotten by the graphics card without a word, so they come in short ones, and an empty one is done again
       const f = g.createFramebuffer(), x = g.createTexture(); g.activeTexture(g.TEXTURE5); g.bindTexture(g.TEXTURE_2D, x); g.texStorage2D(g.TEXTURE_2D, 1, g.RGBA32F, w, h); g.bindFramebuffer(g.FRAMEBUFFER, f); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, x, 0)
       g.viewport(0, 0, w, h); g.disable(g.SCISSOR_TEST); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT); g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE); g.enable(g.SCISSOR_TEST); g.uniform2f(u('res'), w, h); g.uniform1i(u('spp'), 1)
       for (const k in o) { const v = o[k]; if (Array.isArray(v)) g[`uniform${v.length}fv`](u(k), v); else if (['lens', 'room', 'pat'].includes(k)) g.uniform1i(u(k), v); else g.uniform1f(u(k), v) }
-      const T = 125; for (let n = 0; n < rays; n++) { g.uniform1f(u('seed'), from + n + 1); for (let y = 0; y < h; y += T) for (let a = 0; a < w; a += T) { g.scissor(a, y, T, T); g.drawArrays(g.TRIANGLES, 0, 3); g.finish() } await new Promise((r) => setTimeout(r)) }
+      for (let n = 0; n < rays; n++) { g.uniform1f(u('seed'), from + n + 1); for (let y = 0; y < h; y += T) for (let a = 0; a < w; a += T) { g.scissor(a, y, T, T); g.drawArrays(g.TRIANGLES, 0, 3); g.finish() } await new Promise((r) => setTimeout(r)) }
       const a = new Float32Array(w * h * 4); g.readPixels(0, 0, w, h, g.RGBA, g.FLOAT, a); g.deleteTexture(x); g.deleteFramebuffer(f)
       let top = 0; for (let k = 3; k < a.length; k += 4) top = Math.max(top, a[k]); return top > rays * 0.9 ? a : null
     }
     window.shoot = async ({ w, h, rays, smaller = [], expo = 0.72, quality = 0.9, ...o }) => {
       const a = new Float32Array(w * h * 4), EACH = 10; window.size(w, h)
-      for (let n = 0, bad = 0, each = EACH; n < rays;) { const k = Math.min(each, rays - n), got = await window.some({ w, h, from: n, rays: k, ...o }); if (!got) { each = Math.max(1, each >> 1); if (++bad > 20) throw new Error('nothing in the picture'); continue } for (let i = 0; i < a.length; i++) a[i] += got[i]; n += k }
+      for (let n = 0, bad = 0, each = EACH; n < rays;) { const k = Math.min(each, rays - n), got = await window.some({ w, h, from: n, rays: k, ...o }); if (!got) { each = Math.max(1, each >> 1); if (g.isContextLost()) throw new Error('the graphics card gave up: a smaller `tile`'); if (++bad > 20) throw new Error('nothing in the picture'); continue } for (let i = 0; i < a.length; i++) a[i] += got[i]; n += k }
       const tone = (v) => { const q = v * expo; return 255 * Math.min(1, ((q * (2.51 * q + 0.03)) / (q * (2.43 * q + 0.59) + 0.14)) ** (1 / 2.2)) }, out = new ImageData(w, h)
       for (let y = 0; y < h; y++) for (let c = 0; c < w; c++) { const s = ((h - 1 - y) * w + c) * 4, d = (y * w + c) * 4, k = a[s + 3] / rays; if (k > 0.004) { for (let n = 0; n < 3; n++) out.data[d + n] = tone(a[s + n] / rays / k); out.data[d + 3] = 255 * Math.min(1, k) } }
       const C = new OffscreenCanvas(w, h); C.getContext('2d').putImageData(out, 0, 0)
@@ -45,6 +45,14 @@ const DAY = { sun: [0.25, -0.72, 0.62], sunlight: [3.5, 2.95, 2.2], skyTop: [0.3
 export async function shoot(name, o, plan) { // o: w, h, rays, smaller: [other widths], and what scene.glsl asks for. plan: a square of numbers (Float32Array, 4 to a point)
   shop ??= await open(); const s = { ...DAY, ...o }, n = Math.hypot(...s.sun); s.sun = s.sun.map((v) => v / n)
   await shop.p.evaluate(([name, src, plan]) => window.place(name, src, plan), [name, text('scene.glsl').replace('//PLACE', text(`${name}.glsl`)), plan && Buffer.from(plan.buffer).toString('base64')])
-  return (await shop.p.evaluate((x) => window.shoot(x), s)).map((x) => Buffer.from(x, 'base64'))
+  const done = (all) => all.map((x) => Buffer.from(x, 'base64')), { split, smaller = [], quality = 0.9, ...one } = s
+  if (!split) return done(await shop.p.evaluate((x) => window.shoot(x), s))
+  const parts = [], high = one.h / split // a heavy place in bands, each in a browser of its own, because the card gives up on the whole
+  for (let k = 0; k < split; k++) { if (k) { await close(); shop = null; await shoot(name, { ...o, split: 0, w: 8, h: 8, rays: 1, smaller: [] }, plan).catch(() => {}) } parts.push((await shop.p.evaluate((x) => window.shoot(x), { ...one, h: high, at: [one.at[0], one.at[1] - k * high], quality: 1 }))[0]) }
+  return done(await shop.p.evaluate(async ({ parts, w, h, high, smaller, quality }) => {
+    const C = new OffscreenCanvas(w, h), g = C.getContext('2d'), out = []; for (const [k, x] of parts.entries()) g.drawImage(await createImageBitmap(await (await fetch(`data:image/webp;base64,${x}`)).blob()), 0, k * high)
+    for (const to of [w, ...smaller]) { const q = new OffscreenCanvas(to, Math.round((h * to) / w)), c = q.getContext('2d'); c.imageSmoothingQuality = 'high'; c.drawImage(C, 0, 0, q.width, q.height); const b = new Uint8Array(await (await q.convertToBlob({ type: 'image/webp', quality })).arrayBuffer()); let r = ''; for (let n = 0; n < b.length; n += 32768) r += String.fromCharCode(...b.subarray(n, n + 32768)); out.push(btoa(r)) }
+    return out
+  }, { parts, w: one.w, h: one.h, high, smaller, quality }))
 }
 export const close = () => shop?.b.close()

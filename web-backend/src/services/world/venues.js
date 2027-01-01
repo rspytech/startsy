@@ -8,6 +8,8 @@ import { cardsById } from "../shape.js";
 import { allVenues, show, tell } from "./board.js";
 import { gameFor, touch } from "./games.js";
 import { letterFor, note, post, say } from "./letters.js";
+import { grow, sightDo, viewOf } from "./sights.js";
+import { earnedIn, isOpen, worthIn } from "../../world/sights.js";
 
 const plays = (d) => d.game && !d.game.over && !d.job; // then their own account is in a game that a browser plays too, and money reaches it as a letter
 const pocket = (d) => Math.max(0, Math.floor(purseOf(plays(d) ? d.game.me : d.game?.me || d.me) + d.letters.flatMap((l) => l.does).reduce((n, x) => n + (x[0] === "purse" && x[1] < 0 ? x[1] : x[0] === "firm" && x[8] ? -x[6] : 0), 0))); // less what is paid already, in a letter that isn't open yet
@@ -39,9 +41,9 @@ async function sweep(v) { // whoever hasn't looked after their team for two week
   for (const [id, t] of allVenues(v)) if (Date.now() - t.seen > R.GONE * R.DAY) {
     const d = await gameFor(id), own = d.venues?.[v];
     if (!own || Date.now() - own.seen <= R.GONE * R.DAY) continue;
-    const got = Math.round(R.worthOf(v, own) * R.BACK);
-    d.venues = { ...d.venues, [v]: undefined }; move(d, got, own.name); show(d); touch(d, true);
-    note(id, "world_team", null, `${own.name} was sold for ${num(got)} S bills, because nobody had looked after it for two weeks. The money is on your own account.`);
+    const team = R.isTeam(v), got = Math.round(team ? R.worthOf(v, own) * R.BACK : worthIn(v, own, Date.now()) * (R.VENUES[v].back || 0.5)), what = team ? own.name : `What you had at the ${R.VENUES[v].name.toLowerCase()}`;
+    d.venues = { ...d.venues, [v]: undefined }; move(d, got, team ? own.name : R.VENUES[v].name); show(d); touch(d, true);
+    note(id, "world_team", null, `${what} was sold for ${num(got)} S bills, because nobody had looked after it for two weeks. The money is on your own account.`);
   }
 }
 
@@ -55,6 +57,11 @@ const next = (v, t, table) => { const x = R.VENUES[v].kind !== "race" && table &
 const mine = (v, t, table, at = Date.now()) => t && { ...t, play: match(v, t), skills: R.skills(v, t), power: R.powerOf(v, t), costs: t.lv.map((_, i) => R.stepCost(v, t, i)), worth: R.worthOf(v, t), form: R.formAt(t, at), ready: R.readyAt(t, at), day: R.perDay(v, t, at), till: R.earned(v, t, at), ...next(v, t, table) };
 export async function view(me, v, more = {}) {
   await sweep(v);
+  if (!R.isTeam(v)) {
+    const d = me && (await gameFor(me._id)), born = grow(v, d?.venues?.[v]);
+    if (born.length) { show(d); touch(d, true); }
+    return { ...(await viewOf(me, v, d)), ...(born.length && { born: born.map((x) => x.name) }), ...(d && !plays(d) && { me: d.game?.me || d.me }), ...more };
+  }
   const d = me && (await gameFor(me._id)), week = R.weekOf(Date.now()), t = d?.venues?.[v], last = t && season(d, v);
   if (last) { show(d); touch(d, true); }
   const table = tableOf(v, week), people = me ? await cardsById(table.map((x) => x.by).filter(Boolean)) : new Map();
@@ -62,7 +69,8 @@ export async function view(me, v, more = {}) {
 }
 export async function overview(me) { // what somebody owns in all of them, for Life
   const d = await gameFor(me._id), out = {};
-  for (const v in R.VENUES) { const t = d.venues?.[v]; if (t) { const m = mine(v, t); out[v] = { team: t.team, name: t.name, worth: m.worth, till: m.till, ready: Math.floor(m.ready) }; } }
+  for (const v in R.VENUES) { const t = d.venues?.[v]; if (t && !R.isTeam(v)) out[v] = { n: t.list.length, name: t.list.length ? `${t.list.length} ${t.list.length > 1 ? R.VENUES[v].many : R.VENUES[v].one}` : "", worth: Math.round(worthIn(v, t, Date.now())), till: earnedIn(v, t, Date.now()), ready: t.list.filter((x) => isOpen(x) && x.open <= Date.now()).length };
+    else if (t) { const m = mine(v, t); out[v] = { team: t.team, name: t.name, worth: m.worth, till: m.till, ready: Math.floor(m.ready) }; } }
   return out;
 }
 
@@ -115,11 +123,13 @@ const DO = {
     return { got, letter: move(d, got, t.name) };
   },
 };
+Object.assign(DO, sightDo({ pays, move }));
 const own = (d, v) => { const t = d.venues?.[v]; if (!t) throw say("That isn't yours.", 404); return t; };
 export async function act(me, v, [what, ...rest]) {
-  const d = await gameFor(me._id), before = d.venues?.[v];
+  const d = await gameFor(me._id), before = d.venues?.[v], team = R.isTeam(v);
+  if (["take", "open", "feed", "gather", "away"].includes(what) === team) throw say("That doesn't go here.");
   if (d.letters.some((l) => l.kind === "venue" && l.does[0]?.[1] < 0 && Date.now() - l.at > 2 * 60_000)) throw say("Your last payment is still on its way. Open your letters first."); // or somebody could spend the same money twice
-  if (before && Date.now() - before.till > 6 * R.DAY) { const sum = R.earned(v, before, Date.now()); if (sum > 0 && what !== "collect") { before.till = Date.now(); move(d, sum, before.name); } } // nothing is lost for whoever forgets to collect
+  if (team && before && Date.now() - before.till > 6 * R.DAY) { const sum = R.earned(v, before, Date.now()); if (sum > 0 && what !== "collect") { before.till = Date.now(); move(d, sum, before.name); } } // nothing is lost for whoever forgets to collect
   const out = DO[what](d, v, ...rest) || {};
   if (d.venues?.[v]) d.venues[v].seen = Date.now();
   show(d); touch(d, true);

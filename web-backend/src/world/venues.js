@@ -4,16 +4,19 @@
 import { hash } from "./numbers.js";
 import { CLUBS, ELEVENS, OVERS, PLAYS } from "./matches.js";
 import { RACE, TEAMS } from "./racing.js";
+import { SIGHTS } from "./sights.js";
 
 export const VENUES = {
   track: { name: "Race track", city: "shillong", icon: "flag", say: "Own a racing team. Win in the hills.", team: "racing team", kind: "race", match: "race", matches: "races", win: "Race", teams: TEAMS, parts: ["Engine", "Aero", "Tyres", "Pit crew", "Driver"], cases: RACE, points: [10, 8, 6, 5, 4, 3, 2, 1, 0, 0, 0], pace: 0.3 },
   cricket: { name: "Cricket stadium", city: "mumbai", icon: "trophy", say: "Own a team. Chase the target by the sea.", team: "cricket team", kind: "cricket", match: "match", matches: "matches", win: "Play", teams: ELEVENS, parts: ["Openers", "Big hitters", "Fast bowlers", "Spinners", "Fielding"], cases: OVERS, points: [2, 1, 0], pace: 0.07 },
   football: { name: "Football stadium", city: "guwahati", icon: "trophy", say: "Own a club. Fill the stands by the river.", team: "football club", kind: "football", match: "match", matches: "matches", win: "Play", teams: CLUBS, parts: ["Attack", "Midfield", "Defence", "Keeper", "Fitness"], cases: PLAYS, points: [3, 1, 0], pace: 0.09 },
+  zoo: SIGHTS.zoo,
 };
+export const isTeam = (v) => !!VENUES[v]?.teams; // the others are in sights.js
 export const DAY = 864e5, REST = 4 * 36e5, FRESH = 3; // a team can play three matches in a row, and is ready for one more after every four hours
 export const UPKEEP = 0.035, FIXED = 0.03, FAME = 0.07, WEEK = 7; // each real day, in parts of what the team is worth: wages and travel, what comes in anyway, what comes on top in top form
 export const BACK = 0.8, GONE = 14, TITLE = 0.08, STEP = 3, TOP = 98; // what selling brings; days without a visit until the team is sold; the prize of the season; how much one step of training adds, and where it ends
-export const fromPrice = (v) => Math.min(...(VENUES[v].teams.map((t) => t[4]))); // the cheapest beginning
+export const fromPrice = (v) => Math.min(...(VENUES[v].teams?.map((t) => t[4]) || VENUES[v].things.map((t) => t[2]))); // the cheapest beginning
 export const teamOf = (venue, id) => VENUES[venue]?.teams.find((t) => t[0] === id);
 export const skills = (v, t) => VENUES[v].parts.map((_, i) => Math.min(TOP, teamOf(v, t.team)[5] + [3, -2, 1, -3, 1][i] + STEP * t.lv[i]));
 export const powerOf = (v, t) => { const all = skills(v, t); return Math.round(all.reduce((a, b) => a + b, 0) / all.length); };

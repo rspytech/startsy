@@ -4,10 +4,11 @@ import { useEffect, useState } from 'react'
 import { Link, Navigate, useOutletContext, useParams } from 'react-router-dom'
 import { Spinner } from '../../components/ui'
 import { CITY, purseOf } from '../../../../web-backend/src/world/engine.js'
-import { BACK, PLANS, STEP, VENUES, teamOf } from '../../../../web-backend/src/world/venues.js'
+import { BACK, PLANS, STEP, VENUES, isTeam, teamOf } from '../../../../web-backend/src/world/venues.js'
 import { Account } from '../Crew'
 import Duel from '../Duel'
 import Race from '../Race'
+import Sight from '../Sight'
 import { num, real } from '../format'
 import { sound } from '../sound'
 import { S, mine as own, useWorld } from '../store'
@@ -81,7 +82,7 @@ function Season({ v, x }) {
 
 export default function Place() {
   const { id: v } = useParams()
-  return !VENUES[v] ? <Navigate to="/world/life" replace /> : <Team key={v} v={v} />
+  return !VENUES[v] ? <Navigate to="/world/life" replace /> : isTeam(v) ? <Team v={v} /> : <Sight v={v} />
 }
 function Team({ v }) {
   const V = VENUES[v], { toast, open: tell } = useOutletContext(), { x, act, error } = useVenue(v), m = x?.mine

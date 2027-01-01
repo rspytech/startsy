@@ -67,14 +67,14 @@ export default function Dots({ mine, cities, home = [], news, tips = [], picked,
     cancelAnimationFrame(run.current)
     const from = now.current.look, t0 = performance.now()
     if (still()) return setLook(to)
-    run.current = requestAnimationFrame(function step(t) { const k = Math.min(1, (t - t0) / 320), e = 1 - (1 - k) ** 4, mid = (key) => from[key] + (to[key] - from[key]) * e; setLook({ zoom: mid('zoom'), dx: mid('dx'), dy: mid('dy') }); if (k < 1) run.current = requestAnimationFrame(step) })
+    run.current = requestAnimationFrame(function step(t) { const k = Math.min(1, Math.max(0, t - t0) / 320), e = 1 - (1 - k) ** 4, mid = (key) => from[key] + (to[key] - from[key]) * e; setLook({ zoom: mid('zoom'), dx: mid('dx'), dy: mid('dy') }); if (k < 1) run.current = requestAnimationFrame(step) })
   }, [])
 
   useLayoutEffect(() => { now.current = { at, look, w, h, home, news, picked } })
   useEffect(() => { const el = box.current, ro = new ResizeObserver(() => setSize({ w: el.clientWidth, h: el.clientHeight })); ro.observe(el); return () => { ro.disconnect(); cancelAnimationFrame(run.current) } }, [])
   useEffect(() => { // the lights come on once
     if (still()) return
-    const t0 = performance.now(); let id = requestAnimationFrame(function step(t) { const k = Math.min(1, (t - t0) / 900); setLit(k); if (k < 1) id = requestAnimationFrame(step) })
+    const t0 = performance.now(); let id = requestAnimationFrame(function step(t) { const k = Math.min(1, Math.max(0, t - t0) / 900); setLit(k); if (k < 1) id = requestAnimationFrame(step) })
     return () => cancelAnimationFrame(id)
   }, [])
   useEffect(() => { if (quiet) return; const id = setInterval(() => !document.hidden && live(), still() ? 1000 : 60); return () => clearInterval(id) }, [live, quiet])

@@ -91,6 +91,24 @@ test("a cricket team: the next opponent is known, a match is played against it, 
   assert.ok([0, 1, 2].includes(end.done.place)); assert.equal(end.done.points, [2, 1, 0][end.done.place]); assert.ok(end.done.prize > 0); assert.equal(end.mine.played, 1); assert.equal(end.done.foeName, first.foeName);
   await at("sell");
 });
+test("the zoo: animals bought and named, tickets in proportion to their care, food, a young one, a sale, and what others see", async () => {
+  const at = (who, ...what) => as(who)("/world/venue", { id: "zoo", do: what }), look = async (who) => (await as(who)("/world/venue?id=zoo")).data;
+  assert.equal((await as(null)("/world/venue?id=zoo")).data.mine, null);
+  for (const bad of [["take", "dragon"], ["take", "deer", "red"], ["buy", "deer"], ["open", 1], ["away", 9]]) assert.notEqual((await at(b, ...bad)).status, 200, bad.join());
+  const was = (await look(b)).me.purse, one = (await at(b, "take", "zebra", null, "Streaky")).data;
+  assert.equal(one.me.purse, was - 6 * crore); assert.equal(one.mine.list[0].name, "Streaky"); assert.equal(one.mine.day, 3e6); assert.equal(JSON.stringify(one).includes("seed"), false);
+  await at(b, "take", "zebra");
+  await door("/world-team?email=builder1@example.com&id=zoo&hours=48");
+  const later = (await look(b)).mine; assert.ok(later.till > 6e6 && later.till < 12e6, String(later.till)); assert.ok(later.list[0].care < 0.75); assert.ok(later.day < 6e6);
+  const fed = (await at(b, "feed")).data.mine; assert.ok(fed.list.every((x) => x.care > 0.99)); assert.ok(fed.till < 1000);
+  await door("/world-team?email=builder1@example.com&id=zoo&hours=30");
+  const young = await look(b); assert.equal(young.born.length, 1); assert.equal(young.mine.list.length, 3); assert.ok(young.mine.list[2].baby); assert.equal((await look(b)).born, undefined);
+  assert.equal((await look(a)).here.zebra, 3); assert.ok((await look(a)).best[0].username);
+  const before = (await look(b)).me.purse, sold = (await at(b, "away", 1)).data; assert.ok(sold.got === 4.8 * crore); assert.ok(sold.me.purse >= before + sold.got); assert.equal(sold.mine.list.length, 2);
+  assert.ok((await as(b)("/world/venues")).data.zoo.name === "2 animals");
+  await door("/world-restart"); assert.equal((await look(b)).mine.list.length, 2);
+  await door("/world-team?email=builder1@example.com&id=zoo&hours=340"); await look(a); assert.equal((await look(b)).mine, null);
+});
 test("a team nobody looks after is sold after two weeks, and its owner gets the money", async () => {
   await does(b, "buy", "mono"); const before = (await as(b)("/world/venue?id=track")).data.me.purse;
   await door("/world-team?email=builder1@example.com&id=track&hours=340");

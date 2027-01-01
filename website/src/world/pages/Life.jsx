@@ -27,7 +27,7 @@ function Sights() { // the attractions of India: what one owns there, or what it
     <section aria-labelledby="sights" className="space-y-2.5"><h2 id="sights" className="px-1 font-display text-lg">Attractions</h2>
       <ul className="grid grid-cols-2 gap-2.5">{Object.entries(VENUES).map(([v, V]) => { const t = own[v]; return (
         <li key={v} className="min-w-0 only:col-span-2"><button type="button" onClick={() => { sound('open'); navigate(`/world/place/${v}`) }} className="w-box flex h-full w-full flex-col px-3 pb-3 pt-2 text-left"><img src={venueArt(`${v}-s`)} alt="" className="mx-auto h-32 object-contain" /><span className="mt-1.5 block font-display leading-tight">{V.name}</span><span className="block text-[0.8125rem] text-muted">{CITY[V.city].name}</span>
-          {t ? <span className="mt-auto block truncate pt-1 text-sm text-go">{t.name}{t.ready > 0 ? ', ready' : ''}</span> : <span className="mt-auto block pt-1 text-sm">From <Money n={fromPrice(v)} /></span>}</button></li>) })}</ul>
+          {t?.name ? <span className="mt-auto block truncate pt-1 text-sm text-go">{t.name}{t.ready > 0 ? ', ready' : ''}</span> : <span className="mt-auto block pt-1 text-sm">From <Money n={fromPrice(v)} /></span>}</button></li>) })}</ul>
     </section>
   )
 }
