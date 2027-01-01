@@ -91,6 +91,17 @@ test("a cricket team: the next opponent is known, a match is played against it, 
   assert.ok([0, 1, 2].includes(end.done.place)); assert.equal(end.done.points, [2, 1, 0][end.done.place]); assert.ok(end.done.prize > 0); assert.equal(end.mine.played, 1); assert.equal(end.done.foeName, first.foeName);
   await at("sell");
 });
+test("a casino: one owner for each house, a night with three decisions, and the guests go to whoever runs it well", async () => {
+  const at = (who, ...what) => as(who)("/world/venue", { id: "casino", do: what });
+  const all = JSON.stringify(R.VENUES.casino.cases); assert.doesNotMatch(all, /\bbet\b|jackpot|gambl/i);
+  const r = (await at(b, "buy", "palms", "Chikki Court")).data; assert.equal(r.mine.name, "Chikki Court"); assert.equal(r.table.length, 6);
+  let x = (await at(b, "start", "steady")).data; assert.equal(x.mine.play.rows[0].length, 6); assert.equal(JSON.stringify(x).includes("seed"), false);
+  for (let n = 0; n < 3; n++) x = (await at(b, "answer", 0)).data;
+  assert.ok(x.done.place >= 0 && x.done.place < 6); assert.equal(x.mine.played, 1);
+  const wins = (pick) => { let n = 0; for (let seed = 1; seed < 400; seed++) { const p = { seed: seed * 7907, plan: "steady", said: [], field: [["palms", 50], ["ferry", 50], ["fort", 50], ["shell", 50], ["tower", 50], ["palace", 50]] }; for (let k = 0; k < 3; k++) { const v = R.askOf("casino", p.seed, k).answers.map((y) => y[1]); p.said.push(v.indexOf(pick(v))); } if (R.race("casino", p).at(-1)[0][0] === "palms") n++; } return n / 399; };
+  assert.ok(wins((v) => Math.max(...v)) > 0.6); assert.ok(wins((v) => Math.min(...v)) < 0.05);
+  assert.equal((await at(b, "sell")).data.mine, null);
+});
 test("the zoo: animals bought and named, tickets in proportion to their care, food, a young one, a sale, and what others see", async () => {
   const at = (who, ...what) => as(who)("/world/venue", { id: "zoo", do: what }), look = async (who) => (await as(who)("/world/venue?id=zoo")).data;
   assert.equal((await as(null)("/world/venue?id=zoo")).data.mine, null);

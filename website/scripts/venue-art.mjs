@@ -3,10 +3,12 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { TEAMS } from '../../web-backend/src/world/racing.js'
 import { CLUBS, ELEVENS } from '../../web-backend/src/world/matches.js'
+import { HOUSES } from '../../web-backend/src/world/houses.js'
 import { FRAME } from '../src/world/art/circuit.js'
 import { close, shoot } from './venue-art/render.mjs'
 
 const dir = new URL('../public/world/venue/', import.meta.url), only = process.argv.slice(2), lin = (hex) => [1, 3, 5].map((i) => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2), put = (name, data) => { writeFileSync(new URL(name, dir), data); console.log(name, Math.round(data.length / 1024), 'KB') }
+const DUSK = { sun: [0.62, 0.18, 0.30], sunlight: [2.3, 1.15, 0.55], skyTop: [0.10, 0.13, 0.34], skyLow: [0.50, 0.33, 0.40] } // evening
 const GROUND = { w: 2000, h: 1400, px: 100, at: [1000, 720], lo: [-5, -5, -1.6], hi: [5, 5, 3], size: 3 }
 const place = async (name, o, plan, from = name) => { const [big, small] = await shoot(from, { rays: 120, smaller: [480], ...o }, plan); put(`${name}.webp`, big); put(`${name}-s.webp`, small) }
 const DRAW = {
@@ -28,6 +30,10 @@ const DRAW = {
     for (const [pat, id] of ['deer', 'yak', 'redpanda', 'bear', 'zebra', 'giraffe', 'leopard', 'tiger', 'lion', 'rhino', 'elephant'].entries()) { if (process.argv[3] && !process.argv[3].split(',').includes(id)) continue; const k = { pat, lo: [-1.7, -1.7, -0.01], hi: [1.7, 1.7, 2.3] }, high = id === 'giraffe' || id === 'deer'
       const [big, small] = await shoot('animal', { w: 960, h: 800, rays: 240, smaller: [300], quality: 0.88, lens: 1, room: 1, eye: [3.9, -3.3, 1.5], aim: [0.02, 0, high ? 0.92 : 0.64], fov: high ? 0.44 : 0.35, ...k }); put(`it-${id}.webp`, big); put(`it-${id}-s.webp`, small)
       const [strip] = await shoot('animal', { w: 84 * 32, h: 96, rays: 90, lens: 3, px: id === 'redpanda' ? 25 : 30, at: [42, 78], size: 2, ...k }); put(`walk-${id}.webp`, strip) }
+  },
+  casino: () => place('casino', { ...GROUND, ...DUSK, split: 8, tile: 40, hi: [5, 5, 3.9], h: 1560, at: [1000, 880], pat: 9, expo: 0.95 }, null, 'goa'),
+  houses: async () => { // each casino in the studio
+    for (const [pat, [id]] of HOUSES.entries()) { const [big, small] = await shoot('goa', { w: 960, h: 800, rays: 260, smaller: [300], quality: 0.88, lens: 1, room: 1, eye: [4.4, 3.5, 2.3], aim: [0, 0, [0.66, 0.66, 0.72, 0.5, 1.15, 0.95][pat]], fov: [0.47, 0.47, 0.47, 0.44, 0.6, 0.58][pat], lo: [-2.2, -2.2, -0.01], hi: [2.2, 2.2, 2.8], pat }); put(`car-${id}.webp`, big); put(`car-${id}-s.webp`, small) }
   },
   race: async () => { // the racing car of Life (life.js), for the shop and turned for the town; scripts/venue-art/race.py makes them ready for the game
     const car = { cA: lin('#d8060f'), cB: lin('#1a1a1c'), cC: lin('#f4f2ea'), pat: 0, lo: [-3.2, -3.2, -0.01], hi: [3.2, 3.2, 1.2], lens: 0, rays: 200, size: 3, quality: 1 }

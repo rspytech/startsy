@@ -3,14 +3,16 @@
 // Prizes come from the game, never from another player, so nobody can hand a friend money by losing on purpose.
 import { hash } from "./numbers.js";
 import { CLUBS, ELEVENS, OVERS, PLAYS } from "./matches.js";
+import { HOUSES, NIGHTS } from "./houses.js";
 import { RACE, TEAMS } from "./racing.js";
 import { SIGHTS } from "./sights.js";
 
-export const VENUES = {
-  track: { name: "Race track", city: "shillong", icon: "flag", say: "Own a racing team. Win in the hills.", team: "racing team", kind: "race", match: "race", matches: "races", win: "Race", teams: TEAMS, parts: ["Engine", "Aero", "Tyres", "Pit crew", "Driver"], cases: RACE, points: [10, 8, 6, 5, 4, 3, 2, 1, 0, 0, 0], pace: 0.3 },
+export const VENUES = { // solo: everybody at once, and the order counts; else two against each other
+  track: { name: "Race track", city: "shillong", icon: "flag", say: "Own a racing team. Win in the hills.", team: "racing team", kind: "race", solo: true, match: "race", matches: "races", win: "Race", teams: TEAMS, parts: ["Engine", "Aero", "Tyres", "Pit crew", "Driver"], cases: RACE, points: [10, 8, 6, 5, 4, 3, 2, 1, 0, 0, 0], pace: 0.3 },
   cricket: { name: "Cricket stadium", city: "mumbai", icon: "trophy", say: "Own a team. Chase the target by the sea.", team: "cricket team", kind: "cricket", match: "match", matches: "matches", win: "Play", teams: ELEVENS, parts: ["Openers", "Big hitters", "Fast bowlers", "Spinners", "Fielding"], cases: OVERS, points: [2, 1, 0], pace: 0.07 },
   football: { name: "Football stadium", city: "guwahati", icon: "trophy", say: "Own a club. Fill the stands by the river.", team: "football club", kind: "football", match: "match", matches: "matches", win: "Play", teams: CLUBS, parts: ["Attack", "Midfield", "Defence", "Keeper", "Fitness"], cases: PLAYS, points: [3, 1, 0], pace: 0.09 },
   zoo: SIGHTS.zoo,
+  casino: { name: "Casinos", city: "panaji", icon: "dice", say: "Own the house. Run its nights.", team: "casino", kind: "night", solo: true, match: "night", matches: "nights", win: "Open the doors", teams: HOUSES, parts: ["Tables", "Shows", "Hotel", "Kitchen", "Security"], cases: NIGHTS, points: [6, 4, 3, 2, 1, 0], pace: 0.25, prizes: [0.022, 0.014, 0.009, 0.006, 0.003, 0] },
 };
 export const isTeam = (v) => !!VENUES[v]?.teams; // the others are in sights.js
 export const DAY = 864e5, REST = 4 * 36e5, FRESH = 3; // a team can play three matches in a row, and is ready for one more after every four hours
@@ -74,4 +76,4 @@ export function duel(v, { seed, plan, field, said }) {
 export const wonBy = (v, p, end) => { const [a, b] = end.score || [end.runs, targetOf(p) - 1]; return a > b ? 0 : a === b ? 1 : 2; }; // 0 won, 1 a draw, 2 lost
 export const duelEnd = (v, t, place) => ({ place, points: VENUES[v].points[place], prize: Math.round(worthOf(v, t) * [0.02, 0.008, 0.003][place]), form: [1, 0.5, 0][place] });
 const PRIZE = [0.02, 0.014, 0.01, 0.007, 0.005, 0.004, 0.003, 0.002, 0.001, 0, 0]; // in parts of what the team is worth
-export const raceEnd = (v, t, place) => ({ place, points: VENUES[v].points[place], prize: Math.round(worthOf(v, t) * PRIZE[place]), form: 1 - place / 7 });
+export const raceEnd = (v, t, place) => ({ place, points: VENUES[v].points[place], prize: Math.round(worthOf(v, t) * (VENUES[v].prizes || PRIZE)[place]), form: 1 - (place / (VENUES[v].teams.length - 1)) * 1.43 });

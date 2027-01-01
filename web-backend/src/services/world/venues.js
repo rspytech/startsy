@@ -50,10 +50,10 @@ async function sweep(v) { // whoever hasn't looked after their team for two week
 // ---- what a page shows ------------------------------------------------------------------------------------------------------------------------------------
 function match(v, t) { // the one that is running, without what hasn't been decided yet
   const p = t.play; if (!p) return null;
-  const solo = R.VENUES[v].kind === "race", rows = solo ? R.race(v, p) : R.duel(v, p), k = p.said.length, over = k >= R.PARTS - 1, ask = !over && R.askOf(v, p.seed, k), last = k && R.askOf(v, p.seed, k - 1).answers[p.said[k - 1]];
+  const solo = R.VENUES[v].solo, rows = solo ? R.race(v, p) : R.duel(v, p), k = p.said.length, over = k >= R.PARTS - 1, ask = !over && R.askOf(v, p.seed, k), last = k && R.askOf(v, p.seed, k - 1).answers[p.said[k - 1]];
   return { rows, part: k, plan: p.plan, ...(!solo && { foe: p.field[1][0], foeName: p.foe }), ...(R.VENUES[v].kind === "cricket" && { target: R.targetOf(p) }), ...(ask && { ask: { what: ask.what, answers: ask.answers.map((x) => x[0]) } }), ...(last && { came: [last[2], last[1]] }) };
 }
-const next = (v, t, table) => { const x = R.VENUES[v].kind !== "race" && table && R.foeOf(v, t, table); return x && { foe: { id: x.id, name: x.name, power: x.power } }; };
+const next = (v, t, table) => { const x = !R.VENUES[v].solo && table && R.foeOf(v, t, table); return x && { foe: { id: x.id, name: x.name, power: x.power } }; };
 const mine = (v, t, table, at = Date.now()) => t && { ...t, play: match(v, t), skills: R.skills(v, t), power: R.powerOf(v, t), costs: t.lv.map((_, i) => R.stepCost(v, t, i)), worth: R.worthOf(v, t), form: R.formAt(t, at), ready: R.readyAt(t, at), day: R.perDay(v, t, at), till: R.earned(v, t, at), ...next(v, t, table) };
 export async function view(me, v, more = {}) {
   await sweep(v);
@@ -102,9 +102,9 @@ const DO = {
   start(d, v, plan) {
     const t = own(d, v), at = Date.now(), ready = R.readyAt(t, at);
     if (t.play) throw say("You are in the middle of one.");
-    if (ready < 1) throw say("The team needs a rest.");
+    if (ready < 1) throw say(R.VENUES[v].kind === "night" ? "The house needs a rest." : "The team needs a rest.");
     t.fit = [ready - 1, at];
-    const table = tableOf(v, R.weekOf(at)), others = R.VENUES[v].kind === "race" ? table.filter((x) => x.id !== t.team) : [R.foeOf(v, t, table)];
+    const table = tableOf(v, R.weekOf(at)), others = R.VENUES[v].solo ? table.filter((x) => x.id !== t.team) : [R.foeOf(v, t, table)];
     t.play = { seed: crypto.randomInt(2 ** 31), plan, said: [], field: [[t.team, R.powerOf(v, t)], ...others.map((x) => [x.id, x.power])], ...(others.length === 1 && { foe: others[0].name }) };
   },
   answer(d, v, n) {
@@ -113,7 +113,7 @@ const DO = {
     if (!R.askOf(v, p.seed, p.said.length).answers[n]) throw say("Pick one of the answers.");
     p.said = [...p.said, n];
     if (p.said.length < R.PARTS - 1) return {};
-    const done = match(v, t), last = done.rows.at(-1), end = R.VENUES[v].kind === "race" ? R.raceEnd(v, t, last.findIndex(([id]) => id === t.team)) : R.duelEnd(v, t, R.wonBy(v, p, last)), week = R.weekOf(at);
+    const done = match(v, t), last = done.rows.at(-1), end = R.VENUES[v].solo ? R.raceEnd(v, t, last.findIndex(([id]) => id === t.team)) : R.duelEnd(v, t, R.wonBy(v, p, last)), week = R.weekOf(at);
     Object.assign(t, { form: Math.min(1, R.formAt(t, at) * 0.75 + Math.max(0, end.form) * 0.4), formAt: at, played: t.played + 1, wins: t.wins + (end.place === 0 ? 1 : 0), weeks: { ...Object.fromEntries(Object.entries(t.weeks).filter(([w]) => w >= week - 1)), [week]: (t.weeks[week] || 0) + end.points }, play: null });
     return { done: { ...done, ...end }, letter: move(d, end.prize, t.name) };
   },

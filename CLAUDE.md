@@ -87,7 +87,7 @@ As of **2027-01-01**. What exactly is live: `git log -1 origin/production-web`, 
 
 | What | Live | Only on a development branch |
 |---|---|---|
-| Website and server | PR #55 (2026-12-31): startsy world with realistic cars, names on a tap, every company of a founder in the towns, on the map and in the rankings, licences of bought companies | The race track in Shillong, the cricket stadium in Mumbai and the football stadium in Guwahati, the zoo in Gangtok, the first four of 13 attractions (section 8, "Attractions") |
+| Website and server | PR #55 (2026-12-31): startsy world with realistic cars, names on a tap, every company of a founder in the towns, on the map and in the rankings, licences of bought companies | The race track in Shillong, the cricket stadium in Mumbai and the football stadium in Guwahati, the zoo in Gangtok, the casinos in Goa, the first five of 13 attractions (section 8, "Attractions") |
 | Android app | version 1.1.0 (PR #35, 2026-12-21, APK build 20ff9bbc) | founder or builder, never both, at sign-up and in Settings. Look at it on the emulator before the next APK; until then the app's second tick gets "Pick one" |
 
 Releases so far (the full list with descriptions: the closed pull requests on GitHub):
@@ -340,7 +340,7 @@ Who owns what shows in the season's table, on the founder's page and in net wort
 | Race track, Shillong: 11 racing teams in the colours of the real ones, names of our own | built |
 | Cricket stadium, Mumbai (10 teams), and football stadium, Guwahati (10 clubs), in the colours of real ones, names of our own (`matches.js`, `Duel.jsx`) | built |
 | Zoo, Gangtok: 11 kinds of animals, all of them walk in the one zoo | built |
-| Casinos (Goa: one owns the house, nobody places a bet) | next |
+| Casinos, Goa: 6 houses on one evening beach (`houses.js`, `Night.jsx`). One owns the house and runs its nights; nobody places a bet, and no text may speak of it | built |
 | Film studio (Hyderabad), art auction (Kolkata), snake boats (Kochi), mountain rally (Leh), spaceport (Thiruvananthapuram), treasure dives (Visakhapatnam), diamond house (Surat), naming rights of a stadium | approved |
 
 **A team** (rules and every number in `venues.js`): one for each founder and sport, one owner for each team. Five parts to train. A match is four parts with a decision between them; the clue is in the question.

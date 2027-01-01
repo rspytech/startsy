@@ -55,7 +55,7 @@ async function teamPicture(s, { v, team, name, place, head }) { // a team that c
   g.fillStyle = '#0a0a0a'; g.fillRect(0, 0, 1080, 1080); g.imageSmoothingQuality = 'high'
   g.drawImage(home, 90, 0, 900, (900 * home.height) / home.width); if (v === 'track') g.drawImage(car, 90, 400, 900, 450); else g.drawImage(car, 290, 400, 500, 450)
   const text = (t, y, font, colour) => { g.font = font; g.fillStyle = colour; g.fillText(t, 60, y, 960) }
-  text(head ? `${head}: ${name}` : v === 'track' ? `${['First', 'Second', 'Third'][place - 1]}: ${name}` : `Won: ${name}`, 916, '400 72px Alata', place === 1 ? '#f0bf45' : '#ffffff')
+  text(head ? `${head}: ${name}` : VENUES[v].solo ? `${['First', 'Second', 'Third'][place - 1]}: ${name}` : `Won: ${name}`, 916, '400 72px Alata', place === 1 ? '#f0bf45' : '#ffffff')
   text(`${VENUES[v].name}, ${CITY[VENUES[v].city].name}`, 976, '400 40px Roboto', '#d4d4d4')
   text('startsy world', 1040, '400 34px Alata', '#00de62'); const w = g.measureText('startsy world').width
   g.font = '400 30px Roboto'; g.fillStyle = '#a3a3a3'; g.fillText('startsy.in', 60 + w + 20, 1040)

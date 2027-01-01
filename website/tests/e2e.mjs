@@ -962,6 +962,26 @@ for (const screen of Object.keys(screens)) {
     await page.getByText(words.slice(0, 40), { exact: false }).first().waitFor()
   }))
 
+  test(`${screen}: startsy world: a casino in Goa: bought, one night with three decisions, and how full it was`, () => withPage(screen, async (page) => {
+    const who = screen === 'phone' ? 'founder2' : 'builder3', name = `Court ${tag}`.slice(0, 20)
+    await giveStartup(who, { biz: 'snacks', name: `Poha ${tag}`, city: 'panaji', days: 2, purse: 9e9 })
+    await guided(page)
+    await uiLogin(page, `${who}@example.com`)
+    await page.goto('/world/life')
+    await page.getByRole('button', { name: /^Casinos.*From/ }).click()
+    await page.getByRole('button', { name: screen === 'phone' ? /The Palm Court/ : /Lantern Fort/ }).click()
+    await page.getByLabel('Its name').fill(name)
+    await page.getByRole('button', { name: /^Buy for/ }).click()
+    await page.getByRole('heading', { name }).waitFor()
+    await page.getByRole('button', { name: 'Open the doors' }).click()
+    for (let n = 0; n < 3; n++) { await page.locator('section.on button').first().click({ timeout: 25_000 }); await page.locator('section.on').waitFor({ state: 'detached' }) }
+    const end = page.getByRole('dialog', { name: /fullest|place/ })
+    await end.waitFor({ timeout: 25_000 })
+    await fits(page)
+    await end.getByRole('button', { name: 'Back to the house' }).click()
+    await page.getByText(/^[01] of 1 nights won/).waitFor()
+  }))
+
   test(`${screen}: startsy world: the zoo: an animal bought and named, collected, fed, and sold`, () => withPage(screen, async (page) => {
     const phone = screen === 'phone', who = phone ? 'founder2' : 'builder3', name = `Moti ${tag}`.slice(0, 20), email = `${who}@example.com`
     await giveStartup(who, { biz: 'snacks', name: `Chana ${tag}`, city: 'pune', days: 2, purse: 9e9 })

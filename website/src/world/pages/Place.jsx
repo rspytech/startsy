@@ -7,6 +7,7 @@ import { CITY, purseOf } from '../../../../web-backend/src/world/engine.js'
 import { BACK, PLANS, STEP, VENUES, isTeam, teamOf } from '../../../../web-backend/src/world/venues.js'
 import { Account } from '../Crew'
 import Duel from '../Duel'
+import Night from '../Night'
 import Race from '../Race'
 import Sight from '../Sight'
 import { num, real } from '../format'
@@ -25,7 +26,7 @@ function Pickings({ v, x, act, toast }) { // no team yet: all of them, the ones 
   return (
     <>
       <div className="flex items-end justify-between gap-3 px-1"><div><h1 className="font-display text-xl leading-tight">Buy a {V.team}</h1><p className="text-sm text-soft">{V.say}</p></div>{S.user && <p className="shrink-0 text-right text-[0.8125rem] text-muted">You have<Money n={purse} className="block text-sm text-ink" /></p>}</div>
-      {!S.user && <Account>Owning a team needs an account. It is free, and your startup comes along.</Account>}
+      {!S.user && <Account>Owning something here needs an account. It is free, and your startup comes along.</Account>}
       <ul className="grid grid-cols-2 gap-2.5 lg:grid-cols-3">{list.map((y) => (
         <li key={y.id} className="min-w-0"><button type="button" disabled={y.owned} onClick={() => { sound('open'); setName(''); setOpen(y.id) }} className="w-box flex h-full w-full flex-col px-3 pb-2.5 pt-1 text-left disabled:opacity-70">
           <Pic id={y.id} small className={V.kind === 'race' ? '' : 'h-28 py-1'} /><span className="block truncate font-display leading-tight">{y.name}</span>
@@ -38,7 +39,7 @@ function Pickings({ v, x, act, toast }) { // no team yet: all of them, the ones 
             <label className="block text-sm text-soft">Its name<input value={name} maxLength={24} placeholder={t.name} onChange={(e) => setName(e.target.value)} className="field mt-1.5" /></label>
             {purse < t.price ? <><Bar k={purse / t.price} /><p className="text-center text-soft"><Money n={t.price - purse} className="font-medium text-ink" /> more to go</p></> : <Btn className="w-full" snd="" disabled={busy} data-cta="world_team" onClick={buy}><span>Buy for <Money n={t.price} /></span></Btn>}
             <p className="text-sm text-muted">From your own money. Sold again, it brings {BACK * 100}% back.</p>
-          </> : <Account>Owning a team needs an account. It is free, and your startup comes along.</Account>}
+          </> : <Account>Owning something here needs an account. It is free, and your startup comes along.</Account>}
         </Sheet>
       )}
     </>
@@ -46,7 +47,7 @@ function Pickings({ v, x, act, toast }) { // no team yet: all of them, the ones 
 }
 function Order({ v, x, order, rows, moving }) { // who is where: the first three, and you
   const gap = Object.fromEntries(rows), at = order.indexOf(x.mine.team), show = order.map((id, i) => [id, i]).filter(([, i]) => i < 3 || i === at || (at < 3 && i < 4)), name = Object.fromEntries(x.table.map((t) => [t.id, t.name]))
-  return <ol className="w-box divide-y divide-line px-3" aria-label="The order now">{show.map(([id, i]) => <li key={id} className={`flex min-h-10 items-center gap-3 text-sm ${i === at ? 'font-medium text-go' : ''}`}><span className="tnum w-5 text-center font-display">{i + 1}</span><Shirt id={id} v={v} /><span className="min-w-0 flex-1 truncate">{name[id]}</span><span className="tnum text-muted">{!moving && (gap[id] ? `+${gap[id].toFixed(1)} s` : 'Leads')}</span></li>)}</ol>
+  return <ol className="w-box divide-y divide-line px-3" aria-label="The order now">{show.map(([id, i]) => <li key={id} className={`flex min-h-10 items-center gap-3 text-sm ${i === at ? 'font-medium text-go' : ''}`}><span className="tnum w-5 text-center font-display">{i + 1}</span><Shirt id={id} v={v} /><span className="min-w-0 flex-1 truncate">{name[id]}</span><span className="tnum text-muted">{!moving && (VENUES[v].kind === 'night' ? `${Math.max(20, Math.round(98 - gap[id] * 2))}% full` : gap[id] ? `+${gap[id].toFixed(1)} s` : 'Leads')}</span></li>)}</ol>
 }
 function Score({ x, m, race, done, moving }) { // a match of two: how it stands, and in cricket what is still missing
   const was = race.rows[race.part], is = race.rows[race.part + 1], foe = m.play?.foeName || race.foeName, cricket = !is.score, target = race.target, k = moving ? done : 99
@@ -88,24 +89,24 @@ function Team({ v }) {
   const V = VENUES[v], { toast, open: tell } = useOutletContext(), { x, act, error } = useVenue(v), m = x?.mine
   useWorld()
   const [plan, setPlan] = useState('steady'), [run, setRun] = useState(null), [moving, setMoving] = useState(false), [order, setOrder] = useState(null), [end, setEnd] = useState(null), [busy, setBusy] = useState(false), [sure, setSure] = useState(false), [name, setName] = useState(null), [done, setDone] = useState(0)
-  const play = m?.play, race = run || (play && { ...play, started: false }), solo = V?.kind === 'race'
+  const play = m?.play, race = run || (play && { ...play, started: false }), solo = V.solo, night = V.kind === 'night', Alive = night ? Night : Race
   useEffect(() => { if (x?.last) { const { place: n, prize } = x.last; toast(n === 1 ? 'trophy' : 'flag', n === 1 ? `Champions of the season. §${num(prize)} for you.` : `Last season you came ${place(n)}.`) } }, [x?.last, toast])
   const go = async (...what) => { setBusy(true); try { return await act(...what) } catch (e) { sound('no'); toast('close', e.message) } finally { setBusy(false) } return null }
   const begin = async () => { const r = await go('start', plan); if (r) { sound('open'); setEnd(null); setDone(0); setMoving(true); setRun({ ...r.mine.play, started: true }); document.querySelector('.w-mid')?.scrollTo({ top: 0, behavior: 'smooth' }) } }
   const answer = async (n) => { const r = await go('answer', n); if (r) { const p = r.done || r.mine.play; sound(p.came[1] > 0 ? 'claim' : 'no'); toast(p.came[1] > 0 ? 'up' : 'down', p.came[0]); setDone(0); setMoving(true); setRun({ ...p, started: true, done: r.done }) } }
   const over = () => { setMoving(false); if (run?.done) { setEnd(run.done); sound(run.done.place < (solo ? 3 : 1) ? 'stage' : 'open') } }
   const leave = () => { setEnd(null); setRun(null); setOrder(null) }
-  const collect = async () => { const r = await go('collect'); if (r) { sound(r.got > 0 ? 'claim' : 'no'); toast('bill', r.got > 0 ? `§${num(r.got)} on your own account.` : `You paid §${num(-r.got)} for wages and travel.`) } }
+  const collect = async () => { const r = await go('collect'); if (r) { sound(r.got > 0 ? 'claim' : 'no'); toast('bill', r.got > 0 ? `§${num(r.got)} on your own account.` : `You paid §${num(-r.got)} for wages and bills.`) } }
   const sell = async () => { const r = await go('sell'); if (r) { setSure(false); sound('claim'); toast('bill', `Sold for §${num(r.got)}.`) } }
   const rename = async () => { if (await go('name', name.trim())) setName(null) }
   const ask = race && !moving && !run?.done && play?.ask, rest = m && m.ready < 1 ? (1 - m.ready) * 4 * 3600 : 0
   const chips = <>
     <p className="w-chip absolute left-2 top-2 text-ink"><Icon name="pin" size={16} />{V.name}, {CITY[V.city].name}</p>
-    {race && moving && <p className="w-chip absolute bottom-2 left-2 text-ink">{run.part ? `Part ${run.part + 1} of 4` : solo ? 'Lights out' : 'It begins'}</p>}
+    {race && moving && <p className="w-chip absolute bottom-2 left-2 text-ink">{run.part ? `Part ${run.part + 1} of 4` : night ? 'Doors open' : solo ? 'Lights out' : 'It begins'}</p>}
   </>
   return (
     <>
-      {solo ? <Race cars={V.teams.map((t) => t[0])} me={m?.team} race={race} onOrder={setOrder} onEnd={over} label={`${V.name} in ${CITY[V.city].name}, with the cars of all ${V.teams.length} teams`}>{chips}</Race>
+      {solo ? <Alive cars={V.teams.map((t) => t[0])} me={m?.team} race={race} onOrder={setOrder} onEnd={over} label={night ? `The six casinos of ${CITY[V.city].name} on the beach in the evening` : `${V.name} in ${CITY[V.city].name}, with the cars of all ${V.teams.length} teams`}>{chips}</Alive>
         : <Duel sport={v} me={m?.team} foe={race?.foe || m?.foe?.id} race={race} onScore={setDone} onEnd={over} label={`${V.name} in ${CITY[V.city].name}, with two teams on the grass`}>{chips}</Duel>}
       <main className="w-page">
         {!x && (error ? <p className="px-1 text-soft">{error}</p> : <div className="grid place-items-center py-8"><Spinner aside /></div>)}
@@ -113,7 +114,7 @@ function Team({ v }) {
         {m && race && <>
           {!solo && <Score x={x} m={m} race={race} done={done} moving={moving} />}
           {ask && <section className="w-box on space-y-3 px-4 py-3.5"><p className="font-display text-lg leading-snug">{ask.what}</p><div className="grid gap-2">{ask.answers.map((text, i) => <Btn key={text} tone="quiet" snd="" className="w-full" disabled={busy} onClick={() => answer(i)}>{text}</Btn>)}</div></section>}
-          {solo && !ask && !end && <p className="px-1 text-center text-soft" aria-live="polite">{order ? `You are ${place(order.indexOf(m.team) + 1)}` : 'On the grid'}</p>}
+          {solo && !ask && !end && <p className="px-1 text-center text-soft" aria-live="polite">{order ? `You are ${place(order.indexOf(m.team) + 1)}` : night ? 'The first guests are here' : 'On the grid'}</p>}
           {solo && <Order v={v} x={x} moving={moving} order={(moving && order) || race.rows[Math.min(race.rows.length - 1, race.part + 1)].map((r) => r[0])} rows={race.rows[Math.min(race.rows.length - 1, race.part + 1)]} />}
         </>}
         {m && !race && <>
@@ -121,7 +122,7 @@ function Team({ v }) {
             <Pic id={m.team} className="mx-auto max-h-36" />
             <div className="flex items-start justify-between gap-3"><div className="min-w-0"><h1 className="truncate font-display text-xl leading-tight">{m.name}</h1><p className="text-[0.8125rem] text-muted">{m.played ? `${m.wins} of ${m.played} ${V.matches} won` : `No ${V.match} yet`}{m.titles ? `, ${m.titles} ${m.titles > 1 ? 'titles' : 'title'}` : ''}</p></div><button type="button" className="w-icon shrink-0" aria-label="Another name" onClick={() => setName(m.name)}><Icon name="pen" size={18} /></button></div>
             {m.foe && <p className="mt-3 flex items-center gap-2 text-sm"><span className="text-muted">Next</span><Shirt id={m.foe.id} v={v} /><span className="min-w-0 truncate">{m.foe.name}</span><span className={`tnum ml-auto flex items-center gap-1 ${m.foe.power > m.power ? 'text-alert' : 'text-go'}`}><Icon name="bolt" size={14} />{m.foe.power}</span></p>}
-            <div className="mt-3 flex gap-2"><Seg label="How do you play?" value={plan} onChange={setPlan} options={PLANS} className="w-36 shrink-0" /><Btn className="flex-1" snd="" disabled={busy || rest > 0} data-cta="world_race" onClick={begin}>{rest ? `Ready in ${real(rest)}` : `${V.win}`}</Btn></div>
+            <div className="mt-3 flex gap-2"><Seg label="How do you play?" value={plan} onChange={setPlan} options={night ? [['attack', 'Loud'], ['steady', 'Calm']] : PLANS} className="w-36 shrink-0" /><Btn className="flex-1" snd="" disabled={busy || rest > 0} data-cta="world_race" onClick={begin}>{rest ? `Ready in ${real(rest)}` : `${V.win}`}</Btn></div>
           </section>
           <Figures list={[['Form', `${Math.round(m.form * 100)}%`, 'form', m.form < 0.3 ? 'text-alert' : ''], ['Points', String(x.table.find((t) => t.mine)?.points ?? 0), 'season'], ['A day', `${m.day < 0 ? '−' : '+'}§${num(Math.abs(m.day))}`, 'teamday', m.day < 0 ? 'text-alert' : 'text-go']]} />
           <section className="w-box flex items-center justify-between gap-3 px-4 py-3"><p className="min-w-0 text-sm text-muted">{m.till < 0 ? 'To pay' : 'Earned so far'}<Money n={Math.abs(m.till)} className={`block font-display text-xl ${m.till < 0 ? 'text-alert' : 'text-ink'}`} /></p><Btn tone="quiet" snd="" disabled={busy || !m.till} onClick={collect}>{m.till < 0 ? 'Pay' : 'Collect'}</Btn></section>
@@ -130,13 +131,13 @@ function Team({ v }) {
         {x && !race && <Season v={v} x={x} />}
         {m && !race && <Btn tone="quiet" disabled={busy} onClick={() => setSure(true)}><span>Sell for <Money n={m.worth * BACK} /></span></Btn>}
       </main>
-      {end && <Sheet title={!end.place ? 'You have won' : solo ? `${place(end.place + 1)} place` : end.place === 1 ? 'A draw' : 'Lost this time'} sub={solo ? `${m.name}, ${V.name}` : `Against ${end.foeName}${end.target ? `, ${end.rows.at(-1).runs} for ${end.rows.at(-1).out}, target ${end.target}` : `, ${end.rows.at(-1).score.join(' : ')}`}`} onClose={leave} picture={<div className="bg-night px-3 pt-3"><Pic id={m.team} className="mx-auto max-h-[30svh]" /></div>}>
+      {end && <Sheet title={night && end.place < 3 ? ['The fullest house', 'Second fullest', 'Third fullest'][end.place] : !end.place ? 'You have won' : solo ? `${place(end.place + 1)} place` : end.place === 1 ? 'A draw' : 'Lost this time'} sub={solo ? `${m.name}, ${V.name}` : `Against ${end.foeName}${end.target ? `, ${end.rows.at(-1).runs} for ${end.rows.at(-1).out}, target ${end.target}` : `, ${end.rows.at(-1).score.join(' : ')}`}`} onClose={leave} picture={<div className="bg-night px-3 pt-3"><Pic id={m.team} className="mx-auto max-h-[30svh]" /></div>}>
         <Figures list={[['Prize', `§${num(end.prize)}`, 'prize', end.prize ? 'text-go' : ''], ['Points', `+${end.points}`, 'season'], ['Form', `${Math.round(m.form * 100)}%`, 'form']]} />
-        <Btn className="w-full" onClick={leave}>{solo ? 'Back to the garage' : 'Back to the team'}</Btn>
+        <Btn className="w-full" onClick={leave}>{night ? 'Back to the house' : solo ? 'Back to the garage' : 'Back to the team'}</Btn>
         {S.user && S.game && end.place < (solo ? 3 : 1) && <Btn tone="quiet" className="w-full" onClick={() => { leave(); tell({ tell: { what: 'race', v, team: m.team, name: m.name, place: end.place + 1, prize: end.prize } }) }}><Icon name="share" size={18} />Post on startsy</Btn>}
       </Sheet>}
-      {sure && <Sheet title={`Sell ${m.name}?`} onClose={() => setSure(false)}><p className="text-soft">You get {BACK * 100}% of what it is worth. Its points and its training go with it.</p><Btn tone="red" className="w-full" snd="" disabled={busy} onClick={sell}><span>Sell for <Money n={m.worth * BACK} /></span></Btn><Btn tone="quiet" className="w-full" onClick={() => setSure(false)}>Keep it</Btn></Sheet>}
-      {name !== null && <Sheet title="Another name" onClose={() => setName(null)}><input value={name} maxLength={24} aria-label="Name of your team" onChange={(e) => setName(e.target.value)} className="field" /><Btn className="w-full" disabled={busy || name.trim().length < 2} onClick={rename}>Save</Btn></Sheet>}
+      {sure && <Sheet title={`Sell ${m.name}?`} onClose={() => setSure(false)}><p className="text-soft">You get {BACK * 100}% of what it is worth. Its points and everything you have put into it go with it.</p><Btn tone="red" className="w-full" snd="" disabled={busy} onClick={sell}><span>Sell for <Money n={m.worth * BACK} /></span></Btn><Btn tone="quiet" className="w-full" onClick={() => setSure(false)}>Keep it</Btn></Sheet>}
+      {name !== null && <Sheet title="Another name" onClose={() => setName(null)}><input value={name} maxLength={24} aria-label={`Name of your ${V.team}`} onChange={(e) => setName(e.target.value)} className="field" /><Btn className="w-full" disabled={busy || name.trim().length < 2} onClick={rename}>Save</Btn></Sheet>}
     </>
   )
 }
