@@ -11,6 +11,8 @@ import { trades } from '../../../../web-backend/src/world/supply.js'
 import { CITY, clock, shares, tradesOf } from '../../../../web-backend/src/world/engine.js'
 import { BADGES, STAGES } from '../../../../web-backend/src/world/path.js'
 import { rivalsAt } from '../../../../web-backend/src/world/rivals.js'
+import { VENUES } from '../../../../web-backend/src/world/venues.js'
+import { venueArt } from '../venues'
 import { called } from '../Crew'
 import { knockOn, knocks, signed } from '../Deals'
 import { useSwitch } from '../Firms'
@@ -52,10 +54,11 @@ function Cheer({ c, tone }) { // once a day; both get something for it
 }
 
 function Rich({ rich }) { // what the founder has of their own. Visitors without an account see the things, not what it all is worth
-  const [all, setAll] = useState(false), n = rich?.things.length
-  return (rich?.worth > 0 || n > 0) && (
+  const [all, setAll] = useState(false), n = rich?.things.length, teams = rich?.venues || []
+  return (rich?.worth > 0 || n > 0 || teams.length > 0) && (
     <div className="w-box space-y-2 px-3.5 py-3">
       {rich.worth > 0 && <p className="flex items-center justify-between"><span>Net worth<Why term="networth" /></span><Money n={rich.worth} className="font-medium" /></p>}
+      {teams.map(([v, team, name, titles]) => <Link key={v} to={`/world/place/${v}`} className="flex items-center gap-3 hover:text-go"><img src={venueArt(`${VENUES[v].teams ? 'car' : 'it'}-${team}-s`)} alt="" className="h-12 w-24 shrink-0 object-contain" /><span className="min-w-0"><span className="block truncate">{name}</span><span className="block text-[0.8125rem] text-muted">{VENUES[v].name}{titles > 0 ? `, ${VENUES[v].teams ? many(titles, 'title') : `${titles} ${titles > 1 ? VENUES[v].many : VENUES[v].one}`}` : ''}</span></span></Link>)}
       {n > 0 && <><h2 className="text-sm text-muted">Owns</h2><Owns things={all ? rich.things : rich.things.slice(0, 6)} /></>}
       {n > 6 && !all && <Btn tone="quiet" small className="w-full" onClick={() => setAll(true)}>Show all {n}</Btn>}
     </div>

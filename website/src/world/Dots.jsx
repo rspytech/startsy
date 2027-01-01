@@ -4,9 +4,11 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { CITIES } from '../../../web-backend/src/world/cities.js'
+import { VENUES } from '../../../web-backend/src/world/venues.js'
 import { thing } from '../../../web-backend/src/world/life.js'
 import { FEET, PLACE, dotSize, drawDots, drawLife, project } from './art/india'
 import { toOwner } from './map'
+import { venueArt } from './venues'
 import { sound } from './sound'
 import { Thing } from './Things'
 import { Icon, still } from './ui'
@@ -19,8 +21,18 @@ const alone = (at, w, h, most) => { // the only city left in the picture, once i
   const seen = CITIES.map((c) => [c.id, ...at(c)]).filter(([, x, y]) => x > 0 && y > 0 && x < w && y < h).map(([id, x, y]) => [id, Math.max(Math.abs(x / w - 0.5), Math.abs(y / h - 0.5))]).sort((a, b) => a[1] - b[1])
   return seen.length && (seen.length === 1 || most) && seen[0][1] < 0.36 ? seen[0][0] : null
 }
-function namesOf(at, w, h, weight, home, most) { // the important ones first, at most so many; one that would cover another, or Dot at home, waits until you come closer
-  const taken = [[0, 0, 190, 80], [w - 60, 0, w, 60], [w - 62, h - 112, w, h], [0, h - 36, 270, h], [w - 340, h - 36, w, h]], out = [] // the corners: buttons and notices lie there
+function venuesOf(at, w, h, zoom, k = 1) { // the attractions, large and always in sight, each as near to its city as it gets; a little smaller when there is no room for one
+  const wide = Math.round(k * Math.min(150, Math.min(120, Math.max(58, w / 5.6)) * Math.sqrt(zoom))), high = Math.round(wide * 0.7), taken = [[0, 0, 190, 44], [w - 60, 0, w, 60], [w - 62, h - 112, w, h]], out = []
+  for (const [id, { city }] of Object.entries(VENUES)) {
+    const [x, y] = at(PLACE[city]), spots = [0, 12, 26, 42, 60, 80].flatMap((r) => [[-wide / 2, -high - 4 - r], [6 + r, -high / 2], [-wide - 6 - r, -high / 2], [-wide / 2, 8 + r], [4 + r * 0.7, -high - 4 - r * 0.7], [-wide - 4 - r * 0.7, -high - 4 - r * 0.7], [4 + r * 0.7, 6 + r * 0.7], [-wide - 4 - r * 0.7, 6 + r * 0.7]])
+    let there = x < 0 || y < 0 || x > w || y > h
+    for (const [a, b] of spots) { const q = [x + a, y + b, x + a + wide, y + b + high]; if (q[0] < 2 || q[1] < 2 || q[2] > w - 2 || q[3] > h - 2 || taken.some((o) => q[0] < o[2] && q[2] > o[0] && q[1] < o[3] && q[3] > o[1])) continue; taken.push(q); out.push({ id, x: q[0], y: q[1], wide, high, q }); there = true; break }
+    if (!there && k > 0.6) return venuesOf(at, w, h, zoom, k - 0.08)
+  }
+  return out
+}
+function namesOf(at, w, h, weight, home, most, there) { // the important ones first, at most so many; one that would cover another, or Dot at home, waits until you come closer
+  const taken = [[0, 0, 190, 80], [w - 60, 0, w, 60], [w - 62, h - 112, w, h], [0, h - 36, 270, h], [w - 340, h - 36, w, h], ...there], out = [] // the corners: buttons and notices lie there
   if (home) { const [x, y] = at(PLACE[home]), u = dotSize(at); taken.push([x - 7 * u, y - FEET - 17 * u, x + 7 * u, y - FEET - 6]) }
   for (const c of [...CITIES].sort((a, b) => weight(b) - weight(a))) for (const left of [false, true]) {
     if (out.length >= most) return out
@@ -30,8 +42,8 @@ function namesOf(at, w, h, weight, home, most) { // the important ones first, at
   }
   return out
 }
-function picturesOf(at, w, h, finest, names, home, zoom) { // the finest thing of each city beside its dot, yours and then the dearest first, where neither a name nor another one is in the way
-  const size = Math.round(Math.min(56, 26 + 6 * zoom)), taken = [[0, 0, 190, 80], [w - 60, 0, w, 60], [w - 62, h - 112, w, h], ...names.map((n) => { const wide = n.name.length * 6.2 + 10; return n.left ? [n.x - wide, n.y - 9, n.x, n.y + 9] : [n.x, n.y - 9, n.x + wide, n.y + 9] })], out = []
+function picturesOf(at, w, h, finest, names, home, zoom, there) { // the finest thing of each city beside its dot, yours and then the dearest first, where neither a name nor another one is in the way
+  const size = Math.round(Math.min(56, 26 + 6 * zoom)), taken = [[0, 0, 190, 80], [w - 60, 0, w, 60], [w - 62, h - 112, w, h], ...there, ...names.map((n) => { const wide = n.name.length * 6.2 + 10; return n.left ? [n.x - wide, n.y - 9, n.x, n.y + 9] : [n.x, n.y - 9, n.x + wide, n.y + 9] })], out = []
   if (home) { const [x, y] = at(PLACE[home]), u = dotSize(at); taken.push([x - 7 * u, y - FEET - 17 * u, x + 7 * u, y]) }
   for (const [id, [what, hue, who, username, mine]] of Object.entries(finest).sort((a, b) => !!b[1][4] - !!a[1][4] || thing(b[1][0]).price - thing(a[1][0]).price)) {
     const [x, y] = at(PLACE[id])
@@ -46,25 +58,25 @@ function picturesOf(at, w, h, finest, names, home, zoom) { // the finest thing o
 
 // mine: { city: which part of it buys from you }; cities: who builds where (map.js); home: your cities, the first one is home; things: they are the cities with something of yours, no customers; news: the city where something has just happened; tips: the ones worth a look
 // finest: the dearest thing somebody owns in each city, { city: [what, hue, id, username, yours] }; quiet: a town covers it
-export default function Dots({ mine, cities, home = [], news, tips = [], picked, quiet, things = false, finest = {}, onPick }) {
+export default function Dots({ mine, cities, home = [], news, tips = [], picked, quiet, things = false, finest = {}, venues = false, signs = {}, onPick }) {
   const box = useRef(null), under = useRef(null), over = useRef(null), fingers = useRef(new Map()), moved = useRef(0), lifted = useRef(0), run = useRef(0), now = useRef({})
   const [{ w, h }, setSize] = useState({ w: 0, h: 0 }), [look, setLook] = useState(ALL), [told, setTold] = useState(null), go = useNavigate(), // told: the city whose picture says whose it is
      [lit, setLit] = useState(() => (still() ? 1 : 0)), scale = window.devicePixelRatio || 1, ready = w > 0
-  const at = project(w, h, look), names = ready ? namesOf(at, w, h, (c) => (c.id === picked ? 9 : c.id === home[0] ? 8 : home.includes(c.id) ? 7 : c.id === news ? 6 : tips.includes(c.id) ? 5.5 : c.size), home[0], look.zoom > 1.5 ? 60 : home.length + 9) : []
-  const pics = ready && !quiet ? picturesOf(at, w, h, finest, names, home[0], look.zoom) : [], owner = (city) => { sound('open'); toOwner(go, city, pics.find((o) => o.city === city)) }, reveal = (city) => { sound('tap'); setTold(city) }
+  const at = project(w, h, look), sights = ready && venues && !quiet ? venuesOf(at, w, h, look.zoom) : [], there = sights.map((o) => o.q), names = ready ? namesOf(at, w, h, (c) => (c.id === picked ? 9 : c.id === home[0] ? 8 : home.includes(c.id) ? 7 : c.id === news ? 6 : tips.includes(c.id) ? 5.5 : c.size), home[0], look.zoom > 1.5 ? 60 : home.length + 9, there) : []
+  const pics = ready && !quiet ? picturesOf(at, w, h, finest, names, home[0], look.zoom, there) : [], owner = (city) => { sound('open'); toOwner(go, city, pics.find((o) => o.city === city)) }, reveal = (city) => { sound('tap'); setTold(city) }, enter = (id) => { sound('open'); go(`/world/place/${id}`) }
   const live = useCallback(() => { const n = now.current, g = n.w && over.current?.getContext('2d'); if (g) drawLife(g, n.w, n.h, scale, n.at, performance.now() / 1000, { cities: n.home, news: n.news, picked: n.picked, still: still() }) }, [scale])
   const glide = useCallback((to) => { // a short move to somewhere
     cancelAnimationFrame(run.current)
     const from = now.current.look, t0 = performance.now()
     if (still()) return setLook(to)
-    run.current = requestAnimationFrame(function step(t) { const k = Math.min(1, (t - t0) / 320), e = 1 - (1 - k) ** 4, mid = (key) => from[key] + (to[key] - from[key]) * e; setLook({ zoom: mid('zoom'), dx: mid('dx'), dy: mid('dy') }); if (k < 1) run.current = requestAnimationFrame(step) })
+    run.current = requestAnimationFrame(function step(t) { const k = Math.min(1, Math.max(0, t - t0) / 320), e = 1 - (1 - k) ** 4, mid = (key) => from[key] + (to[key] - from[key]) * e; setLook({ zoom: mid('zoom'), dx: mid('dx'), dy: mid('dy') }); if (k < 1) run.current = requestAnimationFrame(step) })
   }, [])
 
   useLayoutEffect(() => { now.current = { at, look, w, h, home, news, picked } })
   useEffect(() => { const el = box.current, ro = new ResizeObserver(() => setSize({ w: el.clientWidth, h: el.clientHeight })); ro.observe(el); return () => { ro.disconnect(); cancelAnimationFrame(run.current) } }, [])
   useEffect(() => { // the lights come on once
     if (still()) return
-    const t0 = performance.now(); let id = requestAnimationFrame(function step(t) { const k = Math.min(1, (t - t0) / 900); setLit(k); if (k < 1) id = requestAnimationFrame(step) })
+    const t0 = performance.now(); let id = requestAnimationFrame(function step(t) { const k = Math.min(1, Math.max(0, t - t0) / 900); setLit(k); if (k < 1) id = requestAnimationFrame(step) })
     return () => cancelAnimationFrame(id)
   }, [])
   useEffect(() => { if (quiet) return; const id = setInterval(() => !document.hidden && live(), still() ? 1000 : 60); return () => clearInterval(id) }, [live, quiet])
@@ -109,6 +121,7 @@ export default function Dots({ mine, cities, home = [], news, tips = [], picked,
     if (moved.current > 8 || fingers.current.size || e.type === 'pointercancel') return
     if (was.owner && pics.some((o) => o.city === was.owner)) return owner(was.owner)
     if (was.thing) return reveal(was.thing)
+    if (was.venue) return enter(was.venue)
     setTold(null)
     pick(was.city || near(was.x, was.y, 30) || null)
   }
@@ -118,6 +131,7 @@ export default function Dots({ mine, cities, home = [], news, tips = [], picked,
       <canvas ref={under} {...size} aria-hidden="true" />
       <canvas ref={over} {...size} role="img" aria-label="India, made of dots: startups are green, customers are white. Every city is in the list on this page too" />
       {names.map((n) => <button key={n.id} type="button" data-city={n.id} onClick={() => { if (performance.now() - lifted.current > 700) pick(n.id) }} style={{ transform: `translate(${n.x}px, ${n.y}px) translate(${n.left ? '-100%' : '0'}, -50%)` }} className={`absolute left-0 top-0 whitespace-nowrap rounded-md px-1 text-[11px] leading-[18px] before:absolute before:-inset-2 hover:text-ink ${n.id === picked || home.includes(n.id) ? 'bg-night/85 font-medium text-ink' : 'bg-night/65 text-soft'}`}>{n.name}</button>)}
+      {sights.map((o) => <button key={o.id} type="button" data-venue={o.id} aria-label={`${VENUES[o.id].name} in ${PLACE[VENUES[o.id].city].name}`} className="absolute left-0 top-0 transition-opacity hover:opacity-80" style={{ transform: `translate(${o.x}px, ${o.y}px)`, width: o.wide, height: o.high }} onClick={() => { if (performance.now() - lifted.current > 700) enter(o.id) }}><img src={venueArt(`${o.id}-s`)} alt="" draggable="false" className="pointer-events-none size-full object-contain" />{signs[o.id] && <span className="pointer-events-none absolute bottom-0 left-1/2 w-max max-w-32 -translate-x-1/2 truncate rounded bg-night px-1.5 text-[11px] leading-4 text-gold">{signs[o.id]}</span>}</button>)}
       {pics.map((o) => { const box = { transform: `translate(${o.x}px, ${o.y}px)`, width: o.size, height: o.size }, pic = <Thing key={`${o.what}${o.hue}`} id={o.what} hue={o.hue} className="pointer-events-none h-full" />; return o.username ? <button key={o.city} type="button" data-thing={o.city} aria-label={`${thing(o.what).name} in ${PLACE[o.city].name}`} className="absolute left-0 top-0" style={box} onClick={() => { if (performance.now() - lifted.current > 700) reveal(o.city) }}>{pic}</button> : <span key={o.city} className="pointer-events-none absolute left-0 top-0" style={box}>{pic}</span> })}
       {pics.filter((o) => o.city === told && o.username).map((o) => <button key="told" type="button" data-owner={o.city} onClick={() => { if (performance.now() - lifted.current > 700) owner(o.city) }} style={{ transform: `translate(${Math.min(w - 76, Math.max(76, o.x + o.size / 2))}px, ${Math.max(34, o.y - 2)}px) translate(-50%, -100%)` }} className={`absolute left-0 top-0 h-[30px] max-w-36 truncate rounded-full border border-line-strong bg-night px-2.5 text-[13px] font-medium before:absolute before:-inset-2 ${o.mine ? 'text-go' : 'text-ink'}`}>@{o.username} ›</button>)}
       <p className="pointer-events-none absolute bottom-2.5 left-3 flex gap-3 lg:left-auto lg:right-20 text-[11px] text-soft">{(things ? [] : [['#00de62', 'Startups'], home.length > 0 && ['#ffffff', 'Your customers'], ['#6f7575', home.length ? 'Not yet' : 'People']]).filter(Boolean).map(([c, name]) => <span key={name} className="flex items-center gap-1.5"><i className="size-1.5" style={{ background: c }} />{name}</span>)}</p>

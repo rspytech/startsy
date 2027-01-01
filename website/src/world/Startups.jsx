@@ -1,4 +1,5 @@
 // startsy world: other people's startups. One line in a list, following whoever built one, and what has just happened to them.
+import { VENUES } from '../../../web-backend/src/world/venues.js'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { CITY } from '../../../web-backend/src/world/engine.js'
@@ -44,7 +45,11 @@ export function newsText({ kind, name, city, what }) {
   if (kind === 'city') return `${name} is in ${CITY[what].name} now`
   if (kind === 'deal') return `${name} and ${what} have a deal`
   if (kind === 'exit') return what.how === 'ipo' ? `${name} is on the S Exchange now` : what.how === 'broke' ? `${name} ${ending.broke}` : `${name} ${ending[what.how] || ending.sold} for §${num(what.value)}`
+  if (kind === 'team') return `The founder of ${name} owns a ${VENUES[what].team} now`
+  if (kind === 'sight') return `The founder of ${name} has ${what[1]} at the ${VENUES[what[0]].name.toLowerCase()} now`
+  if (kind === 'title') return `The founder of ${name} has won the season at the ${VENUES[what].name.toLowerCase()}`
+  if (kind === 'sign') return `${name} stands in large letters on the ${VENUES[what].name.toLowerCase()} now`
   return `${name} is number one in ${CITY[what].name}`
 }
-export const newsIcon = { open: 'shop', stage: 'flag', raise: 'bank', city: 'pin', deal: 'shake', exit: 'bell', first: 'crown' }
+export const newsIcon = { open: 'shop', stage: 'flag', raise: 'bank', city: 'pin', deal: 'shake', exit: 'bell', first: 'crown', team: 'flag', sight: 'eye', title: 'trophy', sign: 'pin' }
 export const latest = (...lists) => [...new Map(lists.flat().map((x) => [x.n, x])).values()].sort((a, b) => b.n - a.n) // the same news can come in two answers

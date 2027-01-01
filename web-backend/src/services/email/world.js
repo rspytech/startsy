@@ -8,6 +8,7 @@ import { isOpen } from "../world/letters.js";
 
 // What is new in the game, for those who play. Everybody reads each of them once: `at` is the day it was released.
 const NEWS = [
+  { at: "2027-01-01T12:00+05:30", title: "A race track in Shillong", text: "Buy one of eleven racing teams, make its car faster and win the season. Prize money goes to your own account.", path: "/world/place/track/" },
   { at: "2026-12-31T12:00+05:30", title: "Thirty-three new cars", text: "From a small hatchback to a car with sixteen cylinders. They park in your city for everybody to see.", path: "/world/life/" },
   { at: "2026-12-31T00:00+05:30", title: "Seventy-three things to buy, and to give", text: "Homes, trains, islands and landmarks stand in your city. Give one to a friend, or buy a company with your own money.", path: "/world/life/" },
   { at: "2026-12-30T00:00+05:30", title: "Deals that pay with every sale", text: "Another startup uses what you make and pays you a share of everything it sells.", path: "/world/friends/deals/" },

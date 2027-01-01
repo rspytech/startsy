@@ -42,7 +42,7 @@ const PARTS = { // the parts of a page, three or four
   admin: [['', 'Team'], ['licences', 'Licences'], ['office', 'Office']],
   friends: [['', 'Inbox'], ['friends', 'Friends'], ['deals', 'Deals']],
 }
-const HOME = ['', 'india', 'ranks', 'life'] // the parts of World are pages of their own
+const HOME = ['', 'india', 'ranks', 'life', 'place'] // the parts of World are pages of their own
 const PART = { price: 'price', rating: 'quality', round: 'funding', exit: 'funding', office: 'office', market: 'customers' } // which part of its page a place is in
 const partOf = (spot) => PART[spot] || (spot?.startsWith('paper-') ? 'licences' : '')
 const pathTo = (...to) => ['/world', ...to].filter(Boolean).join('/')
@@ -72,11 +72,11 @@ function Hud({ open }) {
   )
 }
 function Tabs({ page, part }) {
-  const home = HOME.includes(page), list = PARTS[home ? '' : page]
+  const home = HOME.includes(page), at = page === 'place' ? 'life' : page, list = PARTS[home ? '' : page]
   if (!list || (page === 'friends' && S.seat >= 0)) return null // letters and deals are for the founder
   return (
     <nav className="w-tabs" aria-label="Parts of this page">
-      <div className="w-seg">{list.map(([to, name]) => <Link key={to} to={home ? pathTo(to) : pathTo(page, to)} data-spot={to === 'india' ? 'to-india' : undefined} aria-current={(home ? page : part === 'hire' ? '' : part) === to ? 'page' : undefined} data-cta={to === 'life' ? 'world_life' : undefined} onClick={() => sound('open')}>{name}</Link>)}</div>
+      <div className="w-seg">{list.map(([to, name]) => <Link key={to} to={home ? pathTo(to) : pathTo(page, to)} data-spot={to === 'india' ? 'to-india' : undefined} aria-current={(home ? at : part === 'hire' ? '' : part) === to ? 'page' : undefined} data-cta={to === 'life' ? 'world_life' : undefined} onClick={() => sound('open')}>{name}</Link>)}</div>
     </nav>
   )
 }
@@ -424,7 +424,7 @@ export default function Layout() {
   if (W.phase === 'old' || W.old) return <Frame><Card icon="gift" title="The game has something new" text="Load the page again to get it. Your startup is safe."><Btn onClick={() => window.location.reload()}>Load it</Btn></Card></Frame>
   if (W.phase === 'none') return <Navigate to="/world/new" replace state={state} />
   if (!s) return <Frame><Card icon="city" title="Opening your town" text="The shutters go up in a moment."><Stuck /></Card></Frame>
-  const scene = !page && !s.stage && !s.done.length ? 'new' : { india: 'map', '': 'town', ranks: 'town', life: 'map', friends: 'town', settings: 'list', s: 'town' }[page], over = page !== 's' && page !== 'settings'
+  const scene = !page && !s.stage && !s.done.length ? 'new' : { india: 'map', '': 'town', ranks: 'town', life: 'map', place: 'map', friends: 'town', settings: 'list', s: 'town' }[page], over = !['s', 'settings', 'place'].includes(page)
   const { tell, party: stage, storm } = sheet || {}, is = (name) => sheet?.[name]
   return (
     <Explains>{() => (

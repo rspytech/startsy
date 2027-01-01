@@ -134,7 +134,7 @@ export async function over(id, how) { // restart: the startup goes, what the fou
   if (how === "erase") for (const x of await branches(d)) { present(x); act(x.game, ["exit", "sold"]); await closed(x); }
   const me = d.game?.me || d.me;
   Object.assign(d, { me: how === "erase" ? { friends: me.friends || 0 } : me, game: null, asked: [], letters: [], sent: [], partners: d.partners.map((p) => ({ ...p, order: null })), links: [], market: [], rev: d.rev + 1, sid: null });
-  if (how === "erase") Object.assign(d, { partners: [], fund: null, garage: [] });
+  if (how === "erase") Object.assign(d, { partners: [], fund: null, garage: [], venues: null });
   show(d);
   touch(d, true);
 }

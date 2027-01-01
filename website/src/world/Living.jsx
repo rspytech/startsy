@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { SEA } from '../../../web-backend/src/world/cities.js'
 import { CITY } from '../../../web-backend/src/world/engine.js'
+import { VENUES } from '../../../web-backend/src/world/venues.js'
 import Dots from './Dots'
 import { cheering } from './Pictures'
 import { City } from './art/city'
@@ -20,7 +21,7 @@ import { Icon, Scene, still } from './ui'
 const sizeOf = (c) => (c.size >= 1.4 ? 'M' : c.size >= 0.7 ? 'C' : 'T')
 
 function Town({ id, hour, sky, visit, find, onOwn, onBack }) {
-  const all = useTown(id), own = JSON.stringify(useThings(id)), things = useMemo(() => JSON.parse(own), [own]), box = useRef(null), stage = useRef(null), fingers = useRef(new Map()), aimed = useRef(null), how = useRef({ far: 0, two: false, speed: [0, 0] }), now = useRef({}), [least, setLeast] = useState(false), go = useNavigate()
+  const all = useTown(id), own = JSON.stringify([...Object.keys(VENUES).filter((v) => visit && VENUES[v].city === id).map((v) => ({ what: v, id: 'venue', hue: 0 })), ...useThings(id)]), things = useMemo(() => JSON.parse(own), [own]), box = useRef(null), stage = useRef(null), fingers = useRef(new Map()), aimed = useRef(null), how = useRef({ far: 0, two: false, speed: [0, 0] }), now = useRef({}), [least, setLeast] = useState(false), go = useNavigate()
   const key = JSON.stringify(all.map((c) => { const { name, tier, hue, icon } = meOf(c); return { id: c.id, name, tier: c.branch ? Math.min(2, tier) : tier, hue, icon, mine: !!c.mine } })), cards = useMemo(() => JSON.parse(key), [key]) // built again only when something shows
   const zoom = (by, x, y) => { const T = stage.current; if (!T) return; T.zoom(by, x, y); T.wake() }
   useEffect(() => { now.current = { all, zoom } })
@@ -61,6 +62,7 @@ function Town({ id, hour, sky, visit, find, onOwn, onBack }) {
     const at = [was.x / T.unit, was.y / T.unit], name = visit && told(T, ...at)
     if (name) { sound('open'); return toOwner(go, id, name) }
     const c = visit && T.hit(...at), card = c && !c.what && now.current.all.find((x) => x.id === c.id)
+    if (c?.id === 'venue') { sound('open'); return go(`/world/place/${c.what}`) }
     if (c?.mine && c.what && onOwn) { sound('open'); return onOwn(c.what) }
     tell(T, c?.what ? c : null); T.wake() // whose it is pops up above it
     if (T.told) sound('tap')
@@ -89,7 +91,7 @@ export default function India({ picked, onPick, hour = 17, sky = [], visit = fal
   useEffect(() => { const id = setTimeout(() => setThere(picked), picked && !still() ? 340 : 0); return () => clearTimeout(id) }, [picked]) // first the map comes closer
   return (
     <div className="w-scene map" style={open ? { '--part': 0.74 } : null}>
-      <div className={`absolute inset-0 transition-[visibility] duration-0 ${open ? 'invisible delay-300' : ''}`}><Dots picked={picked} onPick={onPick} quiet={!!open} finest={finest} {...map} /></div>
+      <div className={`absolute inset-0 transition-[visibility] duration-0 ${open ? 'invisible delay-300' : ''}`}><Dots picked={picked} onPick={onPick} quiet={!!open} finest={finest} venues={visit} {...map} /></div>
       {open && <Town key={open} id={open} hour={hour} sky={sky} visit={visit} find={find} onOwn={onOwn} onBack={() => onPick(null)} />}
     </div>
   )

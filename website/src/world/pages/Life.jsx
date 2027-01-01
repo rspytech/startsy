@@ -7,6 +7,8 @@ import { useLoad } from '../../components/ui'
 import { isIn } from '../../../../web-backend/src/world/economy.js'
 import { CITY, around, clock, fortune, purseOf, valueOf } from '../../../../web-backend/src/world/engine.js'
 import { KINDS, LIFE, costOf, thing, wealth, weekly } from '../../../../web-backend/src/world/life.js'
+import { VENUES, fromPrice } from '../../../../web-backend/src/world/venues.js'
+import { useOwned, venueArt } from '../venues'
 import Living from '../Living'
 import { PayAsked, PayOut } from '../Payout'
 import { Shown, Thing, dreamOf } from '../Things'
@@ -18,6 +20,16 @@ const NONE = {}
 function Place() { // among the richest: members only
   const { data } = useLoad('/world/rich'), navigate = useNavigate()
   return data?.place ? <button type="button" className="text-right text-sm text-soft hover:text-go" onClick={() => { sound('open'); navigate('/world/ranks?of=rich') }}>Number {data.place}<span className="block text-[0.8125rem] text-muted">in India</span></button> : null
+}
+function Sights() { // the attractions of India: what one owns there, or what it costs to begin
+  const own = useOwned(), navigate = useNavigate()
+  return (
+    <section aria-labelledby="sights" className="space-y-2.5"><h2 id="sights" className="px-1 font-display text-lg">Attractions</h2>
+      <ul className="grid grid-cols-2 gap-2.5">{Object.entries(VENUES).map(([v, V]) => { const t = own[v]; return (
+        <li key={v} className="min-w-0 only:col-span-2"><button type="button" onClick={() => { sound('open'); navigate(`/world/place/${v}`) }} className="w-box flex h-full w-full flex-col px-3 pb-3 pt-2 text-left"><img src={venueArt(`${v}-s`)} alt="" className="mx-auto h-32 object-contain" /><span className="mt-1.5 block font-display leading-tight">{V.name}</span><span className="block text-[0.8125rem] text-muted">{CITY[V.city].name}</span>
+          {t?.name ? <span className="mt-auto block truncate pt-1 text-sm text-go">{t.name}{t.ready > 0 ? ', ready' : ''}</span> : <span className="mt-auto block pt-1 text-sm">From <Money n={fromPrice(v)} /></span>}</button></li>) })}</ul>
+    </section>
+  )
 }
 function Mine({ list, at, step, open }) { // what the picture shows, and on to the next one
   const [city, id] = at < 0 ? [] : list[at].split(':'), next = (by) => { sound('open'); step(at < 0 ? 0 : (at + by + list.length) % list.length) }
@@ -61,6 +73,7 @@ export default function Life() {
           <span className="min-w-0 flex-1"><span className="block text-[0.8125rem] text-muted">This week, until Sunday night</span><span className="block truncate font-display leading-tight">{week.name}</span><span className="tnum block text-sm"><Money n={costOf(week, day)} className="text-gold" /> <s className="text-muted"><Money n={week.price} /></s></span></span>
           <Icon name="right" size={18} className="text-muted" />
         </button>
+        {!to && <Sights />}
         <div className="flex items-center justify-between gap-3 px-1"><p className="tnum text-sm text-muted">{count(kind)} yours</p><Pick label="Show" value={kind} onChange={setKind} options={Object.entries(KINDS).map(([k, name]) => [k, name, count(k)])} className="min-w-44" /></div>
         <ul className="grid grid-cols-2 gap-2.5 lg:grid-cols-3" aria-label={KINDS[kind]}>{of(kind).map((x) => { const price = costOf(x, day); return (
           <li key={x.id} className="min-w-0"><button type="button" onClick={() => look({ id: x.id })} className="w-box relative flex h-full w-full flex-col px-3 pb-2.5 pt-2 text-left"><Thing id={x.id} hue={x.hue ?? s.hue} className="h-20" />{has.has(x.id) && <Icon name="tick" size={18} alt="Yours" className="absolute right-2.5 top-2.5 text-go" />}<span className="mt-1.5 block font-display leading-tight">{x.name}</span><Money n={price} className={`mt-auto block pt-0.5 text-[0.8125rem] ${price > purse ? 'text-muted' : 'text-go'}`} /></button></li>

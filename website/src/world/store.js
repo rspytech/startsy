@@ -39,6 +39,13 @@ export async function life(...what) { // ('buy', id, city, colour), ('sell', whi
   S.me = me; changed()
   return { [{ buy: 'paid', sell: 'got', send: 'sent' }[what[0]]]: Math.abs(E.purseOf(me) - had) }
 }
+export async function venue(id, ...what) { // an attraction: what it looks like, or something done there. Money comes and goes as a letter if their game runs, and that is opened at once
+  const x = await (what.length ? api('/world/venue', { method: 'POST', body: { id, do: what } }) : api(`/world/venue?id=${id}`, S.user ? {} : { auth: false }))
+  for (const l of [x.letter, x.last?.letter]) if (l) S.letters = [...S.letters.filter((y) => y.id !== l.id), l]
+  if (S.letters.some(sale)) sold()
+  if (x.me && !(S.game && S.seat < 0 && !S.game.over)) { S.me = x.me; changed() }
+  return x
+}
 export const guest = () => S.phase === 'ready' && !S.user
 
 // ---- this browser's copy ----------------------------------------------------------------------------------------------------------------
@@ -205,9 +212,9 @@ function take(x, sent) { // what every answer brings
   if (S.letters.some(sale)) setTimeout(sold, 0) // once the game stands
   S.off = false; fails = 0
 }
-const sale = (l) => ['firm', 'buy', 'stake'].includes(l.kind) || (l.kind === 'fund' && l.what === 'back') // a company or a part of it has changed hands: such a letter opens by itself
+const sale = (l) => ['firm', 'buy', 'stake', 'venue'].includes(l.kind) || (l.kind === 'fund' && l.what === 'back') // a company or a part of it has changed hands: such a letter opens by itself
 function sold() {
-  for (const l of S.letters.filter(sale)) if (S.phase === 'ready' && S.seat < 0 && S.game && !S.game.over && can('mail') && openLetter(l)) { if (l.kind === 'firm') S.firm = l.does[0]; else if (l.kind === 'buy') S.buyer = l.what; else tell('toast', ['shake', `${Math.round(l.does[0][2] * 1000) / 10}% of ${S.game.name} is yours again.`]); changed() }
+  for (const l of S.letters.filter(sale)) if (S.phase === 'ready' && S.seat < 0 && S.game && !S.game.over && can('mail') && openLetter(l)) { if (l.kind === 'firm') S.firm = l.does[0]; else if (l.kind === 'buy') S.buyer = l.what; else if (l.kind !== 'venue') tell('toast', ['shake', `${Math.round(l.does[0][2] * 1000) / 10}% of ${S.game.name} is yours again.`]); changed() }
 }
 let opening = null
 export function open() { // this window plays from now on

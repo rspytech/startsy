@@ -90,6 +90,8 @@ const CTA_LABEL = {
   world_open: ["startsy world: opened a startup", "member"],
   world_guest: ["startsy world: opened a startup without an account", "public"],
   world_save: ["startsy world: Save your startup", "public"],
+  world_team: ["startsy world: bought a team", "member"],
+  world_race: ["startsy world: started a race", "member"],
   world_invite: ["startsy world: invited a friend", "member"],
   world_posted: ["startsy world: told startsy about their startup", "member"],
   world_friend: ["startsy world: opened Add a friend", "member"],

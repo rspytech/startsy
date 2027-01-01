@@ -247,3 +247,7 @@ li:last-child > .w-option { border-bottom: 0; }
 @keyframes w-fade { from { opacity: 0; } }
 @keyframes w-flash { 50% { opacity: 0.25; } }
 @media (prefers-reduced-motion: reduce) { .w-sign, .w-sign > svg, .w-near { animation: none !important; } .w-hole { transition: none; } .w-here, .w-hop { animation: none !important; box-shadow: 0 0 0 4px var(--color-gold); } .w-hop { box-shadow: none; } .w-drop { animation: none !important; transform: translateY(90px); } }
+.w-app .w-scene.venue { --part: 0.72; }
+.w-app .w-scene.venue.on { --part: 0.56; }
+.w-app:has(.venue.on) .w-next { display: none; } /* nothing else while a race is on */
+.w-scene.venue canvas { image-rendering: auto; }

@@ -11,6 +11,7 @@ import Finance from './pages/Finance'
 import Friends from './pages/Friends'
 import India from './pages/India'
 import Life from './pages/Life'
+import Place from './pages/Place'
 import Marketing from './pages/Marketing'
 import Product from './pages/Product'
 import Ranks from './pages/Ranks'
@@ -48,6 +49,7 @@ export default function Game() {
       <Route path="new" element={<Start />} />
       <Route path="new/:business" element={<Start />} />
       <Route element={plays ? <Layout /> : <Outside />}><Route path="s/:username" element={<Visit key={pathname} />} /></Route>
+      <Route element={plays ? <Layout /> : <Outside />}><Route path="place/:id" element={<Place key={pathname} />} /></Route>
       <Route path="me" element={<Navigate to={user ? `/world/s/${user.username}` : '/world'} state={state} replace />} />
       <Route path="*" element={<Navigate to="/world" replace />} />
     </Routes>

@@ -23,6 +23,8 @@ export function saying(s, what) { // the words of a post; they can be changed be
     cofounder: () => `${what.friend} is now a co-founder of ${s.name}.`,
     thing: () => `Mine now: ${a} in ${CITY[what.city].name}, paid with what ${s.name} earned.`,
     gift: () => `${a[0].toUpperCase()}${a.slice(1)} for ${CITY[what.city].name}, from ${s.name}.`,
+    sight: () => `${what.line} In startsy world.`,
+    race: () => what.v === 'casino' ? `${what.name} was ${['the fullest', 'the second fullest', 'the third fullest'][what.place - 1]} house on the beach of Goa tonight, in startsy world. ${words(what.prize)} on top for the owner.` : what.v === 'cricket' || what.v === 'football' ? `${what.name} has won a ${what.v} match in ${what.v === 'cricket' ? 'Mumbai' : 'Guwahati'}, in startsy world. ${words(what.prize)} of prize money.` : `${what.place === 1 ? 'First' : what.place === 2 ? 'Second' : 'Third'} place for ${what.name} ${{ track: 'on the race track in Shillong', boats: 'in the snake boat race of Kochi', rally: 'on the mountain rally of Leh' }[what.v]}, in startsy world. ${words(what.prize)} of prize money.`,
     firm: () => `${s.name} has bought ${what.name}.`,
     badge: () => `New badge in startsy world: ${what.name}.`,
     top: () => `${s.name} is number one in ${CITY[what.city].name}.`,

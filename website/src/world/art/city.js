@@ -6,6 +6,7 @@
 // copied, moves and is thought about.
 // Two fingers come closer. The town itself is drawn in its own pixels, which get bigger; what founders own has far finer pictures (art/life.js)
 // that are laid over it, each cut where a house stands in front of it, so they get sharper the closer one is.
+import { VENUES } from '../../../../web-backend/src/world/venues.js'
 import { BILL, COW, DOG, HEART, T, isDark, lutOf, noise, person, rgb, toner } from './iso'
 import { pixels } from './icons'
 import { fits, widthOf } from './font'
@@ -221,7 +222,7 @@ export class City extends Houses {
       to.all.push(o); it.who = to.all.length; to.sprites.push(it); to.todo.push({ is: 'dressed', it, x, y }); to.last.push({ is: 'cut', it })
       to.homes[`${o.id}:${o.what}`] ??= [X - ax + w / 2, Y - ay + h / 2, w, h]
     }
-    for (const o of of(['homes', 'gifts', 'places', 'marks'], 'rocket')) {
+    for (const o of of(['homes', 'gifts', 'places', 'marks'], 'rocket', ...Object.keys(VENUES))) {
       const h = size(o.what)[3] - 39, inner = (q) => { const [X, Y] = this.at((q.x0 + q.x1) / 2, (q.y0 + q.y1) / 2); return [X - 50, Y - 30, X + 50, Y + 12] }
       const q = settle(lots, [0], LOTS, LOTS, (b, x) => !b.taken.length && !hides(x, h) && !up.some((p) => p.d > x.x1 + x.y1 && over(p.at, inner(x)))) || settle(lots, [0], LOTS, LOTS, (b) => !b.taken.length)
       if (!q) break
