@@ -83,11 +83,11 @@ Repo **rspytech/startsy** (public: free GitHub Pages needs it). Four branches, n
 
 ## 4. Current state
 
-As of **2027-01-01**. What exactly is live: `git log -1 origin/production-web`, `git log -1 origin/production-app`, and `/web/v1/health` for the server.
+As of **2027-01-02**. What exactly is live: `git log -1 origin/production-web`, `git log -1 origin/production-app`, and `/web/v1/health` for the server.
 
 | What | Live | Only on a development branch |
 |---|---|---|
-| Website and server | PR #55 (2026-12-31): startsy world with realistic cars, names on a tap, every company of a founder in the towns, on the map and in the rankings, licences of bought companies | The race track in Shillong, the cricket stadium in Mumbai and the football stadium in Guwahati, the zoo in Gangtok, the casinos in Goa, the film studio in Hyderabad, the spaceport in Thiruvananthapuram, the treasure dives in Visakhapatnam, the diamond house in Surat, the snake boats in Kochi, the mountain rally in Leh, the art auction in Kolkata, and a company's name on a stadium: all 13 attractions (section 8, "Attractions") |
+| Website and server | PR #56 (2027-01-02): startsy world with 13 attractions across India where one's own money earns (section 8, "Attractions") | nothing |
 | Android app | version 1.1.0 (PR #35, 2026-12-21, APK build 20ff9bbc) | founder or builder, never both, at sign-up and in Settings. Look at it on the emulator before the next APK; until then the app's second tick gets "Pick one" |
 
 Releases so far (the full list with descriptions: the closed pull requests on GitHub):
@@ -105,6 +105,7 @@ Releases so far (the full list with descriptions: the closed pull requests on Gi
 | Dec 29 | An offer for a company can be cancelled, and another one made (#51) |
 | Dec 30 | Deals anew: a share of every sale (#52) |
 | Dec 31 | Life shown in the living city with 73 things to buy, presents, companies bought with one's own money, taxes, zooming in the town (#53); towns grow, everybody's homes and cars in the street and on the map of India with their owner's username (#54); 33 more cars and all cars realistic, usernames only after a tap, every company of a founder shows, licences of bought companies (#55) |
+| Jan 2 | 13 attractions across India: race track, cricket and football stadiums, zoo, casinos, film studio, spaceport, treasure dives, diamond house, snake boats, mountain rally, art auction, names on the stadiums (#56) |
 
 Rollback tags are only on the founder's PC: `git tag -l 'pre-*'`.
 
